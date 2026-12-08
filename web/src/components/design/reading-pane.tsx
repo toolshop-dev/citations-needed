@@ -1,0 +1,164 @@
+import { useEffect, useRef, type ReactNode, type RefObject } from "react"
+import { Dialog } from "@base-ui/react/dialog"
+import { ReadingToolbar } from "@/components/design/reading-toolbar"
+import { ReadingResultCard, type ReadingResult } from "@/components/design/reading-result"
+import { Button } from "@/components/ui/button"
+import { FallbackSearchList } from "@/components/design/fallback-search-list"
+import { CatalogueHint } from "@/components/design/catalogue-hint"
+
+export type ReadingPaneState =
+  | { kind: "searching"; step: string }
+  | { kind: "error"; message: string; onRetry: () => void }
+  | { kind: "ready" }
+
+export type ReadingPaneProps = {
+  claimText: string
+  evidence: string
+  recency?: string
+  presentation: "inline" | "dialog"
+  open: boolean
+  onClose: () => void
+  onSearchAgain: () => void
+  libraryHref: string
+  state: ReadingPaneState
+  results: ReadingResult[]
+  noRecords?: boolean
+  fallbackQueries: string[]
+  onToggleBookmark: (id: string) => void
+}
+
+// Moves focus to the close control when the pane opens, and back to the
+// element that had focus before it opened when the pane closes.
+function useFocusHandoff(
+  open: boolean,
+  asideRef: RefObject<HTMLElement | null>,
+  popupRef: RefObject<HTMLElement | null>,
+) {
+  useEffect(() => {
+    if (!open) return
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    closeControl(asideRef.current ?? popupRef.current)?.focus()
+    return () => opener?.focus()
+  }, [open, asideRef, popupRef])
+}
+
+const MAX_RESULTS = 5
+
+// Which note, if any, explains a thin result set. The fallback list appears with it.
+function thinResultNote(results: ReadingResult[], noRecords: boolean | undefined): string | null {
+  if (noRecords) return "The OpenAlex index had no records for these terms. Try these by hand."
+  if (results.length === 0) return "No strong matches. Try these by hand."
+  if (results.length < 2) return "Few strong matches. Try these by hand."
+  return null
+}
+
+function PaneBody({
+  claimText,
+  evidence,
+  recency,
+  libraryHref,
+  state,
+  results,
+  noRecords,
+  fallbackQueries,
+  onToggleBookmark,
+  onClose,
+  onSearchAgain,
+}: ReadingPaneProps) {
+  const note = state.kind === "ready" ? thinResultNote(results, noRecords) : null
+  return (
+    <div className="flex flex-col gap-3 p-4">
+      <header className="flex flex-col gap-1">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[12px] font-semibold uppercase tracking-wide text-parchment-muted-ink">Reading</p>
+          <ReadingToolbar onSearchAgain={onSearchAgain} onClose={onClose} />
+        </div>
+        <h2 className="font-heading text-[18px] leading-snug text-parchment-ink">{claimText}</h2>
+        <p className="text-[13px] text-parchment-muted-ink">{[evidence, recency].filter(Boolean).join(" · ")}</p>
+      </header>
+      {state.kind === "searching" ? (
+        <p role="status" className="text-[13px] text-parchment-muted-ink">{state.step}</p>
+      ) : null}
+      <CatalogueHint libraryHref={libraryHref} />
+      {state.kind === "ready"
+        ? results.slice(0, MAX_RESULTS).map((result) => (
+            <ReadingResultCard key={result.id} {...result} onToggleBookmark={onToggleBookmark} />
+          ))
+        : null}
+      {note ? (
+        <>
+          <p className="text-[13px] text-parchment-muted-ink">{note}</p>
+          <FallbackSearchList queries={fallbackQueries} />
+        </>
+      ) : null}
+      {state.kind === "error" ? (
+        <div role="alert" className="flex flex-col items-start gap-2 text-[13px] text-parchment-destructive-ink">
+          <p>{state.message}</p>
+          <Button variant="outline" onClick={state.onRetry}>Try again</Button>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function closeControl(root: HTMLElement | null) {
+  return root?.querySelector<HTMLElement>('[aria-label="Close reading"]') ?? null
+}
+
+export function ReadingPane(props: ReadingPaneProps) {
+  const { presentation, open, onClose } = props
+  const asideRef = useRef<HTMLElement>(null)
+  const popupRef = useRef<HTMLDivElement>(null)
+  useFocusHandoff(open, asideRef, popupRef)
+
+  useEffect(() => {
+    if (presentation !== "inline" || !open) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose()
+    }
+    document.addEventListener("keydown", onKey)
+    return () => document.removeEventListener("keydown", onKey)
+  }, [presentation, open, onClose])
+
+  if (presentation === "dialog") {
+    return (
+      <Dialog.Root open={open} onOpenChange={(next) => { if (!next) onClose() }}>
+        <Dialog.Portal>
+          <Dialog.Popup
+            ref={popupRef}
+            aria-label="Reading"
+            aria-modal="true"
+            initialFocus={() => closeControl(popupRef.current)}
+          >
+            <PaneBody {...props} />
+          </Dialog.Popup>
+        </Dialog.Portal>
+      </Dialog.Root>
+    )
+  }
+  if (!open) return null
+  return (
+    <aside ref={asideRef} aria-label="Reading">
+      <PaneBody {...props} />
+    </aside>
+  )
+}
+
+type ReadingWorkspaceProps = {
+  tree: ReactNode
+  pane: ReactNode
+  paneOpen: boolean
+}
+
+// The tree sits in the same slot in both states, so opening or closing the
+// pane never remounts it. On desktop the pane takes a column beside the tree.
+export function ReadingWorkspace({ tree, pane, paneOpen }: ReadingWorkspaceProps) {
+  return (
+    <div className="flex items-stretch">
+      <div className="min-w-0 flex-1">{tree}</div>
+      {paneOpen ? (
+        <div className="w-[min(420px,45%)] shrink-0 border-l border-parchment-rule">{pane}</div>
+      ) : null}
+    </div>
+  )
+}

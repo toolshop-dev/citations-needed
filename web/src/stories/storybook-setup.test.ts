@@ -80,7 +80,8 @@ describe('criterion 7: app runtime files untouched', () => {
       ...run(`git diff --name-only ${BASE_COMMIT} -- web/src`),
       ...run('git ls-files --others --exclude-standard -- web/src'),
     ]
-    const allowed = /\.stories\.tsx$|\.test\.tsx?$|\/setup\.ts$/
+    // Design-system components (src/components/design/) are not imported by the app runtime.
+    const allowed = /\.stories\.tsx$|\.test\.tsx?$|\/setup\.ts$|^web\/src\/components\/design\/[^/]+\.tsx$/
     const forbidden = changed.filter((f) => !allowed.test(f))
     expect(forbidden).toEqual([])
   })

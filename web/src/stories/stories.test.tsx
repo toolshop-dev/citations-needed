@@ -20,6 +20,12 @@ const EXPECTED: Record<string, string[]> = {
   'components/ui/tooltip.stories.tsx': ['Default'],
   'components/ui/toggle-group.stories.tsx': ['Default', 'Pressed'],
   'components/ui/toggle.stories.tsx': ['Default', 'Pressed'],
+  'components/design/reading-pane.stories.tsx': ['Searching', 'Results', 'FewMatches', 'NoMatches', 'NoRecords', 'Error', 'Phone'],
+  'components/design/reading-workspace.stories.tsx': ['Closed', 'Open'],
+  'components/design/reading-toolbar.stories.tsx': ['Default'],
+  'components/design/catalogue-hint.stories.tsx': ['Default'],
+  'components/design/reading-result.stories.tsx': ['Saved', 'Unsaved'],
+  'components/design/fallback-search-list.stories.tsx': ['Default'],
 }
 
 const modules = import.meta.glob<Record<string, unknown>>('../components/**/*.stories.tsx', { eager: true })
