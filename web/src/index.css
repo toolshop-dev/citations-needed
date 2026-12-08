@@ -1,0 +1,107 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+:root {
+  --parchment-paper: #FCFAF5;
+  --parchment-sheet: #FFFEFB;
+  --parchment-rule: #E6DFD2;
+  --parchment-accent: #79462E;
+  --parchment-ink: #2D241B;
+  --parchment-muted-ink: #655642;
+  --parchment-count-wash: #F3EDE1;
+  --parchment-active-wash: #F7EEDF;
+  --parchment-statistic-wash: #F7EED2;
+  --parchment-statistic-ink: #624707;
+  --parchment-secondary-paper: #F9F5ED;
+  --parchment-branch-rule: #E4DAC8;
+  --parchment-progress-rule: #E6D9C3;
+  --parchment-progress-ink: #645540;
+  --parchment-pending-ink: #77654C;
+  --parchment-selected-wash: #F6EDDF;
+  --parchment-claim-preview: #574733;
+  --parchment-annotation-paper: #F8F3EA;
+  --parchment-skeleton: #EEE8DE;
+  --parchment-positive-ink: #315C43;
+  --parchment-destructive-ink: #9E352C;
+
+  --background: var(--parchment-paper);
+  --foreground: var(--parchment-ink);
+  --card: var(--parchment-sheet);
+  --card-foreground: var(--parchment-ink);
+  --popover: var(--parchment-sheet);
+  --popover-foreground: var(--parchment-ink);
+  --primary: var(--parchment-accent);
+  --primary-foreground: var(--parchment-sheet);
+  --secondary: var(--parchment-secondary-paper);
+  --secondary-foreground: var(--parchment-ink);
+  --muted: var(--parchment-count-wash);
+  --muted-foreground: var(--parchment-muted-ink);
+  --accent: var(--parchment-active-wash);
+  --accent-foreground: var(--parchment-accent);
+  --destructive: var(--parchment-destructive-ink);
+  --border: var(--parchment-rule);
+  --input: var(--parchment-rule);
+  --ring: var(--parchment-accent);
+  --radius: 5px;
+}
+
+@theme inline {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Newsreader", Georgia, serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 3px);
+  --radius-xl: calc(var(--radius) + 6px);
+  --color-parchment-paper: var(--parchment-paper);
+  --color-parchment-sheet: var(--parchment-sheet);
+  --color-parchment-rule: var(--parchment-rule);
+  --color-parchment-accent: var(--parchment-accent);
+  --color-parchment-ink: var(--parchment-ink);
+  --color-parchment-muted-ink: var(--parchment-muted-ink);
+  --color-parchment-count-wash: var(--parchment-count-wash);
+  --color-parchment-active-wash: var(--parchment-active-wash);
+  --color-parchment-statistic-wash: var(--parchment-statistic-wash);
+  --color-parchment-statistic-ink: var(--parchment-statistic-ink);
+  --color-parchment-secondary-paper: var(--parchment-secondary-paper);
+  --color-parchment-branch-rule: var(--parchment-branch-rule);
+  --color-parchment-progress-rule: var(--parchment-progress-rule);
+  --color-parchment-progress-ink: var(--parchment-progress-ink);
+  --color-parchment-pending-ink: var(--parchment-pending-ink);
+  --color-parchment-selected-wash: var(--parchment-selected-wash);
+  --color-parchment-claim-preview: var(--parchment-claim-preview);
+  --color-parchment-annotation-paper: var(--parchment-annotation-paper);
+  --color-parchment-skeleton: var(--parchment-skeleton);
+  --color-parchment-positive-ink: var(--parchment-positive-ink);
+  --color-parchment-destructive-ink: var(--parchment-destructive-ink);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans text-[13px];
+  }
+  h1, h2, h3 {
+    font-family: var(--font-heading);
+  }
+}
