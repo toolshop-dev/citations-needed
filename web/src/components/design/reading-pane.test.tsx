@@ -183,3 +183,28 @@ describe('criterion 10: the pane shows the catalogue hint', () => {
     expect(screen.getByRole('link', { name: 'Royal Holloway LibrarySearch' }).getAttribute('href')).toBe('https://library.example.org/search')
   })
 })
+
+describe('focus trap in the phone dialog (jsdom limits apply)', () => {
+  it('keeps focus inside the dialog and wraps Tab from the last control to the first', async () => {
+    render(<FocusHost presentation="dialog" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Open reading' }))
+    const dialog = await waitFor(() => screen.getByRole('dialog'))
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true))
+
+    // Tabbable controls inside the dialog, skipping base-ui's focus-guard spans.
+    const controls = Array.from(dialog.querySelectorAll<HTMLElement>('button, a[href]'))
+    const first = controls[0]
+    const last = controls[controls.length - 1]
+    expect(first).not.toBe(last)
+
+    // jsdom does not move focus on Tab, so simulate the browser step: Tab from
+    // the last control lands on the focus guard after the dialog, and the
+    // guard hands focus back to the first control.
+    last.focus()
+    const guards = Array.from(document.querySelectorAll<HTMLElement>('[data-base-ui-focus-guard]'))
+    const endGuard = guards[guards.length - 1]
+    endGuard.focus()
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true))
+    expect(document.activeElement).toBe(first)
+  })
+})
