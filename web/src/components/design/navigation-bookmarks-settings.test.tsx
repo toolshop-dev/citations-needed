@@ -63,6 +63,16 @@ describe('criterion 3: desktop header', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Settings' }))
     expect(onNavigate).toHaveBeenCalledWith('/settings')
   })
+
+  it('styles Settings as a secondary control: different class, no count', () => {
+    render(<AppHeader variant="desktop" bookmarkCount={4} current="arguments" />)
+    const settings = screen.getByRole('link', { name: 'Settings' })
+    const argumentsLink = screen.getByRole('link', { name: 'Arguments' })
+    const bookmarks = screen.getByRole('link', { name: /Bookmarks/ })
+    expect(settings.getAttribute('class')).not.toBe(argumentsLink.getAttribute('class'))
+    expect(settings.getAttribute('class')).not.toBe(bookmarks.getAttribute('class'))
+    expect(settings.textContent).toBe('Settings')
+  })
 })
 
 // criterion 4: phone variant opens a menu with the same destinations

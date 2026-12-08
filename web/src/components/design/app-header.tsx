@@ -27,6 +27,10 @@ type AppHeaderProps = {
 const linkClass =
   "rounded-[var(--radius)] px-2 py-1 text-sm text-parchment-accent hover:bg-accent aria-[current=page]:font-semibold aria-[current=page]:underline"
 
+// Settings is a secondary control (DESIGN_SPEC section 4): quieter ink, lighter weight, no count.
+const secondaryLinkClass =
+  "rounded-[var(--radius)] px-2 py-1 text-sm font-normal text-parchment-muted-ink hover:bg-accent aria-[current=page]:font-semibold aria-[current=page]:underline"
+
 export function AppHeader({ variant, bookmarkCount, current, onNavigate, defaultMenuOpen }: AppHeaderProps) {
   const countFor = (id: NavDestinationId) => (id === "bookmarks" ? bookmarkCount : null)
 
@@ -50,7 +54,7 @@ export function AppHeader({ variant, bookmarkCount, current, onNavigate, default
                 href={d.href}
                 aria-current={current === d.id ? "page" : undefined}
                 onClick={() => onNavigate?.(d.href)}
-                className={cn(linkClass)}
+                className={cn(d.id === "settings" ? secondaryLinkClass : linkClass)}
               >
                 {d.label}
                 {count !== null && <span className="ml-1 text-parchment-muted-ink">{count}</span>}
