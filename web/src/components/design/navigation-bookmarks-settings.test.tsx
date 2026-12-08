@@ -70,3 +70,54 @@ describe('criterion 4: phone header menu', () => {
     expect(within(screen.getByRole('menu')).getAllByRole('menuitem')).toHaveLength(3)
   })
 })
+
+import { CollapsibleSection } from '@/components/design/collapsible-section'
+import { AbstractDisclosure } from '@/components/design/abstract-disclosure'
+
+// criterion 5: collapsible section
+describe('criterion 5: CollapsibleSection', () => {
+  it('is closed by default: trigger has aria-expanded and aria-controls, body not in the DOM', () => {
+    render(
+      <CollapsibleSection title="Details">
+        <p>Hidden body text</p>
+      </CollapsibleSection>,
+    )
+    const trigger = screen.getByRole('button', { name: 'Details' })
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    expect(trigger.getAttribute('aria-controls')).toBeTruthy()
+    expect(screen.queryByText('Hidden body text')).toBeNull()
+  })
+
+  it('shows the body once the trigger is clicked', () => {
+    render(
+      <CollapsibleSection title="Details">
+        <p>Hidden body text</p>
+      </CollapsibleSection>,
+    )
+    const trigger = screen.getByRole('button', { name: 'Details' })
+    fireEvent.click(trigger)
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText('Hidden body text')).toBeTruthy()
+  })
+})
+
+// criterion 6: abstract disclosure
+describe('criterion 6: AbstractDisclosure', () => {
+  const text = 'An abstract about claims and sources.'
+
+  it('is collapsed to about five lines by default, with a toggle', () => {
+    render(<AbstractDisclosure abstract={text} />)
+    expect(screen.getByText(text).className).toContain('line-clamp-5')
+    const toggle = screen.getByRole('button', { name: 'Show abstract' })
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(toggle)
+    expect(screen.getByText(text).className).not.toContain('line-clamp-5')
+    expect(screen.getByRole('button', { name: 'Hide abstract' }).getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('shows the no-abstract line and no toggle when abstract is null', () => {
+    render(<AbstractDisclosure abstract={null} />)
+    expect(screen.getByText('No abstract was returned for this record.')).toBeTruthy()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+})
