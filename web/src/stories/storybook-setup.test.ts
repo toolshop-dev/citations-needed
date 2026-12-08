@@ -8,6 +8,9 @@ const WEB = `${process.cwd()}/`
 const REPO = `${path.resolve(WEB, '..')}/`
 // Last commit before the Storybook work (the branch's scaffold commit).
 const BASE_COMMIT = 'fae34ef'
+// The #12 merge. #11 adds components on purpose, so the #12 rule is checked for
+// the #12 range only, and main.tsx and DesignSystemPage.tsx are checked against this commit.
+const PRE_11_COMMIT = '5086e81'
 
 const read = (rel: string) => readFileSync(`${WEB}${rel}`, 'utf8')
 
@@ -73,13 +76,10 @@ describe('gitignore', () => {
 })
 
 describe('criterion 7: app runtime files untouched', () => {
-  it('only changes new *.stories.tsx and test files under web/src/', () => {
-    // Tracked changes since the base commit, plus new files not yet added.
+  it('only changes new *.stories.tsx and test files under web/src/ in the #12 range', () => {
+    // Files changed by #12 (base commit to the #12 merge).
     const run = (cmd: string) => execSync(cmd, { cwd: REPO, encoding: 'utf8' }).split('\n').filter(Boolean)
-    const changed = [
-      ...run(`git diff --name-only ${BASE_COMMIT} -- web/src`),
-      ...run('git ls-files --others --exclude-standard -- web/src'),
-    ]
+    const changed = run(`git diff --name-only ${BASE_COMMIT} ${PRE_11_COMMIT} -- web/src`)
     const allowed = /\.stories\.tsx$|\.test\.tsx?$|\/setup\.ts$/
     const forbidden = changed.filter((f) => !allowed.test(f))
     expect(forbidden).toEqual([])
@@ -87,7 +87,7 @@ describe('criterion 7: app runtime files untouched', () => {
 
   it('keeps main.tsx and DesignSystemPage.tsx byte-identical to the base commit', () => {
     for (const f of ['web/src/main.tsx', 'web/src/pages/DesignSystemPage.tsx']) {
-      const base = execSync(`git show ${BASE_COMMIT}:${f}`, { cwd: REPO, encoding: 'utf8' })
+      const base = execSync(`git show ${PRE_11_COMMIT}:${f}`, { cwd: REPO, encoding: 'utf8' })
       expect(readFileSync(`${REPO}${f}`, 'utf8')).toBe(base)
     }
   })
