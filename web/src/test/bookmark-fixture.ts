@@ -11,6 +11,7 @@ export const BOOKMARK_FIXTURE: Bookmark = {
   evidenceType: "Trial",
   savedAt: "2026-11-03T09:12:00Z",
   argumentId: "arg-1",
+  argumentTitle: "Policy reform",
   claimId: "claim-2",
   claimText: "Pilot schemes reduced costs for councils",
   abstract:
@@ -43,3 +44,19 @@ export const BOOKMARK_FIXTURE: Bookmark = {
     },
   },
 }
+
+// A second bookmark of the same work, for list and filter tests.
+export const BOOKMARK_SECOND: Bookmark = {
+  ...BOOKMARK_FIXTURE,
+  id: "bm-9",
+  title: "Follow-up cost analysis",
+  authors: "K. Osei",
+  year: 2025,
+  evidenceType: "Review",
+  claimId: "claim-7",
+  claimText: "Savings lasted beyond year one",
+  status: "Read",
+  notes: [],
+}
+
+export const BOOKMARK_LIST: Bookmark[] = [BOOKMARK_FIXTURE, BOOKMARK_SECOND]

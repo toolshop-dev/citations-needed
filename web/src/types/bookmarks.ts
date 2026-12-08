@@ -55,6 +55,7 @@ export type Bookmark = {
   evidenceType: string
   savedAt: string
   argumentId: string
+  argumentTitle: string
   claimId: string
   claimText: string
   abstract: string | null

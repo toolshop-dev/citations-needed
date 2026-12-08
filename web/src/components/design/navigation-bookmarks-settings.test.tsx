@@ -376,3 +376,69 @@ describe('criterion 12: BookmarkDetail', () => {
     expect(screen.getByText('No abstract was returned for this record.')).toBeTruthy()
   })
 })
+
+import { BookmarksView } from '@/components/design/bookmarks-view'
+import { BOOKMARK_LIST } from '@/test/bookmark-fixture'
+
+// criterion 13: bookmarks view, split and stack
+describe('criterion 13: BookmarksView', () => {
+  const baseProps = {
+    bookmarks: BOOKMARK_LIST,
+    selectedId: null as string | null,
+    onSelect: vi.fn(),
+    onBack: vi.fn(),
+    onOpenBookmark: vi.fn(),
+    onStatusChange: vi.fn(),
+    onAddNote: vi.fn(),
+    onDeleteNote: vi.fn(),
+    onRemove: vi.fn(),
+  }
+  const titleLink = () => screen.queryByRole('link', { name: BOOKMARK_FIXTURE.title })
+
+  it('split: shows the list and the detail side by side, with a prompt when nothing is selected', () => {
+    render(<BookmarksView {...baseProps} layout="split" />)
+    expect(screen.getAllByRole('button', { name: /For:/ })).toHaveLength(2)
+    expect(screen.getByText('Select a bookmark to see its details and notes.')).toBeTruthy()
+  })
+
+  it('split: selecting a row calls onSelect with its id', () => {
+    const onSelect = vi.fn()
+    render(<BookmarksView {...baseProps} onSelect={onSelect} layout="split" />)
+    fireEvent.click(screen.getByRole('button', { name: /Follow-up cost analysis/ }))
+    expect(onSelect).toHaveBeenCalledWith('bm-9')
+  })
+
+  it('stack with no selection: the list only', () => {
+    render(<BookmarksView {...baseProps} layout="stack" />)
+    expect(screen.getAllByRole('button', { name: /For:/ })).toHaveLength(2)
+    expect(titleLink()).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Back to bookmarks' })).toBeNull()
+  })
+
+  it('stack with a selection: the detail with a Back to bookmarks action', () => {
+    const onBack = vi.fn()
+    render(<BookmarksView {...baseProps} selectedId="bm-1" onBack={onBack} layout="stack" />)
+    expect(titleLink()).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to bookmarks' }))
+    expect(onBack).toHaveBeenCalledTimes(1)
+  })
+
+  it('no bookmarks: says so and how to make one', () => {
+    render(<BookmarksView {...baseProps} bookmarks={[]} layout="split" />)
+    expect(screen.getByText('No bookmarks yet.')).toBeTruthy()
+    expect(screen.getByText('Open Find reading on a claim, then bookmark a result.')).toBeTruthy()
+  })
+
+  it('filtered to nothing: says so, and Clear filters restores the list', () => {
+    render(
+      <BookmarksView
+        {...baseProps}
+        layout="split"
+        initialFilters={{ ...NO_FILTERS, evidenceType: 'Observational' }}
+      />,
+    )
+    expect(screen.getByText('No bookmarks match these filters.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(screen.getAllByRole('button', { name: /For:/ })).toHaveLength(2)
+  })
+})
