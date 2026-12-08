@@ -1,5 +1,19 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as dropdown from '@/components/ui/dropdown-menu'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { AppHeader, NAV_DESTINATIONS } from '@/components/design/app-header'
+import { CollapsibleSection } from '@/components/design/collapsible-section'
+import { AbstractDisclosure } from '@/components/design/abstract-disclosure'
+import { BookmarkNotes } from '@/components/design/bookmark-notes'
+import type { Note } from '@/types/bookmarks'
+import { BookmarkFilters, NO_FILTERS } from '@/components/design/bookmark-filters'
+import { BookmarkRow } from '@/components/design/bookmark-row'
+import { BOOKMARK_FIXTURE, BOOKMARK_LIST } from '@/test/bookmark-fixture'
+import { ProvenanceDisclosure } from '@/components/design/provenance-disclosure'
+import { ProvenanceCrossReferences } from '@/components/design/provenance-cross-references'
+import { BookmarkDetail } from '@/components/design/bookmark-detail'
+import { BookmarksView } from '@/components/design/bookmarks-view'
+import { SettingsStageRow, EFFORT_OPTIONS } from '@/components/design/settings-stage-row'
 
 // criterion 1: dropdown menu primitive built on @base-ui/react/menu
 describe('criterion 1: ui/dropdown-menu exports', () => {
@@ -11,9 +25,6 @@ describe('criterion 1: ui/dropdown-menu exports', () => {
   })
 })
 
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach } from 'vitest'
-import { AppHeader, NAV_DESTINATIONS } from '@/components/design/app-header'
 
 afterEach(() => cleanup())
 
@@ -71,8 +82,6 @@ describe('criterion 4: phone header menu', () => {
   })
 })
 
-import { CollapsibleSection } from '@/components/design/collapsible-section'
-import { AbstractDisclosure } from '@/components/design/abstract-disclosure'
 
 // criterion 5: collapsible section
 describe('criterion 5: CollapsibleSection', () => {
@@ -122,8 +131,6 @@ describe('criterion 6: AbstractDisclosure', () => {
   })
 })
 
-import { BookmarkNotes } from '@/components/design/bookmark-notes'
-import type { Note } from '@/types/bookmarks'
 
 // criterion 7: bookmark notes
 describe('criterion 7: BookmarkNotes', () => {
@@ -161,7 +168,6 @@ describe('criterion 7: BookmarkNotes', () => {
   })
 })
 
-import { BookmarkFilters, NO_FILTERS } from '@/components/design/bookmark-filters'
 
 // criterion 8: bookmark filters
 describe('criterion 8: BookmarkFilters', () => {
@@ -197,8 +203,6 @@ describe('criterion 8: BookmarkFilters', () => {
   })
 })
 
-import { BookmarkRow } from '@/components/design/bookmark-row'
-import { BOOKMARK_FIXTURE } from '@/test/bookmark-fixture'
 
 // criterion 9: bookmark row
 describe('criterion 9: BookmarkRow', () => {
@@ -227,7 +231,6 @@ describe('criterion 9: BookmarkRow', () => {
   })
 })
 
-import { ProvenanceDisclosure } from '@/components/design/provenance-disclosure'
 
 // criterion 10: provenance disclosure
 describe('criterion 10: ProvenanceDisclosure', () => {
@@ -281,7 +284,6 @@ describe('criterion 10: ProvenanceDisclosure', () => {
   })
 })
 
-import { ProvenanceCrossReferences } from '@/components/design/provenance-cross-references'
 
 // criterion 11: cross-references
 describe('criterion 11: ProvenanceCrossReferences', () => {
@@ -320,7 +322,6 @@ describe('criterion 11: ProvenanceCrossReferences', () => {
   })
 })
 
-import { BookmarkDetail } from '@/components/design/bookmark-detail'
 
 // criterion 12: bookmark detail order and actions
 describe('criterion 12: BookmarkDetail', () => {
@@ -377,8 +378,6 @@ describe('criterion 12: BookmarkDetail', () => {
   })
 })
 
-import { BookmarksView } from '@/components/design/bookmarks-view'
-import { BOOKMARK_LIST } from '@/test/bookmark-fixture'
 
 // criterion 13: bookmarks view, split and stack
 describe('criterion 13: BookmarksView', () => {
@@ -443,7 +442,6 @@ describe('criterion 13: BookmarksView', () => {
   })
 })
 
-import { SettingsStageRow, EFFORT_OPTIONS } from '@/components/design/settings-stage-row'
 
 // criterion 14: settings stage row
 describe('criterion 14: SettingsStageRow', () => {
