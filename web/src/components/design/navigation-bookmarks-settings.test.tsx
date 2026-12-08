@@ -196,3 +196,33 @@ describe('criterion 8: BookmarkFilters', () => {
     expect(onClear).toHaveBeenCalledTimes(1)
   })
 })
+
+import { BookmarkRow } from '@/components/design/bookmark-row'
+import { BOOKMARK_FIXTURE } from '@/test/bookmark-fixture'
+
+// criterion 9: bookmark row
+describe('criterion 9: BookmarkRow', () => {
+  it('shows title, authors and year, and For: with the claim truncated to one line', () => {
+    render(<BookmarkRow bookmark={BOOKMARK_FIXTURE} selected={false} onSelect={vi.fn()} />)
+    const row = screen.getByRole('button', { name: /Pilot schemes in three cities/ })
+    expect(row.textContent).toContain('Pilot schemes in three cities')
+    expect(row.textContent).toContain('A. Rivera, K. Osei')
+    expect(row.textContent).toContain('2024')
+    const claim = screen.getByText(`For: ${BOOKMARK_FIXTURE.claimText}`)
+    expect(claim.className).toContain('truncate')
+  })
+
+  it('marks the selected row with aria-current="true"', () => {
+    const { rerender } = render(<BookmarkRow bookmark={BOOKMARK_FIXTURE} selected onSelect={vi.fn()} />)
+    expect(screen.getByRole('button').getAttribute('aria-current')).toBe('true')
+    rerender(<BookmarkRow bookmark={BOOKMARK_FIXTURE} selected={false} onSelect={vi.fn()} />)
+    expect(screen.getByRole('button').getAttribute('aria-current')).toBeNull()
+  })
+
+  it('calls onSelect with the bookmark id', () => {
+    const onSelect = vi.fn()
+    render(<BookmarkRow bookmark={BOOKMARK_FIXTURE} selected={false} onSelect={onSelect} />)
+    fireEvent.click(screen.getByRole('button'))
+    expect(onSelect).toHaveBeenCalledWith(BOOKMARK_FIXTURE.id)
+  })
+})
