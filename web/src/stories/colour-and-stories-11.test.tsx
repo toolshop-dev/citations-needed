@@ -1,5 +1,4 @@
 import { readdirSync, readFileSync } from 'node:fs'
-import path from 'node:path'
 import type { FC } from 'react'
 import { cleanup, render } from '@testing-library/react'
 import { composeStories, setProjectAnnotations } from '@storybook/react'

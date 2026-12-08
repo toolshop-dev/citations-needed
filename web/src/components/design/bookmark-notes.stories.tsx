@@ -1,0 +1,22 @@
+import { fn } from 'storybook/test'
+import type { Meta, StoryObj } from '@storybook/react'
+import { BookmarkNotes } from '@/components/design/bookmark-notes'
+
+const meta = {
+  title: 'Design/BookmarkNotes',
+  component: BookmarkNotes,
+  args: {
+    notes: [
+      { id: 'n1', text: 'Check whether the 2019 sample includes the pilot sites.', savedAt: '2026-11-03T09:12:00Z' },
+      { id: 'n2', text: 'Cited by the policy brief; use for the second claim.', savedAt: '2026-12-01T16:40:00Z' },
+    ],
+    onAddNote: fn(),
+    onDeleteNote: fn(),
+  },
+} satisfies Meta<typeof BookmarkNotes>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+export const WithNotes: Story = {}
+export const Empty: Story = { args: { notes: [] } }

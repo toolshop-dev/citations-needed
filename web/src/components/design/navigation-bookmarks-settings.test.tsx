@@ -121,3 +121,42 @@ describe('criterion 6: AbstractDisclosure', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 })
+
+import { BookmarkNotes } from '@/components/design/bookmark-notes'
+import type { Note } from '@/types/bookmarks'
+
+// criterion 7: bookmark notes
+describe('criterion 7: BookmarkNotes', () => {
+  const notes: Note[] = [
+    { id: 'n1', text: 'Older note', savedAt: '2026-11-01T10:00:00Z' },
+    { id: 'n2', text: 'Newer note', savedAt: '2026-12-01T10:00:00Z' },
+  ]
+
+  it('lists notes newest first, each with a delete action', () => {
+    render(<BookmarkNotes notes={notes} onAddNote={vi.fn()} onDeleteNote={vi.fn()} />)
+    const texts = screen.getAllByRole('listitem').map((li) => li.textContent ?? '')
+    expect(texts[0]).toContain('Newer note')
+    expect(texts[1]).toContain('Older note')
+    expect(screen.getAllByRole('button', { name: 'Delete note' })).toHaveLength(2)
+  })
+
+  it('calls onDeleteNote with the note id', () => {
+    const onDeleteNote = vi.fn()
+    render(<BookmarkNotes notes={notes} onAddNote={vi.fn()} onDeleteNote={onDeleteNote} />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete note' })[0])
+    expect(onDeleteNote).toHaveBeenCalledWith('n2')
+  })
+
+  it('has a note input and an Add note action that passes the text', () => {
+    const onAddNote = vi.fn()
+    render(<BookmarkNotes notes={[]} onAddNote={onAddNote} onDeleteNote={vi.fn()} />)
+    fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'A new thought' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add note' }))
+    expect(onAddNote).toHaveBeenCalledWith('A new thought')
+  })
+
+  it('shows an empty line when there are no notes', () => {
+    render(<BookmarkNotes notes={[]} onAddNote={vi.fn()} onDeleteNote={vi.fn()} />)
+    expect(screen.getByText('No notes yet.')).toBeTruthy()
+  })
+})
