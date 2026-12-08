@@ -144,16 +144,21 @@ export function DesignSystemPage() {
       <Section title="05 / Claim tree">
         <div className="flex w-full flex-col gap-4">
           <div className="grid w-full grid-cols-2 gap-2">
-            {CLAIM_ROW_STATES.map((state) => (
-              <ClaimRow
-                key={state}
-                state={state}
-                text="Rents rise when supply is short"
-                evidence={state === "unflagged" ? "holds" : "statistic"}
-                subclaimCount={state === "parent" || state === "nested-counter" ? 2 : 0}
-                readingSaved={state === "nested-counter"}
-              />
-            ))}
+            {CLAIM_ROW_STATES.map((state) => {
+              const hasSubclaims = state === "parent" || state === "nested-counter"
+              return (
+                <ClaimRow
+                  key={state}
+                  state={state}
+                  text="Rents rise when supply is short"
+                  evidence={state === "unflagged" ? "holds" : "statistic"}
+                  subclaimCount={hasSubclaims ? 2 : 0}
+                  readingSaved={state === "nested-counter"}
+                >
+                  {hasSubclaims ? <ClaimRow text="A sub-claim" evidence="source" state="nested" /> : null}
+                </ClaimRow>
+              )
+            })}
           </div>
           <div className="flex flex-wrap gap-2">
             <EvidenceBadge evidence="statistic" />

@@ -31,6 +31,16 @@ describe("criterion 3: ArgumentComposer", () => {
     expect(onSubmit).toHaveBeenCalledWith("Cities should build more housing")
   })
 
+  it("Enter during IME composition does not submit", () => {
+    const onSubmit = vi.fn()
+    render(<ArgumentComposer onSubmit={onSubmit} />)
+    const box = screen.getByRole("textbox")
+    fireEvent.change(box, { target: { value: "Some text" } })
+    fireEvent.keyDown(box, { key: "Enter", isComposing: true })
+    fireEvent.keyDown(box, { key: "Enter", keyCode: 229 })
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
   it("Shift+Enter does not submit", () => {
     const onSubmit = vi.fn()
     render(<ArgumentComposer onSubmit={onSubmit} />)

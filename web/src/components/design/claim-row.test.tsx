@@ -56,12 +56,39 @@ describe("criterion 5: ClaimRow", () => {
     expect(screen.queryByText("Searching…")).toBeNull()
   })
 
-  it("renders the collapsible trigger only when subclaimCount > 0", () => {
-    const { container, unmount } = render(<ClaimRow {...base} state="parent" subclaimCount={2} />)
+  it("renders the collapsible trigger only when subclaimCount > 0 and children are present", () => {
+    const { container, unmount } = render(
+      <ClaimRow {...base} state="parent" subclaimCount={2}>
+        <ClaimRow {...base} text="Child" state="nested" />
+      </ClaimRow>,
+    )
     expect(trigger(container)).not.toBeNull()
     unmount()
     const leaf = render(<ClaimRow {...base} state="flagged" subclaimCount={0} />)
     expect(trigger(leaf.container)).toBeNull()
+  })
+
+  it("renders no trigger with subclaimCount 2 and no children", () => {
+    const { container } = render(<ClaimRow {...base} state="parent" subclaimCount={2} />)
+    expect(trigger(container)).toBeNull()
+    expect(container.querySelector("[aria-expanded]")).toBeNull()
+  })
+
+  it("pluralises the trigger label: 1 sub-claim, 2 sub-claims", () => {
+    const child = <ClaimRow {...base} text="Child" state="nested" />
+    const { unmount } = render(<ClaimRow {...base} state="parent" subclaimCount={1}>{child}</ClaimRow>)
+    expect(screen.getByText("1 sub-claim")).toBeTruthy()
+    unmount()
+    render(<ClaimRow {...base} state="parent" subclaimCount={2}>{child}</ClaimRow>)
+    expect(screen.getByText("2 sub-claims")).toBeTruthy()
+  })
+
+  it("never shows Find reading for holds-as-stated, whatever the state", () => {
+    for (const state of CLAIM_ROW_STATES) {
+      const { unmount } = render(<ClaimRow {...base} state={state} evidence="holds" />)
+      expect(screen.queryByRole("button", { name: "Find reading" }), state).toBeNull()
+      unmount()
+    }
   })
 
   it("shows Reading saved when readingSaved is true", () => {

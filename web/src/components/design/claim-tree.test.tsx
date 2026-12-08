@@ -91,3 +91,38 @@ describe("criterion 8: the tree stays mounted when the reading pane opens", () =
     expect(screen.getByText("Claim A2a")).toBeTruthy()
   })
 })
+
+describe("ClaimTree: reveal and identity", () => {
+  it("opens the ancestors of a selected claim so its row is in the DOM", () => {
+    const onFindReading = vi.fn()
+    render(<ClaimTree claims={claims} selectedClaimId="a2a" onFindReading={onFindReading} />)
+    expect(screen.getByText("Claim A2a")).toBeTruthy()
+    expect(rowFor("Claim A2a").getAttribute("data-state")).toBe("selected")
+    expect(onFindReading).not.toHaveBeenCalled()
+  })
+
+  it("opens the ancestors of a searching claim so its row is in the DOM", () => {
+    render(<ClaimTree claims={claims} searchingClaimId="a2a" />)
+    expect(screen.getByText("Claim A2a")).toBeTruthy()
+    expect(rowFor("Claim A2a").getAttribute("data-state")).toBe("searching")
+  })
+
+  it("expansion is per row when two claims share an id", () => {
+    const dupes: Claim[] = [
+      { id: "d", text: "First top", evidence: "source", subclaims: [{ id: "x", text: "First sub", evidence: "source", subclaims: [] }] },
+      { id: "d", text: "Second top", evidence: "source", subclaims: [{ id: "y", text: "Second sub", evidence: "source", subclaims: [] }] },
+    ]
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+    try {
+      render(<ClaimTree claims={dupes} />)
+      fireEvent.click(triggerFor("First top"))
+      expect(screen.queryByText("First sub")).toBeNull()
+      expect(screen.getByText("Second sub")).toBeTruthy()
+      const keyWarnings = errorSpy.mock.calls.filter((c) => String(c[0]).includes("key"))
+      expect(keyWarnings).toEqual([])
+    } finally {
+      errorSpy.mockRestore()
+    }
+  })
+})
+

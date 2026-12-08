@@ -28,7 +28,9 @@ export function ArgumentComposer({ onSubmit, className }: ArgumentComposerProps)
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) {
+    // IME composition: Enter confirms a candidate and must not submit.
+    const composing = e.nativeEvent.isComposing || e.keyCode === 229
+    if (e.key === "Enter" && !e.shiftKey && !composing) {
       e.preventDefault()
       submit()
     }

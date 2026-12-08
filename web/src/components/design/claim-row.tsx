@@ -36,8 +36,11 @@ export function ClaimRow({
   children,
   className,
 }: ClaimRowProps) {
-  const hasSubclaims = subclaimCount > 0
-  const showFindReading = state !== "searching" && state !== "unflagged"
+  // The trigger needs both a count and real sub-claim rows to open.
+  const hasChildren = children !== undefined && children !== null && children !== false
+  const showTrigger = subclaimCount > 0 && hasChildren
+  // Holds-as-stated claims never get Find reading (spec 5.4).
+  const showFindReading = state !== "searching" && state !== "unflagged" && evidence !== "holds"
 
   return (
     <div
@@ -68,13 +71,13 @@ export function ClaimRow({
             )
           )}
           {readingSaved && <span className="text-xs text-parchment-positive-ink">Reading saved</span>}
-          {hasSubclaims && (
+          {showTrigger && (
             <CollapsibleTrigger className="text-xs font-semibold text-parchment-accent">
-              {subclaimCount} sub-claims
+              {`${subclaimCount} ${subclaimCount === 1 ? "sub-claim" : "sub-claims"}`}
             </CollapsibleTrigger>
           )}
         </div>
-        {hasSubclaims && children && <CollapsiblePanel className="flex flex-col gap-2">{children}</CollapsiblePanel>}
+        {showTrigger && <CollapsiblePanel className="flex flex-col gap-2">{children}</CollapsiblePanel>}
       </Collapsible>
     </div>
   )

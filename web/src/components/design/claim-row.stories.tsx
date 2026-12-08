@@ -30,10 +30,24 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Parent: Story = { args: { state: 'parent', subclaimCount: 2, recency: undefined, note: undefined } }
+export const Parent: Story = {
+  args: { state: 'parent', subclaimCount: 2, recency: undefined, note: undefined },
+  render: (args) => (
+    <ClaimRow {...args}>
+      <ClaimRow text="A sub-claim" evidence="source" state="nested" />
+    </ClaimRow>
+  ),
+}
 export const Nested: Story = { args: { state: 'nested', evidence: 'source', recency: undefined } }
 export const Selected: Story = { args: { state: 'selected' } }
 export const Searching: Story = { args: { state: 'searching' } }
 export const Unflagged: Story = { args: { state: 'unflagged', evidence: 'holds', note: undefined, recency: undefined } }
-export const NestedCounter: Story = { args: { state: 'nested-counter', subclaimCount: 1, readingSaved: true } }
+export const NestedCounter: Story = {
+  args: { state: 'nested-counter', subclaimCount: 1, readingSaved: true },
+  render: (args) => (
+    <ClaimRow {...args}>
+      <ClaimRow text="A sub-claim" evidence="source" state="nested" />
+    </ClaimRow>
+  ),
+}
 export const Flagged: Story = {}
