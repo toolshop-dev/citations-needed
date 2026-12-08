@@ -148,17 +148,21 @@ type ReadingWorkspaceProps = {
   tree: ReactNode
   pane: ReactNode
   paneOpen: boolean
+  presentation?: "inline" | "dialog"
 }
 
 // The tree sits in the same slot in both states, so opening or closing the
-// pane never remounts it. On desktop the pane takes a column beside the tree.
-export function ReadingWorkspace({ tree, pane, paneOpen }: ReadingWorkspaceProps) {
+// pane never remounts it. Inline on desktop, the pane takes a column beside the
+// tree. As a dialog (phone) it is portalled full screen, so no column is reserved.
+export function ReadingWorkspace({ tree, pane, paneOpen, presentation = "inline" }: ReadingWorkspaceProps) {
+  const inline = presentation === "inline"
   return (
     <div className="flex items-stretch">
       <div className="min-w-0 flex-1">{tree}</div>
-      {paneOpen ? (
+      {paneOpen && inline ? (
         <div className="w-[min(420px,45%)] shrink-0 border-l border-parchment-rule">{pane}</div>
       ) : null}
+      {paneOpen && !inline ? pane : null}
     </div>
   )
 }
