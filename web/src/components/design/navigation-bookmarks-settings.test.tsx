@@ -226,3 +226,96 @@ describe('criterion 9: BookmarkRow', () => {
     expect(onSelect).toHaveBeenCalledWith(BOOKMARK_FIXTURE.id)
   })
 })
+
+import { ProvenanceDisclosure } from '@/components/design/provenance-disclosure'
+
+// criterion 10: provenance disclosure
+describe('criterion 10: ProvenanceDisclosure', () => {
+  const p = BOOKMARK_FIXTURE.provenance
+
+  it('is a collapsed section titled "How this was found", closed by default', () => {
+    render(<ProvenanceDisclosure provenance={p} claimId="claim-2" onOpenBookmark={vi.fn()} />)
+    const trigger = screen.getByRole('button', { name: 'How this was found' })
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByText(p.whyRecommended)).toBeNull()
+  })
+
+  it('when open, shows the parts in the specified order', () => {
+    render(<ProvenanceDisclosure provenance={p} claimId="claim-2" onOpenBookmark={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'How this was found' }))
+    const body = document.body.textContent ?? ''
+    const markers = [
+      p.whyRecommended,
+      p.claimPath.join(' > '),
+      p.evidenceType,
+      p.gapNote,
+      p.subClaims[0],
+      p.searchQueries[0],
+      p.candidates[0].title,
+      p.models,
+      'Saved 2026-11-03',
+      'Surfaced for 2 claims',
+    ]
+    const positions = markers.map((m) => {
+      const at = body.indexOf(m)
+      expect(at, `missing: ${m}`).toBeGreaterThanOrEqual(0)
+      return at
+    })
+    expect(positions).toEqual([...positions].sort((a, b) => a - b))
+  })
+
+  it('marks the chosen candidate', () => {
+    render(<ProvenanceDisclosure provenance={p} claimId="claim-2" onOpenBookmark={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'How this was found' }))
+    const chosen = screen.getByText(p.candidates[0].title).closest('li')
+    expect(chosen?.textContent).toContain('Chosen')
+    expect(screen.getByText(p.candidates[1].title).closest('li')?.textContent).not.toContain('Chosen')
+  })
+
+  it('keeps the argument text collapsed inside the section, behind its own toggle', () => {
+    render(<ProvenanceDisclosure provenance={p} claimId="claim-2" onOpenBookmark={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'How this was found' }))
+    expect(screen.queryByText(p.argumentAsWritten)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Argument text as it was' }))
+    expect(screen.getByText(p.argumentAsWritten)).toBeTruthy()
+  })
+})
+
+import { ProvenanceCrossReferences } from '@/components/design/provenance-cross-references'
+
+// criterion 11: cross-references
+describe('criterion 11: ProvenanceCrossReferences', () => {
+  const refs = BOOKMARK_FIXTURE.provenance.crossReferences
+
+  it('lists the surfaced claims, marking the selected one and this bookmark claim', () => {
+    render(<ProvenanceCrossReferences crossReferences={refs} currentClaimId="claim-2" onOpenBookmark={vi.fn()} />)
+    expect(screen.getByText('Surfaced for 2 claims:')).toBeTruthy()
+    const current = screen.getByText('Pilot schemes reduced costs for councils').closest('li')
+    expect(current?.textContent).toContain('this bookmark')
+    expect(current?.textContent).toContain('selected')
+    const other = screen.getByText('Uptake depends on local engagement').closest('li')
+    expect(other?.textContent).not.toContain('selected')
+    expect(other?.textContent).not.toContain('this bookmark')
+  })
+
+  it('lists other bookmarks of the work, and each opens that bookmark', () => {
+    const onOpenBookmark = vi.fn()
+    render(<ProvenanceCrossReferences crossReferences={refs} currentClaimId="claim-2" onOpenBookmark={onOpenBookmark} />)
+    expect(screen.getByText('Also bookmarked for:')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Follow-up cost analysis/ }))
+    expect(onOpenBookmark).toHaveBeenCalledWith('bm-9')
+  })
+
+  it('says so when there are no other bookmarks', () => {
+    render(
+      <ProvenanceCrossReferences
+        crossReferences={{ ...refs, otherBookmarks: [] }}
+        currentClaimId="claim-2"
+        onOpenBookmark={vi.fn()}
+      />,
+    )
+    expect(screen.getByText('Also bookmarked for:')).toBeTruthy()
+    expect(screen.getByText('No other bookmarks for this work.')).toBeTruthy()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+})
