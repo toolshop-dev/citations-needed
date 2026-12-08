@@ -80,7 +80,8 @@ describe('criterion 7: app runtime files untouched', () => {
       ...run(`git diff --name-only ${BASE_COMMIT} -- web/src`),
       ...run('git ls-files --others --exclude-standard -- web/src'),
     ]
-    const allowed = /\.stories\.tsx$|\.test\.tsx?$|\/setup\.ts$/
+    // Issue #8 adds design-system components and the evidence badge tokens in index.css.
+    const allowed = /\.stories\.tsx$|\.test\.tsx?$|\/setup\.ts$|^web\/src\/components\/design\/|^web\/src\/index\.css$/
     const forbidden = changed.filter((f) => !allowed.test(f))
     expect(forbidden).toEqual([])
   })
