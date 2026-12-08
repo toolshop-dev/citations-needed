@@ -160,3 +160,39 @@ describe('criterion 7: BookmarkNotes', () => {
     expect(screen.getByText('No notes yet.')).toBeTruthy()
   })
 })
+
+import { BookmarkFilters, NO_FILTERS } from '@/components/design/bookmark-filters'
+
+// criterion 8: bookmark filters
+describe('criterion 8: BookmarkFilters', () => {
+  const options = {
+    arguments: ['Policy reform'],
+    claims: ['Pilot schemes reduced costs'],
+    evidenceTypes: ['Trial', 'Review'],
+  }
+
+  it('shows a select for argument, claim, evidence type and saved date', () => {
+    render(<BookmarkFilters value={NO_FILTERS} options={options} onChange={vi.fn()} onClear={vi.fn()} />)
+    for (const label of ['Argument', 'Claim', 'Evidence type', 'Saved']) {
+      expect(screen.getByRole('combobox', { name: label })).toBeTruthy()
+    }
+  })
+
+  it('shows Clear filters only when a filter is set, and calls onClear', () => {
+    const onClear = vi.fn()
+    const { rerender } = render(
+      <BookmarkFilters value={NO_FILTERS} options={options} onChange={vi.fn()} onClear={onClear} />,
+    )
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull()
+    rerender(
+      <BookmarkFilters
+        value={{ ...NO_FILTERS, evidenceType: 'Trial' }}
+        options={options}
+        onChange={vi.fn()}
+        onClear={onClear}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(onClear).toHaveBeenCalledTimes(1)
+  })
+})
