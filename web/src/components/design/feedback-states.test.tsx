@@ -198,12 +198,3 @@ describe('criterion 12: FeedbackMessage renders one message and one button per v
     })
   }
 })
-
-describe('criteria 8, 10, 12: feedback and progress states (added in later groups)', () => {
-  it('placeholder so the file keeps its later groups', () => {
-    expect(true).toBe(true)
-  })
-})
-
-// Keep vi referenced for later groups.
-void vi
