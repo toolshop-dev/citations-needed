@@ -1,0 +1,85 @@
+import { ChevronDownIcon } from "lucide-react"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { cn } from "@/lib/utils"
+
+export const NAV_DESTINATIONS = [
+  { id: "arguments", label: "Arguments", href: "/arguments" },
+  { id: "bookmarks", label: "Bookmarks", href: "/bookmarks" },
+  { id: "settings", label: "Settings", href: "/settings" },
+] as const
+
+export type NavDestinationId = (typeof NAV_DESTINATIONS)[number]["id"]
+
+type AppHeaderProps = {
+  variant: "desktop" | "phone"
+  bookmarkCount: number
+  current?: NavDestinationId
+  onNavigate?: (href: string) => void
+  // Stories use this to show the phone menu already open.
+  defaultMenuOpen?: boolean
+}
+
+const linkClass =
+  "rounded-[var(--radius)] px-2 py-1 text-sm text-parchment-accent hover:bg-accent aria-[current=page]:font-semibold aria-[current=page]:underline"
+
+export function AppHeader({ variant, bookmarkCount, current, onNavigate, defaultMenuOpen }: AppHeaderProps) {
+  const countFor = (id: NavDestinationId) => (id === "bookmarks" ? bookmarkCount : null)
+
+  return (
+    <header className="flex h-[60px] items-center justify-between gap-4 border-b border-border bg-card px-4 text-parchment-accent">
+      <a
+        href="/arguments"
+        onClick={() => onNavigate?.("/arguments")}
+        className="font-serif text-base font-semibold text-parchment-ink"
+      >
+        Citations Needed
+      </a>
+
+      {variant === "desktop" ? (
+        <nav aria-label="Main" className="flex items-center gap-1">
+          {NAV_DESTINATIONS.map((d) => {
+            const count = countFor(d.id)
+            return (
+              <a
+                key={d.id}
+                href={d.href}
+                aria-current={current === d.id ? "page" : undefined}
+                onClick={() => onNavigate?.(d.href)}
+                className={cn(linkClass)}
+              >
+                {d.label}
+                {count !== null && <span className="ml-1 text-parchment-muted-ink">{count}</span>}
+              </a>
+            )
+          })}
+        </nav>
+      ) : (
+        <DropdownMenu defaultOpen={defaultMenuOpen}>
+          <DropdownMenuTrigger
+            aria-label="Menu"
+            className="flex items-center gap-1 rounded-[var(--radius)] border border-border bg-card px-2.5 py-1.5 text-sm text-parchment-accent"
+          >
+            Menu
+            <ChevronDownIcon className="size-4" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            {NAV_DESTINATIONS.map((d) => (
+              <DropdownMenuItem
+                key={d.id}
+                render={<a href={d.href} onClick={() => onNavigate?.(d.href)} />}
+                aria-current={current === d.id ? "page" : undefined}
+              >
+                {d.label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </header>
+  )
+}

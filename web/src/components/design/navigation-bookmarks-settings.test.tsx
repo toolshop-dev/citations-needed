@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import * as dropdown from '@/components/ui/dropdown-menu'
 
 // criterion 1: dropdown menu primitive built on @base-ui/react/menu
@@ -8,5 +8,65 @@ describe('criterion 1: ui/dropdown-menu exports', () => {
     expect(dropdown.DropdownMenuTrigger).toBeTypeOf('function')
     expect(dropdown.DropdownMenuContent).toBeTypeOf('function')
     expect(dropdown.DropdownMenuItem).toBeTypeOf('function')
+  })
+})
+
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach } from 'vitest'
+import { AppHeader, NAV_DESTINATIONS } from '@/components/design/app-header'
+
+afterEach(() => cleanup())
+
+// criterion 2: one destination list, Arguments, Bookmarks, Settings
+describe('criterion 2: AppHeader destinations', () => {
+  it('lists Arguments, Bookmarks, Settings in that order with labels and hrefs', () => {
+    expect(NAV_DESTINATIONS.map((d) => [d.label, d.href])).toEqual([
+      ['Arguments', '/arguments'],
+      ['Bookmarks', '/bookmarks'],
+      ['Settings', '/settings'],
+    ])
+  })
+})
+
+// criterion 3: desktop variant
+describe('criterion 3: desktop header', () => {
+  it('renders the three destinations as links, with the count and aria-current', () => {
+    render(<AppHeader variant="desktop" bookmarkCount={4} current="bookmarks" />)
+    expect(screen.getByRole('link', { name: 'Arguments' }).getAttribute('href')).toBe('/arguments')
+    const bookmarks = screen.getByRole('link', { name: /Bookmarks/ })
+    expect(bookmarks.getAttribute('href')).toBe('/bookmarks')
+    expect(bookmarks.textContent).toContain('4')
+    expect(bookmarks.getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: 'Arguments' }).getAttribute('aria-current')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Settings' }).getAttribute('href')).toBe('/settings')
+  })
+
+  it('links the product name to Arguments', () => {
+    render(<AppHeader variant="desktop" bookmarkCount={0} />)
+    expect(screen.getByRole('link', { name: 'Citations Needed' }).getAttribute('href')).toBe('/arguments')
+  })
+
+  it('calls onNavigate with the href when a destination is clicked', () => {
+    const onNavigate = vi.fn()
+    render(<AppHeader variant="desktop" bookmarkCount={0} onNavigate={onNavigate} />)
+    fireEvent.click(screen.getByRole('link', { name: 'Settings' }))
+    expect(onNavigate).toHaveBeenCalledWith('/settings')
+  })
+})
+
+// criterion 4: phone variant opens a menu with the same destinations
+describe('criterion 4: phone header menu', () => {
+  it('renders a menu trigger and, once opened, the same labels and hrefs', () => {
+    render(<AppHeader variant="phone" bookmarkCount={2} />)
+    const trigger = screen.getByRole('button', { name: 'Menu' })
+    expect(trigger.getAttribute('aria-haspopup')).toBe('menu')
+    fireEvent.click(trigger)
+    const items = screen.getAllByRole('menuitem')
+    expect(items.map((i) => [i.textContent?.trim(), i.getAttribute('href')])).toEqual([
+      ['Arguments', '/arguments'],
+      ['Bookmarks', '/bookmarks'],
+      ['Settings', '/settings'],
+    ])
+    expect(within(screen.getByRole('menu')).getAllByRole('menuitem')).toHaveLength(3)
   })
 })
