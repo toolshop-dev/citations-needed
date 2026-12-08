@@ -319,3 +319,60 @@ describe('criterion 11: ProvenanceCrossReferences', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 })
+
+import { BookmarkDetail } from '@/components/design/bookmark-detail'
+
+// criterion 12: bookmark detail order and actions
+describe('criterion 12: BookmarkDetail', () => {
+  const b = BOOKMARK_FIXTURE
+  const renderDetail = (extra: Partial<Parameters<typeof BookmarkDetail>[0]> = {}) => {
+    const props = {
+      bookmark: b,
+      onStatusChange: vi.fn(),
+      onAddNote: vi.fn(),
+      onDeleteNote: vi.fn(),
+      onRemove: vi.fn(),
+      onOpenBookmark: vi.fn(),
+      ...extra,
+    }
+    render(<BookmarkDetail {...props} />)
+    return props
+  }
+
+  it('shows the parts in order, with provenance after status and abstract, and remove last', () => {
+    renderDetail()
+    const at = (el: HTMLElement | null) => {
+      if (!el) throw new Error('missing element')
+      return el
+    }
+    const title = at(screen.getByRole('link', { name: b.title }))
+    const claimLabel = at(screen.getByText('Bookmarked for:'))
+    const status = at(screen.getByRole('group', { name: 'Reading status' }))
+    const abstract = at(screen.getByText(b.abstract ?? ''))
+    const notes = at(screen.getByText('Notes', { selector: 'h3,h4,span,p,div' }))
+    const provenance = at(screen.getByRole('button', { name: 'How this was found' }))
+    const remove = at(screen.getByRole('button', { name: 'Remove bookmark' }))
+    const order = [title, claimLabel, status, abstract, notes, provenance, remove]
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+    expect(title.getAttribute('href')).toBe(b.url)
+    expect(screen.getByText(b.claimText)).toBeTruthy()
+  })
+
+  it('shows the status with To read as the selected value', () => {
+    renderDetail()
+    expect(screen.getByRole('button', { name: 'To read' }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('calls onRemove from Remove bookmark', () => {
+    const { onRemove } = renderDetail()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove bookmark' }))
+    expect(onRemove).toHaveBeenCalledWith(b.id)
+  })
+
+  it('shows the no-abstract line when the bookmark has no abstract', () => {
+    renderDetail({ bookmark: { ...b, abstract: null } })
+    expect(screen.getByText('No abstract was returned for this record.')).toBeTruthy()
+  })
+})
