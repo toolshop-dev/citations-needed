@@ -1,0 +1,30 @@
+import type { Preview } from '@storybook/react-vite'
+import '../src/index.css'
+import { TooltipProvider } from '@/components/ui/tooltip'
+
+// Same font request as index.html, added here so the app entry stays untouched.
+const FONT_HREF =
+  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap'
+
+function loadFonts() {
+  if (document.querySelector('link[data-storybook-fonts]')) return
+  const link = document.createElement('link')
+  link.rel = 'stylesheet'
+  link.href = FONT_HREF
+  link.dataset.storybookFonts = 'true'
+  document.head.appendChild(link)
+}
+
+loadFonts()
+
+const preview: Preview = {
+  decorators: [
+    (Story) => (
+      <TooltipProvider>
+        <Story />
+      </TooltipProvider>
+    ),
+  ],
+}
+
+export default preview

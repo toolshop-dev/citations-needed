@@ -30,3 +30,14 @@ If you are developing a production application, we recommend enabling type-aware
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+
+## Storybook
+
+The design-system primitives are previewed in Storybook, with the parchment theme, Inter and Newsreader fonts and the `TooltipProvider` applied as in the app.
+
+- `npm run storybook` starts the dev server at http://localhost:6006
+- `npm run build-storybook` writes a static build to `storybook-static/`
+
+Stories live next to their components as `*.stories.tsx`. The accessibility add-on reports missing names and contrast problems in the Accessibility panel; its findings are advisory and do not fail the build.
+
+Tests run with `npm test` (Vitest, jsdom). They mount every story and check that no story throws or logs a console error, and that no colour is hard-coded in the stories or `.storybook/`.
