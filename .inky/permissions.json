@@ -1,0 +1,20 @@
+{
+  "roles": {
+    "chat": {
+      "read": ["{streams}"],
+      "commands": ["inky-pr", "inky-prstate", "inky-policy status", "gh pr view", "gh pr list", "git log", "git status", "git diff"]
+    },
+    "orchestrator": {
+      "read": ["{streams}"],
+      "commands": ["inky-pr", "inky-prstate", "inky-policy status", "gh pr view", "gh pr list", "git log", "git status", "git diff"]
+    },
+    "worker": {
+      "read": ["{streams}"],
+      "commands": ["inky-pr", "gh pr view", "gh pr checks", "gh issue view", "git status", "git diff", "git log", "git add", "git commit"]
+    },
+    "investigator": {
+      "read": ["{streams}"],
+      "commands": ["git log", "git diff", "git show", "gh pr view", "gh run list", "gh run view", "inky-pr"]
+    }
+  }
+}

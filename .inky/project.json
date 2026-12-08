@@ -1,0 +1,11 @@
+{
+  "name": "github",
+  "worktree": {},
+  "tracker": "github",
+  "issue_id_pattern": "^#?[0-9]+$",
+  "kickoff": {
+    "issue": "Work on {id}: {title}. Read the repository's contributing notes first, make the change with tests, open a draft pull request, then stop. If it finishes {id}, put `Closes {id}` on its own line in the description; if it leaves work open, put `Refs {id}` on its own line instead, with a `Remaining:` line saying what is left and a `Follow-up: #M` line naming the issue that takes it. Refs without both is refused."
+  },
+  "approval": "reviews",
+  "requires": []
+}

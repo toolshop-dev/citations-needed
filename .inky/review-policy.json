@@ -1,0 +1,24 @@
+{
+  "name": "github",
+  "tiers": [
+    {
+      "name": "REVIEW",
+      "label": "tier:review",
+      "default": true,
+      "requires": [],
+      "evidence": {
+        "visible": "none",
+        "behavioural": "none",
+        "quiet": "none"
+      }
+    }
+  ],
+  "evidence": [],
+  "change_kinds": {
+    "quiet": [],
+    "behavioural": [],
+    "visible": []
+  },
+  "bots": [],
+  "reason_min_chars": 10
+}
