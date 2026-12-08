@@ -442,3 +442,50 @@ describe('criterion 13: BookmarksView', () => {
     expect(screen.getAllByRole('button', { name: /For:/ })).toHaveLength(2)
   })
 })
+
+import { SettingsStageRow, EFFORT_OPTIONS } from '@/components/design/settings-stage-row'
+
+// criterion 14: settings stage row
+describe('criterion 14: SettingsStageRow', () => {
+  const modelOptions = [
+    { value: 'model-a', label: 'Model A' },
+    { value: 'model-b', label: 'Model B' },
+  ]
+  const props = () => ({
+    variant: 'desktop' as const,
+    stage: 'Structuring',
+    model: 'model-a',
+    modelOptions,
+    effort: 'low' as const,
+    onModelChange: vi.fn(),
+    onEffortChange: vi.fn(),
+  })
+
+  it('offers Low, Medium and High as the effort options', () => {
+    expect(EFFORT_OPTIONS.map((o) => o.label)).toEqual(['Low', 'Medium', 'High'])
+  })
+
+  it('uses select fields for model and effort', () => {
+    render(<SettingsStageRow {...props()} />)
+    expect(screen.getByRole('combobox', { name: 'Model' })).toBeTruthy()
+    expect(screen.getByRole('combobox', { name: 'Effort' })).toBeTruthy()
+  })
+
+  it('calls onEffortChange at once when effort is picked', () => {
+    const p = props()
+    render(<SettingsStageRow {...p} />)
+    fireEvent.click(screen.getByRole('combobox', { name: 'Effort' }))
+    const high = screen.getByRole('option', { name: 'High' })
+    fireEvent.pointerDown(high)
+    fireEvent.pointerUp(high)
+    fireEvent.click(high)
+    expect(p.onEffortChange).toHaveBeenCalledWith('high')
+  })
+
+  it('has no submit button, no form and no save button', () => {
+    const { container } = render(<SettingsStageRow {...props()} />)
+    expect(container.querySelector('button[type=submit]')).toBeNull()
+    expect(container.querySelector('form')).toBeNull()
+    expect(screen.queryByRole('button', { name: /save/i })).toBeNull()
+  })
+})
