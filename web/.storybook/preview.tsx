@@ -15,7 +15,19 @@ function loadFonts() {
   document.head.appendChild(link)
 }
 
+// The preview ships no favicon, so the browser's automatic /favicon.ico request
+// would log a 404. An empty data icon stops that request.
+function suppressFavicon() {
+  if (document.querySelector('link[data-storybook-icon]')) return
+  const link = document.createElement('link')
+  link.rel = 'icon'
+  link.href = 'data:,'
+  link.dataset.storybookIcon = 'true'
+  document.head.appendChild(link)
+}
+
 loadFonts()
+suppressFavicon()
 
 const preview: Preview = {
   decorators: [

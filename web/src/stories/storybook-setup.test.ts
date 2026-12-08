@@ -45,6 +45,12 @@ describe('criterion 2: .storybook config', () => {
     expect(preview).toContain('Newsreader')
     expect(preview).toContain('fonts.googleapis.com')
   })
+
+  it('suppresses the automatic /favicon.ico request with an empty icon link', () => {
+    const preview = read('.storybook/preview.tsx')
+    expect(preview).toContain("link.rel = 'icon'")
+    expect(preview).toContain("link.href = 'data:,'")
+  })
 })
 
 describe('criterion 8: README Storybook section', () => {
