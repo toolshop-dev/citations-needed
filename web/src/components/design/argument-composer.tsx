@@ -1,0 +1,61 @@
+import { useId, useState, type KeyboardEvent } from "react"
+import { Textarea } from "@/components/ui/textarea"
+import { SubmitButton } from "@/components/design/submit-button"
+import { cn } from "@/lib/utils"
+
+export const COMPOSER_PLACEHOLDER = "Paste or describe an argument. Ramble if you like."
+const EMPTY_MESSAGE = "Write something first."
+
+export type ArgumentComposerProps = {
+  onSubmit: (text: string) => void
+  className?: string
+}
+
+// Argument text entry. Enter submits; Shift+Enter inserts a line break.
+export function ArgumentComposer({ onSubmit, className }: ArgumentComposerProps) {
+  const [text, setText] = useState("")
+  const [error, setError] = useState<string | null>(null)
+  const errorId = useId()
+  const isEmpty = text.trim().length === 0
+
+  const submit = () => {
+    if (isEmpty) {
+      setError(EMPTY_MESSAGE)
+      return
+    }
+    setError(null)
+    onSubmit(text)
+  }
+
+  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault()
+      submit()
+    }
+  }
+
+  return (
+    <div className={cn("flex w-full flex-col gap-1.5", className)}>
+      <div className="flex items-end gap-2 rounded-[var(--radius)] border border-border bg-card p-2">
+        <Textarea
+          value={text}
+          placeholder={COMPOSER_PLACEHOLDER}
+          aria-describedby={error ? errorId : undefined}
+          aria-invalid={error ? true : undefined}
+          onChange={(e) => {
+            setText(e.target.value)
+            if (error) setError(null)
+          }}
+          onKeyDown={onKeyDown}
+          className="max-h-48 min-h-11 flex-1 overflow-y-auto border-0 bg-transparent px-1 py-2 text-[15px] text-parchment-ink placeholder:text-parchment-muted-ink focus-visible:ring-0"
+        />
+        <SubmitButton disabled={isEmpty} onClick={submit} />
+      </div>
+      {error && (
+        <p id={errorId} role="alert" className="text-xs text-parchment-destructive-ink">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}

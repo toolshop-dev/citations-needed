@@ -1,0 +1,25 @@
+import type { Meta, StoryObj } from '@storybook/react'
+import { EvidenceBadge } from '@/components/design/evidence-badge'
+import { EVIDENCE_TYPES } from '@/lib/claims'
+
+const meta = {
+  title: 'Design/EvidenceBadge',
+  component: EvidenceBadge,
+  args: { evidence: 'statistic' },
+  argTypes: {
+    evidence: { control: 'select', options: [...EVIDENCE_TYPES] },
+  },
+} satisfies Meta<typeof EvidenceBadge>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+export const AllValues: Story = {
+  render: () => (
+    <div className="flex flex-wrap items-start gap-2">
+      {EVIDENCE_TYPES.map((evidence) => (
+        <EvidenceBadge key={evidence} evidence={evidence} />
+      ))}
+    </div>
+  ),
+}
