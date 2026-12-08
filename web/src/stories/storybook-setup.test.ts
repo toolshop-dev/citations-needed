@@ -68,12 +68,12 @@ describe('gitignore', () => {
 
 describe('criterion 7: app runtime files untouched', () => {
   it('only changes new *.stories.tsx and test files under web/src/', () => {
-    const changed = execSync(`git diff --name-only ${BASE_COMMIT} -- web/src`, {
-      cwd: REPO,
-      encoding: 'utf8',
-    })
-      .split('\n')
-      .filter(Boolean)
+    // Tracked changes since the base commit, plus new files not yet added.
+    const run = (cmd: string) => execSync(cmd, { cwd: REPO, encoding: 'utf8' }).split('\n').filter(Boolean)
+    const changed = [
+      ...run(`git diff --name-only ${BASE_COMMIT} -- web/src`),
+      ...run('git ls-files --others --exclude-standard -- web/src'),
+    ]
     const allowed = /\.stories\.tsx$|\.test\.tsx?$|\/setup\.ts$/
     const forbidden = changed.filter((f) => !allowed.test(f))
     expect(forbidden).toEqual([])
