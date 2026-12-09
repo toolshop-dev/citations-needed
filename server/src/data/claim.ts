@@ -118,3 +118,23 @@ export async function listChildClaimTexts(
     .limit(limit)
   return rows.map((r) => r.text)
 }
+
+export type ClaimRow = {
+  id: number
+  parentId: number | null
+  text: string
+  evidence: string | null
+  note: string | null
+  recency: string | null
+  hasReading: boolean
+}
+
+/** The claims of an argument the owner holds, in stored order. hasReading is true when a run exists for the claim. */
+export async function listClaims(db: Database, ownerId: number, argumentId: number): Promise<ClaimRow[]> {
+  return queryRows<ClaimRow>(db, sql`
+    SELECT c.id, c.parent_id AS "parentId", c.text, c.evidence, c.note, c.recency,
+      EXISTS (SELECT 1 FROM run r WHERE r.claim_id = c.id AND r.owner_id = c.owner_id) AS "hasReading"
+    FROM claim c
+    WHERE c.owner_id = ${ownerId}::integer AND c.argument_id = ${argumentId}::integer
+    ORDER BY c.id`)
+}
