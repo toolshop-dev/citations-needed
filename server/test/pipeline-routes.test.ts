@@ -297,3 +297,52 @@ describe('pipeline routes: failures', () => {
     }
   })
 })
+
+describe('AC8: a run uses the owner\'s saved model and effort for each stage', () => {
+  it("uses Alice's saved plan choice for her run, and does not apply it to Bob", async () => {
+    const requested: string[] = []
+    const provider = {
+      specificationVersion: 'v4' as const,
+      languageModel: (id: string) => {
+        requested.push(id)
+        return stageModel()
+      },
+    } as never
+    const started = await startApp({
+      config: pipelineConfig,
+      registry: createProviderRegistry({ fake: provider, anthropic: provider }),
+      search: createPipelineSearch(openAlexRecording(), openAlexConfig({})),
+    })
+    try {
+      const saved = await fetch(`${started.base}/api/settings/plan`, {
+        method: 'PUT',
+        headers: { Authorization: basic(ALICE), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: 'anthropic:claude-opus-5-5', effort: 'high' }),
+      })
+      expect(saved.status).toBe(200)
+
+      requested.length = 0
+      const reading = await fetch(`${started.base}/api/claims/${claimId}/reading`, {
+        method: 'POST',
+        headers: { Authorization: basic(ALICE) },
+      })
+      expect(reading.status).toBe(200)
+      const { runId } = (await reading.json()) as { runId: number }
+      expect(requested).toContain('claude-opus-5-5')
+      expect(requested).toContain('model')
+      const [stored] = await ctx.db.select({ planModel: run.planModel, planEffort: run.planEffort }).from(run).where(eq(run.id, runId))
+      expect(stored).toEqual({ planModel: 'anthropic:claude-opus-5-5', planEffort: 'high' })
+
+      requested.length = 0
+      const bobStructure = await fetch(`${started.base}/api/arguments/${bobArgumentId}/structure`, {
+        method: 'POST',
+        headers: { Authorization: basic(BOB) },
+      })
+      expect(bobStructure.status).toBe(200)
+      expect(requested).not.toContain('claude-opus-5-5')
+      expect(requested.every((id) => id === 'model')).toBe(true)
+    } finally {
+      await new Promise<void>((resolve) => started.server.close(() => resolve()))
+    }
+  })
+})
