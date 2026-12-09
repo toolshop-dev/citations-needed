@@ -42,6 +42,14 @@ describe('loadConfig', () => {
     expect(loadConfig({ ...complete, PORT: '8080' }).port).toBe(8080)
   })
 
+  it('passes ANTHROPIC_API_KEY through when it is set', () => {
+    expect(loadConfig({ ...complete, ANTHROPIC_API_KEY: 'placeholder-key' }).anthropicApiKey).toBe('placeholder-key')
+  })
+
+  it('leaves anthropicApiKey undefined when ANTHROPIC_API_KEY is not set', () => {
+    expect(loadConfig(complete).anthropicApiKey).toBeUndefined()
+  })
+
   it('returns both users and the database URL', () => {
     const config = loadConfig(complete)
     expect(config.databaseUrl).toBe(complete.DATABASE_URL)
