@@ -231,3 +231,35 @@ describe("AC17: bookmarks at phone width", () => {
     expect(window.location.hash).toBe("#/bookmarks")
   })
 })
+
+describe("fix round 1: status change failures", () => {
+  it("restores the server's status when the PATCH fails, and keeps the error line", async () => {
+    stubApi({
+      "GET /api/bookmarks/:id": () => json(DETAIL),
+      "PATCH /api/bookmarks/:id": () => new Response(null, { status: 500 }),
+    })
+    render(<BookmarksPage id="2" bookmarks={BOOKMARK_ROWS.map(toItem)} status="ready" onChanged={() => {}} />)
+    await screen.findByText("Check the sample size.")
+    fireEvent.click(screen.getByRole("button", { name: "Read" }))
+    expect(await screen.findByText("Could not save that change. Try again.")).toBeTruthy()
+    await vi.waitFor(() =>
+      expect(screen.getByRole("button", { name: "To read" }).getAttribute("aria-pressed")).toBe("true"),
+    )
+    expect(screen.getByRole("button", { name: "Read" }).getAttribute("aria-pressed")).toBe("false")
+  })
+
+  it("reloads the detail after a successful status change", async () => {
+    const fetchMock = stubApi({
+      "GET /api/bookmarks/:id": () => json(DETAIL),
+      "PATCH /api/bookmarks/:id": (req) => json({ id: 2, status: (req.body as { status: string }).status }),
+    })
+    render(<BookmarksPage id="2" bookmarks={BOOKMARK_ROWS.map(toItem)} status="ready" onChanged={() => {}} />)
+    await screen.findByText("Check the sample size.")
+    const before = fetchMock.mock.calls.filter(([u, i]) => u === "/api/bookmarks/2" && ((i as RequestInit | undefined)?.method ?? "GET") === "GET").length
+    fireEvent.click(screen.getByRole("button", { name: "Read" }))
+    await vi.waitFor(() => {
+      const after = fetchMock.mock.calls.filter(([u, i]) => u === "/api/bookmarks/2" && ((i as RequestInit | undefined)?.method ?? "GET") === "GET").length
+      expect(after).toBeGreaterThan(before)
+    })
+  })
+})

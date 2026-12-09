@@ -56,7 +56,7 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
     [bookmarks, detail],
   )
 
-  // Runs one change, then reloads the detail and the list. A failure says so and changes nothing else.
+  // Runs one change, then reloads the detail and the list. A failure says so and reloads the detail from the server.
   const change = async (action: () => Promise<unknown>) => {
     setActionError(null)
     try {
@@ -64,7 +64,9 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
       reloadDetail()
       onChanged()
     } catch {
+      // The optimistic value is replaced by the server's, so the controls never show a change that did not save.
       setActionError(ACTION_ERROR)
+      reloadDetail()
     }
   }
 
