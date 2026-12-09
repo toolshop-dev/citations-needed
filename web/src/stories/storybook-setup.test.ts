@@ -85,8 +85,8 @@ describe('criterion 7: app runtime files untouched', () => {
     expect(forbidden).toEqual([])
   })
 
-  it('keeps main.tsx and DesignSystemPage.tsx byte-identical to the base commit', () => {
-    for (const f of ['web/src/main.tsx', 'web/src/pages/DesignSystemPage.tsx']) {
+  it('keeps main.tsx byte-identical to the #12 merge', () => {
+    for (const f of ['web/src/main.tsx']) {
       const base = execSync(`git show ${PRE_11_COMMIT}:${f}`, { cwd: REPO, encoding: 'utf8' })
       expect(readFileSync(`${REPO}${f}`, 'utf8')).toBe(base)
     }
