@@ -38,14 +38,15 @@ export function SettingsPage() {
   }, [])
 
   const change = async (stage: Stage, next: StageChoice) => {
-    const previous = data
-    if (!previous) return
+    const before = data?.stages[stage]
+    if (!data || !before) return
     setActionError(null)
-    setData({ ...previous, stages: { ...previous.stages, [stage]: next } })
+    setData({ ...data, stages: { ...data.stages, [stage]: next } })
     try {
       await saveStageChoice(stage, next)
     } catch {
-      setData(previous)
+      // Restore only this stage: another change may have saved while this one was in flight.
+      setData((current) => (current ? { ...current, stages: { ...current.stages, [stage]: before } } : current))
       setActionError("Could not save that choice. Try again.")
     }
   }

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { SettingsPage } from "@/pages/SettingsPage"
-import { json, stubApi } from "@/test/fake-api"
+import { deferred, json, stubApi } from "@/test/fake-api"
 
 const SETTINGS = {
   stages: {
@@ -54,5 +54,31 @@ describe("AC11: settings page", () => {
     )
     expect(within(row).getByRole("combobox", { name: "Effort" }).textContent).toContain("High")
     expect(screen.queryByRole("button", { name: /save/i })).toBeNull()
+  })
+})
+
+describe("fix round 1: overlapping changes", () => {
+  it("a failed change restores only its own stage, not a later change that saved", async () => {
+    const structure = deferred<Response>()
+    stubApi({
+      "GET /api/settings": () => json(SETTINGS),
+      "PUT /api/settings/:stage": (req) =>
+        req.params.stage === "structure" ? structure.promise : json(req.body),
+    })
+    render(<SettingsPage />)
+    const structureRow = await screen.findByRole("region", { name: "Structuring" })
+    const planRow = await screen.findByRole("region", { name: "Search planning" })
+
+    pick(within(structureRow).getByRole("combobox", { name: "Model" }), "claude-sonnet-5-5")
+    pick(within(planRow).getByRole("combobox", { name: "Effort" }), "High")
+    await vi.waitFor(() =>
+      expect(within(planRow).getByRole("combobox", { name: "Effort" }).textContent).toContain("High"),
+    )
+    await new Promise((r) => setTimeout(r, 20))
+
+    structure.resolve(new Response(null, { status: 500 }))
+    expect(await screen.findByText("Could not save that choice. Try again.")).toBeTruthy()
+    expect(within(planRow).getByRole("combobox", { name: "Effort" }).textContent).toContain("High")
+    expect(within(structureRow).getByRole("combobox", { name: "Model" }).textContent).toContain("claude-haiku-5-5")
   })
 })
