@@ -57,4 +57,21 @@ describe("criterion 10: New argument", () => {
     expect(screen.queryByRole("textbox")).toBeNull()
     structure.resolve(new Response(null))
   })
+
+  it("ignores a second Enter while the POST is in flight, so one argument is created", async () => {
+    const create = deferred<Response>()
+    const fetchMock = stubApi({
+      "POST /api/arguments": () => create.promise,
+      "GET /api/bookmarks": () => json(BOOKMARK_ROWS),
+    })
+    render(<NewArgumentPage />)
+    const box = screen.getByRole("textbox")
+    fireEvent.change(box, { target: { value: "Coffee helps" } })
+    fireEvent.keyDown(box, { key: "Enter" })
+    fireEvent.keyDown(box, { key: "Enter" })
+    const posts = fetchMock.mock.calls.filter(([url, init]) => String(url) === "/api/arguments" && (init as RequestInit)?.method === "POST")
+    expect(posts).toHaveLength(1)
+    expect(box.matches(":disabled")).toBe(true)
+    create.resolve(json({ id: 3 }, 201))
+  })
 })
