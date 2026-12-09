@@ -1,4 +1,5 @@
-// Fixture types shared by the bookmark stories and components. Types only.
+// The bookmark as the screens show it, aligned with the server's bookmark JSON (server/src/arguments/routes.ts).
+// Status is the label the control shows; the adapter in lib/bookmark-view.ts maps the server's value to it.
 import type { ReadingStatus } from "@/components/design/reading-status"
 
 export type Note = {
@@ -12,11 +13,12 @@ export type SurfacedClaim = {
   claimId: string
   text: string
   selected: boolean
+  // True for the claim of the bookmark being shown.
+  current: boolean
 }
 
 export type OtherBookmark = {
   id: string
-  title: string
   claimText: string
 }
 
@@ -26,23 +28,28 @@ export type CrossReference = {
 }
 
 export type Candidate = {
+  id: string
   title: string
+  openalexId: string
   chosen: boolean
 }
 
+export type StageUse = { model: string; effort: string } | null
+
+// Saved with the bookmark when it was made. Bookmarks saved before provenance existed have none.
 export type ProvenanceRecord = {
-  whyRecommended: string
+  why: string
   claimPath: string[]
-  evidenceType: string
-  recency: string
+  evidence: string | null
+  recency: string | null
   gapNote: string
-  subClaims: string[]
-  searchQueries: string[]
+  // Null when the run was saved before sub-claims were recorded.
+  subClaims: string[] | null
+  queries: string[]
   candidates: Candidate[]
-  models: string
+  models: { plan: StageUse; select: StageUse }
+  argumentText: string
   savedAt: string
-  argumentAsWritten: string
-  crossReferences: CrossReference
 }
 
 export type Bookmark = {
@@ -50,16 +57,19 @@ export type Bookmark = {
   title: string
   url: string
   authors: string
-  year: number
+  // Text from the saved snapshot; empty when OpenAlex gave none.
+  year: string
   access: string
-  evidenceType: string
-  savedAt: string
-  argumentId: string
-  argumentTitle: string
-  claimId: string
-  claimText: string
+  // Null when the record has no abstract.
   abstract: string | null
+  claimText: string
+  argumentTitle: string
+  savedAt: string
+  // The evidence type of the claim the bookmark was found for, or null when not recorded.
+  evidenceType: string | null
   status: ReadingStatus
   notes: Note[]
-  provenance: ProvenanceRecord
+  provenance: ProvenanceRecord | null
+  // Null until the detail has loaded.
+  crossReferences: CrossReference | null
 }

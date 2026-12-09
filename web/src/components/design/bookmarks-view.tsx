@@ -34,7 +34,7 @@ function matches(b: Bookmark, f: BookmarkFilterValue): boolean {
   return true
 }
 
-const unique = (values: string[]) => [...new Set(values)].sort()
+const unique = (values: Array<string | null>) => [...new Set(values.filter((v): v is string => v !== null))].sort()
 
 export function BookmarksView({
   bookmarks,
@@ -126,9 +126,9 @@ export function BookmarksView({
       <div className="min-w-0">
         {selected ? (
           detailFor(selected)
-        ) : (
+        ) : bookmarks.length > 0 ? (
           <p className="text-sm text-parchment-muted-ink">Select a bookmark to see its details and notes.</p>
-        )}
+        ) : null}
       </div>
     </div>
   )

@@ -69,6 +69,8 @@ export const BOOKMARK_ROWS = [
     openalexId: "W1",
     claimText: "Caffeine blocks adenosine.",
     argumentTitle: "Coffee improves focus",
+    status: "to_read" as const,
+    provenance: null,
   },
   {
     id: 1,
@@ -85,5 +87,7 @@ export const BOOKMARK_ROWS = [
     openalexId: "W2",
     claimText: "Tea is calming.",
     argumentTitle: "Tea",
+    status: "to_read" as const,
+    provenance: null,
   },
 ]
