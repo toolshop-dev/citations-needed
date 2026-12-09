@@ -51,6 +51,18 @@ describe('environment variables', () => {
     expect(example).toMatch(/^POSTGRES_PASSWORD=/m)
   })
 
+  it('the Tiltfile requires exactly the five keys, and each is listed in .env.example', () => {
+    const tiltfile = readFileSync(path.join(repoRoot, 'Tiltfile'), 'utf8')
+    const constant = /^REQUIRED_KEYS = \[([^\]]*)\]/m.exec(tiltfile)?.[1]
+    expect(constant, 'Tiltfile must define REQUIRED_KEYS').toBeDefined()
+    const required = [...(constant ?? '').matchAll(/'([A-Z][A-Z0-9_]*)'/g)].map((m) => m[1])
+    expect([...required].sort()).toEqual(
+      ['AUTH_PASSWORD_ONE', 'AUTH_PASSWORD_TWO', 'AUTH_USER_ONE', 'AUTH_USER_TWO', 'POSTGRES_PASSWORD'],
+    )
+    const example = readFileSync(path.join(repoRoot, '.env.example'), 'utf8')
+    for (const key of required) expect(example, key).toMatch(new RegExp(`^${key}=`, 'm'))
+  })
+
   it('.env.example holds placeholders only', () => {
     const example = readFileSync(path.join(repoRoot, '.env.example'), 'utf8')
     expect(example).not.toMatch(/AUTH_PASSWORD_\w+=(?!change-me)/)
@@ -103,6 +115,21 @@ describe('README', () => {
     const body = sections.get('Running with Tilt') ?? ''
     expect(body).toMatch(/^.*(POSTGRES_PASSWORD.*docker compose down -v|docker compose down -v.*POSTGRES_PASSWORD).*$/m)
     expect(body).toMatch(/only when it first (creates|initiali[sz]es)/)
+  })
+
+  it('Local setup and Running with Tilt say which variables db, migrate and app get, and to re-check .env after .env.example changes', () => {
+    for (const name of ['Local setup', 'Running with Tilt']) {
+      const body = sections.get(name) ?? ''
+      expect(body, name).toMatch(/`db` gets `POSTGRES_PASSWORD`/)
+      expect(body, name).toMatch(/`migrate` and `app` get every key in `\.env` plus `DATABASE_URL`/)
+      expect(body, name).toMatch(/built from `POSTGRES_PASSWORD`/)
+      expect(body, name).toMatch(/after pulling a change to `\.env\.example`/)
+      expect(body, name).toMatch(/re-check `\.env` against `\.env\.example`/)
+    }
+  })
+
+  it('Local setup mentions npm run stack:config', () => {
+    expect(sections.get('Local setup') ?? '').toMatch(/npm run stack:config/)
   })
 
   it('Building the image says host.docker.internal needs --add-host on Linux Docker Engine', () => {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -111,6 +111,39 @@ test('compose.dev.yaml publishes db on 127.0.0.1:5432 for local development', { 
   assert.deepEqual(ports, ['127.0.0.1:5432:5432'])
 })
 
+test('db gets POSTGRES_PASSWORD only; migrate and app get every required key and DATABASE_URL built from it', { skip: skipNoDocker }, () => {
+  const cfg = stack()
+  const dbEnv = service(cfg, 'db').environment ?? {}
+  assert.equal(dbEnv.POSTGRES_PASSWORD, 'change-me')
+  for (const key of REQUIRED_KEYS.slice(1)) assert.equal(Object.hasOwn(dbEnv, key), false, `db must not get ${key}`)
+  for (const name of ['migrate', 'app']) {
+    const env = service(cfg, name).environment ?? {}
+    for (const key of REQUIRED_KEYS) assert.ok(Object.hasOwn(env, key), `${name} must get ${key} from .env`)
+    assert.equal(env.DATABASE_URL, `postgres://postgres:${env.POSTGRES_PASSWORD}@db:5432/citations_needed`, `${name} DATABASE_URL`)
+  }
+})
+
+test('npm run stack:config prints the compose config with secret values redacted', { skip: skipNoDocker }, () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'stack-config-'))
+  try {
+    for (const file of ['compose.yaml', 'Dockerfile']) copyFileSync(path.join(root, file), path.join(dir, file))
+    mkdirSync(path.join(dir, 'scripts'))
+    copyFileSync(path.join(root, 'scripts/stack-config.mjs'), path.join(dir, 'scripts/stack-config.mjs'))
+    copyFileSync(path.join(root, '.env.example'), path.join(dir, '.env'))
+    const result = spawnSync('node', [path.join(dir, 'scripts/stack-config.mjs')], { cwd: dir, encoding: 'utf8' })
+    assert.equal(result.status, 0, result.stderr)
+    // Checked without echoing the placeholder back in a failure message.
+    assert.equal(result.stdout.includes('change-me'), false, 'a placeholder secret was printed')
+    for (const name of ['AUTH_USER_ONE', 'POSTGRES_PASSWORD', 'DATABASE_URL']) assert.ok(result.stdout.includes(name), `${name} must be listed`)
+    assert.ok(result.stdout.includes('<redacted>'))
+    const env = JSON.parse(result.stdout).services.migrate.environment
+    assert.equal(env.AUTH_PASSWORD_ONE, '<redacted>')
+    assert.equal(env.AUTH_USER_ONE, 'user-one')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 // Runs the Tiltfile in a scratch copy with the given POSTGRES_PASSWORD line.
 function tiltfileRun(passwordLine) {
   const dir = mkdtempSync(path.join(tmpdir(), 'stack-tilt-'))
@@ -126,6 +159,52 @@ function tiltfileRun(passwordLine) {
 
 const hasTilt = spawnSync('tilt', ['version'], { encoding: 'utf8' }).status === 0
 const skipNoTilt = hasTilt ? false : 'tilt is not available'
+
+// Runs the Tiltfile in a scratch copy with exactly the given .env text.
+function tiltfileRunEnv(envText) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'stack-tilt-'))
+  try {
+    for (const file of ['Tiltfile', 'compose.yaml', 'Dockerfile']) copyFileSync(path.join(root, file), path.join(dir, file))
+    writeFileSync(path.join(dir, '.env'), envText)
+    const result = spawnSync('tilt', ['alpha', 'tiltfile-result', '-f', path.join(dir, 'Tiltfile')], { cwd: dir, encoding: 'utf8' })
+    return { status: result.status, output: `${result.stdout}${result.stderr}` }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+const REQUIRED_KEYS = ['POSTGRES_PASSWORD', 'AUTH_USER_ONE', 'AUTH_PASSWORD_ONE', 'AUTH_USER_TWO', 'AUTH_PASSWORD_TWO']
+const envWith = (overrides) => {
+  const values = { POSTGRES_PASSWORD: 'Safe-pass_1', AUTH_USER_ONE: 'user-one', AUTH_PASSWORD_ONE: 'change-me', AUTH_USER_TWO: 'user-two', AUTH_PASSWORD_TWO: 'change-me', ...overrides }
+  return REQUIRED_KEYS.map((key) => (values[key] === undefined ? '' : `${key}=${values[key]}`)).filter(Boolean).join('\n') + '\n'
+}
+
+test('Tiltfile names every missing required key when .env is empty', { skip: skipNoTilt }, () => {
+  const run = tiltfileRunEnv('')
+  assert.equal(run.status, 5, run.output)
+  for (const key of REQUIRED_KEYS) assert.match(run.output, new RegExp(key), `output must name ${key}`)
+})
+
+test('Tiltfile reports a required key that is present but empty, or whitespace only, as missing', { skip: skipNoTilt }, () => {
+  const empty = tiltfileRunEnv(envWith({ AUTH_PASSWORD_TWO: '' }))
+  assert.equal(empty.status, 5, empty.output)
+  assert.match(empty.output, /AUTH_PASSWORD_TWO/)
+  const spaces = tiltfileRunEnv(envWith({ AUTH_USER_ONE: '   ' }))
+  assert.equal(spaces.status, 5, spaces.output)
+  assert.match(spaces.output, /AUTH_USER_ONE/)
+})
+
+test('Tiltfile accepts a .env that sets the five required keys and no optional ones', { skip: skipNoTilt }, () => {
+  const run = tiltfileRunEnv(envWith({}))
+  assert.equal(run.status, 0, run.output)
+})
+
+test('Tiltfile failure says how to fix .env and never prints a secret value', { skip: skipNoTilt }, () => {
+  const run = tiltfileRunEnv(envWith({ POSTGRES_PASSWORD: 'zz-secret-pg', AUTH_PASSWORD_ONE: 'zz-secret-one', AUTH_PASSWORD_TWO: '' }))
+  assert.equal(run.status, 5, run.output)
+  assert.match(run.output, /copy \.env\.example to \.env again, then add the keys listed/)
+  for (const secret of ['zz-secret-pg', 'zz-secret-one']) assert.equal(run.output.includes(secret), false, 'the output printed a secret value')
+})
 
 test('Tiltfile refuses a POSTGRES_PASSWORD with characters outside letters, digits and - . _ ~', { skip: skipNoTilt }, () => {
   const run = tiltfileRun('POSTGRES_PASSWORD=p@ss/w:rd#1%x')
