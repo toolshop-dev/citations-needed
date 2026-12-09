@@ -71,6 +71,18 @@ describe('criterion 2: the same range is one span', () => {
   })
 })
 
+describe('a range never splits a surrogate pair', () => {
+  it('rejects a range that starts or ends inside an emoji, and keeps a range that covers it whole', async () => {
+    const emoji = 'ab\u{1F600}cd' // the emoji is two UTF-16 units, at offsets 2 and 3
+    const arg = await createArgument(ctx.db, alice, 'Emoji', emoji)
+    await expect(createSpan(ctx.db, alice, arg, 2, 3)).rejects.toBeInstanceOf(RangeError)
+    await expect(createSpan(ctx.db, alice, arg, 3, 5)).rejects.toBeInstanceOf(RangeError)
+    const whole = await createSpan(ctx.db, alice, arg, 2, 4)
+    const [span] = await listSpans(ctx.db, alice, arg)
+    expect(span).toMatchObject({ id: whole, quote: '\u{1F600}', status: 'found' })
+  })
+})
+
 describe('criterion 3 and 4: one span supports many claims and bookmarks', () => {
   it('lists two claims of one argument, and a claim of a second argument and a bookmark, under one span', async () => {
     const arg = await createArgument(ctx.db, alice, 'Coffee', TEXT)
@@ -163,3 +175,24 @@ describe('criterion 8: spans are private to their owner', () => {
     expect(only.claims).toHaveLength(0)
   })
 })
+
+describe('criterion 8: a bookmark of another owner cannot be linked', () => {
+  it('answers NotFoundError and links nothing', async () => {
+    const arg = await createArgument(ctx.db, alice, 'Coffee', TEXT)
+    const claim = await createClaim(ctx.db, alice, arg, 'Coffee is healthy.')
+    const span = await createSpan(ctx.db, alice, arg, 0, 18)
+    const bobArg = await createArgument(ctx.db, bob, 'Tea', 'Tea is calming.')
+    const bobClaim = await createClaim(ctx.db, bob, bobArg, 'Tea is calming.')
+    const work = await upsertWork(ctx.db, bob, 'W9', '10.1000/w9', 'Tea study')
+    const bobRun = await createRun(ctx.db, bob, bobClaim, ['q'])
+    const bobBookmark = await createBookmark(ctx.db, bob, bobRun, work, { title: 'Tea study' })
+
+    await expect(linkSpanToBookmark(ctx.db, alice, span, bobBookmark)).rejects.toBeInstanceOf(NotFoundError)
+    await expect(linkSpanToClaim(ctx.db, alice, span, bobClaim)).rejects.toBeInstanceOf(NotFoundError)
+    const [only] = await listSpans(ctx.db, alice, arg)
+    expect(only.bookmarks).toEqual([])
+    expect(only.claims.map((c) => c.id)).not.toContain(bobClaim)
+    expect(claim).toBeGreaterThan(0)
+  })
+})
+

@@ -10,7 +10,7 @@ import { createArgument } from '../src/data/argument.ts'
 import { storeClaimTree } from '../src/data/claim.ts'
 import { storeReading } from '../src/data/candidate.ts'
 import { createUser } from '../src/data/users.ts'
-import { run, runCandidate, claim } from '../src/db/schema.ts'
+import { run, runCandidate, claim, argument as argumentTable } from '../src/db/schema.ts'
 import { createPipelineSearch } from '../src/openalex/pipeline-search.ts'
 import { OpenAlexError, type JsonGet } from '../src/openalex/client.ts'
 import { openAlexConfig } from '../src/openalex/config.ts'
@@ -177,13 +177,21 @@ describe('POST /api/arguments/:id/structure', () => {
     expect(stored.map((s) => String(s.id))).toEqual(expect.arrayContaining(claims.map((c) => c.id)))
   })
 
-  it('re-finds the argument\'s spans against its stored text, so a span over an unchanged passage stays found at its offsets', async () => {
-    const spanArgument = await createArgument(ctx.db, aliceId, 'Caffeine', 'Caffeine blocks adenosine. Focus follows.')
-    const spanId = await createSpan(ctx.db, aliceId, spanArgument, 0, 26)
-    const res = await post(`/api/arguments/${spanArgument}/structure`, ALICE)
-    expect(res.status).toBe(200)
-    const [span] = await listSpans(ctx.db, aliceId, spanArgument)
-    expect(span).toMatchObject({ id: spanId, start: 0, end: 26, quote: 'Caffeine blocks adenosine.', status: 'found' })
+  it('re-finds the argument\'s spans against its stored text when it is structured: a moved passage follows, a changed one is lost', async () => {
+    // The stored text is changed under the span's offsets, as a later edit would leave it.
+    const moved = await createArgument(ctx.db, aliceId, 'Caffeine', 'Caffeine blocks adenosine. Focus follows.')
+    const movedSpan = await createSpan(ctx.db, aliceId, moved, 0, 26)
+    await ctx.db.update(argumentTable).set({ text: 'Focus follows. Caffeine blocks adenosine.' }).where(eq(argumentTable.id, moved))
+    expect((await post(`/api/arguments/${moved}/structure`, ALICE)).status).toBe(200)
+    const [followed] = await listSpans(ctx.db, aliceId, moved)
+    expect(followed).toMatchObject({ id: movedSpan, start: 15, end: 41, quote: 'Caffeine blocks adenosine.', status: 'found' })
+
+    const changed = await createArgument(ctx.db, aliceId, 'Caffeine', 'Caffeine blocks adenosine. Focus follows.')
+    await createSpan(ctx.db, aliceId, changed, 0, 26)
+    await ctx.db.update(argumentTable).set({ text: 'Caffeine blocks receptors. Focus follows.' }).where(eq(argumentTable.id, changed))
+    expect((await post(`/api/arguments/${changed}/structure`, ALICE)).status).toBe(200)
+    const [lost] = await listSpans(ctx.db, aliceId, changed)
+    expect(lost).toMatchObject({ start: 0, end: 26, quote: 'Caffeine blocks adenosine.', status: 'lost' })
   })
 
   it('a second user gets 404 for an argument they do not hold, and no model call is made', async () => {

@@ -15,6 +15,11 @@ export type SpanRecord = {
   bookmarks: { id: number; title: string }[]
 }
 
+function isLowSurrogateAt(text: string, offset: number): boolean {
+  const unit = text.charCodeAt(offset)
+  return unit >= 0xdc00 && unit <= 0xdfff
+}
+
 /**
  * Makes a span over [start, end) of the argument's text and returns its id. The offsets are UTF-16 offsets,
  * the ones String.slice reads. A span over the same range is returned as it is, so posting a range twice makes
@@ -30,6 +35,10 @@ export function createSpan(db: Database, ownerId: number, argumentId: number, st
     if (!owned) throw new NotFoundError()
     if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end <= start || end > owned.text.length) {
       throw new RangeError('span range is outside the argument text')
+    }
+    // A range that starts or ends between the halves of an emoji would store a lone surrogate, which Postgres cannot keep.
+    if (isLowSurrogateAt(owned.text, start) || isLowSurrogateAt(owned.text, end)) {
+      throw new RangeError('span range splits a character')
     }
 
     const [existing] = await tx
