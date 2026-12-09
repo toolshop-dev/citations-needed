@@ -56,6 +56,14 @@ describe('README', () => {
     expect(body).toMatch(/docker compose/)
   })
 
+  it('has an Authentication section that says interim, accounts and OAuth', () => {
+    const body = sections.get('Authentication')
+    expect(body).toBeDefined()
+    expect(body).toMatch(/interim/)
+    expect(body).toMatch(/accounts/)
+    expect(body).toMatch(/OAuth/)
+  })
+
   it('has a Building the image section that mentions docker build', () => {
     const body = sections.get('Building the image')
     expect(body).toBeDefined()
