@@ -18,6 +18,7 @@ import { loadPipelineConfig } from '../src/pipeline/config.ts'
 import type { PipelineServices } from '../src/pipeline/routes.ts'
 import { eq } from 'drizzle-orm'
 import { updateClaimText } from '../src/data/claim.ts'
+import { createSpan, listSpans } from '../src/data/span.ts'
 import { createTestDb, type TestDb } from './support/pglite.ts'
 
 const ALICE = { name: 'alice', password: 'alice-test-password' }
@@ -174,6 +175,15 @@ describe('POST /api/arguments/:id/structure', () => {
 
     const stored = await ctx.db.select({ id: claim.id, parentId: claim.parentId }).from(claim).where(eq(claim.argumentId, argumentId))
     expect(stored.map((s) => String(s.id))).toEqual(expect.arrayContaining(claims.map((c) => c.id)))
+  })
+
+  it('re-finds the argument\'s spans against its stored text, so a span over an unchanged passage stays found at its offsets', async () => {
+    const spanArgument = await createArgument(ctx.db, aliceId, 'Caffeine', 'Caffeine blocks adenosine. Focus follows.')
+    const spanId = await createSpan(ctx.db, aliceId, spanArgument, 0, 26)
+    const res = await post(`/api/arguments/${spanArgument}/structure`, ALICE)
+    expect(res.status).toBe(200)
+    const [span] = await listSpans(ctx.db, aliceId, spanArgument)
+    expect(span).toMatchObject({ id: spanId, start: 0, end: 26, quote: 'Caffeine blocks adenosine.', status: 'found' })
   })
 
   it('a second user gets 404 for an argument they do not hold, and no model call is made', async () => {

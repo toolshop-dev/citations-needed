@@ -20,6 +20,7 @@ import { latestReadingForClaim } from '../data/candidate.ts'
 import { listClaims } from '../data/claim.ts'
 import { NotFoundError } from '../data/errors.ts'
 import { getWorkUses } from '../data/work.ts'
+import { createSpan, linkSpanToBookmark, linkSpanToClaim, listSpans } from '../data/span.ts'
 import { basicAuth as verifyBasicAuth } from '../data/users.ts'
 import type { Database } from '../db/client.ts'
 import { toClaim } from '../pipeline/routes.ts'
@@ -119,12 +120,57 @@ export function createArgumentsRouter({ db }: { db: Database }): Router {
       const found = await getArgument(db, ownerId, argumentId)
       if (!found) return sendNotFound(res)
       const rows = await listClaims(db, ownerId, argumentId)
+      const spans = await listSpans(db, ownerId, argumentId)
       res.json({
         id: found.id,
         title: found.title,
         text: found.text,
         claims: rows.map((row) => ({ ...toClaim(row), hasReading: row.hasReading })),
+        spans,
       })
+    } catch (error) {
+      sendFailure(res, error)
+    }
+  })
+
+  // A span is a range of the argument's text. The range is UTF-16 offsets; a range outside the text is the client's error.
+  router.post('/arguments/:id/spans', owner, express.json(), async (req, res) => {
+    const argumentId = parseId(String(req.params.id))
+    if (argumentId === undefined) return sendNotFound(res)
+    const body = (req.body ?? {}) as { start?: unknown; end?: unknown }
+    if (!Number.isSafeInteger(body.start) || !Number.isSafeInteger(body.end)) {
+      res.status(400).json({ error: 'start and end must be whole numbers' })
+      return
+    }
+    try {
+      const id = await createSpan(db, res.locals.ownerId as number, argumentId, body.start as number, body.end as number)
+      res.status(201).json({ id })
+    } catch (error) {
+      if (error instanceof RangeError) {
+        res.status(400).json({ error: 'the range is outside the argument text' })
+        return
+      }
+      sendFailure(res, error)
+    }
+  })
+
+  // Links a span to one claim or one bookmark the owner holds. Exactly one of claimId and bookmarkId is required.
+  router.post('/spans/:id/links', owner, express.json(), async (req, res) => {
+    const spanId = parseId(String(req.params.id))
+    if (spanId === undefined) return sendNotFound(res)
+    const body = (req.body ?? {}) as { claimId?: unknown; bookmarkId?: unknown }
+    const claimId = typeof body.claimId === 'number' && Number.isInteger(body.claimId) ? body.claimId : undefined
+    const bookmarkId = typeof body.bookmarkId === 'number' && Number.isInteger(body.bookmarkId) ? body.bookmarkId : undefined
+    const valid = (claimId !== undefined && bookmarkId === undefined) || (claimId === undefined && bookmarkId !== undefined)
+    if (!valid || (claimId ?? bookmarkId ?? 0) < 1 || (claimId ?? bookmarkId ?? 0) > MAX_ROW_ID) {
+      res.status(400).json({ error: 'give exactly one of claimId and bookmarkId' })
+      return
+    }
+    try {
+      const ownerId = res.locals.ownerId as number
+      if (claimId !== undefined) await linkSpanToClaim(db, ownerId, spanId, claimId)
+      else await linkSpanToBookmark(db, ownerId, spanId, bookmarkId as number)
+      res.status(204).end()
     } catch (error) {
       sendFailure(res, error)
     }
