@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { users } from '../src/db/schema.ts'
 import { createArgument } from '../src/data/argument.ts'
-import { createBookmark, getBookmark } from '../src/data/bookmark.ts'
+import { createBookmark, createBookmarkForCandidate, getBookmark } from '../src/data/bookmark.ts'
+import { storeReading } from '../src/data/candidate.ts'
+import type { Candidate } from '../src/pipeline/find-reading.ts'
 import { createClaim, deleteClaim, updateClaimText } from '../src/data/claim.ts'
 import { createRun, deleteRun } from '../src/data/run.ts'
 import { upsertWork } from '../src/data/work.ts'
@@ -44,4 +46,61 @@ describe('bookmarks', () => {
     expect(kept?.runId).toBeNull()
     expect(kept?.snapshot).toEqual({ claim: 'Coffee is healthy.', queries })
   })
+
+  it('bookmarks a candidate whose OpenAlex id differs from the stored work with the same DOI, and a repeated post returns the same bookmark', async () => {
+    const [row] = await ctx.db.insert(users).values({ username: 'alice', passwordHash: 'not-used' }).returning({ id: users.id })
+    const alice = row.id
+    const arg = await createArgument(ctx.db, alice, 'Coffee', 'Coffee helps.')
+    const claim = await createClaim(ctx.db, alice, arg, 'Coffee improves focus.')
+    const runId = await storeReading(ctx.db, alice, claim, {
+      queries: ['q'],
+      candidates: [candidateWith('k1', 'W100', '10.1/same'), candidateWith('k2', 'W200', '10.1/same')],
+      selected: [{ item: candidateWith('k2', 'W200', '10.1/same'), why: 'on point' }],
+      fallbackSearches: [],
+    }, { planModel: 'm', planEffort: 'low', selectModel: 'm', selectEffort: 'low' })
+
+    const bookmark = await createBookmarkForCandidate(ctx.db, alice, runId, 'W200')
+    expect(await createBookmarkForCandidate(ctx.db, alice, runId, 'W200')).toBe(bookmark)
+    const kept = await getBookmark(ctx.db, alice, bookmark)
+    expect(kept?.snapshot).toMatchObject({ openalexId: 'W200', claimText: 'Coffee improves focus.' })
+  })
+
+  it('a bookmark creates one work_link to its work, and a repeated post adds no second link', async () => {
+    const [row] = await ctx.db.insert(users).values({ username: 'bob', passwordHash: 'not-used' }).returning({ id: users.id })
+    const bob = row.id
+    const arg = await createArgument(ctx.db, bob, 'Tea', 'Tea calms.')
+    const claim = await createClaim(ctx.db, bob, arg, 'Tea calms.')
+    const runId = await storeReading(ctx.db, bob, claim, {
+      queries: ['q'],
+      candidates: [candidateWith('k1', 'W300', '10.1/tea')],
+      selected: [{ item: candidateWith('k1', 'W300', '10.1/tea'), why: 'on point' }],
+      fallbackSearches: [],
+    }, { planModel: 'm', planEffort: 'low', selectModel: 'm', selectEffort: 'low' })
+
+    const bookmark = await createBookmarkForCandidate(ctx.db, bob, runId, 'W300')
+    await createBookmarkForCandidate(ctx.db, bob, runId, 'W300')
+    const links = await ctx.client.query<{ bookmark_id: number; work_id: number }>(
+      'select bookmark_id, work_id from work_link where owner_id = $1 and bookmark_id is not null',
+      [bob],
+    )
+    const bookmarkedWork = (await getBookmark(ctx.db, bob, bookmark))?.workId
+    expect(links.rows).toEqual([{ bookmark_id: bookmark, work_id: bookmarkedWork }])
+  })
 })
+
+function candidateWith(id: string, openalexId: string, doi: string): Candidate {
+  return {
+    id,
+    type: '',
+    title: `Title ${id}`,
+    authors: 'A. Author',
+    year: '2020',
+    venue: 'Venue',
+    citations: 3,
+    abstract: 'Abstract',
+    url: `https://openalex.org/${openalexId}`,
+    doi,
+    accessLabel: 'open access',
+    openalexId,
+  }
+}

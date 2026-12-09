@@ -6,6 +6,7 @@ import { createBookmarkForCandidate, deleteBookmark, getBookmark, listBookmarks,
 import { latestReadingForClaim } from '../data/candidate.ts'
 import { listClaims } from '../data/claim.ts'
 import { NotFoundError } from '../data/errors.ts'
+import { getWorkUses } from '../data/work.ts'
 import { basicAuth as verifyBasicAuth } from '../data/users.ts'
 import type { Database } from '../db/client.ts'
 import { toClaim } from '../pipeline/routes.ts'
@@ -116,6 +117,18 @@ export function createArgumentsRouter({ db }: { db: Database }): Router {
     }
   })
 
+  router.get('/works/:id', owner, async (req, res) => {
+    const workId = parseId(String(req.params.id))
+    if (workId === undefined) return sendNotFound(res)
+    try {
+      const found = await getWorkUses(db, res.locals.ownerId as number, workId)
+      if (!found) return sendNotFound(res)
+      res.json({ ...found, bookmarks: found.bookmarks.map((b) => ({ ...b, createdAt: isoDate(b.createdAt) })) })
+    } catch (error) {
+      sendFailure(res, error)
+    }
+  })
+
   router.post('/bookmarks', owner, express.json(), async (req, res) => {
     const body = (req.body ?? {}) as { runId?: unknown; openalexId?: unknown }
     const runId = typeof body.runId === 'number' && Number.isInteger(body.runId) && body.runId >= 1 && body.runId <= MAX_ROW_ID
@@ -137,7 +150,7 @@ export function createArgumentsRouter({ db }: { db: Database }): Router {
   router.get('/bookmarks', owner, async (_req, res) => {
     try {
       const rows = await listBookmarks(db, res.locals.ownerId as number)
-      res.json(rows.map((r) => ({ id: r.id, runId: r.runId, createdAt: isoDate(r.createdAt), ...(r.snapshot as BookmarkSnapshot) })))
+      res.json(rows.map((r) => ({ id: r.id, runId: r.runId, workId: r.workId, createdAt: isoDate(r.createdAt), ...(r.snapshot as BookmarkSnapshot) })))
     } catch (error) {
       sendFailure(res, error)
     }
@@ -149,7 +162,7 @@ export function createArgumentsRouter({ db }: { db: Database }): Router {
     try {
       const found = await getBookmark(db, res.locals.ownerId as number, id)
       if (!found) return sendNotFound(res)
-      res.json({ id: found.id, runId: found.runId, createdAt: isoDate(found.createdAt), ...(found.snapshot as BookmarkSnapshot) })
+      res.json({ id: found.id, runId: found.runId, workId: found.workId, createdAt: isoDate(found.createdAt), ...(found.snapshot as BookmarkSnapshot) })
     } catch (error) {
       sendFailure(res, error)
     }

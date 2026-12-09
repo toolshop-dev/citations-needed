@@ -84,7 +84,43 @@ describe('storeReading', () => {
     expect(works.map((w) => w.openalexId).sort()).toEqual(['W1', 'W2'])
   })
 
-  it('stores a DOI once per run: a second record with the same DOI is kept without it', async () => {
+  it('a work returned for two claims is stored once, with one work_link per claim', async () => {
+    const alice = await addUser('alice')
+    const arg = await createArgument(ctx.db, alice, 'Coffee', 'Coffee helps.')
+    const claimA = await createClaim(ctx.db, alice, arg, 'Coffee improves focus.')
+    const claimB = await createClaim(ctx.db, alice, arg, 'Caffeine aids attention.')
+    const reading: Reading = { queries: ['q'], candidates: [candidate('k1', 'W1', '10.1/shared')], selected: [], fallbackSearches: [] }
+
+    await storeReading(ctx.db, alice, claimA, reading, models)
+    await storeReading(ctx.db, alice, claimB, reading, models)
+
+    const works = await ctx.db.select({ id: work.id }).from(work).where(eq(work.ownerId, alice))
+    expect(works).toHaveLength(1)
+    const links = await ctx.client.query<{ claim_id: number; work_id: number }>(
+      'select claim_id, work_id from work_link where owner_id = $1 order by claim_id',
+      [alice],
+    )
+    expect(links.rows).toEqual([
+      { claim_id: claimA, work_id: works[0].id },
+      { claim_id: claimB, work_id: works[0].id },
+    ])
+  })
+
+  it('re-running find reading for a claim adds no work and no second link to the same work', async () => {
+    const alice = await addUser('alice')
+    const arg = await createArgument(ctx.db, alice, 'Coffee', 'Coffee helps.')
+    const claimId = await createClaim(ctx.db, alice, arg, 'Coffee improves focus.')
+    const reading: Reading = { queries: ['q'], candidates: [candidate('k1', 'W1', '10.1/again')], selected: [], fallbackSearches: [] }
+
+    await storeReading(ctx.db, alice, claimId, reading, models)
+    await storeReading(ctx.db, alice, claimId, reading, models)
+
+    expect(await ctx.db.select({ id: work.id }).from(work)).toHaveLength(1)
+    const links = await ctx.client.query('select id from work_link where owner_id = $1 and claim_id = $2', [alice, claimId])
+    expect(links.rows).toHaveLength(1)
+  })
+
+  it('stores a DOI once per run: a second record with the same DOI is the same work', async () => {
     const alice = await addUser('alice')
     const arg = await createArgument(ctx.db, alice, 'Coffee', 'Coffee helps.')
     const claimId = await createClaim(ctx.db, alice, arg, 'Coffee improves focus.')
@@ -95,16 +131,16 @@ describe('storeReading', () => {
       selected: [],
       fallbackSearches: [],
     }
-    await storeReading(ctx.db, alice, claimId, reading, models)
+    const runId = await storeReading(ctx.db, alice, claimId, reading, models)
 
     const works = await ctx.db.select({ openalexId: work.openalexId, doi: work.doi }).from(work)
-    expect(new Map(works.map((w) => [w.openalexId, w.doi]))).toEqual(
-      new Map([
-        ['W1', '10.1/same'],
-        ['W2', null],
-        ['W3', null],
-      ]),
-    )
+    expect(works).toEqual([
+      { openalexId: 'W1', doi: '10.1/same' },
+      { openalexId: 'W3', doi: null },
+    ])
+    const rows = await ctx.db.select({ key: runCandidate.candidateKey, workId: runCandidate.workId }).from(runCandidate).where(eq(runCandidate.runId, runId))
+    const [w1] = await ctx.db.select({ id: work.id }).from(work).where(eq(work.openalexId, 'W1'))
+    expect(rows.find((r) => r.key === 'k2')?.workId).toBe(w1.id)
   })
 
   it('refuses a claim the owner does not hold, and writes no run', async () => {
@@ -119,7 +155,7 @@ describe('storeReading', () => {
     expect(await ctx.db.select({ id: work.id }).from(work)).toEqual([])
   })
 
-  it('a record repeated in one run keeps its DOI, and a different record with that DOI is stored without it', async () => {
+  it('a record repeated in one run, and a different record with its DOI, are one work', async () => {
     const alice = await addUser('alice')
     const arg = await createArgument(ctx.db, alice, 'Coffee', 'Coffee helps.')
     const claimId = await createClaim(ctx.db, alice, arg, 'Coffee improves focus.')
@@ -133,15 +169,10 @@ describe('storeReading', () => {
     await storeReading(ctx.db, alice, claimId, reading, models)
 
     const works = await ctx.db.select({ openalexId: work.openalexId, doi: work.doi }).from(work)
-    expect(new Map(works.map((w) => [w.openalexId, w.doi]))).toEqual(
-      new Map([
-        ['W1', '10.1/rep'],
-        ['W2', null],
-      ]),
-    )
+    expect(works).toEqual([{ openalexId: 'W1', doi: '10.1/rep' }])
   })
 
-  it('keeps a DOI already held by another work of this owner: the later record is stored without it', async () => {
+  it('a later record with a DOI already held by another work of this owner is that same work', async () => {
     const alice = await addUser('alice')
     const arg = await createArgument(ctx.db, alice, 'Coffee', 'Coffee helps.')
     const claimId = await createClaim(ctx.db, alice, arg, 'Coffee improves focus.')
@@ -152,12 +183,7 @@ describe('storeReading', () => {
     await expect(storeReading(ctx.db, alice, claimId, second, models)).resolves.toEqual(expect.any(Number))
 
     const works = await ctx.db.select({ openalexId: work.openalexId, doi: work.doi }).from(work)
-    expect(new Map(works.map((w) => [w.openalexId, w.doi]))).toEqual(
-      new Map([
-        ['W1', '10.1/held'],
-        ['W2', null],
-      ]),
-    )
+    expect(works).toEqual([{ openalexId: 'W1', doi: '10.1/held' }])
   })
 
   it('a failure part-way through the candidates rolls back the whole reading', async () => {

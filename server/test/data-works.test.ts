@@ -29,7 +29,7 @@ async function workRows(ownerId: number): Promise<number> {
 }
 
 describe('works', () => {
-  it('a work fetched twice is stored once; a second OpenAlex id with the same DOI is rejected', async () => {
+  it('a work fetched twice is stored once; a second OpenAlex id with the same DOI is the same work', async () => {
     const alice = await addUser('alice')
 
     const first = await upsertWork(ctx.db, alice, 'W100', '10.1000/abc', 'A study')
@@ -37,8 +37,12 @@ describe('works', () => {
     expect(second).toBe(first)
     expect(await workRows(alice)).toBe(1)
 
-    await expect(upsertWork(ctx.db, alice, 'W200', '10.1000/abc', 'Another record')).rejects.toThrow()
+    // A second OpenAlex id with a DOI this owner holds is the same work: it returns the stored id and refreshes the title.
+    const other = await upsertWork(ctx.db, alice, 'W200', '10.1000/abc', 'Another record')
+    expect(other).toBe(first)
     expect(await workRows(alice)).toBe(1)
+    const [row] = await ctx.db.select({ title: work.title, openalexId: work.openalexId }).from(work).where(eq(work.id, first))
+    expect(row).toEqual({ title: 'Another record', openalexId: 'W100' })
   })
 
   it('the same work for two owners is stored once per owner', async () => {

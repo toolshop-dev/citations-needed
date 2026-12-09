@@ -9,6 +9,8 @@ import { storeClaimTree } from '../src/data/claim.ts'
 import { storeReading } from '../src/data/candidate.ts'
 import type { Candidate, Work } from '../src/pipeline/find-reading.ts'
 import { createUser } from '../src/data/users.ts'
+import { work as workTable } from '../src/db/schema.ts'
+import { and, eq } from 'drizzle-orm'
 import { createTestDb, type TestDb } from './support/pglite.ts'
 
 const ALICE = { name: 'alice', password: 'alice-test-password' }
@@ -342,6 +344,83 @@ describe('criterion 7: GET /api/bookmarks and /api/bookmarks/:id', () => {
     expect((await get(`/api/bookmarks/${id}`, BOB)).status).toBe(404)
     expect((await get('/api/bookmarks/999999', ALICE)).status).toBe(404)
     expect((await get('/api/bookmarks')).status).toBe(401)
+  })
+})
+
+// One argument with two claims, both of which return the same work for the owner.
+async function seedSharedWork(owner: number, openalexId: string, title: string) {
+  const argumentId = await createArgument(ctx.db, owner, 'Sleep', 'Sleep aids memory.')
+  const tree = await storeClaimTree(ctx.db, owner, argumentId, [
+    { id: 'a', parent_id: null, text: 'Sleep aids memory.', evidence: 'source', note: '', recency: 'either' },
+    { id: 'b', parent_id: null, text: 'Naps help recall.', evidence: 'source', note: '', recency: 'either' },
+  ])
+  const claimA = tree.get('a')!
+  const claimB = tree.get('b')!
+  const reading = {
+    queries: ['sleep memory'],
+    candidates: [candidate('k1', openalexId, title)],
+    selected: [{ item: candidate('k1', openalexId, title), why: 'on point' }],
+    fallbackSearches: [],
+  }
+  const runA = await storeReading(ctx.db, owner, claimA, reading, MODELS)
+  await storeReading(ctx.db, owner, claimB, reading, MODELS)
+  const [row] = await ctx.db
+    .select({ id: workTable.id })
+    .from(workTable)
+    .where(and(eq(workTable.ownerId, owner), eq(workTable.openalexId, openalexId)))
+  return { argumentId, claimA, claimB, runA, workId: row.id }
+}
+
+describe('criterion 8: GET /api/works/:id', () => {
+  it('rejects a request without credentials', async () => {
+    expect((await get('/api/works/1')).status).toBe(401)
+  })
+
+  it('returns the work with its arguments, claims and bookmarks, each with its title', async () => {
+    const seeded = await seedSharedWork(alice, 'W501', 'Sleep and memory')
+    const { id: bookmarkId } = (await (await send('POST', '/api/bookmarks', { runId: seeded.runA, openalexId: 'W501' }, ALICE)).json()) as { id: number }
+
+    const res = await get(`/api/works/${seeded.workId}`, ALICE)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({
+      id: seeded.workId,
+      title: 'Sleep and memory',
+      doi: '10.1000/W501',
+      openalexId: 'W501',
+      arguments: [{ id: seeded.argumentId, title: 'Sleep' }],
+      claims: [
+        { id: seeded.claimA, text: 'Sleep aids memory.', argumentId: seeded.argumentId, argumentTitle: 'Sleep' },
+        { id: seeded.claimB, text: 'Naps help recall.', argumentId: seeded.argumentId, argumentTitle: 'Sleep' },
+      ],
+      bookmarks: [{ id: bookmarkId, claimText: 'Sleep aids memory.', argumentTitle: 'Sleep', createdAt: expect.any(String) }],
+    })
+  })
+
+  it("answers 404 for another owner's work, and leaves out another owner's claim or bookmark with the same OpenAlex id", async () => {
+    const mine = await seedSharedWork(alice, 'W502', 'Sleep and memory')
+    const theirs = await seedSharedWork(bob, 'W502', 'Sleep and memory')
+    expect((await send('POST', '/api/bookmarks', { runId: theirs.runA, openalexId: 'W502' }, BOB)).status).toBe(201)
+
+    expect((await get(`/api/works/${theirs.workId}`, ALICE)).status).toBe(404)
+    expect((await get(`/api/works/${mine.workId}`, BOB)).status).toBe(404)
+    expect((await get('/api/works/999999', ALICE)).status).toBe(404)
+    expect((await get('/api/works/abc', ALICE)).status).toBe(404)
+
+    const body = (await (await get(`/api/works/${mine.workId}`, ALICE)).json()) as { claims: Array<{ id: number }>; bookmarks: unknown[] }
+    expect(body.claims.map((c) => c.id)).toEqual([mine.claimA, mine.claimB])
+    expect(body.bookmarks).toEqual([])
+  })
+})
+
+describe('criterion 9: workId on bookmarks', () => {
+  it('includes the work id in the bookmark detail and in the list', async () => {
+    const seeded = await seedSharedWork(alice, 'W503', 'Sleep and memory')
+    const { id } = (await (await send('POST', '/api/bookmarks', { runId: seeded.runA, openalexId: 'W503' }, ALICE)).json()) as { id: number }
+
+    const detail = (await (await get(`/api/bookmarks/${id}`, ALICE)).json()) as { workId?: number }
+    expect(detail.workId).toBe(seeded.workId)
+    const rows = (await (await get('/api/bookmarks', ALICE)).json()) as Array<{ id: number; workId?: number }>
+    expect(rows.find((r) => r.id === id)?.workId).toBe(seeded.workId)
   })
 })
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { users, work } from '../src/db/schema.ts'
+import { argument, bookmark, claim, users, work } from '../src/db/schema.ts'
 import { createTestDb, migrateTestDb, type TestDb } from './support/pglite.ts'
 
 let ctx: TestDb
@@ -115,5 +115,25 @@ describe('data model migrations', () => {
 
     const { rows } = await ctx.client.query('select id from work where owner_id = $1', [ownerId])
     expect(rows).toHaveLength(3)
+  })
+
+  it('work_link refuses a row with both a claim and a bookmark, or with neither', async () => {
+    const [owner] = await ctx.db.insert(users).values({ username: 'alice', passwordHash: 'not-used' }).returning({ id: users.id })
+    const ownerId = owner.id
+    const [arg] = await ctx.db.insert(argument).values({ ownerId, title: 'Coffee', text: 'Coffee helps.' }).returning({ id: argument.id })
+    const [cl] = await ctx.db.insert(claim).values({ ownerId, argumentId: arg.id, text: 'Coffee helps.' }).returning({ id: claim.id })
+    const [w] = await ctx.db.insert(work).values({ ownerId, openalexId: 'W1', doi: null, title: 'A study' }).returning({ id: work.id })
+    const [bm] = await ctx.db
+      .insert(bookmark)
+      .values({ ownerId, workId: w.id, snapshotJson: {} })
+      .returning({ id: bookmark.id })
+
+    await ctx.client.query('insert into work_link (owner_id, work_id, claim_id) values ($1, $2, $3)', [ownerId, w.id, cl.id])
+    await expect(
+      ctx.client.query('insert into work_link (owner_id, work_id, claim_id, bookmark_id) values ($1, $2, $3, $4)', [ownerId, w.id, cl.id, bm.id]),
+    ).rejects.toThrow()
+    await expect(
+      ctx.client.query('insert into work_link (owner_id, work_id) values ($1, $2)', [ownerId, w.id]),
+    ).rejects.toThrow()
   })
 })
