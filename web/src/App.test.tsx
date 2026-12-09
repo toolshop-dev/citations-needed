@@ -68,3 +68,10 @@ describe("criterion 8: routes, header and bookmark count", () => {
     expect(await screen.findByText(/design/i, { selector: "h1, h2, h3, p" })).toBeTruthy()
   })
 })
+
+describe("malformed hashes", () => {
+  it("renders the not-found screen, not a throw, for a bad percent escape", async () => {
+    renderAt("#/arguments/%E0%A4%A")
+    expect(await screen.findByText("This page does not exist.")).toBeTruthy()
+  })
+})

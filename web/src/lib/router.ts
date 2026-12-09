@@ -12,7 +12,13 @@ export type Route =
 // Reads "#/arguments/7?structure=1" style hashes. The query is only used by the argument view.
 export function parseRoute(hash: string): Route {
   const [pathPart = "", query = ""] = hash.replace(/^#/, "").split("?", 2)
-  const parts = pathPart.split("/").filter(Boolean).map((p) => decodeURIComponent(p))
+  let parts: string[]
+  try {
+    parts = pathPart.split("/").filter(Boolean).map((p) => decodeURIComponent(p))
+  } catch {
+    // A malformed escape such as %E0%A4%A is a bad link, not a crash: it is the not-found route.
+    return { name: "not-found" }
+  }
   const [head, id] = parts
   if (parts.length === 0 || (head === "arguments" && parts.length === 1)) return { name: "arguments" }
   if (head === "arguments" && parts.length === 2 && id === "new") return { name: "new-argument" }
