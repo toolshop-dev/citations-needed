@@ -66,7 +66,7 @@ async function retrieve(query: string, fromYear: number | undefined, search: Sea
 export function dedupe(items: Work[]): Candidate[] {
   const seen = new Map<string, Work>()
   for (const item of items) {
-    if (!item.title.trim()) continue
+    if (typeof item.title !== 'string' || !item.title.trim()) continue
     const key = `${normalisedTitle(item.title)}|${item.year}`
     if (!seen.has(key)) seen.set(key, item)
   }

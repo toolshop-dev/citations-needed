@@ -97,6 +97,16 @@ describe('dedupe', () => {
     ])
   })
 
+  it('drops items with a null or undefined title without throwing', () => {
+    const items = [
+      work(null as unknown as string),
+      work(undefined as unknown as string),
+      work('Valid title', '2020'),
+    ]
+    const candidates = dedupe(items)
+    expect(candidates.map((c) => [c.id, c.title])).toEqual([['k1', 'Valid title']])
+  })
+
   it('caps the list at 25', () => {
     const items = Array.from({ length: 30 }, (_, i) => work(`Title number ${i}`))
     const candidates = dedupe(items)
