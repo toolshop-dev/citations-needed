@@ -36,23 +36,27 @@ describe.skipIf(!adminUrl)('migrations against an empty database', () => {
     await admin.end()
   })
 
-  it('creates the arguments table with its columns', { timeout: 30_000 }, async () => {
+  it('creates the argument table with its columns, and drops the stub arguments table', { timeout: 30_000 }, async () => {
     await runMigrate()
     const client = new pg.Client({ connectionString: databaseUrl })
     await client.connect()
     try {
       const { rows } = await client.query(
         `select column_name, data_type from information_schema.columns
-         where table_schema = 'public' and table_name = 'arguments'
+         where table_schema = 'public' and table_name = 'argument'
          order by ordinal_position`,
       )
       expect(rows).toEqual([
-        { column_name: 'id', data_type: 'uuid' },
-        { column_name: 'owner', data_type: 'text' },
+        { column_name: 'id', data_type: 'integer' },
+        { column_name: 'owner_id', data_type: 'integer' },
         { column_name: 'title', data_type: 'text' },
         { column_name: 'text', data_type: 'text' },
         { column_name: 'created_at', data_type: 'timestamp with time zone' },
       ])
+      const stub = await client.query(
+        `select 1 from information_schema.tables where table_schema = 'public' and table_name = 'arguments'`,
+      )
+      expect(stub.rows).toEqual([])
     } finally {
       await client.end()
     }
