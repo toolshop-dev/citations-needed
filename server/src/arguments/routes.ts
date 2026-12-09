@@ -2,7 +2,19 @@
 // without credentials never reaches the data layer.
 import express, { type NextFunction, type Request, type Response, type Router } from 'express'
 import { argumentTitle, createArgument, getArgument, listArgumentSummaries } from '../data/argument.ts'
-import { createBookmarkForCandidate, deleteBookmark, getBookmark, isBookmarkStatus, listBookmarks, setBookmarkStatus, type BookmarkSnapshot } from '../data/bookmark.ts'
+import {
+  addBookmarkNote,
+  createBookmarkForCandidate,
+  deleteBookmark,
+  deleteBookmarkNote,
+  getBookmark,
+  isBookmarkStatus,
+  listBookmarkNotes,
+  listBookmarks,
+  NOTE_MAX_CHARS,
+  setBookmarkStatus,
+  type BookmarkSnapshot,
+} from '../data/bookmark.ts'
 import { latestReadingForClaim } from '../data/candidate.ts'
 import { listClaims } from '../data/claim.ts'
 import { NotFoundError } from '../data/errors.ts'
@@ -158,9 +170,11 @@ export function createArgumentsRouter({ db }: { db: Database }): Router {
     const id = parseId(String(req.params.id))
     if (id === undefined) return sendNotFound(res)
     try {
-      const found = await getBookmark(db, res.locals.ownerId as number, id)
+      const ownerId = res.locals.ownerId as number
+      const found = await getBookmark(db, ownerId, id)
       if (!found) return sendNotFound(res)
-      res.json(bookmarkBody(found))
+      const notes = await listBookmarkNotes(db, ownerId, id)
+      res.json({ ...bookmarkBody(found), notes: notes.map((n) => ({ id: n.id, text: n.text, savedAt: isoDate(n.savedAt) })) })
     } catch (error) {
       sendFailure(res, error)
     }
@@ -180,6 +194,43 @@ export function createArgumentsRouter({ db }: { db: Database }): Router {
       const found = await getBookmark(db, ownerId, id)
       if (!found) return sendNotFound(res)
       res.json(bookmarkBody(found))
+    } catch (error) {
+      sendFailure(res, error)
+    }
+  })
+
+  router.post('/bookmarks/:id/notes', owner, express.json(), async (req, res) => {
+    const id = parseId(String(req.params.id))
+    if (id === undefined) return sendNotFound(res)
+    const text = (req.body as { text?: unknown } | undefined)?.text
+    if (typeof text !== 'string' || text.trim() === '') {
+      res.status(400).json({ error: 'text is required' })
+      return
+    }
+    // Postgres text cannot hold a NUL byte, so the insert would fail; say so as the client's error.
+    if (text.includes('\u0000')) {
+      res.status(400).json({ error: 'text must not contain NUL bytes' })
+      return
+    }
+    if ([...text].length > NOTE_MAX_CHARS) {
+      res.status(400).json({ error: `text must be ${NOTE_MAX_CHARS} characters or fewer` })
+      return
+    }
+    try {
+      const noteId = await addBookmarkNote(db, res.locals.ownerId as number, id, text)
+      res.status(201).json({ id: noteId })
+    } catch (error) {
+      sendFailure(res, error)
+    }
+  })
+
+  router.delete('/bookmarks/:id/notes/:noteId', owner, async (req, res) => {
+    const id = parseId(String(req.params.id))
+    const noteId = parseId(String(req.params.noteId))
+    if (id === undefined || noteId === undefined) return sendNotFound(res)
+    try {
+      await deleteBookmarkNote(db, res.locals.ownerId as number, id, noteId)
+      res.status(204).end()
     } catch (error) {
       sendFailure(res, error)
     }

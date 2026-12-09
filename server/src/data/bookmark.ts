@@ -1,6 +1,6 @@
 import { and, desc, eq, sql } from 'drizzle-orm'
 import { type Database, queryRows } from '../db/client.ts'
-import { bookmark } from '../db/schema.ts'
+import { bookmark, bookmarkNote } from '../db/schema.ts'
 import type { Candidate } from '../pipeline/find-reading.ts'
 import { NotFoundError } from './errors.ts'
 
@@ -100,6 +100,37 @@ export async function deleteBookmark(db: Database, ownerId: number, id: number):
     .where(and(eq(bookmark.id, id), eq(bookmark.ownerId, ownerId)))
     .returning({ id: bookmark.id })
   if (deleted.length === 0) throw new NotFoundError()
+}
+
+export const NOTE_MAX_CHARS = 2000
+
+/** Adds a note to the owner's bookmark and returns its id. Throws NotFoundError when the bookmark is not theirs. */
+export async function addBookmarkNote(db: Database, ownerId: number, bookmarkId: number, text: string): Promise<number> {
+  const rows = await queryRows<{ id: number }>(db, sql`
+    INSERT INTO bookmark_note (owner_id, bookmark_id, text)
+    SELECT ${ownerId}::integer, b.id, ${text}::text FROM bookmark b
+    WHERE b.id = ${bookmarkId}::integer AND b.owner_id = ${ownerId}::integer
+    RETURNING id`)
+  if (rows.length === 0) throw new NotFoundError()
+  return rows[0].id
+}
+
+/** Deletes one note of the owner's bookmark. Throws NotFoundError, and deletes nothing, when it is not theirs. */
+export async function deleteBookmarkNote(db: Database, ownerId: number, bookmarkId: number, noteId: number): Promise<void> {
+  const deleted = await db
+    .delete(bookmarkNote)
+    .where(and(eq(bookmarkNote.id, noteId), eq(bookmarkNote.bookmarkId, bookmarkId), eq(bookmarkNote.ownerId, ownerId)))
+    .returning({ id: bookmarkNote.id })
+  if (deleted.length === 0) throw new NotFoundError()
+}
+
+/** The bookmark's notes, newest first. The caller has already checked that the bookmark is the owner's. */
+export function listBookmarkNotes(db: Database, ownerId: number, bookmarkId: number) {
+  return db
+    .select({ id: bookmarkNote.id, text: bookmarkNote.text, savedAt: bookmarkNote.savedAt })
+    .from(bookmarkNote)
+    .where(and(eq(bookmarkNote.ownerId, ownerId), eq(bookmarkNote.bookmarkId, bookmarkId)))
+    .orderBy(desc(bookmarkNote.savedAt), desc(bookmarkNote.id))
 }
 
 export const BOOKMARK_STATUSES = ['to_read', 'read', 'used', 'rejected'] as const

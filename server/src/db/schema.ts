@@ -91,11 +91,23 @@ export const bookmark = pgTable(
     runId: integer('run_id').references(() => run.id, { onDelete: 'set null' }),
     workId: integer('work_id').notNull().references(() => work.id),
     snapshotJson: jsonb('snapshot_json').notNull(),
-    notes: text('notes'),
     status: text('status'),
     createdAt: createdAt(),
   },
   (t) => [index('bookmark_owner').on(t.ownerId)],
+)
+
+// A dated note the owner wrote on a bookmark. Notes go with their bookmark.
+export const bookmarkNote = pgTable(
+  'bookmark_note',
+  {
+    id: id(),
+    ownerId: integer('owner_id').notNull().references(() => users.id),
+    bookmarkId: integer('bookmark_id').notNull().references(() => bookmark.id, { onDelete: 'cascade' }),
+    text: text('text').notNull(),
+    savedAt: timestamp('saved_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('bookmark_note_owner').on(t.ownerId), index('bookmark_note_bookmark').on(t.bookmarkId)],
 )
 
 export const runCandidate = pgTable(

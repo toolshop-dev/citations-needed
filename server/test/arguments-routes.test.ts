@@ -382,6 +382,63 @@ describe('AC1: PATCH /api/bookmarks/:id', () => {
   })
 })
 
+describe('AC2: POST /api/bookmarks/:id/notes', () => {
+  async function newBookmark() {
+    const { id } = (await (await send('POST', '/api/bookmarks', { runId, openalexId: 'W1' }, ALICE)).json()) as { id: number }
+    return id
+  }
+
+  it('adds a note and answers 201 with its id; the detail lists notes newest first with id, text and savedAt', async () => {
+    const id = await newBookmark()
+    const first = await send('POST', `/api/bookmarks/${id}/notes`, { text: 'First thought' }, ALICE)
+    expect(first.status).toBe(201)
+    const firstId = ((await first.json()) as { id: number }).id
+    expect(typeof firstId).toBe('number')
+    await new Promise((r) => setTimeout(r, 5))
+    const second = (await (await send('POST', `/api/bookmarks/${id}/notes`, { text: 'Second thought' }, ALICE)).json()) as { id: number }
+
+    const detail = (await (await get(`/api/bookmarks/${id}`, ALICE)).json()) as { notes: Array<Record<string, unknown>> }
+    expect(detail.notes.map((n) => n.text)).toEqual(['Second thought', 'First thought'])
+    expect(detail.notes[0]).toMatchObject({ id: second.id, text: 'Second thought' })
+    expect(typeof detail.notes[0].savedAt).toBe('string')
+    expect(Number.isNaN(Date.parse(detail.notes[0].savedAt as string))).toBe(false)
+  })
+
+  it('answers 400 for empty, NUL-containing or over-2000-character text, and stores nothing', async () => {
+    const id = await newBookmark()
+    const before = ((await (await get(`/api/bookmarks/${id}`, ALICE)).json()) as { notes: unknown[] }).notes.length
+    expect((await send('POST', `/api/bookmarks/${id}/notes`, { text: '   ' }, ALICE)).status).toBe(400)
+    expect((await send('POST', `/api/bookmarks/${id}/notes`, {}, ALICE)).status).toBe(400)
+    expect((await send('POST', `/api/bookmarks/${id}/notes`, { text: 'a\u0000b' }, ALICE)).status).toBe(400)
+    expect((await send('POST', `/api/bookmarks/${id}/notes`, { text: 'x'.repeat(2001) }, ALICE)).status).toBe(400)
+    expect((await send('POST', `/api/bookmarks/${id}/notes`, { text: 'x'.repeat(2000) }, ALICE)).status).toBe(201)
+    const after = ((await (await get(`/api/bookmarks/${id}`, ALICE)).json()) as { notes: unknown[] }).notes.length
+    expect(after).toBe(before + 1)
+  })
+
+  it("answers 404 for another owner's bookmark, and 401 without credentials", async () => {
+    const id = await newBookmark()
+    expect((await send('POST', `/api/bookmarks/${id}/notes`, { text: 'mine' }, BOB)).status).toBe(404)
+    expect((await send('POST', `/api/bookmarks/${id}/notes`, { text: 'mine' })).status).toBe(401)
+  })
+})
+
+describe('AC3: DELETE /api/bookmarks/:id/notes/:noteId', () => {
+  it("removes that note with 204, and answers 404 for another owner's note, which stays", async () => {
+    const { id } = (await (await send('POST', '/api/bookmarks', { runId, openalexId: 'W1' }, ALICE)).json()) as { id: number }
+    const { id: noteId } = (await (await send('POST', `/api/bookmarks/${id}/notes`, { text: 'to delete' }, ALICE)).json()) as { id: number }
+
+    expect((await send('DELETE', `/api/bookmarks/${id}/notes/${noteId}`, undefined, BOB)).status).toBe(404)
+    const kept = (await (await get(`/api/bookmarks/${id}`, ALICE)).json()) as { notes: Array<{ id: number }> }
+    expect(kept.notes.map((n) => n.id)).toContain(noteId)
+
+    expect((await send('DELETE', `/api/bookmarks/${id}/notes/${noteId}`, undefined, ALICE)).status).toBe(204)
+    const gone = (await (await get(`/api/bookmarks/${id}`, ALICE)).json()) as { notes: Array<{ id: number }> }
+    expect(gone.notes.map((n) => n.id)).not.toContain(noteId)
+    expect((await send('DELETE', `/api/bookmarks/${id}/notes/${noteId}`, undefined, ALICE)).status).toBe(404)
+  })
+})
+
 describe('N1, N2: body limit, NUL bytes and failure logging', () => {
   it('answers 413 with a fixed body for a body over the JSON limit', async () => {
     const res = await send('POST', '/api/arguments', JSON.stringify({ text: 'x'.repeat(150_000) }), ALICE)
