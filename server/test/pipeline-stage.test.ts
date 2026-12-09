@@ -1,0 +1,74 @@
+import { createProviderRegistry } from 'ai'
+import { MockLanguageModelV4 } from 'ai/test'
+import { describe, expect, it } from 'vitest'
+import { loadPipelineConfig, type PipelineConfig } from '../src/pipeline/config.ts'
+import { createModelRegistry } from '../src/pipeline/provider.ts'
+import { callStage } from '../src/pipeline/stage.ts'
+
+function mockModel(text: string) {
+  return new MockLanguageModelV4({
+    modelId: 'mock-model',
+    doGenerate: async () => ({
+      content: [{ type: 'text', text }],
+      finishReason: { unified: 'stop', raw: undefined },
+      usage: {
+        inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined },
+        outputTokens: { total: 1, text: 1, reasoning: undefined },
+      },
+      warnings: [],
+    }),
+  })
+}
+
+// A provider that returns the given model for any model id.
+function providerFor(model: MockLanguageModelV4) {
+  return { specificationVersion: 'v4' as const, languageModel: () => model } as never
+}
+
+const config: PipelineConfig = {
+  structure: { model: 'fake:fake-model', effort: 'high' },
+  plan: { model: 'fake:fake-model', effort: 'low' },
+  select: { model: 'fake:fake-model', effort: 'medium' },
+}
+
+describe('callStage', () => {
+  it('resolves the model from provider:model, sends the prompt, and passes the stage effort', async () => {
+    const model = mockModel('the reply')
+    const registry = createProviderRegistry({ fake: providerFor(model) })
+
+    const result = await callStage('structure', 'PROMPT TEXT', { config, registry })
+
+    expect(result).toEqual({ text: 'the reply' })
+    expect(model.doGenerateCalls).toHaveLength(1)
+    const call = model.doGenerateCalls[0]
+    expect(call.providerOptions).toEqual({ fake: { effort: 'high' } })
+    expect(JSON.stringify(call.prompt)).toContain('PROMPT TEXT')
+  })
+
+  it('sends a provider change to the provider named in config, with no code change', async () => {
+    const fake = mockModel('from fake')
+    const other = mockModel('from other')
+    const registry = createProviderRegistry({
+      fake: providerFor(fake),
+      other: providerFor(other),
+    })
+    const env = {
+      PIPELINE_STRUCTURE_MODEL: 'other:model-x',
+      PIPELINE_STRUCTURE_EFFORT: 'low',
+      PIPELINE_PLAN_MODEL: 'fake:fake-model',
+      PIPELINE_SELECT_MODEL: 'fake:fake-model',
+    }
+
+    const result = await callStage('structure', 'PROMPT', { config: loadPipelineConfig(env), registry })
+
+    expect(result.text).toBe('from other')
+    expect(other.doGenerateCalls).toHaveLength(1)
+    expect(fake.doGenerateCalls).toHaveLength(0)
+  })
+
+  it('resolves anthropic:<model> through the real Anthropic provider without a network call', () => {
+    const registry = createModelRegistry({ anthropicApiKey: 'placeholder-key' })
+    const model = registry.languageModel('anthropic:claude-haiku-5-5')
+    expect(model.modelId).toBe('claude-haiku-5-5')
+  })
+})
