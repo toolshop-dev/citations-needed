@@ -9,13 +9,31 @@ SAFE_PASSWORD_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz01234
 # scripts/docker-stack.test.mjs and server/test/docs.test.ts keep this list in step with .env.example.
 REQUIRED_KEYS = ['POSTGRES_PASSWORD', 'AUTH_USER_ONE', 'AUTH_PASSWORD_ONE', 'AUTH_USER_TWO', 'AUTH_PASSWORD_TWO']
 
+# Reads a .env value the way Compose does: a quoted value is taken up to its closing quote, and
+# an unquoted value loses an inline comment that starts after a space (" #").
+def env_value(raw):
+    value = raw.strip()
+    if value != '' and value[0] in ['"', "'"]:
+        end = value.find(value[0], 1)
+        if end > 0:
+            return value[1:end]
+    if raw[:1] in [' ', '\t'] and value.startswith('#'):
+        return ''
+    i = value.find(' #')
+    if i >= 0:
+        value = value[:i]
+    return value.strip()
+
 values = {}
 for line in str(read_file('.env', default='')).splitlines():
     stripped = line.strip()
     if stripped == '' or stripped.startswith('#') or '=' not in stripped:
         continue
-    key, value = stripped.split('=', 1)
-    values[key.strip()] = value.strip()
+    key, raw = stripped.split('=', 1)
+    key = key.strip()
+    if key.startswith('export ') or key.startswith('export\t'):
+        key = key[len('export'):].strip()
+    values[key] = env_value(raw)
 
 missing = [key for key in REQUIRED_KEYS if values.get(key, '') == '']
 if missing:

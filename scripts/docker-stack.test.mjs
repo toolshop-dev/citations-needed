@@ -4,6 +4,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
+import { redactEnvironment } from './stack-config.mjs'
 
 const root = path.resolve(import.meta.dirname, '..')
 const read = (file) => readFileSync(path.join(root, file), 'utf8')
@@ -144,6 +145,36 @@ test('npm run stack:config prints the compose config with secret values redacted
   }
 })
 
+test('npm run stack:config says why it failed when docker is not on PATH, and exits non-zero', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'stack-config-'))
+  try {
+    const empty = path.join(dir, 'empty-bin')
+    mkdirSync(empty)
+    const result = spawnSync(process.execPath, [path.join(root, 'scripts/stack-config.mjs')], { cwd: root, encoding: 'utf8', env: { PATH: empty } })
+    assert.notEqual(result.status, 0)
+    assert.match(result.stderr, /docker/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('redactEnvironment redacts every secret-looking name, including token, credential, pass, private and URL names', () => {
+  const secretNames = [
+    'POSTGRES_PASSWORD', 'AUTH_PASSWORD_ONE', 'ANTHROPIC_API_KEY', 'SESSION_SECRET', 'ANTHROPIC_AUTH_TOKEN',
+    'GITHUB_TOKEN', 'CLOUD_CREDENTIALS', 'DB_PASS', 'MIGRATE_URL', 'DATABASE_URL', 'PRIVATE_KEY_PATH', 'OAUTH_CLIENT_SECRET',
+  ]
+  const env = Object.fromEntries(secretNames.map((name) => [name, `${name.toLowerCase()}-value`]))
+  const out = redactEnvironment(env)
+  for (const name of secretNames) assert.equal(out[name], '<redacted>', `${name} must be redacted`)
+})
+
+test('redactEnvironment leaves ordinary names alone and does not change its input', () => {
+  const env = { AUTH_USER_ONE: 'user-one', PORT: '3000', PIPELINE_STRUCTURE_MODEL: 'anthropic:claude-haiku-5-5', WEB_DIST_DIR: '/app/web' }
+  const out = redactEnvironment(env)
+  assert.deepEqual(out, env)
+  assert.equal(env.AUTH_USER_ONE, 'user-one')
+})
+
 // Runs the Tiltfile in a scratch copy with the given POSTGRES_PASSWORD line.
 function tiltfileRun(passwordLine) {
   const dir = mkdtempSync(path.join(tmpdir(), 'stack-tilt-'))
@@ -192,6 +223,44 @@ test('Tiltfile reports a required key that is present but empty, or whitespace o
   const spaces = tiltfileRunEnv(envWith({ AUTH_USER_ONE: '   ' }))
   assert.equal(spaces.status, 5, spaces.output)
   assert.match(spaces.output, /AUTH_USER_ONE/)
+})
+
+// Replaces one line of the placeholder .env, so a test can use a quoted, exported or commented form.
+const withLine = (key, line) => envWith({}).replace(new RegExp(`^${key}=.*$`, 'm'), line)
+
+test('Tiltfile treats a quoted empty value as missing, as Compose does', { skip: skipNoTilt }, () => {
+  for (const line of ['AUTH_PASSWORD_TWO=""', "AUTH_PASSWORD_TWO=''"]) {
+    const run = tiltfileRunEnv(withLine('AUTH_PASSWORD_TWO', line))
+    assert.equal(run.status, 5, `${line}\n${run.output}`)
+    assert.match(run.output, /AUTH_PASSWORD_TWO/)
+  }
+})
+
+test('Tiltfile treats a value that is only an inline comment as missing, as the spec says', { skip: skipNoTilt }, () => {
+  const run = tiltfileRunEnv(withLine('AUTH_PASSWORD_TWO', 'AUTH_PASSWORD_TWO= # set me'))
+  assert.equal(run.status, 5, run.output)
+  assert.match(run.output, /AUTH_PASSWORD_TWO/)
+})
+
+test('Tiltfile accepts an exported POSTGRES_PASSWORD, as Compose does', { skip: skipNoTilt }, () => {
+  const run = tiltfileRunEnv(withLine('POSTGRES_PASSWORD', 'export POSTGRES_PASSWORD=Safe-pass_1'))
+  assert.equal(run.status, 0, run.output)
+})
+
+test('Tiltfile accepts a double-quoted POSTGRES_PASSWORD, after removing the quotes', { skip: skipNoTilt }, () => {
+  const run = tiltfileRunEnv(withLine('POSTGRES_PASSWORD', 'POSTGRES_PASSWORD="Safe-pass_1"'))
+  assert.equal(run.status, 0, run.output)
+})
+
+test('Tiltfile accepts an unquoted POSTGRES_PASSWORD with an inline comment, after removing the comment', { skip: skipNoTilt }, () => {
+  const run = tiltfileRunEnv(withLine('POSTGRES_PASSWORD', 'POSTGRES_PASSWORD=Safe-pass_1 # note'))
+  assert.equal(run.status, 0, run.output)
+})
+
+test('Tiltfile still refuses a quoted POSTGRES_PASSWORD with unsafe characters inside the quotes', { skip: skipNoTilt }, () => {
+  const run = tiltfileRunEnv(withLine('POSTGRES_PASSWORD', 'POSTGRES_PASSWORD="p@ss/w"'))
+  assert.equal(run.status, 5, run.output)
+  assert.match(run.output, /POSTGRES_PASSWORD/)
 })
 
 test('Tiltfile accepts a .env that sets the five required keys and no optional ones', { skip: skipNoTilt }, () => {
