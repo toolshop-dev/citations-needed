@@ -1,9 +1,97 @@
-import { pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import {
+  type AnyPgColumn,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core'
+import { sql } from 'drizzle-orm'
 
-export const argumentsTable = pgTable('arguments', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  owner: text('owner').notNull(),
-  title: text('title').notNull(),
-  text: text('text').notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+const id = () => integer('id').primaryKey().generatedByDefaultAsIdentity()
+
+export const users = pgTable('users', {
+  id: id(),
+  username: text('username').notNull().unique(),
+  passwordHash: text('password_hash').notNull(),
+  createdAt: createdAt(),
 })
+
+export const argument = pgTable(
+  'argument',
+  {
+    id: id(),
+    ownerId: integer('owner_id').notNull().references(() => users.id),
+    title: text('title').notNull(),
+    text: text('text').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('argument_owner').on(t.ownerId)],
+)
+
+export const claim = pgTable(
+  'claim',
+  {
+    id: id(),
+    ownerId: integer('owner_id').notNull().references(() => users.id),
+    argumentId: integer('argument_id').notNull().references(() => argument.id),
+    parentId: integer('parent_id').references((): AnyPgColumn => claim.id),
+    text: text('text').notNull(),
+    evidence: text('evidence'),
+    note: text('note'),
+    recency: text('recency'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('claim_owner').on(t.ownerId), index('claim_argument').on(t.argumentId)],
+)
+
+export const run = pgTable(
+  'run',
+  {
+    id: id(),
+    ownerId: integer('owner_id').notNull().references(() => users.id),
+    claimId: integer('claim_id').notNull().references(() => claim.id),
+    promptVersion: text('prompt_version'),
+    planModel: text('plan_model'),
+    planEffort: text('plan_effort'),
+    selectModel: text('select_model'),
+    selectEffort: text('select_effort'),
+    queriesJson: jsonb('queries_json').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('run_owner').on(t.ownerId), index('run_claim').on(t.claimId)],
+)
+
+export const work = pgTable(
+  'work',
+  {
+    id: id(),
+    ownerId: integer('owner_id').notNull().references(() => users.id),
+    openalexId: text('openalex_id').notNull(),
+    doi: text('doi'),
+    title: text('title').notNull(),
+    fetchedAt: timestamp('fetched_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('work_owner_openalex').on(t.ownerId, t.openalexId),
+    uniqueIndex('work_owner_doi').on(t.ownerId, t.doi).where(sql`${t.doi} is not null`),
+  ],
+)
+
+export const bookmark = pgTable(
+  'bookmark',
+  {
+    id: id(),
+    ownerId: integer('owner_id').notNull().references(() => users.id),
+    runId: integer('run_id').references(() => run.id, { onDelete: 'set null' }),
+    workId: integer('work_id').notNull().references(() => work.id),
+    snapshotJson: jsonb('snapshot_json').notNull(),
+    notes: text('notes'),
+    status: text('status'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('bookmark_owner').on(t.ownerId)],
+)

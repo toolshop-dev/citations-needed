@@ -1,0 +1,111 @@
+export const ABSTRACT_CHAR_LIMIT = 600
+
+export type Work = {
+  title: string
+  authors: string[]
+  year: number | null
+  venue: string | null
+  citations: number
+  doi: string | null
+  openalexId: string
+  isOa: boolean
+  abstractText: string | null
+}
+
+type Json = Record<string, unknown>
+
+const isRecord = (value: unknown): value is Json =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+function nonEmpty(text: unknown): string | undefined {
+  if (typeof text !== 'string') return undefined
+  const trimmed = text.trim()
+  return trimmed === '' ? undefined : trimmed
+}
+
+function child(value: unknown, key: string): unknown {
+  return isRecord(value) ? value[key] : undefined
+}
+
+/** Maps one OpenAlex work object to a Work. Returns undefined when there is no title. */
+export function parseWork(value: unknown): Work | undefined {
+  const title = nonEmpty(child(value, 'title')) ?? nonEmpty(child(value, 'display_name'))
+  if (title === undefined) return undefined
+
+  const authorships = child(value, 'authorships')
+  const authors = Array.isArray(authorships)
+    ? authorships.flatMap((item) => {
+        const name = child(child(item, 'author'), 'display_name')
+        return typeof name === 'string' ? [name] : []
+      })
+    : []
+
+  const rawDoi = child(value, 'doi')
+  const doi =
+    typeof rawDoi === 'string'
+      ? nonEmpty(rawDoi.replace(/^https?:\/\/doi\.org\//, ''))
+      : undefined
+
+  const rawId = child(value, 'id')
+  const openalexId =
+    typeof rawId === 'string' ? rawId.replace(/^https:\/\/openalex\.org\//, '') : ''
+
+  const year = child(value, 'publication_year')
+  const citations = child(value, 'cited_by_count')
+  const abstractText = rebuildAbstract(child(value, 'abstract_inverted_index'))
+
+  return {
+    title,
+    authors,
+    year: typeof year === 'number' && Number.isInteger(year) && Math.abs(year) <= 2_147_483_647 ? year : null,
+    venue: nonEmpty(child(child(child(value, 'primary_location'), 'source'), 'display_name')) ?? null,
+    citations: typeof citations === 'number' && Number.isInteger(citations) && citations >= 0 ? citations : 0,
+    doi: doi ?? null,
+    openalexId,
+    isOa: child(child(value, 'open_access'), 'is_oa') === true,
+    abstractText:
+      abstractText === undefined ? null : truncateChars(abstractText, ABSTRACT_CHAR_LIMIT),
+  }
+}
+
+/** Rebuilds plain text from an OpenAlex abstract_inverted_index (word -> positions). */
+export function rebuildAbstract(index: unknown): string | undefined {
+  if (!isRecord(index)) return undefined
+  const placed: Array<[number, string]> = []
+  for (const [word, positions] of Object.entries(index)) {
+    if (!Array.isArray(positions)) return undefined
+    for (const position of positions) {
+      if (typeof position === 'number' && Number.isInteger(position) && position >= 0) {
+        placed.push([position, word])
+      }
+    }
+  }
+  if (placed.length === 0) return undefined
+  placed.sort((a, b) => a[0] - b[0])
+  return placed.map(([, word]) => word).join(' ')
+}
+
+/** Keeps the first `limit` code points of text. */
+export function truncateChars(text: string, limit: number): string {
+  return Array.from(text).slice(0, limit).join('')
+}
+
+/** Lowercases, turns punctuation into spaces and collapses whitespace. */
+export function normaliseTitle(title: string): string {
+  return Array.from(title, (c) => (/[\p{Alphabetic}\p{N}]/u.test(c) ? c.toLowerCase() : ' '))
+    .join('')
+    .split(/\s+/)
+    .filter((word) => word !== '')
+    .join(' ')
+}
+
+/** Keeps the first work for each (normalised title, year) pair. */
+export function dedupe(works: Work[]): Work[] {
+  const seen = new Set<string>()
+  return works.filter((work) => {
+    const key = JSON.stringify([normaliseTitle(work.title), work.year])
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
