@@ -53,7 +53,8 @@ export type ReadingRun = {
   runId: number
   queries: string[]
   candidates: Candidate[]
-  selected: { item: Candidate; why: string }[]
+  // alsoSurfacedFor: the texts of the owner's other claims whose runs surfaced the same work.
+  selected: { item: Candidate; why: string; alsoSurfacedFor: string[] }[]
   fallbackSearches: string[]
 }
 

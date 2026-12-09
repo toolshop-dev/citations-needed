@@ -45,8 +45,8 @@ export function readingFixture(overrides: Record<string, unknown> = {}) {
     queries: ["caffeine attention"],
     candidates: [CANDIDATE_A, CANDIDATE_B],
     selected: [
-      { item: CANDIDATE_A, why: "reports the effect" },
-      { item: CANDIDATE_B, why: "a later review" },
+      { item: CANDIDATE_A, why: "reports the effect", alsoSurfacedFor: [] },
+      { item: CANDIDATE_B, why: "a later review", alsoSurfacedFor: [] },
     ],
     fallbackSearches: ["caffeine attention trial"],
     ...overrides,
