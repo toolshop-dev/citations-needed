@@ -4,6 +4,7 @@ import { BookmarkRow } from "@/components/design/bookmark-row"
 import { Button } from "@/components/ui/button"
 import { type BookmarkRecord, deleteBookmark } from "@/lib/api"
 import { accessText } from "@/lib/reading"
+import { safeHref } from "@/lib/safe-href"
 import { navigate } from "@/lib/router"
 
 type Props = {
@@ -51,9 +52,13 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
         {selected ? (
           <article className="flex min-w-0 flex-col gap-5 text-parchment-accent">
             <header className="flex flex-col gap-1">
-              <a href={selected.url} target="_blank" rel="noopener noreferrer" className="font-serif text-lg font-semibold underline">
-                {selected.title}
-              </a>
+              {safeHref(selected.url) ? (
+                <a href={safeHref(selected.url)} target="_blank" rel="noopener noreferrer" className="font-serif text-lg font-semibold underline">
+                  {selected.title}
+                </a>
+              ) : (
+                <p className="font-serif text-lg font-semibold">{selected.title}</p>
+              )}
               <p className="text-xs text-parchment-muted-ink">{[selected.authors, selected.year].filter(Boolean).join(" · ")}</p>
               <p className="text-xs text-parchment-muted-ink">{accessText(selected.access)}</p>
             </header>

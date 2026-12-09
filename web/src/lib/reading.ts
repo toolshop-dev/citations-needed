@@ -1,6 +1,7 @@
 // Maps a saved or fresh reading onto the result cards of the reading pane.
 import type { ReadingResult } from "@/components/design/reading-result"
 import type { Candidate, ReadingRun } from "@/lib/api"
+import { safeHref } from "@/lib/safe-href"
 
 // The access label the server sends for open records (see the pipeline search).
 export const OPEN_ACCESS = "open access"
@@ -13,7 +14,7 @@ export function resultsFrom(reading: ReadingRun, isSaved: (candidate: Candidate)
   return reading.selected.map(({ item, why }) => ({
     id: item.id,
     title: item.title,
-    href: item.url || undefined,
+    href: safeHref(item.url),
     kind: item.type,
     authors: item.authors ? item.authors.split(", ") : [],
     year: Number(item.year) || undefined,

@@ -53,3 +53,16 @@ describe("criterion 15: bookmarks view", () => {
 function toItem(row: (typeof BOOKMARK_ROWS)[number]) {
   return { ...row, id: String(row.id) }
 }
+
+describe("F3: bookmark links", () => {
+  it("renders no link to a javascript: URL on the selected bookmark, and shows the title as text", () => {
+    const bad = {
+      id: "b9", runId: 1, openalexId: "W9", title: "Unsafe title", url: "javascript:alert(1)", authors: "", year: "2024",
+      venue: "", access: "open access", abstract: "", doi: null, claimText: "A claim", argumentTitle: "Arg", createdAt: "2026-01-01T00:00:00Z",
+    }
+    render(<BookmarksPage id="b9" bookmarks={[bad]} status="ready" onChanged={() => {}} />)
+    const detail = document.querySelector("article") as HTMLElement
+    expect(within(detail).getByText("Unsafe title").tagName).toBe("P")
+    expect(document.querySelector('a[href^="javascript:"]')).toBeNull()
+  })
+})
