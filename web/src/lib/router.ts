@@ -6,6 +6,7 @@ export type Route =
   | { name: "new-argument" }
   | { name: "argument"; id: string; structure: boolean }
   | { name: "bookmarks"; id: string | null }
+  | { name: "settings" }
   | { name: "design" }
   | { name: "not-found" }
 
@@ -26,6 +27,7 @@ export function parseRoute(hash: string): Route {
     return { name: "argument", id, structure: new URLSearchParams(query).get("structure") === "1" }
   }
   if (head === "bookmarks" && parts.length <= 2) return { name: "bookmarks", id: id ?? null }
+  if (head === "settings" && parts.length === 1) return { name: "settings" }
   if (head === "design" && parts.length === 1) return { name: "design" }
   return { name: "not-found" }
 }

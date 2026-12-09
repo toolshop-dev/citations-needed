@@ -126,3 +126,12 @@ export const createBookmark = (runId: number, openalexId: string) =>
 export async function deleteBookmark(id: string): Promise<void> {
   await request("DELETE", `/api/bookmarks/${encodeURIComponent(id)}`)
 }
+
+export type Stage = "structure" | "plan" | "select"
+export type StageChoice = { model: string; effort: "low" | "medium" | "high" }
+export type SettingsResponse = { stages: Record<Stage, StageChoice>; models: string[] }
+
+export const getSettings = () => call<SettingsResponse>("GET", "/api/settings")
+
+export const saveStageChoice = (stage: Stage, choice: StageChoice) =>
+  call<StageChoice>("PUT", `/api/settings/${stage}`, { body: choice })

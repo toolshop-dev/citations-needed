@@ -4,6 +4,7 @@ import { ArgumentPage } from "@/pages/ArgumentPage"
 import { ArgumentsPage } from "@/pages/ArgumentsPage"
 import { BookmarksPage } from "@/pages/BookmarksPage"
 import { NewArgumentPage } from "@/pages/NewArgumentPage"
+import { SettingsPage } from "@/pages/SettingsPage"
 import { useBookmarks } from "@/lib/use-bookmarks"
 import { hashHref, useRoute } from "@/lib/router"
 
@@ -14,7 +15,7 @@ export function App() {
   if (route.name === "design") return <DesignSystemPage />
 
   const current: NavDestinationId | undefined =
-    route.name === "bookmarks" ? "bookmarks" : route.name === "not-found" ? undefined : "arguments"
+    route.name === "bookmarks" ? "bookmarks" : route.name === "settings" ? "settings" : route.name === "not-found" ? undefined : "arguments"
 
   return (
     <div className="min-h-dvh bg-parchment-sheet text-parchment-ink">
@@ -34,6 +35,7 @@ export function App() {
         {route.name === "bookmarks" ? (
           <BookmarksPage id={route.id} bookmarks={bookmarks.items} status={bookmarks.status} onChanged={bookmarks.reload} />
         ) : null}
+        {route.name === "settings" ? <SettingsPage /> : null}
         {route.name === "not-found" ? <p className="text-sm text-parchment-muted-ink">This page does not exist.</p> : null}
       </main>
     </div>

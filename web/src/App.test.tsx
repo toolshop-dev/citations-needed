@@ -69,6 +69,20 @@ describe("criterion 8: routes, header and bookmark count", () => {
   })
 })
 
+describe("AC10: settings and bookmark detail routes", () => {
+  it("#/settings renders the settings page", async () => {
+    const stage = { model: "anthropic:claude-haiku-5-5", effort: "low" }
+    renderAt("#/settings", { ...baseRoutes, "GET /api/settings": () => json({ stages: { structure: stage, plan: stage, select: stage }, models: ["anthropic:claude-haiku-5-5"] }) })
+    expect(await screen.findByRole("heading", { name: "Settings" })).toBeTruthy()
+  })
+
+  it("#/bookmarks/:id opens that bookmark's detail", async () => {
+    renderAt("#/bookmarks/2")
+    expect(await screen.findByRole("article")).toBeTruthy()
+    expect(screen.getByRole("link", { name: "Caffeine and attention" })).toBeTruthy()
+  })
+})
+
 describe("malformed hashes", () => {
   it("renders the not-found screen, not a throw, for a bad percent escape", async () => {
     renderAt("#/arguments/%E0%A4%A")
