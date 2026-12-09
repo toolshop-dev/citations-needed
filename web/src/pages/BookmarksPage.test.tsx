@@ -79,3 +79,19 @@ describe("N3: destructive text token", () => {
     expect(remove.className).not.toMatch(/(^|\s)text-destructive(\s|$)/)
   })
 })
+
+describe("AC13: the work a bookmark belongs to", () => {
+  it("shows Used in with a link to the work when the bookmark has a workId", () => {
+    const row = { ...toItem(BOOKMARK_ROWS[0]), workId: 7 }
+    render(<BookmarksPage id="2" bookmarks={[row]} status="ready" onChanged={() => {}} />)
+    const detail = screen.getByRole("article")
+    expect(within(detail).getByText("Used in")).toBeTruthy()
+    expect(within(detail).getByRole("link", { name: "Every use of this work" }).getAttribute("href")).toBe("#/works/7")
+  })
+
+  it("shows no Used in section when the bookmark has no workId", () => {
+    render(<BookmarksPage id="2" bookmarks={BOOKMARK_ROWS.map(toItem)} status="ready" onChanged={() => {}} />)
+    const detail = screen.getByRole("article")
+    expect(within(detail).queryByText("Used in")).toBeNull()
+  })
+})

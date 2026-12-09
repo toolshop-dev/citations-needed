@@ -7,6 +7,8 @@ import { RECENCY_LABELS, type EvidenceType, type Recency } from "@/lib/claims"
 import { cn } from "@/lib/utils"
 
 export type ClaimRowProps = {
+  // The claim's id, set on the row so a page can find it (data-claim-id).
+  claimId?: string
   text: string
   evidence: EvidenceType
   state: ClaimRowState
@@ -23,6 +25,7 @@ export type ClaimRowProps = {
 }
 
 export function ClaimRow({
+  claimId,
   text,
   evidence,
   state,
@@ -45,6 +48,7 @@ export function ClaimRow({
   return (
     <div
       data-slot="claim-row"
+      data-claim-id={claimId}
       data-state={state}
       className={cn(
         "flex flex-col gap-2 rounded-[var(--radius)] border border-border bg-card px-4 py-3",

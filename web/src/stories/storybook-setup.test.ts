@@ -145,6 +145,17 @@ describe('criterion 7: app runtime files untouched', () => {
       ...run('git diff --name-only HEAD -- web/src'),
       ...run('git ls-files --others --exclude-standard -- web/src'),
     ]
+    // Issue #34 adds the work view and the links into it, and the claim-row id and focus used by the argument page.
+    const issue34 = new Set([
+      'web/src/App.tsx',
+      'web/src/lib/api.ts',
+      'web/src/lib/router.ts',
+      'web/src/components/design/claim-row.tsx',
+      'web/src/components/design/claim-tree.tsx',
+      'web/src/pages/ArgumentPage.tsx',
+      'web/src/pages/BookmarksPage.tsx',
+      'web/src/pages/WorkPage.tsx',
+    ])
     // Issue #11 adds the navigation, bookmark, provenance and settings components.
     const issue11 = new Set([
       'web/src/components/ui/dropdown-menu.tsx',
@@ -162,7 +173,7 @@ describe('criterion 7: app runtime files untouched', () => {
       'web/src/types/bookmarks.ts',
       'web/src/test/bookmark-fixture.ts',
     ])
-    const forbidden = changed.filter((f) => !isAllowed(f) && !issue11.has(f) && !isIssue5(f))
+    const forbidden = changed.filter((f) => !isAllowed(f) && !issue11.has(f) && !issue34.has(f) && !isIssue5(f))
     expect(forbidden).toEqual([])
   })
 

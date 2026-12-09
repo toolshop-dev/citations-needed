@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { type BookmarkRecord, deleteBookmark } from "@/lib/api"
 import { accessText } from "@/lib/reading"
 import { safeHref } from "@/lib/safe-href"
-import { navigate } from "@/lib/router"
+import { hashHref, navigate } from "@/lib/router"
 
 type Props = {
   id: string | null
@@ -66,6 +66,12 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
               <h2 className="text-xs font-semibold text-parchment-muted-ink">Bookmarked for:</h2>
               <p className="text-sm">{selected.claimText}</p>
             </section>
+            {selected.workId !== undefined ? (
+              <section className="flex flex-col gap-1">
+                <h2 className="text-xs font-semibold text-parchment-muted-ink">Used in</h2>
+                <a href={hashHref(`/works/${selected.workId}`)} className="text-sm underline">Every use of this work</a>
+              </section>
+            ) : null}
             <section className="flex flex-col gap-2">
               <h2 className="text-xs font-semibold text-parchment-muted-ink">Abstract</h2>
               <AbstractDisclosure abstract={selected.abstract || null} />

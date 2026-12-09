@@ -9,6 +9,8 @@ export type ClaimTreeProps = {
   // Controlled by the host: which claim the reading pane belongs to, and which is being searched.
   selectedClaimId?: string | null
   searchingClaimId?: string | null
+  // Opens the ancestors of this claim so its row is in the DOM (a link to a claim names it). Starts no search.
+  focusClaimId?: string | null
   // Claims that already have a reading found.
   savedClaimIds?: readonly string[]
   onFindReading?: (claimId: string) => void
@@ -37,6 +39,7 @@ export function ClaimTree({
   claims,
   selectedClaimId = null,
   searchingClaimId = null,
+  focusClaimId = null,
   savedClaimIds = [],
   onFindReading,
   className,
@@ -45,12 +48,21 @@ export function ClaimTree({
 
   // Reveal the ancestors of the selected and searching claims, so their rows are in the DOM.
   // Runs during render when the claims or the selection change (no effect), and only opens rows.
-  const [revealed, setRevealed] = useState<{ claims: Claim[]; selected: string | null; searching: string | null } | null>(
-    null,
-  )
-  if (!revealed || revealed.claims !== claims || revealed.selected !== selectedClaimId || revealed.searching !== searchingClaimId) {
-    setRevealed({ claims, selected: selectedClaimId, searching: searchingClaimId })
-    const keys = [selectedClaimId, searchingClaimId].flatMap((id) => (id ? (ancestorKeys(claims, id) ?? []) : []))
+  const [revealed, setRevealed] = useState<{
+    claims: Claim[]
+    selected: string | null
+    searching: string | null
+    focus: string | null
+  } | null>(null)
+  if (
+    !revealed ||
+    revealed.claims !== claims ||
+    revealed.selected !== selectedClaimId ||
+    revealed.searching !== searchingClaimId ||
+    revealed.focus !== focusClaimId
+  ) {
+    setRevealed({ claims, selected: selectedClaimId, searching: searchingClaimId, focus: focusClaimId })
+    const keys = [selectedClaimId, searchingClaimId, focusClaimId].flatMap((id) => (id ? (ancestorKeys(claims, id) ?? []) : []))
     if (keys.some((k) => expansion[k] !== true)) {
       const next = { ...expansion }
       for (const k of keys) next[k] = true
@@ -69,6 +81,7 @@ export function ClaimTree({
       return (
         <ClaimRow
           key={key}
+          claimId={claim.id}
           text={claim.text}
           evidence={claim.evidence}
           note={claim.note}

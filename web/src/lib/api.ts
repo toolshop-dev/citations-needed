@@ -60,6 +60,8 @@ export type ReadingRun = {
 export type BookmarkRecord = {
   id: string
   runId: number | null
+  // The work the bookmark is of; absent only in data saved before the server reported it.
+  workId?: number
   openalexId: string
   title: string
   url: string
@@ -113,6 +115,20 @@ export async function getSavedReading(claimId: string, signal?: AbortSignal): Pr
     throw error
   }
 }
+
+// A work the owner holds, with every use of it: the arguments and claims whose reading returned it, and its bookmarks.
+export type WorkDetail = {
+  id: number
+  title: string
+  doi: string | null
+  openalexId: string
+  arguments: { id: number; title: string }[]
+  claims: { id: number; text: string; argumentId: number; argumentTitle: string }[]
+  bookmarks: { id: number; claimText: string; argumentTitle: string; createdAt: string }[]
+}
+
+export const getWork = (id: string, signal?: AbortSignal) =>
+  call<WorkDetail>("GET", `/api/works/${encodeURIComponent(id)}`, { signal })
 
 export async function listBookmarks(): Promise<BookmarkRecord[]> {
   const rows = await call<Array<Omit<BookmarkRecord, "id"> & { id: number }>>("GET", "/api/bookmarks")
