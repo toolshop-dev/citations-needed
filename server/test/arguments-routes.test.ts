@@ -5,7 +5,9 @@ import type { Server } from 'node:http'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../src/app.ts'
 import { createArgument } from '../src/data/argument.ts'
-import { storeClaimTree } from '../src/data/claim.ts'
+import { storeClaimTree, updateClaimText } from '../src/data/claim.ts'
+import { argument as argumentTable } from '../src/db/schema.ts'
+import { eq } from 'drizzle-orm'
 import { storeReading } from '../src/data/candidate.ts'
 import type { Candidate, Work } from '../src/pipeline/find-reading.ts'
 import { createUser } from '../src/data/users.ts'
@@ -436,6 +438,51 @@ describe('AC3: DELETE /api/bookmarks/:id/notes/:noteId', () => {
     const gone = (await (await get(`/api/bookmarks/${id}`, ALICE)).json()) as { notes: Array<{ id: number }> }
     expect(gone.notes.map((n) => n.id)).not.toContain(noteId)
     expect((await send('DELETE', `/api/bookmarks/${id}/notes/${noteId}`, undefined, ALICE)).status).toBe(404)
+  })
+})
+
+describe('AC4: a bookmark stores its provenance when it is saved', () => {
+  it('keeps the reason, claim path, evidence, recency, gap note, sub-claims, queries, candidates, models, argument text and saved time, unchanged by later edits', async () => {
+    const arg = await createArgument(ctx.db, alice, 'Sleep matters', 'Sleep matters.\nNaps help.')
+    const tree = await storeClaimTree(ctx.db, alice, arg, [
+      { id: 'r', parent_id: null, text: 'Sleep matters.', evidence: 'none', note: '', recency: 'either' },
+      { id: 'c', parent_id: 'r', text: 'Naps help.', evidence: 'statistic', note: 'needs a trial', recency: 'recent' },
+      { id: 'g', parent_id: 'c', text: 'Naps aid memory.', evidence: 'none', note: '', recency: 'either' },
+    ])
+    const napClaim = tree.get('c')!
+    const napRun = await storeReading(ctx.db, alice, napClaim, {
+      queries: ['nap study'],
+      candidates: [candidate('k1', 'W9', 'Nap study'), candidate('k2', 'W8', 'Other study')],
+      selected: [{ item: candidate('k1', 'W9', 'Nap study'), why: 'tests naps' }],
+      fallbackSearches: [],
+    }, MODELS, ['Naps aid memory.'])
+
+    const { id } = (await (await send('POST', '/api/bookmarks', { runId: napRun, openalexId: 'W9' }, ALICE)).json()) as { id: number }
+    const read = async () => ((await (await get(`/api/bookmarks/${id}`, ALICE)).json()) as { provenance?: Record<string, unknown> }).provenance
+    const saved = await read()
+    expect(saved).toMatchObject({
+      why: 'tests naps',
+      claimPath: ['Sleep matters.', 'Naps help.'],
+      evidence: 'statistic',
+      recency: 'recent',
+      gapNote: 'needs a trial',
+      subClaims: ['Naps aid memory.'],
+      queries: ['nap study'],
+      candidates: [
+        { id: 'k1', title: 'Nap study', openalexId: 'W9', chosen: true },
+        { id: 'k2', title: 'Other study', openalexId: 'W8', chosen: false },
+      ],
+      models: {
+        plan: { model: 'fake:plan', effort: 'low' },
+        select: { model: 'fake:select', effort: 'medium' },
+      },
+      argumentText: 'Sleep matters.\nNaps help.',
+    })
+    expect(Number.isNaN(Date.parse(String(saved?.savedAt)))).toBe(false)
+
+    await ctx.db.update(argumentTable).set({ text: 'Sleep is optional.' }).where(eq(argumentTable.id, arg))
+    await updateClaimText(ctx.db, alice, napClaim, 'Naps do nothing.')
+    expect(await read()).toEqual(saved)
   })
 })
 

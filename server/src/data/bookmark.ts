@@ -1,6 +1,6 @@
-import { and, desc, eq, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, sql } from 'drizzle-orm'
 import { type Database, queryRows } from '../db/client.ts'
-import { bookmark, bookmarkNote } from '../db/schema.ts'
+import { bookmark, bookmarkNote, runCandidate } from '../db/schema.ts'
 import type { Candidate } from '../pipeline/find-reading.ts'
 import { NotFoundError } from './errors.ts'
 
@@ -25,6 +25,27 @@ export async function createBookmark(
   return rows[0].id
 }
 
+/** A model and effort one stage used, as the run recorded them. */
+export type StageUse = { model: string; effort: string } | null
+
+/**
+ * How a bookmark was found, copied when it is saved so later edits to the argument, claim or runs do not
+ * change it. A null subClaims means the run was saved before sub-claims were recorded.
+ */
+export type BookmarkProvenance = {
+  why: string
+  claimPath: string[]
+  evidence: string | null
+  recency: string | null
+  gapNote: string
+  subClaims: string[] | null
+  queries: string[]
+  candidates: Array<{ id: string; title: string; openalexId: string; chosen: boolean }>
+  models: { plan: StageUse; select: StageUse }
+  argumentText: string
+  savedAt: string
+}
+
 /** What a bookmark keeps from its work and its claim, copied when it is saved. */
 export type BookmarkSnapshot = {
   title: string
@@ -38,6 +59,38 @@ export type BookmarkSnapshot = {
   openalexId: string
   claimText: string
   argumentTitle: string
+  provenance: BookmarkProvenance
+}
+
+type SavedFind = {
+  workId: number
+  candidate: Candidate
+  reason: string | null
+  claimId: number
+  claimText: string
+  evidence: string | null
+  recency: string | null
+  gapNote: string | null
+  argumentTitle: string
+  argumentText: string
+  queries: string[]
+  subClaims: string[] | null
+  planModel: string | null
+  planEffort: string | null
+  selectModel: string | null
+  selectEffort: string | null
+}
+
+// The claim's texts from the root of its argument down to the claim itself.
+async function claimPathTexts(db: Database, claimId: number): Promise<string[]> {
+  const rows = await queryRows<{ text: string }>(db, sql`
+    WITH RECURSIVE path AS (
+      SELECT id, parent_id, text, 0 AS depth FROM claim WHERE id = ${claimId}::integer
+      UNION ALL
+      SELECT p.id, p.parent_id, p.text, path.depth + 1 FROM claim p JOIN path ON p.id = path.parent_id
+    )
+    SELECT text FROM path ORDER BY depth DESC`)
+  return rows.map((r) => r.text)
 }
 
 /**
@@ -51,8 +104,12 @@ export async function createBookmarkForCandidate(
   runId: number,
   openalexId: string,
 ): Promise<number> {
-  const [found] = await queryRows<{ workId: number; candidate: Candidate; claimText: string; argumentTitle: string }>(db, sql`
-    SELECT rc.work_id AS "workId", rc.snapshot_json AS candidate, c.text AS "claimText", a.title AS "argumentTitle"
+  const [found] = await queryRows<SavedFind>(db, sql`
+    SELECT rc.work_id AS "workId", rc.snapshot_json AS candidate, rc.reason AS reason,
+      c.id AS "claimId", c.text AS "claimText", c.evidence AS evidence, c.recency AS recency, c.note AS "gapNote",
+      a.title AS "argumentTitle", a.text AS "argumentText",
+      r.queries_json AS queries, r.sub_claims_json AS "subClaims",
+      r.plan_model AS "planModel", r.plan_effort AS "planEffort", r.select_model AS "selectModel", r.select_effort AS "selectEffort"
     FROM run_candidate rc
     JOIN work w ON w.id = rc.work_id
     JOIN run r ON r.id = rc.run_id
@@ -62,6 +119,12 @@ export async function createBookmarkForCandidate(
     ORDER BY rc.id
     LIMIT 1`)
   if (!found) throw new NotFoundError()
+
+  const seen = await db
+    .select({ key: runCandidate.candidateKey, selected: runCandidate.selected, snapshot: runCandidate.snapshotJson })
+    .from(runCandidate)
+    .where(and(eq(runCandidate.runId, runId), eq(runCandidate.ownerId, ownerId)))
+    .orderBy(asc(runCandidate.id))
 
   const c = found.candidate
   const snapshot: BookmarkSnapshot = {
@@ -76,6 +139,25 @@ export async function createBookmarkForCandidate(
     openalexId: c.openalexId,
     claimText: found.claimText,
     argumentTitle: found.argumentTitle,
+    provenance: {
+      why: found.reason ?? '',
+      claimPath: await claimPathTexts(db, found.claimId),
+      evidence: found.evidence,
+      recency: found.recency,
+      gapNote: found.gapNote ?? '',
+      subClaims: found.subClaims,
+      queries: found.queries,
+      candidates: seen.map((s) => {
+        const item = s.snapshot as Candidate
+        return { id: s.key, title: item.title, openalexId: item.openalexId, chosen: s.selected }
+      }),
+      models: {
+        plan: found.planModel === null || found.planEffort === null ? null : { model: found.planModel, effort: found.planEffort },
+        select: found.selectModel === null || found.selectEffort === null ? null : { model: found.selectModel, effort: found.selectEffort },
+      },
+      argumentText: found.argumentText,
+      savedAt: new Date().toISOString(),
+    },
   }
   const inserted = await queryRows<{ id: number }>(db, sql`
     INSERT INTO bookmark (owner_id, run_id, work_id, snapshot_json)
