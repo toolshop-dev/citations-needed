@@ -512,6 +512,25 @@ describe('AC5: GET /api/bookmarks/:id crossReferences', () => {
   })
 })
 
+describe('AC6: GET /api/claims/:id/reading gives alsoSurfacedFor on each selected item', () => {
+  it("lists the texts of the owner's other claims whose runs surfaced the same work, and [] when none", async () => {
+    // The focus claim surfaces W3, which the saved reading of the adenosine claim selected.
+    await storeReading(ctx.db, alice, claimId, {
+      queries: ['focus'],
+      candidates: [candidate('k1', 'W3', 'Second study')],
+      selected: [],
+      fallbackSearches: [],
+    }, MODELS)
+    const body = (await (await get(`/api/claims/${claimIdWithReading}/reading`, ALICE)).json()) as {
+      selected: Array<{ item: { openalexId: string }; alsoSurfacedFor: string[] }>
+    }
+    expect(body.selected.map((s) => [s.item.openalexId, s.alsoSurfacedFor])).toEqual([['W3', ['Coffee improves focus.']]])
+
+    const none = (await (await get(`/api/claims/${claimId}/reading`, ALICE)).json()) as { selected: unknown[] }
+    expect(none.selected).toEqual([])
+  })
+})
+
 describe('N1, N2: body limit, NUL bytes and failure logging', () => {
   it('answers 413 with a fixed body for a body over the JSON limit', async () => {
     const res = await send('POST', '/api/arguments', JSON.stringify({ text: 'x'.repeat(150_000) }), ALICE)

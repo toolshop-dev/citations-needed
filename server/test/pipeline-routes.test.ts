@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.ts'
 import { createArgument } from '../src/data/argument.ts'
 import { storeClaimTree } from '../src/data/claim.ts'
+import { storeReading } from '../src/data/candidate.ts'
 import { createUser } from '../src/data/users.ts'
 import { run, runCandidate, claim } from '../src/db/schema.ts'
 import { createPipelineSearch } from '../src/openalex/pipeline-search.ts'
@@ -35,6 +36,7 @@ const STRUCTURE_REPLY = JSON.stringify({
   ],
 })
 const PLAN_REPLY = '{"searches":[{"query":"caffeine attention"}]}'
+const recorded2 = { type: 'article', title: 'Caffeine and attention', authors: 'A. Rivera', year: '2024', venue: 'Journal', citations: 3, abstract: '', url: 'https://example.org/W2741809807', doi: '10.1000/x', accessLabel: 'Open access', openalexId: 'W2741809807' }
 const SELECT_REPLY = '{"selected":[{"candidate_id":"k1","why":"reports the effect"}],"fallback_searches":[]}'
 
 // Answers by stage: each prompt contains a line that only its stage's prompt has.
@@ -229,6 +231,22 @@ describe('POST /api/claims/:id/reading', () => {
 
     const [stored] = await ctx.db.select({ subClaimsJson: run.subClaimsJson }).from(run).where(eq(run.id, body.runId))
     expect(stored.subClaimsJson).toEqual(['Caffeine blocks adenosine receptors.'])
+  })
+
+  it('AC6: gives each selected item the texts of the other claims whose runs surfaced the same work', async () => {
+    const other = await storeClaimTree(ctx.db, aliceId, argumentId, [
+      { id: 'o', parent_id: null, text: 'Caffeine helps studying.', evidence: 'none', note: '', recency: 'either' },
+    ])
+    await storeReading(ctx.db, aliceId, other.get('o')!, {
+      queries: ['study caffeine'],
+      candidates: [{ ...recorded2, id: 'k1' }],
+      selected: [],
+      fallbackSearches: [],
+    }, { planModel: 'fake:model', planEffort: 'low', selectModel: 'fake:model', selectEffort: 'medium' })
+
+    const res = await post(`/api/claims/${claimId}/reading`, ALICE)
+    const body = (await res.json()) as { selected: Array<{ item: { openalexId: string }; alsoSurfacedFor: string[] }> }
+    expect(body.selected.map((s) => [s.item.openalexId, s.alsoSurfacedFor])).toEqual([['W2741809807', ['Caffeine helps studying.']]])
   })
 
   it('a second user gets 404 for a claim they do not hold, and no model call is made', async () => {

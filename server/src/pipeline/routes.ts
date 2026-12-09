@@ -2,7 +2,7 @@
 // OpenAlex call is made for an argument or claim the caller does not hold.
 import express, { type Response, type Router } from 'express'
 import { getArgument } from '../data/argument.ts'
-import { storeReading, type RunModels } from '../data/candidate.ts'
+import { storeReading, withAlsoSurfacedFor, type RunModels } from '../data/candidate.ts'
 import { getClaim, listChildClaimTexts, storeClaimTree } from '../data/claim.ts'
 import { NotFoundError } from '../data/errors.ts'
 import { basicAuth as verifyBasicAuth } from '../data/users.ts'
@@ -123,7 +123,8 @@ export function createPipelineRouter({ db, pipeline }: { db: Database; pipeline:
         search: pipeline.search,
       })
       const runId = await storeReading(db, ownerId, claimId, reading, modelsUsed(pipeline.config), subClaims)
-      res.json({ runId, ...reading })
+      const selected = await withAlsoSurfacedFor(db, ownerId, claimId, reading.selected)
+      res.json({ runId, ...reading, selected })
     } catch (error) {
       sendFailure(res, 'reading', error)
     }
