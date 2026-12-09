@@ -1,0 +1,266 @@
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import type { Server } from 'node:http'
+import { createProviderRegistry } from 'ai'
+import { MockLanguageModelV4 } from 'ai/test'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { createApp } from '../src/app.ts'
+import { createArgument } from '../src/data/argument.ts'
+import { storeClaimTree } from '../src/data/claim.ts'
+import { createUser } from '../src/data/users.ts'
+import { run, runCandidate, claim } from '../src/db/schema.ts'
+import { createPipelineSearch } from '../src/openalex/pipeline-search.ts'
+import { OpenAlexError, type JsonGet } from '../src/openalex/client.ts'
+import { openAlexConfig } from '../src/openalex/config.ts'
+import { loadPipelineConfig } from '../src/pipeline/config.ts'
+import type { PipelineServices } from '../src/pipeline/routes.ts'
+import { eq } from 'drizzle-orm'
+import { createTestDb, type TestDb } from './support/pglite.ts'
+
+const ALICE = { name: 'alice', password: 'alice-test-password' }
+const BOB = { name: 'bob', password: 'bob-test-password' }
+const basic = (u: { name: string; password: string }) =>
+  'Basic ' + Buffer.from(`${u.name}:${u.password}`).toString('base64')
+
+const webDistDir = mkdtempSync(path.join(tmpdir(), 'cn-web-'))
+writeFileSync(path.join(webDistDir, 'index.html'), 'fixture')
+const recorded = JSON.parse(readFileSync(path.resolve(import.meta.dirname, 'fixtures/openalex-work-full.json'), 'utf8'))
+
+const STRUCTURE_REPLY = JSON.stringify({
+  claims: [
+    { id: 'c1', parent_id: null, text: 'Coffee improves focus.', evidence: 'source', note: '', recency: 'either' },
+    { id: 'c2', parent_id: 'c1', text: 'Caffeine blocks adenosine.', evidence: 'statistic', note: 'check the dose', recency: 'recent' },
+  ],
+})
+const PLAN_REPLY = '{"searches":[{"query":"caffeine attention"}]}'
+const SELECT_REPLY = '{"selected":[{"candidate_id":"k1","why":"reports the effect"}],"fallback_searches":[]}'
+
+// Answers by stage: each prompt contains a line that only its stage's prompt has.
+function stageModel(overrides: { fail?: string } = {}) {
+  return new MockLanguageModelV4({
+    modelId: 'mock-model',
+    doGenerate: async (options) => {
+      if (overrides.fail) throw new Error(overrides.fail)
+      const prompt = JSON.stringify(options.prompt)
+      const text = prompt.includes('turn a rough')
+        ? STRUCTURE_REPLY
+        : prompt.includes('A writer is building an argument')
+          ? PLAN_REPLY
+          : SELECT_REPLY
+      return {
+        content: [{ type: 'text', text }],
+        finishReason: { unified: 'stop', raw: undefined },
+        usage: {
+          inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined },
+          outputTokens: { total: 1, text: 1, reasoning: undefined },
+        },
+        warnings: [],
+      }
+    },
+  })
+}
+
+function providerFor(model: MockLanguageModelV4) {
+  return { specificationVersion: 'v4' as const, languageModel: () => model } as never
+}
+
+const pipelineConfig = loadPipelineConfig({
+  PIPELINE_STRUCTURE_MODEL: 'fake:model',
+  PIPELINE_PLAN_MODEL: 'fake:model',
+  PIPELINE_SELECT_MODEL: 'fake:model',
+  PIPELINE_SELECT_EFFORT: 'medium',
+})
+
+function openAlexRecording(): JsonGet {
+  return async (_url, query) => {
+    const isKeyword = query.some(([name]) => name === 'search')
+    return { results: isKeyword ? [recorded] : [] }
+  }
+}
+
+let ctx: TestDb
+let server: Server
+let base: string
+let model: MockLanguageModelV4
+let argumentId: number
+let claimId: number
+let bobArgumentId: number
+
+async function startApp(services: PipelineServices) {
+  const app = createApp({
+    users: [ALICE, BOB],
+    webDistDir,
+    ping: async () => {},
+    db: ctx.db,
+    pipeline: services,
+  })
+  const started = await new Promise<Server>((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s))
+  })
+  const { port } = started.address() as { port: number }
+  return { server: started, base: `http://127.0.0.1:${port}` }
+}
+
+const servicesFor = (m: MockLanguageModelV4, get: JsonGet = openAlexRecording()): PipelineServices => ({
+  config: pipelineConfig,
+  registry: createProviderRegistry({ fake: providerFor(m) }),
+  search: createPipelineSearch(get, openAlexConfig({})),
+})
+
+beforeAll(async () => {
+  ctx = await createTestDb()
+  await createUser(ctx.db, ALICE.name, ALICE.password)
+  await createUser(ctx.db, BOB.name, BOB.password)
+  const alice = (await ctx.db.query.users.findFirst({ where: (u, { eq }) => eq(u.username, 'alice') }))!.id
+  const bob = (await ctx.db.query.users.findFirst({ where: (u, { eq }) => eq(u.username, 'bob') }))!.id
+
+  argumentId = await createArgument(ctx.db, alice, 'Coffee', 'Coffee improves focus because caffeine blocks adenosine.')
+  bobArgumentId = await createArgument(ctx.db, bob, 'Tea', 'Tea is calming.')
+  // A claim with one sub-claim, so the reading route has sub-claim text to send.
+  const seeded = await storeClaimTree(ctx.db, alice, argumentId, [
+    { id: 'p', parent_id: null, text: 'Caffeine improves focus.', evidence: 'source', note: '', recency: 'recent' },
+    { id: 's', parent_id: 'p', text: 'Caffeine blocks adenosine receptors.', evidence: 'none', note: '', recency: 'either' },
+  ])
+  claimId = seeded.get('p')!
+
+  model = stageModel()
+  const started = await startApp(servicesFor(model))
+  server = started.server
+  base = started.base
+}, 60_000)
+
+afterAll(async () => {
+  await new Promise<void>((resolve) => server.close(() => resolve()))
+  await ctx.client.close()
+})
+
+async function post(pathname: string, user?: { name: string; password: string }) {
+  return fetch(`${base}${pathname}`, {
+    method: 'POST',
+    headers: user ? { Authorization: basic(user) } : {},
+  })
+}
+
+describe('pipeline routes: authentication', () => {
+  it('rejects a request without credentials', async () => {
+    expect((await post(`/api/arguments/${argumentId}/structure`)).status).toBe(401)
+  })
+
+  it('rejects a wrong password for a configured user', async () => {
+    expect((await post(`/api/claims/${claimId}/reading`, { name: 'alice', password: 'wrong' })).status).toBe(401)
+  })
+})
+
+describe('POST /api/arguments/:id/structure', () => {
+  it('runs structure for the argument, stores the tree, and answers in the pipeline shape with stored ids', async () => {
+    const before = model.doGenerateCalls.length
+    const res = await post(`/api/arguments/${argumentId}/structure`, ALICE)
+    expect(res.status).toBe(200)
+
+    const claims = (await res.json()) as Array<{ id: string; parent_id: string | null; text: string; evidence: string; recency: string }>
+    expect(claims.map((c) => [c.text, c.evidence, c.recency])).toEqual([
+      ['Coffee improves focus.', 'source', 'either'],
+      ['Caffeine blocks adenosine.', 'statistic', 'recent'],
+    ])
+    expect(claims[1].parent_id).toBe(claims[0].id)
+    expect(claims[0].id).toMatch(/^\d+$/)
+    expect(model.doGenerateCalls.length - before).toBe(1)
+
+    const stored = await ctx.db.select({ id: claim.id, parentId: claim.parentId }).from(claim).where(eq(claim.argumentId, argumentId))
+    expect(stored.map((s) => String(s.id))).toEqual(expect.arrayContaining(claims.map((c) => c.id)))
+  })
+
+  it('a second user gets 404 for an argument they do not hold, and no model call is made', async () => {
+    const before = model.doGenerateCalls.length
+    const res = await post(`/api/arguments/${argumentId}/structure`, BOB)
+    expect(res.status).toBe(404)
+    expect(model.doGenerateCalls.length).toBe(before)
+  })
+
+  it('answers 404 for an unknown or malformed argument id', async () => {
+    expect((await post('/api/arguments/999999/structure', ALICE)).status).toBe(404)
+    expect((await post('/api/arguments/abc/structure', ALICE)).status).toBe(404)
+  })
+
+  it('bob can structure his own argument', async () => {
+    const res = await post(`/api/arguments/${bobArgumentId}/structure`, BOB)
+    expect(res.status).toBe(200)
+  })
+})
+
+describe('POST /api/claims/:id/reading', () => {
+  it('runs find reading for the claim with its sub-claims, stores the run and candidates, and answers with the reading', async () => {
+    const before = model.doGenerateCalls.length
+    const res = await post(`/api/claims/${claimId}/reading`, ALICE)
+    expect(res.status).toBe(200)
+
+    const body = (await res.json()) as {
+      runId: number
+      queries: string[]
+      candidates: Array<{ id: string; openalexId: string }>
+      selected: Array<{ item: { id: string }; why: string }>
+      fallbackSearches: string[]
+    }
+    expect(body.queries).toEqual(['caffeine attention'])
+    expect(body.candidates.map((c) => [c.id, c.openalexId])).toEqual([['k1', 'W2741809807']])
+    expect(body.selected.map((s) => [s.item.id, s.why])).toEqual([['k1', 'reports the effect']])
+    expect(body.fallbackSearches).toEqual([])
+
+    const plan = model.doGenerateCalls.slice(before)[0]
+    expect(JSON.stringify(plan.prompt)).toContain('Caffeine blocks adenosine receptors.')
+
+    const [storedRun] = await ctx.db.select().from(run).where(eq(run.id, body.runId))
+    expect(storedRun).toMatchObject({ planModel: 'fake:model', selectEffort: 'medium', queriesJson: ['caffeine attention'] })
+    const rows = await ctx.db.select({ key: runCandidate.candidateKey, selected: runCandidate.selected }).from(runCandidate).where(eq(runCandidate.runId, body.runId))
+    expect(rows).toEqual([{ key: 'k1', selected: true }])
+  })
+
+  it('a second user gets 404 for a claim they do not hold, and no model call is made', async () => {
+    const before = model.doGenerateCalls.length
+    expect((await post(`/api/claims/${claimId}/reading`, BOB)).status).toBe(404)
+    expect(model.doGenerateCalls.length).toBe(before)
+  })
+})
+
+describe('pipeline routes: failures', () => {
+  it('answers 502 with a fixed message when the model fails, and stores nothing', async () => {
+    const failing = await startApp(servicesFor(stageModel({ fail: 'provider said secret-detail' })))
+    try {
+      const before = await ctx.db.select({ id: claim.id }).from(claim).where(eq(claim.argumentId, argumentId))
+      const res = await fetch(`${failing.base}/api/arguments/${argumentId}/structure`, {
+        method: 'POST',
+        headers: { Authorization: basic(ALICE) },
+      })
+      const text = await res.text()
+      expect(res.status).toBe(502)
+      expect(JSON.parse(text)).toEqual({ error: 'the structure stage failed' })
+      expect(text).not.toContain('secret-detail')
+      const after = await ctx.db.select({ id: claim.id }).from(claim).where(eq(claim.argumentId, argumentId))
+      expect(after.length).toBe(before.length)
+    } finally {
+      await new Promise<void>((resolve) => failing.server.close(() => resolve()))
+    }
+  })
+
+  it('answers 502 when OpenAlex fails during find reading, and stores no run', async () => {
+    const failing = await startApp(
+      servicesFor(stageModel(), async () => {
+        throw new OpenAlexError('status', 'OpenAlex returned HTTP 503', 503)
+      }),
+    )
+    try {
+      const before = await ctx.db.select({ id: run.id }).from(run).where(eq(run.claimId, claimId))
+      const res = await fetch(`${failing.base}/api/claims/${claimId}/reading`, {
+        method: 'POST',
+        headers: { Authorization: basic(ALICE) },
+      })
+      expect(res.status).toBe(502)
+      expect(await res.json()).toEqual({ error: 'the reading stage failed' })
+      const after = await ctx.db.select({ id: run.id }).from(run).where(eq(run.claimId, claimId))
+      expect(after.length).toBe(before.length)
+    } finally {
+      await new Promise<void>((resolve) => failing.server.close(() => resolve()))
+    }
+  })
+})

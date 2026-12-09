@@ -16,6 +16,8 @@ export type Work = {
   url: string
   doi: string
   accessLabel: string
+  // The OpenAlex work id (W...), kept so a stored candidate can link to its work row.
+  openalexId: string
 }
 
 export type Candidate = Work & { id: string }

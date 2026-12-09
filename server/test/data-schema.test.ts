@@ -30,11 +30,18 @@ async function columnNames(table: string): Promise<string[]> {
 }
 
 describe('data model migrations', () => {
-  it('migrations apply to an empty database and create the six data tables', async () => {
+  it('migrations apply to an empty database and create the seven data tables', async () => {
     const names = await tableNames()
-    for (const table of ['users', 'argument', 'claim', 'run', 'work', 'bookmark']) {
+    for (const table of ['users', 'argument', 'claim', 'run', 'run_candidate', 'work', 'bookmark']) {
       expect(names, `missing table ${table}`).toContain(table)
     }
+  })
+
+  it('run keeps its fallback searches, and run_candidate has owner, run, work, selection, reason and snapshot', async () => {
+    expect(await columnNames('run')).toContain('fallback_json')
+    expect(await columnNames('run_candidate')).toEqual([
+      'id', 'owner_id', 'run_id', 'candidate_key', 'work_id', 'selected', 'reason', 'snapshot_json', 'created_at',
+    ])
   })
 
   it('drops the stub arguments table', async () => {

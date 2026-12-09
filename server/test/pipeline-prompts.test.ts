@@ -22,6 +22,7 @@ const candidate = {
   url: 'https://example.test/sample',
   doi: '',
   accessLabel: 'open access (follow the link to the free copy)',
+  openalexId: 'W-SAMPLE',
 }
 
 describe('prototype prompts', () => {

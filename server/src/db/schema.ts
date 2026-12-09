@@ -1,5 +1,6 @@
 import {
   type AnyPgColumn,
+  boolean,
   index,
   integer,
   jsonb,
@@ -60,6 +61,7 @@ export const run = pgTable(
     selectModel: text('select_model'),
     selectEffort: text('select_effort'),
     queriesJson: jsonb('queries_json').notNull(),
+    fallbackJson: jsonb('fallback_json'),
     createdAt: createdAt(),
   },
   (t) => [index('run_owner').on(t.ownerId), index('run_claim').on(t.claimId)],
@@ -94,4 +96,23 @@ export const bookmark = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index('bookmark_owner').on(t.ownerId)],
+)
+
+export const runCandidate = pgTable(
+  'run_candidate',
+  {
+    id: id(),
+    ownerId: integer('owner_id').notNull().references(() => users.id),
+    runId: integer('run_id').notNull().references(() => run.id),
+    candidateKey: text('candidate_key').notNull(),
+    workId: integer('work_id').notNull().references(() => work.id),
+    selected: boolean('selected').notNull().default(false),
+    reason: text('reason'),
+    snapshotJson: jsonb('snapshot_json').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('run_candidate_owner').on(t.ownerId),
+    uniqueIndex('run_candidate_run_key').on(t.runId, t.candidateKey),
+  ],
 )

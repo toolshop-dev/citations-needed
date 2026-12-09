@@ -2,7 +2,7 @@ import type { SQL } from 'drizzle-orm'
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { Pool } from 'pg'
-import type * as schema from './schema.ts'
+import * as schema from './schema.ts'
 
 // Any Drizzle Postgres database (node-postgres in the app, PGlite in tests) with this schema.
 export type Database = PgDatabase<PgQueryResultHKT, typeof schema>
@@ -20,5 +20,5 @@ export function createDatabase(databaseUrl: string) {
   pool.on('error', (error) => {
     console.error(`Postgres connection error: ${error.message}`)
   })
-  return { pool, db: drizzle(pool) }
+  return { pool, db: drizzle(pool, { schema }) }
 }
