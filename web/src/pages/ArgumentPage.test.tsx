@@ -55,8 +55,32 @@ describe("criterion 11: argument view while structuring and once ready", () => {
     expect(screen.getByText("4 claims. Open a claim to see its detail, then Find reading on a flagged one.")).toBeTruthy()
   })
 
-  it("shows the no-claims line and keeps the argument text when structuring finds nothing", async () => {
+  it("shows the structure error with Try again on a reload with no claims and no run in progress", async () => {
     renderApp("#/arguments/7", { "GET /api/arguments/:id": () => json({ ...ARGUMENT, claims: [] }) })
+    const region = await claimsRegion()
+    expect(await within(region).findByText("Could not structure the argument.")).toBeTruthy()
+    expect(within(region).getByRole("button", { name: "Try again" })).toBeTruthy()
+    expect(screen.queryByText("No claims were found. Try adding more detail to the argument.")).toBeNull()
+    expect(screen.getByText("Coffee improves focus.", { exact: false })).toBeTruthy()
+  })
+
+  it("Try again on that state posts to the structure route", async () => {
+    const fetchMock = renderApp("#/arguments/7", {
+      "GET /api/arguments/:id": () => json({ ...ARGUMENT, claims: [] }),
+      "POST /api/arguments/:id/structure": () => json(CLAIMS.map(({ hasReading: _h, ...c }) => c)),
+    })
+    fireEvent.click(within(await claimsRegion()).getByRole("button", { name: "Try again" }))
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([url, init]) => String(url) === "/api/arguments/7/structure" && (init as RequestInit)?.method === "POST")).toBe(true),
+    )
+    expect(await within(await claimsRegion()).findByText("Coffee improves focus.")).toBeTruthy()
+  })
+
+  it("shows the no-claims line when the structure call itself returns zero claims", async () => {
+    renderApp("#/arguments/7?structure=1", {
+      "GET /api/arguments/:id": () => json({ ...ARGUMENT, claims: [] }),
+      "POST /api/arguments/:id/structure": () => json([]),
+    })
     expect(await within(await claimsRegion()).findByText("No claims were found. Try adding more detail to the argument.")).toBeTruthy()
     expect(screen.getByText("Coffee improves focus.", { exact: false })).toBeTruthy()
   })

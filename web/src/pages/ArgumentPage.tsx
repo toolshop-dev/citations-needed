@@ -55,7 +55,10 @@ export function ArgumentPage({ id, structure, bookmarks, onBookmarksChanged }: P
     setView({ kind: "structuring", argument })
     structureArgument(id).then(
       (claims) => {
-        if (latest.current === token) setView({ kind: "ready", argument, ...buildClaimTree(claims) })
+        if (latest.current !== token) return
+        // Zero claims from the structure call is a real answer; it is not a failure to retry.
+        if (claims.length === 0) setView({ kind: "no-claims", argument })
+        else setView({ kind: "ready", argument, ...buildClaimTree(claims) })
       },
       () => {
         if (latest.current === token) setView({ kind: "structure-error", argument })
@@ -77,7 +80,9 @@ export function ArgumentPage({ id, structure, bookmarks, onBookmarksChanged }: P
           history.replaceState(null, "", `#/arguments/${id}`)
           runStructure(argument)
         } else {
-          setView({ kind: "no-claims", argument })
+          // No claims and no run in progress (a reload after the flag was spent, or a failed run):
+          // offer to run structuring again, rather than claiming the argument has no claims.
+          setView({ kind: "structure-error", argument })
         }
       },
       () => {
