@@ -93,9 +93,9 @@ describe("criterion 13: reading pane", () => {
     fireEvent.click(findReadingOn("Coffee improves focus."))
     await paneOf()
     fireEvent.click(findReadingOn("Tea is calming."))
-    second.resolve(json(readingFixture({ queries: ["tea second"], candidates: [CANDIDATE_B], selected: [{ item: CANDIDATE_B, why: "second" }] })))
+    second.resolve(json(readingFixture({ queries: ["tea second"], candidates: [CANDIDATE_B], selected: [{ item: CANDIDATE_B, why: "second", alsoSurfacedFor: [] }] })))
     expect(await within(await paneOf()).findByRole("link", { name: "Second study" })).toBeTruthy()
-    first.resolve(json(readingFixture({ selected: [{ item: CANDIDATE_A, why: "first" }] })))
+    first.resolve(json(readingFixture({ selected: [{ item: CANDIDATE_A, why: "first", alsoSurfacedFor: [] }] })))
     await new Promise((r) => setTimeout(r, 20))
     expect(screen.queryByRole("link", { name: "Caffeine and attention" })).toBeNull()
   })
@@ -105,7 +105,7 @@ describe("criterion 14: result card and fallback list", () => {
   it("shows Few strong matches with the fallback list when fewer than two results", async () => {
     renderApp({
       "POST /api/claims/:id/reading": () =>
-        json(readingFixture({ selected: [{ item: CANDIDATE_A, why: "only one" }] })),
+        json(readingFixture({ selected: [{ item: CANDIDATE_A, why: "only one", alsoSurfacedFor: [] }] })),
     })
     await screen.findByText("Tea is calming.")
     fireEvent.click(findReadingOn("Tea is calming."))

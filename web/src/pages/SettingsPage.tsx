@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { SettingsStageRow, type EffortLevel } from "@/components/design/settings-stage-row"
 import type { SelectOption } from "@/components/design/select-field"
 import { getSettings, saveStageChoice, type SettingsResponse, type Stage, type StageChoice } from "@/lib/api"
+import { usePhone } from "@/lib/use-media-query"
 
 const STAGE_ROWS: Array<{ stage: Stage; label: string }> = [
   { stage: "structure", label: "Structuring" },
@@ -14,6 +15,7 @@ const modelOption = (id: string): SelectOption => ({ value: id, label: id.replac
 
 // Each change is saved as it is made. A failed save puts the previous choice back and says so.
 export function SettingsPage() {
+  const variant = usePhone() ? "phone" : "desktop"
   const [data, setData] = useState<SettingsResponse | null>(null)
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading")
   const [actionError, setActionError] = useState<string | null>(null)
@@ -62,7 +64,7 @@ export function SettingsPage() {
             return (
               <SettingsStageRow
                 key={stage}
-                variant="desktop"
+                variant={variant}
                 stage={label}
                 model={choice.model}
                 modelOptions={data.models.map(modelOption)}

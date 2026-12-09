@@ -162,7 +162,9 @@ describe('criterion 7: app runtime files untouched', () => {
       'web/src/types/bookmarks.ts',
       'web/src/test/bookmark-fixture.ts',
     ])
-    const forbidden = changed.filter((f) => !isAllowed(f) && !issue11.has(f) && !isIssue5(f))
+    // Issue #32 adds the settings page and the phone-width hook (DESIGN_SPEC sections 4, 5.10, 8).
+    const issue32 = new Set(['web/src/pages/SettingsPage.tsx', 'web/src/lib/use-media-query.ts'])
+    const forbidden = changed.filter((f) => !isAllowed(f) && !issue11.has(f) && !isIssue5(f) && !issue32.has(f))
     expect(forbidden).toEqual([])
   })
 
