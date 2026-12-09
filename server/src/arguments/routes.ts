@@ -23,9 +23,17 @@ function sendNotFound(res: Response) {
   res.status(404).json({ error: 'not found' })
 }
 
+// The log names the error kind and its database code only. A driver message carries the query
+// parameters, which are the user's argument text, so the message is never logged.
+function describeFailure(error: unknown): string {
+  if (!(error instanceof Error)) return 'non-error'
+  const code = (error as { code?: unknown }).code ?? (error.cause as { code?: unknown } | undefined)?.code
+  return typeof code === 'string' ? `${error.name} ${code}` : error.name
+}
+
 function sendFailure(res: Response, error: unknown) {
   if (error instanceof NotFoundError) return sendNotFound(res)
-  console.error(`arguments route failed: ${error instanceof Error ? error.message : String(error)}`)
+  console.error(`arguments route failed: ${describeFailure(error)}`)
   res.status(500).json({ error: 'internal error' })
 }
 
@@ -62,6 +70,11 @@ export function createArgumentsRouter({ db }: { db: Database }): Router {
     const text = (req.body as { text?: unknown } | undefined)?.text
     if (typeof text !== 'string' || text.trim() === '') {
       res.status(400).json({ error: 'text is required' })
+      return
+    }
+    // Postgres text cannot hold a NUL byte, so the insert would fail; say so as the client's error.
+    if (text.includes('\u0000')) {
+      res.status(400).json({ error: 'text must not contain NUL bytes' })
       return
     }
     try {
@@ -156,6 +169,7 @@ export function createArgumentsRouter({ db }: { db: Database }): Router {
   // A body that is not JSON, or too large, is the client's error. Its text is not sent back.
   router.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if ((error as { status?: unknown }).status === 400) return res.status(400).json({ error: 'invalid JSON' })
+    if ((error as { status?: unknown }).status === 413) return res.status(413).json({ error: 'payload too large' })
     sendFailure(res, error)
   })
 

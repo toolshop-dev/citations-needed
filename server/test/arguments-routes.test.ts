@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { Server } from 'node:http'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../src/app.ts'
 import { createArgument } from '../src/data/argument.ts'
 import { storeClaimTree } from '../src/data/claim.ts'
@@ -342,5 +342,35 @@ describe('criterion 7: GET /api/bookmarks and /api/bookmarks/:id', () => {
     expect((await get(`/api/bookmarks/${id}`, BOB)).status).toBe(404)
     expect((await get('/api/bookmarks/999999', ALICE)).status).toBe(404)
     expect((await get('/api/bookmarks')).status).toBe(401)
+  })
+})
+
+describe('N1, N2: body limit, NUL bytes and failure logging', () => {
+  it('answers 413 with a fixed body for a body over the JSON limit', async () => {
+    const res = await send('POST', '/api/arguments', JSON.stringify({ text: 'x'.repeat(150_000) }), ALICE)
+    expect(res.status).toBe(413)
+    expect(await res.json()).toEqual({ error: 'payload too large' })
+  })
+
+  it('answers 400 for text containing a NUL byte, and stores nothing', async () => {
+    const res = await send('POST', '/api/arguments', { text: 'Coffee\u0000 helps' }, ALICE)
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ error: 'text must not contain NUL bytes' })
+  })
+
+  it('logs a failed insert without the query parameters, so the argument text stays out of the log', async () => {
+    const secret = 'Secret essay line about coffee'
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    await ctx.client.exec('ALTER TABLE argument RENAME TO argument_hidden')
+    try {
+      const res = await send('POST', '/api/arguments', { text: secret }, ALICE)
+      expect(res.status).toBe(500)
+      const logged = spy.mock.calls.map((c) => c.map(String).join(' ')).join('\n')
+      expect(logged).toContain('arguments route failed')
+      expect(logged).not.toContain(secret)
+    } finally {
+      await ctx.client.exec('ALTER TABLE argument_hidden RENAME TO argument')
+      spy.mockRestore()
+    }
   })
 })
