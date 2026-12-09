@@ -16,7 +16,7 @@ import { OpenAlexError, type JsonGet } from '../src/openalex/client.ts'
 import { openAlexConfig } from '../src/openalex/config.ts'
 import { loadPipelineConfig } from '../src/pipeline/config.ts'
 import type { PipelineServices } from '../src/pipeline/routes.ts'
-import { desc, eq } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { updateClaimText } from '../src/data/claim.ts'
 import { createTestDb, type TestDb } from './support/pglite.ts'
 
