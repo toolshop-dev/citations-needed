@@ -397,6 +397,29 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn failed_keyword_is_not_counted_as_two_records() {
+        let client = FakeClient::new(|query| match param(query, "search") {
+            Some(_) => Err(OpenAlexError::Transport("timed out".to_string())),
+            None => results(&["Semantic one"]),
+        });
+        let found = find_reading(
+            &client,
+            &config(),
+            &claim("A", &["B"], Recency::Either),
+            2026,
+        )
+        .await;
+        assert_eq!(
+            texts_for(&client.calls(), "search.semantic"),
+            vec!["A", "A B"],
+            "a failed keyword search must still trigger one fallback semantic search"
+        );
+        assert_eq!(found.errors.len(), 1);
+        assert_eq!(found.errors[0].stage, Stage::Keyword);
+        assert_eq!(found.errors[0].query, "A");
+    }
+
+    #[tokio::test]
     async fn polite_pool_and_api_key_from_config() {
         let client = FakeClient::new(|_| results(&[]));
         find_reading(
