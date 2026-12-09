@@ -20,6 +20,8 @@ type AppHeaderProps = {
   bookmarkCount: number
   current?: NavDestinationId
   onNavigate?: (href: string) => void
+  // Maps each destination path to the href the app serves it at (the app uses hash routes).
+  toHref?: (href: string) => string
   // Stories use this to show the phone menu already open.
   defaultMenuOpen?: boolean
 }
@@ -31,13 +33,13 @@ const linkClass =
 const secondaryLinkClass =
   "rounded-[var(--radius)] px-2 py-1 text-sm font-normal text-parchment-muted-ink hover:bg-accent aria-[current=page]:font-semibold aria-[current=page]:underline"
 
-export function AppHeader({ variant, bookmarkCount, current, onNavigate, defaultMenuOpen }: AppHeaderProps) {
+export function AppHeader({ variant, bookmarkCount, current, onNavigate, toHref = (href) => href, defaultMenuOpen }: AppHeaderProps) {
   const countFor = (id: NavDestinationId) => (id === "bookmarks" ? bookmarkCount : null)
 
   return (
     <header className="flex h-[60px] items-center justify-between gap-4 border-b border-border bg-card px-4 text-parchment-accent">
       <a
-        href="/arguments"
+        href={toHref("/arguments")}
         onClick={() => onNavigate?.("/arguments")}
         className="font-serif text-base font-semibold text-parchment-ink"
       >
@@ -51,7 +53,7 @@ export function AppHeader({ variant, bookmarkCount, current, onNavigate, default
             return (
               <a
                 key={d.id}
-                href={d.href}
+                href={toHref(d.href)}
                 aria-current={current === d.id ? "page" : undefined}
                 onClick={() => onNavigate?.(d.href)}
                 className={cn(d.id === "settings" ? secondaryLinkClass : linkClass)}
@@ -75,7 +77,7 @@ export function AppHeader({ variant, bookmarkCount, current, onNavigate, default
             {NAV_DESTINATIONS.map((d) => (
               <DropdownMenuItem
                 key={d.id}
-                render={<a href={d.href} onClick={() => onNavigate?.(d.href)} />}
+                render={<a href={toHref(d.href)} onClick={() => onNavigate?.(d.href)} />}
                 aria-current={current === d.id ? "page" : undefined}
               >
                 {d.label}

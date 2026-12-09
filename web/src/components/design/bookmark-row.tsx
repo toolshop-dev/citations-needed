@@ -2,7 +2,8 @@ import { cn } from "@/lib/utils"
 import type { Bookmark } from "@/types/bookmarks"
 
 type BookmarkRowProps = {
-  bookmark: Pick<Bookmark, "id" | "title" | "authors" | "year" | "claimText">
+  // The year is text from the saved snapshot, and may be empty when OpenAlex gave none.
+  bookmark: Pick<Bookmark, "id" | "title" | "authors" | "claimText"> & { year: number | string }
   selected: boolean
   onSelect: (id: string) => void
 }
@@ -20,7 +21,7 @@ export function BookmarkRow({ bookmark, selected, onSelect }: BookmarkRowProps) 
     >
       <span className="text-sm font-semibold">{bookmark.title}</span>
       <span className="text-xs text-parchment-muted-ink">
-        {bookmark.authors} · {bookmark.year}
+        {[bookmark.authors, bookmark.year].filter(Boolean).join(" · ")}
       </span>
       <span className="truncate text-xs text-parchment-accent">{`For: ${bookmark.claimText}`}</span>
     </button>

@@ -154,13 +154,15 @@ describe('criterion 7: app runtime files untouched', () => {
       'web/src/types/bookmarks.ts',
       'web/src/test/bookmark-fixture.ts',
     ])
-    const forbidden = changed.filter((f) => !isAllowed(f) && !issue11.has(f))
+    // Issue #5 adds the app shell and its pages, and makes main.tsx render App.
+    const issue5 = /^web\/src\/(App\.tsx|main\.tsx|lib\/[a-z-]+\.ts|pages\/(ArgumentsPage|NewArgumentPage|ArgumentPage|BookmarksPage)\.tsx|test\/(api-fixtures|fake-api)\.ts)$/
+    const forbidden = changed.filter((f) => !isAllowed(f) && !issue11.has(f) && !issue5.test(f))
     expect(forbidden).toEqual([])
   })
 
-  it('keeps main.tsx byte-identical to the #12 merge and DesignSystemPage.tsx to the #15 merge', () => {
+  it('keeps DesignSystemPage.tsx to the #15 merge', () => {
+    // main.tsx is no longer pinned: issue #5 changes it to render the app shell.
     const pins: [string, string][] = [
-      ['web/src/main.tsx', PRE_11_COMMIT],
       ['web/src/pages/DesignSystemPage.tsx', DESIGN_SYSTEM_PAGE_COMMIT],
     ]
     for (const [f, commit] of pins) {
