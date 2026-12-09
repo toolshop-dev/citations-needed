@@ -181,6 +181,7 @@ describe('POST /api/arguments/:id/structure', () => {
   it('answers 404 for an unknown or malformed argument id', async () => {
     expect((await post('/api/arguments/999999/structure', ALICE)).status).toBe(404)
     expect((await post('/api/arguments/abc/structure', ALICE)).status).toBe(404)
+    expect((await post('/api/arguments/1e2/structure', ALICE)).status).toBe(404)
   })
 
   it('bob can structure his own argument', async () => {

@@ -51,12 +51,11 @@ export function storeReading(db: Database, ownerId: number, claimId: number, rea
       .returning({ id: run.id })
 
     const reasonById = new Map(reading.selected.map((s) => [s.item.id, s.why]))
-    // The work table allows one row per DOI per owner. A record whose DOI is already taken, by another
-    // record in this run or by an earlier work of this owner under a different OpenAlex id, is stored without the DOI.
-    const dois = new Set<string>()
+    // The work table allows one row per DOI per owner. A record whose DOI another work of this owner holds
+    // is stored without it. Writes inside the transaction are visible to later checks, so a DOI taken earlier
+    // in this run is seen too.
     for (const candidate of reading.candidates) {
-      const doi = candidate.doi && !dois.has(candidate.doi) ? await freeDoi(tx, ownerId, candidate) : null
-      if (doi) dois.add(doi)
+      const doi = await freeDoi(tx, ownerId, candidate)
       const workId = await upsertWork(tx, ownerId, candidate.openalexId, doi, candidate.title)
       const reason = reasonById.get(candidate.id)
       await tx.insert(runCandidate).values({

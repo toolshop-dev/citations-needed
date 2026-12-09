@@ -119,6 +119,28 @@ describe('storeReading', () => {
     expect(await ctx.db.select({ id: work.id }).from(work)).toEqual([])
   })
 
+  it('a record repeated in one run keeps its DOI, and a different record with that DOI is stored without it', async () => {
+    const alice = await addUser('alice')
+    const arg = await createArgument(ctx.db, alice, 'Coffee', 'Coffee helps.')
+    const claimId = await createClaim(ctx.db, alice, arg, 'Coffee improves focus.')
+    const reading: Reading = {
+      queries: ['q'],
+      candidates: [candidate('k1', 'W1', '10.1/rep'), candidate('k2', 'W1', '10.1/rep'), candidate('k3', 'W2', '10.1/rep')],
+      selected: [],
+      fallbackSearches: [],
+    }
+
+    await storeReading(ctx.db, alice, claimId, reading, models)
+
+    const works = await ctx.db.select({ openalexId: work.openalexId, doi: work.doi }).from(work)
+    expect(new Map(works.map((w) => [w.openalexId, w.doi]))).toEqual(
+      new Map([
+        ['W1', '10.1/rep'],
+        ['W2', null],
+      ]),
+    )
+  })
+
   it('keeps a DOI already held by another work of this owner: the later record is stored without it', async () => {
     const alice = await addUser('alice')
     const arg = await createArgument(ctx.db, alice, 'Coffee', 'Coffee helps.')
