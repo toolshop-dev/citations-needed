@@ -1,0 +1,104 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ReadingResultCard, type ReadingResult } from '@/components/design/reading-result'
+
+afterEach(() => cleanup())
+
+function makeResult(overrides: Partial<ReadingResult> = {}): ReadingResult {
+  return {
+    id: 'w1',
+    title: 'Ferry emissions study',
+    href: 'https://example.org/w1',
+    kind: 'Journal article',
+    authors: ['A. One', 'B. Two'],
+    year: 2021,
+    venue: 'Transport Journal',
+    citedBy: 12,
+    reason: 'Covers the emissions claim directly.',
+    openAccess: true,
+    alsoSurfacedFor: [],
+    saved: false,
+    ...overrides,
+  }
+}
+
+function renderCard(result: ReadingResult, onToggleBookmark = vi.fn()) {
+  render(<ReadingResultCard {...result} onToggleBookmark={onToggleBookmark} />)
+  return onToggleBookmark
+}
+
+describe('criterion 12: result title', () => {
+  it('is a new-tab link when there is an href', () => {
+    renderCard(makeResult())
+    const link = screen.getByRole('link', { name: 'Ferry emissions study' })
+    expect(link.getAttribute('href')).toBe('https://example.org/w1')
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('rel')).toContain('noopener')
+  })
+
+  it('is plain text when there is no href', () => {
+    renderCard(makeResult({ href: undefined }))
+    expect(screen.queryByRole('link', { name: 'Ferry emissions study' })).toBeNull()
+    expect(screen.queryByText('Ferry emissions study')).not.toBeNull()
+  })
+})
+
+describe('criterion 13: metadata line', () => {
+  it('joins parts with middots and cuts authors to four then et al.', () => {
+    renderCard(makeResult({ authors: ['A', 'B', 'C', 'D', 'E'] }))
+    expect(screen.queryByText('Journal article · A, B, C, D et al. · 2021 · Transport Journal · 12 citations')).not.toBeNull()
+  })
+
+  it('leaves out missing parts instead of showing unknown', () => {
+    renderCard(makeResult({ authors: [], year: undefined, venue: undefined, citedBy: undefined }))
+    expect(screen.queryByText('Journal article')).not.toBeNull()
+    expect(screen.queryByText(/unknown/i)).toBeNull()
+  })
+})
+
+describe('criterion 14: access labels', () => {
+  it('open access uses the positive token and the exact label', () => {
+    renderCard(makeResult({ openAccess: true }))
+    const label = screen.getByText('Open access (follow the link to the free copy)')
+    expect(label.className).toContain('text-parchment-positive-ink')
+  })
+
+  it('otherwise uses the muted token and the publisher label', () => {
+    renderCard(makeResult({ openAccess: false }))
+    const label = screen.getByText('Publisher page (check your access)')
+    expect(label.className).toContain('text-parchment-muted-ink')
+  })
+})
+
+describe('criterion 15: also surfaced for', () => {
+  it('lists two or more other claims', () => {
+    renderCard(makeResult({ alsoSurfacedFor: ['Claim A', 'Claim B'] }))
+    expect(screen.queryByText('Also surfaced for 2 other claims: Claim A, Claim B')).not.toBeNull()
+  })
+
+  it('uses the singular for one other claim', () => {
+    renderCard(makeResult({ alsoSurfacedFor: ['Claim A'] }))
+    expect(screen.queryByText('Also surfaced for 1 other claim: Claim A')).not.toBeNull()
+  })
+
+  it('shows nothing when there are none', () => {
+    renderCard(makeResult({ alsoSurfacedFor: [] }))
+    expect(screen.queryByText(/Also surfaced/)).toBeNull()
+  })
+})
+
+describe('criterion 16: bookmark action', () => {
+  it('an unsaved result shows Bookmark, and activating it calls onToggleBookmark with the id', () => {
+    const onToggleBookmark = renderCard(makeResult({ saved: false }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bookmark' }))
+    expect(onToggleBookmark).toHaveBeenCalledWith('w1')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('a saved result shows Bookmarked (remove) with no dialog opened', () => {
+    const onToggleBookmark = renderCard(makeResult({ saved: true }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bookmarked (remove)' }))
+    expect(onToggleBookmark).toHaveBeenCalledWith('w1')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})

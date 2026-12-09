@@ -21,10 +21,12 @@ function walk(dir: string): string[] {
   })
 }
 
-// Files in scope: everything under .storybook/, and every *.stories.tsx under src/.
+// Files in scope: everything under .storybook/, every *.stories.tsx under src/,
+// and every .tsx file under src/components/design/.
 const scannedFiles = () => [
   ...walk(`${WEB}.storybook`),
   ...walk(`${WEB}src`).filter((f) => f.endsWith('.stories.tsx')),
+  ...walk(`${WEB}src/components/design`).filter((f) => f.endsWith('.tsx')),
 ].map((f) => path.relative(WEB, f))
 
 describe('colour literal detector', () => {
@@ -52,6 +54,28 @@ describe('criterion 6: no hard-coded colours in stories or .storybook', () => {
 
   it('finds no colour literals', () => {
     const violations = scannedFiles().flatMap((rel) =>
+      findColourLiterals(readFileSync(`${WEB}${rel}`, 'utf8')).map((v) => `${rel} ${v}`),
+    )
+    expect(violations).toEqual([])
+  })
+})
+
+describe('criterion 19: design components are scanned for colour literals', () => {
+  const NEW_COMPONENTS = [
+    'src/components/design/reading-pane.tsx',
+    'src/components/design/reading-toolbar.tsx',
+    'src/components/design/catalogue-hint.tsx',
+    'src/components/design/reading-result.tsx',
+    'src/components/design/fallback-search-list.tsx',
+  ]
+
+  it('scans every .tsx file under src/components/design/, not only stories', () => {
+    const files = scannedFiles()
+    for (const rel of NEW_COMPONENTS) expect(files).toContain(rel)
+  })
+
+  it('finds no colour literals in the new components or stories', () => {
+    const violations = NEW_COMPONENTS.flatMap((rel) =>
       findColourLiterals(readFileSync(`${WEB}${rel}`, 'utf8')).map((v) => `${rel} ${v}`),
     )
     expect(violations).toEqual([])

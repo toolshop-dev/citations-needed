@@ -1,0 +1,40 @@
+import type { Meta, StoryObj } from '@storybook/react'
+import { ReadingPane, ReadingWorkspace } from '@/components/design/reading-pane'
+import { fn } from 'storybook/test'
+
+const tree = (
+  <div className="rounded-[var(--radius)] border border-border bg-card p-4 text-[13px] text-parchment-muted-ink">
+    Claim tree placeholder
+  </div>
+)
+
+const pane = (
+  <ReadingPane
+    claimText="Ferries cut emissions on short routes"
+    evidence="Peer-reviewed study"
+    recency="Published 2021 or later"
+    presentation="inline"
+    open
+    onClose={fn()}
+    onSearchAgain={fn()}
+    libraryHref="https://example.org/library-search"
+    state={{ kind: 'ready' }}
+    results={[]}
+    noRecords
+    fallbackQueries={['ferry emissions short routes']}
+    onToggleBookmark={fn()}
+  />
+)
+
+const meta = {
+  title: 'Design/ReadingWorkspace',
+  component: ReadingWorkspace,
+  args: { tree, pane, paneOpen: false },
+  argTypes: { paneOpen: { control: 'boolean' } },
+} satisfies Meta<typeof ReadingWorkspace>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+export const Closed: Story = { args: { paneOpen: false } }
+export const Open: Story = { args: { paneOpen: true } }
