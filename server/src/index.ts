@@ -1,7 +1,6 @@
 import { createApp } from './app.ts'
 import { loadConfig } from './config.ts'
 import { createDatabase } from './db/client.ts'
-import { ensureUsers } from './data/users.ts'
 import { createJsonGet } from './openalex/client.ts'
 import { openAlexConfig } from './openalex/config.ts'
 import { createPipelineSearch } from './openalex/pipeline-search.ts'
@@ -19,12 +18,6 @@ try {
 }
 
 const { pool, db } = createDatabase(config.databaseUrl)
-try {
-  await ensureUsers(db, config.users)
-} catch (error) {
-  // The server still starts without the users: health reports the database, and the pipeline routes refuse callers.
-  console.error(`could not sync users: ${error instanceof Error ? error.message : String(error)}`)
-}
 
 const app = createApp({
   users: config.users,

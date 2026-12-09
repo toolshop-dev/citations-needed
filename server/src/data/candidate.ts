@@ -1,9 +1,19 @@
 import { and, eq } from 'drizzle-orm'
 import type { Database } from '../db/client.ts'
-import { claim, run, runCandidate } from '../db/schema.ts'
-import type { Reading } from '../pipeline/find-reading.ts'
+import { claim, run, runCandidate, work } from '../db/schema.ts'
+import type { Candidate, Reading } from '../pipeline/find-reading.ts'
 import { NotFoundError } from './errors.ts'
 import { upsertWork } from './work.ts'
+
+// The candidate's DOI when no other work of this owner holds it, or when that work is this same record.
+async function freeDoi(tx: Database, ownerId: number, candidate: Candidate): Promise<string | null> {
+  if (!candidate.doi) return null
+  const [holder] = await tx
+    .select({ openalexId: work.openalexId })
+    .from(work)
+    .where(and(eq(work.ownerId, ownerId), eq(work.doi, candidate.doi)))
+  return holder === undefined || holder.openalexId === candidate.openalexId ? candidate.doi : null
+}
 
 export type RunModels = {
   planModel: string
@@ -41,10 +51,11 @@ export function storeReading(db: Database, ownerId: number, claimId: number, rea
       .returning({ id: run.id })
 
     const reasonById = new Map(reading.selected.map((s) => [s.item.id, s.why]))
-    // The work table allows one row per DOI per owner. Within one run, a second record with the same DOI is stored without it.
+    // The work table allows one row per DOI per owner. A record whose DOI is already taken, by another
+    // record in this run or by an earlier work of this owner under a different OpenAlex id, is stored without the DOI.
     const dois = new Set<string>()
     for (const candidate of reading.candidates) {
-      const doi = candidate.doi && !dois.has(candidate.doi) ? candidate.doi : null
+      const doi = candidate.doi && !dois.has(candidate.doi) ? await freeDoi(tx, ownerId, candidate) : null
       if (doi) dois.add(doi)
       const workId = await upsertWork(tx, ownerId, candidate.openalexId, doi, candidate.title)
       const reason = reasonById.get(candidate.id)

@@ -118,4 +118,35 @@ describe('storeReading', () => {
     expect(await ctx.db.select({ id: run.id }).from(run)).toEqual([])
     expect(await ctx.db.select({ id: work.id }).from(work)).toEqual([])
   })
+
+  it('keeps a DOI already held by another work of this owner: the later record is stored without it', async () => {
+    const alice = await addUser('alice')
+    const arg = await createArgument(ctx.db, alice, 'Coffee', 'Coffee helps.')
+    const claimId = await createClaim(ctx.db, alice, arg, 'Coffee improves focus.')
+    const first: Reading = { queries: ['q'], candidates: [candidate('k1', 'W1', '10.1/held')], selected: [], fallbackSearches: [] }
+    const second: Reading = { queries: ['q2'], candidates: [candidate('k1', 'W2', '10.1/held')], selected: [], fallbackSearches: [] }
+
+    await storeReading(ctx.db, alice, claimId, first, models)
+    await expect(storeReading(ctx.db, alice, claimId, second, models)).resolves.toEqual(expect.any(Number))
+
+    const works = await ctx.db.select({ openalexId: work.openalexId, doi: work.doi }).from(work)
+    expect(new Map(works.map((w) => [w.openalexId, w.doi]))).toEqual(
+      new Map([
+        ['W1', '10.1/held'],
+        ['W2', null],
+      ]),
+    )
+  })
+
+  it('a failure part-way through the candidates rolls back the whole reading', async () => {
+    const alice = await addUser('alice')
+    const arg = await createArgument(ctx.db, alice, 'Coffee', 'Coffee helps.')
+    const claimId = await createClaim(ctx.db, alice, arg, 'Coffee improves focus.')
+    const broken = { ...candidate('k2', 'W2', ''), title: null as unknown as string }
+    const reading: Reading = { queries: ['q'], candidates: [candidate('k1', 'W1', ''), broken], selected: [], fallbackSearches: [] }
+
+    await expect(storeReading(ctx.db, alice, claimId, reading, models)).rejects.toThrow()
+    expect(await ctx.db.select({ id: run.id }).from(run)).toEqual([])
+    expect(await ctx.db.select({ id: work.id }).from(work)).toEqual([])
+  })
 })

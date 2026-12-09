@@ -20,10 +20,13 @@ export function requireEnv(env: Env, name: string): string {
 }
 
 export function loadUsers(env: Env): AuthUser[] {
-  return [
+  const users = [
     { name: requireEnv(env, 'AUTH_USER_ONE'), password: requireEnv(env, 'AUTH_PASSWORD_ONE') },
     { name: requireEnv(env, 'AUTH_USER_TWO'), password: requireEnv(env, 'AUTH_PASSWORD_TWO') },
   ]
+  // Two entries with one name would give the config gate and the users table different passwords.
+  if (users[0].name === users[1].name) throw new Error('AUTH_USER_ONE and AUTH_USER_TWO must differ')
+  return users
 }
 
 export function loadConfig(env: Env = process.env): Config {

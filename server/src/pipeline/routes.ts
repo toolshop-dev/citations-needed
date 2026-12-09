@@ -19,9 +19,11 @@ export type PipelineServices = { config: PipelineConfig; registry: ModelRegistry
 export const MAX_SUB_CLAIMS = 8
 const MAX_ROW_ID = 2_147_483_647
 
+// Digits only: Number() would also read 1e2, 0x10 and 1.0 as ids.
 function parseId(raw: string): number | undefined {
+  if (!/^\d{1,10}$/.test(raw)) return undefined
   const id = Number(raw)
-  return Number.isSafeInteger(id) && id >= 1 && id <= MAX_ROW_ID ? id : undefined
+  return id >= 1 && id <= MAX_ROW_ID ? id : undefined
 }
 
 function ownerOf(res: Response): number {
