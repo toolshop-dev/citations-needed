@@ -128,6 +128,7 @@ export function ReadingPane(props: ReadingPaneProps) {
             ref={popupRef}
             aria-label="Reading"
             aria-modal="true"
+            className="fixed inset-0 z-50 flex h-dvh w-full flex-col overflow-y-auto bg-parchment-sheet p-4"
             initialFocus={() => closeControl(popupRef.current)}
           >
             <PaneBody {...props} />

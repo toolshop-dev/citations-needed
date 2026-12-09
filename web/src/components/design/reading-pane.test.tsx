@@ -208,3 +208,17 @@ describe('focus trap in the phone dialog (jsdom limits apply)', () => {
     expect(document.activeElement).toBe(first)
   })
 })
+
+describe('phone pane is a full-screen surface', () => {
+  it('the dialog fills the viewport, scrolls, and has a parchment background', () => {
+    render(<ReadingPane {...makeProps({ presentation: 'dialog' })} />)
+    const dialog = screen.getByRole('dialog')
+    for (const cls of ['fixed', 'inset-0', 'overflow-y-auto', 'w-full']) {
+      expect(dialog.classList.contains(cls)).toBe(true)
+    }
+    expect(dialog.classList.contains('h-full') || dialog.classList.contains('h-dvh')).toBe(true)
+    expect(dialog.classList.contains('bg-parchment-sheet') || dialog.classList.contains('bg-parchment-paper')).toBe(true)
+    expect(dialog.getAttribute('aria-modal')).toBe('true')
+    expect(dialog.getAttribute('aria-label')).toBe('Reading')
+  })
+})
