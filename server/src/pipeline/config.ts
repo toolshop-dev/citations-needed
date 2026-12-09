@@ -6,9 +6,10 @@ export type PipelineConfig = Record<Stage, StageConfig>
 
 type Env = Record<string, string | undefined>
 
-const EFFORTS: readonly string[] = ['low', 'medium', 'high']
+export const EFFORTS: readonly string[] = ['low', 'medium', 'high']
+export const STAGES: readonly Stage[] = ['structure', 'plan', 'select']
 
-const DEFAULTS: PipelineConfig = {
+export const DEFAULTS: PipelineConfig = {
   structure: { model: 'anthropic:claude-haiku-5-5', effort: 'low' },
   plan: { model: 'anthropic:claude-haiku-5-5', effort: 'low' },
   select: { model: 'anthropic:claude-sonnet-5-5', effort: 'medium' },

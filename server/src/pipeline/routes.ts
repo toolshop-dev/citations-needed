@@ -2,9 +2,10 @@
 // OpenAlex call is made for an argument or claim the caller does not hold.
 import express, { type Response, type Router } from 'express'
 import { getArgument } from '../data/argument.ts'
-import { storeReading, type RunModels } from '../data/candidate.ts'
+import { storeReading, withAlsoSurfacedFor, type RunModels } from '../data/candidate.ts'
 import { getClaim, listChildClaimTexts, storeClaimTree } from '../data/claim.ts'
 import { NotFoundError } from '../data/errors.ts'
+import { stageConfigFor } from '../data/settings.ts'
 import { basicAuth as verifyBasicAuth } from '../data/users.ts'
 import type { Database } from '../db/client.ts'
 import type { Claim, Evidence, Recency } from './claims.ts'
@@ -59,6 +60,12 @@ export function toClaim(row: {
   }
 }
 
+// The stages' models and efforts for this run: the owner's saved choices, or the env defaults where none is saved.
+async function settingsFor(db: Database, ownerId: number, pipeline: PipelineServices): Promise<StageSettings> {
+  const config = await stageConfigFor(db, ownerId, pipeline.config)
+  return { config, registry: pipeline.registry }
+}
+
 function modelsUsed(config: PipelineConfig): RunModels {
   return {
     planModel: config.plan.model,
@@ -75,7 +82,6 @@ function modelsUsed(config: PipelineConfig): RunModels {
  */
 export function createPipelineRouter({ db, pipeline }: { db: Database; pipeline: PipelineServices }): Router {
   const router = express.Router()
-  const settings: StageSettings = { config: pipeline.config, registry: pipeline.registry }
 
   router.use(async (req, res, next) => {
     const ownerId = await verifyBasicAuth(db, req.headers.authorization)
@@ -95,6 +101,7 @@ export function createPipelineRouter({ db, pipeline }: { db: Database; pipeline:
       const ownerId = ownerOf(res)
       const found = await getArgument(db, ownerId, argumentId)
       if (!found) return sendNotFound(res)
+      const settings = await settingsFor(db, ownerId, pipeline)
       const claims = await runStructure(found.text, { call: stageCall('structure', settings) })
       const stored = await storeClaimTree(db, ownerId, argumentId, claims)
       res.json(
@@ -117,13 +124,15 @@ export function createPipelineRouter({ db, pipeline }: { db: Database; pipeline:
       const row = await getClaim(db, ownerId, claimId)
       if (!row) return sendNotFound(res)
       const subClaims = await listChildClaimTexts(db, ownerId, claimId, MAX_SUB_CLAIMS)
+      const settings = await settingsFor(db, ownerId, pipeline)
       const reading = await findReading(toClaim(row), subClaims.join('; '), {
         plan: stageCall('plan', settings),
         select: stageCall('select', settings),
         search: pipeline.search,
       })
-      const runId = await storeReading(db, ownerId, claimId, reading, modelsUsed(pipeline.config))
-      res.json({ runId, ...reading })
+      const runId = await storeReading(db, ownerId, claimId, reading, modelsUsed(settings.config), subClaims)
+      const selected = await withAlsoSurfacedFor(db, ownerId, claimId, reading.selected)
+      res.json({ runId, ...reading, selected })
     } catch (error) {
       sendFailure(res, 'reading', error)
     }

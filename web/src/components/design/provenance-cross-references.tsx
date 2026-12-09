@@ -3,15 +3,10 @@ import type { CrossReference } from "@/types/bookmarks"
 
 type ProvenanceCrossReferencesProps = {
   crossReferences: CrossReference
-  currentClaimId: string
   onOpenBookmark: (id: string) => void
 }
 
-export function ProvenanceCrossReferences({
-  crossReferences,
-  currentClaimId,
-  onOpenBookmark,
-}: ProvenanceCrossReferencesProps) {
+export function ProvenanceCrossReferences({ crossReferences, onOpenBookmark }: ProvenanceCrossReferencesProps) {
   const { surfacedFor, otherBookmarks } = crossReferences
   const count = surfacedFor.length
 
@@ -24,7 +19,7 @@ export function ProvenanceCrossReferences({
             <li key={claim.claimId} className="flex items-start gap-2">
               <span>{claim.text}</span>
               {claim.selected && <span className="text-xs text-parchment-muted-ink">selected</span>}
-              {claim.claimId === currentClaimId && (
+              {claim.current && (
                 <span className="text-xs text-parchment-muted-ink">this bookmark</span>
               )}
             </li>
@@ -41,7 +36,7 @@ export function ProvenanceCrossReferences({
             {otherBookmarks.map((b) => (
               <li key={b.id}>
                 <Button variant="ghost" className="h-auto justify-start whitespace-normal text-left" onClick={() => onOpenBookmark(b.id)}>
-                  {`${b.title}: ${b.claimText}`}
+                  {b.claimText}
                 </Button>
               </li>
             ))}

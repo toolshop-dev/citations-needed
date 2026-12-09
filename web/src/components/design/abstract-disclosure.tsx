@@ -15,7 +15,7 @@ export function AbstractDisclosure({ abstract, defaultExpanded = false }: Abstra
 
   return (
     <div className="flex flex-col gap-1">
-      <p className={cn("text-sm text-parchment-accent", !expanded && "line-clamp-5")}>{abstract}</p>
+      <p className={cn("break-words text-sm text-parchment-accent", !expanded && "line-clamp-5")}>{abstract}</p>
       <button
         type="button"
         aria-expanded={expanded}

@@ -8,7 +8,7 @@ const item = (url: string): Candidate => ({
 })
 
 const run = (url: string): ReadingRun => ({
-  runId: 1, queries: [], candidates: [], fallbackSearches: [], selected: [{ item: item(url), why: "x" }],
+  runId: 1, queries: [], candidates: [], fallbackSearches: [], selected: [{ item: item(url), why: "x", alsoSurfacedFor: [] }],
 })
 
 describe("resultsFrom links", () => {
@@ -20,5 +20,18 @@ describe("resultsFrom links", () => {
   it("keeps an https result URL", () => {
     const [result] = resultsFrom(run("https://example.org/W1"), () => false)
     expect(result.href).toBe("https://example.org/W1")
+  })
+})
+
+describe("AC15: alsoSurfacedFor comes from the API", () => {
+  it("passes each selected item's alsoSurfacedFor to its result card, and [] when the API gives none", () => {
+    const withOthers: ReadingRun = {
+      ...run("https://example.org/W1"),
+      selected: [{ item: item("https://example.org/W1"), why: "x", alsoSurfacedFor: ["Coffee is a drink."] }],
+    }
+    const [result] = resultsFrom(withOthers, () => false)
+    expect(result.alsoSurfacedFor).toEqual(["Coffee is a drink."])
+    const [plain] = resultsFrom(run("https://example.org/W1"), () => false)
+    expect(plain.alsoSurfacedFor).toEqual([])
   })
 })

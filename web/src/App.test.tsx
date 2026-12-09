@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
-import { cleanup, render, screen, waitFor } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { App } from "@/App"
 import { ARGUMENT_ROWS, BOOKMARK_ROWS } from "@/test/api-fixtures"
@@ -66,6 +66,65 @@ describe("criterion 8: routes, header and bookmark count", () => {
   it("keeps the design system page at #/design", async () => {
     renderAt("#/design")
     expect(await screen.findByText(/design/i, { selector: "h1, h2, h3, p" })).toBeTruthy()
+  })
+})
+
+describe("AC10: settings and bookmark detail routes", () => {
+  it("#/settings renders the settings page", async () => {
+    const stage = { model: "anthropic:claude-haiku-5-5", effort: "low" }
+    renderAt("#/settings", { ...baseRoutes, "GET /api/settings": () => json({ stages: { structure: stage, plan: stage, select: stage }, models: ["anthropic:claude-haiku-5-5"] }) })
+    expect(await screen.findByRole("heading", { name: "Settings" })).toBeTruthy()
+  })
+
+  it("#/bookmarks/:id opens that bookmark's detail", async () => {
+    renderAt("#/bookmarks/2")
+    expect(await screen.findByRole("article")).toBeTruthy()
+    expect(screen.getByRole("link", { name: "Caffeine and attention" })).toBeTruthy()
+  })
+})
+
+// jsdom has no layout; this stub answers the max-width and min-width queries the app asks for.
+function setViewport(width: number) {
+  window.matchMedia = ((query: string) => {
+    const max = /max-width:\s*(\d+)px/.exec(query)
+    const min = /min-width:\s*(\d+)px/.exec(query)
+    const matches = max ? width <= Number(max[1]) : min ? width >= Number(min[1]) : false
+    return {
+      matches,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }
+  }) as unknown as typeof window.matchMedia
+}
+
+describe("AC16: header at desktop and phone widths", () => {
+  afterEach(() => {
+    delete (window as { matchMedia?: unknown }).matchMedia
+  })
+
+  it("shows the three destinations in the header at desktop width, with the current one marked", async () => {
+    setViewport(1024)
+    renderAt("#/bookmarks")
+    const nav = await screen.findByRole("navigation", { name: "Main" })
+    expect(within(nav).getAllByRole("link").map((l) => l.textContent?.replace(/\d+$/, "").trim())).toEqual(["Arguments", "Bookmarks", "Settings"])
+    expect(within(nav).getByRole("link", { name: /Bookmarks/ }).getAttribute("aria-current")).toBe("page")
+    expect(screen.queryByRole("button", { name: "Menu" })).toBeNull()
+  })
+
+  it("shows a Menu with the same three items at phone width, with the current one marked", async () => {
+    setViewport(390)
+    const stage = { model: "anthropic:claude-haiku-5-5", effort: "low" }
+    renderAt("#/settings", { ...baseRoutes, "GET /api/settings": () => json({ stages: { structure: stage, plan: stage, select: stage }, models: ["anthropic:claude-haiku-5-5"] }) })
+    expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull()
+    fireEvent.click(await screen.findByRole("button", { name: "Menu" }))
+    const items = await screen.findAllByRole("menuitem")
+    expect(items.map((i) => i.textContent)).toEqual(["Arguments", "Bookmarks", "Settings"])
+    expect(items[2].getAttribute("aria-current")).toBe("page")
   })
 })
 

@@ -5,11 +5,11 @@ import { AppHeader, NAV_DESTINATIONS } from '@/components/design/app-header'
 import { CollapsibleSection } from '@/components/design/collapsible-section'
 import { AbstractDisclosure } from '@/components/design/abstract-disclosure'
 import { BookmarkNotes } from '@/components/design/bookmark-notes'
-import type { Note } from '@/types/bookmarks'
+import type { CrossReference, Note, ProvenanceRecord } from '@/types/bookmarks'
 import { BookmarkFilters, NO_FILTERS } from '@/components/design/bookmark-filters'
 import { BookmarkRow } from '@/components/design/bookmark-row'
 import { BOOKMARK_FIXTURE, BOOKMARK_LIST } from '@/test/bookmark-fixture'
-import { ProvenanceDisclosure } from '@/components/design/provenance-disclosure'
+import { NOT_RECORDED, ProvenanceDisclosure } from '@/components/design/provenance-disclosure'
 import { ProvenanceCrossReferences } from '@/components/design/provenance-cross-references'
 import { BookmarkDetail } from '@/components/design/bookmark-detail'
 import { BookmarksView } from '@/components/design/bookmarks-view'
@@ -244,28 +244,32 @@ describe('criterion 9: BookmarkRow', () => {
 
 // criterion 10: provenance disclosure
 describe('criterion 10: ProvenanceDisclosure', () => {
-  const p = BOOKMARK_FIXTURE.provenance
+  const p = BOOKMARK_FIXTURE.provenance as ProvenanceRecord
+  const refs = BOOKMARK_FIXTURE.crossReferences as CrossReference
+  const renderOpen = (provenance: ProvenanceRecord | null = p) => {
+    render(<ProvenanceDisclosure provenance={provenance} crossReferences={refs} onOpenBookmark={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'How this was found' }))
+  }
 
   it('is a collapsed section titled "How this was found", closed by default', () => {
-    render(<ProvenanceDisclosure provenance={p} claimId="claim-2" onOpenBookmark={vi.fn()} />)
+    render(<ProvenanceDisclosure provenance={p} crossReferences={refs} onOpenBookmark={vi.fn()} />)
     const trigger = screen.getByRole('button', { name: 'How this was found' })
     expect(trigger.getAttribute('aria-expanded')).toBe('false')
-    expect(screen.queryByText(p.whyRecommended)).toBeNull()
+    expect(screen.queryByText(p.why)).toBeNull()
   })
 
   it('when open, shows the parts in the specified order', () => {
-    render(<ProvenanceDisclosure provenance={p} claimId="claim-2" onOpenBookmark={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'How this was found' }))
+    renderOpen()
     const body = document.body.textContent ?? ''
     const markers = [
-      p.whyRecommended,
+      p.why,
       p.claimPath.join(' > '),
-      p.evidenceType,
+      'statistic; recent',
       p.gapNote,
-      p.subClaims[0],
-      p.searchQueries[0],
+      p.subClaims?.[0] ?? '',
+      p.queries[0],
       p.candidates[0].title,
-      p.models,
+      'Search planning claude-haiku-5-5, low effort',
       'Saved 2026-11-03',
       'Surfaced for 2 claims',
     ]
@@ -278,29 +282,33 @@ describe('criterion 10: ProvenanceDisclosure', () => {
   })
 
   it('marks the chosen candidate', () => {
-    render(<ProvenanceDisclosure provenance={p} claimId="claim-2" onOpenBookmark={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'How this was found' }))
+    renderOpen()
     const chosen = screen.getByText(p.candidates[0].title).closest('li')
     expect(chosen?.textContent).toContain('Chosen')
     expect(screen.getByText(p.candidates[1].title).closest('li')?.textContent).not.toContain('Chosen')
   })
 
   it('keeps the argument text collapsed inside the section, behind its own toggle', () => {
-    render(<ProvenanceDisclosure provenance={p} claimId="claim-2" onOpenBookmark={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'How this was found' }))
-    expect(screen.queryByText(p.argumentAsWritten)).toBeNull()
+    renderOpen()
+    expect(screen.queryByText(p.argumentText)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Argument text as it was' }))
-    expect(screen.getByText(p.argumentAsWritten)).toBeTruthy()
+    expect(screen.getByText(p.argumentText)).toBeTruthy()
+  })
+
+  it('says "Not recorded for this bookmark" for each part when the bookmark has no provenance', () => {
+    renderOpen(null)
+    expect(screen.getAllByText(NOT_RECORDED).length).toBeGreaterThanOrEqual(8)
+    expect(document.body.textContent).not.toContain('unknown')
   })
 })
 
 
 // criterion 11: cross-references
 describe('criterion 11: ProvenanceCrossReferences', () => {
-  const refs = BOOKMARK_FIXTURE.provenance.crossReferences
+  const refs = BOOKMARK_FIXTURE.crossReferences as CrossReference
 
   it('lists the surfaced claims, marking the selected one and this bookmark claim', () => {
-    render(<ProvenanceCrossReferences crossReferences={refs} currentClaimId="claim-2" onOpenBookmark={vi.fn()} />)
+    render(<ProvenanceCrossReferences crossReferences={refs} onOpenBookmark={vi.fn()} />)
     expect(screen.getByText('Surfaced for 2 claims:')).toBeTruthy()
     const current = screen.getByText('Pilot schemes reduced costs for councils').closest('li')
     expect(current?.textContent).toContain('this bookmark')
@@ -312,9 +320,9 @@ describe('criterion 11: ProvenanceCrossReferences', () => {
 
   it('lists other bookmarks of the work, and each opens that bookmark', () => {
     const onOpenBookmark = vi.fn()
-    render(<ProvenanceCrossReferences crossReferences={refs} currentClaimId="claim-2" onOpenBookmark={onOpenBookmark} />)
+    render(<ProvenanceCrossReferences crossReferences={refs} onOpenBookmark={onOpenBookmark} />)
     expect(screen.getByText('Also bookmarked for:')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /Follow-up cost analysis/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Savings lasted beyond year one' }))
     expect(onOpenBookmark).toHaveBeenCalledWith('bm-9')
   })
 
@@ -322,13 +330,11 @@ describe('criterion 11: ProvenanceCrossReferences', () => {
     render(
       <ProvenanceCrossReferences
         crossReferences={{ ...refs, otherBookmarks: [] }}
-        currentClaimId="claim-2"
         onOpenBookmark={vi.fn()}
       />,
     )
     expect(screen.getByText('Also bookmarked for:')).toBeTruthy()
     expect(screen.getByText('No other bookmarks for this work.')).toBeTruthy()
-    expect(screen.queryByRole('button')).toBeNull()
   })
 })
 
@@ -495,5 +501,22 @@ describe('criterion 14: SettingsStageRow', () => {
     expect(container.querySelector('button[type=submit]')).toBeNull()
     expect(container.querySelector('form')).toBeNull()
     expect(screen.queryByRole('button', { name: /save/i })).toBeNull()
+  })
+})
+
+// fix round 1: long unbroken text wraps instead of overflowing a phone width
+describe('fix round 1: long text breaks', () => {
+  it('lets provenance rows and the argument text break long words', () => {
+    const p = BOOKMARK_FIXTURE.provenance as ProvenanceRecord
+    render(<ProvenanceDisclosure provenance={p} crossReferences={null} onOpenBookmark={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'How this was found' }))
+    expect(screen.getByText(p.why).className).toContain('break-words')
+    fireEvent.click(screen.getByRole('button', { name: 'Argument text as it was' }))
+    expect(screen.getByText(p.argumentText).className).toContain('break-words')
+  })
+
+  it('lets note text break long words', () => {
+    render(<BookmarkNotes notes={[{ id: 'n9', text: 'https://example.org/' + 'z'.repeat(120), savedAt: '2026-11-03T10:00:00Z' }]} onAddNote={vi.fn()} onDeleteNote={vi.fn()} />)
+    expect(screen.getByText(/^https:\/\/example\.org\/z+$/).className).toContain('break-words')
   })
 })

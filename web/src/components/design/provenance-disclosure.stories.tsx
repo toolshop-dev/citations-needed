@@ -8,7 +8,7 @@ const meta = {
   component: ProvenanceDisclosure,
   args: {
     provenance: BOOKMARK_FIXTURE.provenance,
-    claimId: BOOKMARK_FIXTURE.claimId,
+    crossReferences: BOOKMARK_FIXTURE.crossReferences,
     onOpenBookmark: fn(),
     defaultOpen: false,
   },

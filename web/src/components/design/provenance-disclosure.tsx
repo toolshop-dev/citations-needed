@@ -1,59 +1,76 @@
 import type { ReactNode } from "react"
 import { CollapsibleSection } from "@/components/design/collapsible-section"
 import { ProvenanceCrossReferences } from "@/components/design/provenance-cross-references"
-import type { ProvenanceRecord } from "@/types/bookmarks"
+import type { CrossReference, ProvenanceRecord, StageUse } from "@/types/bookmarks"
 
 type ProvenanceDisclosureProps = {
-  provenance: ProvenanceRecord
-  claimId: string
+  // Null for a bookmark saved before provenance was recorded.
+  provenance: ProvenanceRecord | null
+  crossReferences: CrossReference | null
   onOpenBookmark: (id: string) => void
   defaultOpen?: boolean
 }
+
+export const NOT_RECORDED = "Not recorded for this bookmark"
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
       <dt className="text-xs text-parchment-muted-ink">{label}</dt>
-      <dd className="text-sm text-parchment-accent">{children}</dd>
+      <dd className="break-words text-sm text-parchment-accent">{children}</dd>
     </div>
   )
 }
 
-export function ProvenanceDisclosure({ provenance: p, claimId, onOpenBookmark, defaultOpen = false }: ProvenanceDisclosureProps) {
+const stageText = (use: StageUse) => (use ? `${use.model.replace(/^anthropic:/, "")}, ${use.effort} effort` : null)
+
+// The server's model ids, shown without the provider prefix, as the settings screen does.
+function modelsText(models: ProvenanceRecord["models"]): string {
+  const parts = [stageText(models.plan) && `Search planning ${stageText(models.plan)}`, stageText(models.select) && `Selection ${stageText(models.select)}`]
+  const text = parts.filter(Boolean).join("; ")
+  return text || NOT_RECORDED
+}
+
+export function ProvenanceDisclosure({ provenance: p, crossReferences, onOpenBookmark, defaultOpen = false }: ProvenanceDisclosureProps) {
+  const text = (value: string | null | undefined) => (value ? value : NOT_RECORDED)
+
   return (
     <CollapsibleSection title="How this was found" defaultOpen={defaultOpen}>
       <dl className="flex flex-col gap-3">
-        <Row label="Why recommended">{p.whyRecommended}</Row>
-        <Row label="Claim path">{p.claimPath.join(" > ")}</Row>
-        <Row label="Evidence type and recency">{`${p.evidenceType}; ${p.recency}`}</Row>
-        <Row label="Gap note">{p.gapNote}</Row>
+        <Row label="Why recommended">{text(p?.why)}</Row>
+        <Row label="Claim path">{p && p.claimPath.length > 0 ? p.claimPath.join(" > ") : NOT_RECORDED}</Row>
+        <Row label="Evidence type and recency">
+          {p && (p.evidence || p.recency) ? [p.evidence, p.recency].filter(Boolean).join("; ") : NOT_RECORDED}
+        </Row>
+        <Row label="Gap note">{text(p?.gapNote)}</Row>
         <Row label="Sub-claims sent as context">
-          <ul>{p.subClaims.map((s) => <li key={s}>{s}</li>)}</ul>
+          {p?.subClaims ? <ul>{p.subClaims.map((s) => <li key={s}>{s}</li>)}</ul> : NOT_RECORDED}
+          {p?.subClaims?.length === 0 ? "None" : null}
         </Row>
         <Row label="Search queries">
-          <ul>{p.searchQueries.map((q) => <li key={q}>{q}</li>)}</ul>
+          {p ? <ul>{p.queries.map((q) => <li key={q}>{q}</li>)}</ul> : NOT_RECORDED}
         </Row>
         <Row label="Candidates">
-          <ul className="flex flex-col gap-1">
-            {p.candidates.map((c) => (
-              <li key={c.title}>
-                {c.title}
-                {c.chosen && <span className="ml-2 text-xs font-semibold">Chosen</span>}
-              </li>
-            ))}
-          </ul>
+          {p ? (
+            <ul className="flex flex-col gap-1">
+              {p.candidates.map((c) => (
+                <li key={c.id}>
+                  {c.title}
+                  {c.chosen && <span className="ml-2 text-xs font-semibold">Chosen</span>}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            NOT_RECORDED
+          )}
         </Row>
-        <Row label="Models and effort">{p.models}</Row>
-        <Row label="Saved">{`Saved ${p.savedAt.slice(0, 10)}`}</Row>
+        <Row label="Models and effort">{p ? modelsText(p.models) : NOT_RECORDED}</Row>
+        <Row label="Saved">{p ? `Saved ${p.savedAt.slice(0, 10)}` : NOT_RECORDED}</Row>
       </dl>
       <CollapsibleSection title="Argument text as it was">
-        <p>{p.argumentAsWritten}</p>
+        <p className="break-words">{text(p?.argumentText)}</p>
       </CollapsibleSection>
-      <ProvenanceCrossReferences
-        crossReferences={p.crossReferences}
-        currentClaimId={claimId}
-        onOpenBookmark={onOpenBookmark}
-      />
+      {crossReferences ? <ProvenanceCrossReferences crossReferences={crossReferences} onOpenBookmark={onOpenBookmark} /> : null}
     </CollapsibleSection>
   )
 }
