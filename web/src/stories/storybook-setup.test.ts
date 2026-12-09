@@ -9,8 +9,10 @@ const REPO = `${path.resolve(WEB, '..')}/`
 // Last commit before the Storybook work (the branch's scaffold commit).
 const BASE_COMMIT = 'fae34ef'
 // The #12 merge. #11 adds components on purpose, so the #12 rule is checked for
-// the #12 range only, and main.tsx and DesignSystemPage.tsx are checked against this commit.
+// the #12 range only. main.tsx is checked against this commit.
 const PRE_11_COMMIT = '5086e81'
+// The #15 merge (9c46929), the last state the #11 branch accepts for DesignSystemPage.tsx.
+const DESIGN_SYSTEM_PAGE_COMMIT = '9c46929'
 
 const read = (rel: string) => readFileSync(`${WEB}${rel}`, 'utf8')
 
@@ -85,9 +87,13 @@ describe('criterion 7: app runtime files untouched', () => {
     expect(forbidden).toEqual([])
   })
 
-  it('keeps main.tsx byte-identical to the #12 merge', () => {
-    for (const f of ['web/src/main.tsx']) {
-      const base = execSync(`git show ${PRE_11_COMMIT}:${f}`, { cwd: REPO, encoding: 'utf8' })
+  it('keeps main.tsx byte-identical to the #12 merge and DesignSystemPage.tsx to the #15 merge', () => {
+    const pins: [string, string][] = [
+      ['web/src/main.tsx', PRE_11_COMMIT],
+      ['web/src/pages/DesignSystemPage.tsx', DESIGN_SYSTEM_PAGE_COMMIT],
+    ]
+    for (const [f, commit] of pins) {
+      const base = execSync(`git show ${commit}:${f}`, { cwd: REPO, encoding: 'utf8' })
       expect(readFileSync(`${REPO}${f}`, 'utf8')).toBe(base)
     }
   })
