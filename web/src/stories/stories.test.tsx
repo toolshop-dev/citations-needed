@@ -14,6 +14,11 @@ const EXPECTED: Record<string, string[]> = {
   'components/design/reading-status.stories.tsx': ['ToRead', 'Read', 'Used', 'Rejected'],
   'components/design/note-input.stories.tsx': ['Default'],
   'components/design/select-field.stories.tsx': ['Default'],
+  'components/design/search-progress.stories.tsx': ['Planning', 'Searching', 'Selection'],
+  'components/design/structuring-progress.stories.tsx': ['Default'],
+  'components/design/argument-skeleton-row.stories.tsx': ['Default'],
+  'components/design/feedback-message.stories.tsx': ['Empty', 'Error', 'NoClaims'],
+  'components/design/evidence-badge.stories.tsx': ['AllValues', 'StatisticNeeded', 'SourceNeeded', 'CounterArgument', 'LogicGap', 'Assumption', 'HoldsAsStated'],
   'components/ui/input.stories.tsx': ['Default'],
   'components/ui/textarea.stories.tsx': ['Default'],
   'components/ui/input-group.stories.tsx': ['WithSubmitAddon'],
@@ -31,7 +36,6 @@ const EXPECTED: Record<string, string[]> = {
   'components/design/source-argument-card.stories.tsx': ['Collapsed', 'Expanded', 'Structuring'],
   'components/design/claim-row.stories.tsx': ['Parent', 'Nested', 'Selected', 'Searching', 'Unflagged', 'NestedCounter', 'Flagged'],
   'components/design/claim-tree.stories.tsx': ['Default'],
-  'components/design/evidence-badge.stories.tsx': ['AllValues'],
   'components/ui/collapsible.stories.tsx': ['Default'],
 }
 

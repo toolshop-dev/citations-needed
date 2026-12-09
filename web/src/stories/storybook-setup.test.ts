@@ -86,6 +86,34 @@ describe('gitignore', () => {
 })
 
 describe('criterion 7: app runtime files untouched', () => {
+  // Issue #8 adds these design-system components and the evidence badge tokens in index.css.
+  const allowed =
+    /\.stories\.tsx$|\.test\.tsx?$|\/setup\.ts$|^web\/src\/components\/design\/(evidence-badge|search-progress|structuring-progress|argument-skeleton-row|feedback-message)(\.stories)?\.tsx$|^web\/src\/index\.css$/
+
+  it('guard rejects an existing runtime component under design/', () => {
+    expect(allowed.test('web/src/components/design/submit-button.tsx')).toBe(false)
+  })
+
+  it('guard accepts each file this change adds', () => {
+    for (const f of [
+      'web/src/components/design/evidence-badge.tsx',
+      'web/src/components/design/search-progress.tsx',
+      'web/src/components/design/structuring-progress.tsx',
+      'web/src/components/design/argument-skeleton-row.tsx',
+      'web/src/components/design/feedback-message.tsx',
+      'web/src/components/design/evidence-badge.stories.tsx',
+      'web/src/components/design/search-progress.stories.tsx',
+      'web/src/components/design/structuring-progress.stories.tsx',
+      'web/src/components/design/argument-skeleton-row.stories.tsx',
+      'web/src/components/design/feedback-message.stories.tsx',
+      'web/src/components/design/feedback-states.test.tsx',
+      'web/src/stories/evidence-tokens.test.tsx',
+      'web/src/index.css',
+    ]) {
+      expect(allowed.test(f), f).toBe(true)
+    }
+  })
+
   it('only changes new *.stories.tsx and test files under web/src/', () => {
     // Tracked changes since the base commit, plus new files not yet added.
     const run = (cmd: string) => execSync(cmd, { cwd: REPO, encoding: 'utf8' }).split('\n').filter(Boolean)

@@ -24,6 +24,16 @@
   --parchment-skeleton: #EEE8DE;
   --parchment-positive-ink: #315C43;
   --parchment-destructive-ink: #9E352C;
+  --parchment-source-wash: #E3ECF5;
+  --parchment-source-ink: #305677;
+  --parchment-counter-wash: #F2E6ED;
+  --parchment-counter-ink: #753C60;
+  --parchment-logic-gap-wash: #FAE8E0;
+  --parchment-logic-gap-ink: #824532;
+  --parchment-assumption-wash: #EAE6F4;
+  --parchment-assumption-ink: #554179;
+  --parchment-holds-as-stated-wash: #E3EEE6;
+  --parchment-holds-as-stated-ink: var(--parchment-positive-ink);
 
   --background: var(--parchment-paper);
   --foreground: var(--parchment-ink);
@@ -92,6 +102,16 @@
   --color-parchment-skeleton: var(--parchment-skeleton);
   --color-parchment-positive-ink: var(--parchment-positive-ink);
   --color-parchment-destructive-ink: var(--parchment-destructive-ink);
+  --color-parchment-source-wash: var(--parchment-source-wash);
+  --color-parchment-source-ink: var(--parchment-source-ink);
+  --color-parchment-counter-wash: var(--parchment-counter-wash);
+  --color-parchment-counter-ink: var(--parchment-counter-ink);
+  --color-parchment-logic-gap-wash: var(--parchment-logic-gap-wash);
+  --color-parchment-logic-gap-ink: var(--parchment-logic-gap-ink);
+  --color-parchment-assumption-wash: var(--parchment-assumption-wash);
+  --color-parchment-assumption-ink: var(--parchment-assumption-ink);
+  --color-parchment-holds-as-stated-wash: var(--parchment-holds-as-stated-wash);
+  --color-parchment-holds-as-stated-ink: var(--parchment-holds-as-stated-ink);
 }
 
 @layer base {
