@@ -18,13 +18,19 @@ const EXPECTED: Record<string, string[]> = {
   'components/design/structuring-progress.stories.tsx': ['Default'],
   'components/design/argument-skeleton-row.stories.tsx': ['Default'],
   'components/design/feedback-message.stories.tsx': ['Empty', 'Error', 'NoClaims'],
-  'components/design/evidence-badge.stories.tsx': ['StatisticNeeded', 'SourceNeeded', 'CounterArgument', 'LogicGap', 'Assumption', 'HoldsAsStated'],
+  'components/design/evidence-badge.stories.tsx': ['AllValues', 'StatisticNeeded', 'SourceNeeded', 'CounterArgument', 'LogicGap', 'Assumption', 'HoldsAsStated'],
   'components/ui/input.stories.tsx': ['Default'],
   'components/ui/textarea.stories.tsx': ['Default'],
   'components/ui/input-group.stories.tsx': ['WithSubmitAddon'],
   'components/ui/tooltip.stories.tsx': ['Default'],
   'components/ui/toggle-group.stories.tsx': ['Default', 'Pressed'],
   'components/ui/toggle.stories.tsx': ['Default', 'Pressed'],
+  'components/design/argument-list-row.stories.tsx': ['Desktop', 'Phone'],
+  'components/design/argument-composer.stories.tsx': ['Default', 'Empty'],
+  'components/design/source-argument-card.stories.tsx': ['Collapsed', 'Expanded', 'Structuring'],
+  'components/design/claim-row.stories.tsx': ['Parent', 'Nested', 'Selected', 'Searching', 'Unflagged', 'NestedCounter', 'Flagged'],
+  'components/design/claim-tree.stories.tsx': ['Default'],
+  'components/ui/collapsible.stories.tsx': ['Default'],
 }
 
 const modules = import.meta.glob<Record<string, unknown>>('../components/**/*.stories.tsx', { eager: true })

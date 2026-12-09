@@ -108,12 +108,26 @@ describe('criterion 7: app runtime files untouched', () => {
       ...run(`git diff --name-only ${BASE_COMMIT} -- web/src`),
       ...run('git ls-files --others --exclude-standard -- web/src'),
     ]
-    const forbidden = changed.filter((f) => !allowed.test(f))
+    // Issue #9 adds design components and lib files and edits DesignSystemPage (criterion 11).
+    const issue9 = new Set([
+      'web/src/components/ui/collapsible.tsx',
+      'web/src/lib/argument.ts',
+      'web/src/lib/claims.ts',
+      'web/src/pages/DesignSystemPage.tsx',
+      'web/src/components/design/argument-list-row.tsx',
+      'web/src/components/design/argument-composer.tsx',
+      'web/src/components/design/source-argument-card.tsx',
+      'web/src/components/design/claim-row.tsx',
+      'web/src/components/design/claim-row-state.ts',
+      'web/src/components/design/claim-tree.tsx',
+      'web/src/components/design/evidence-badge.tsx',
+    ])
+    const forbidden = changed.filter((f) => !allowed.test(f) && !issue9.has(f))
     expect(forbidden).toEqual([])
   })
 
-  it('keeps main.tsx and DesignSystemPage.tsx byte-identical to the base commit', () => {
-    for (const f of ['web/src/main.tsx', 'web/src/pages/DesignSystemPage.tsx']) {
+  it('keeps main.tsx byte-identical to the base commit', () => {
+    for (const f of ['web/src/main.tsx']) {
       const base = execSync(`git show ${BASE_COMMIT}:${f}`, { cwd: REPO, encoding: 'utf8' })
       expect(readFileSync(`${REPO}${f}`, 'utf8')).toBe(base)
     }

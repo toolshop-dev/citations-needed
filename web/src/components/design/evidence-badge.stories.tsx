@@ -1,19 +1,32 @@
 import type { Meta, StoryObj } from '@storybook/react'
-import { EvidenceBadge, EVIDENCE_VALUES } from '@/components/design/evidence-badge'
+import { EvidenceBadge } from '@/components/design/evidence-badge'
+import { EVIDENCE_TYPES } from '@/lib/claims'
 
 const meta = {
   title: 'Design/EvidenceBadge',
   component: EvidenceBadge,
-  args: { value: 'Statistic needed' },
-  argTypes: { value: { control: 'select', options: EVIDENCE_VALUES } },
+  args: { evidence: 'statistic' },
+  argTypes: {
+    evidence: { control: 'select', options: [...EVIDENCE_TYPES] },
+  },
 } satisfies Meta<typeof EvidenceBadge>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const StatisticNeeded: Story = { args: { value: 'Statistic needed' } }
-export const SourceNeeded: Story = { args: { value: 'Source needed' } }
-export const CounterArgument: Story = { args: { value: 'Counter-argument' } }
-export const LogicGap: Story = { args: { value: 'Logic gap' } }
-export const Assumption: Story = { args: { value: 'Assumption' } }
-export const HoldsAsStated: Story = { args: { value: 'Holds as stated' } }
+export const AllValues: Story = {
+  render: () => (
+    <div className="flex flex-wrap items-start gap-2">
+      {EVIDENCE_TYPES.map((evidence) => (
+        <EvidenceBadge key={evidence} evidence={evidence} />
+      ))}
+    </div>
+  ),
+}
+
+export const StatisticNeeded: Story = { args: { evidence: 'statistic' } }
+export const SourceNeeded: Story = { args: { evidence: 'source' } }
+export const CounterArgument: Story = { args: { evidence: 'counter' } }
+export const LogicGap: Story = { args: { evidence: 'logic-gap' } }
+export const Assumption: Story = { args: { evidence: 'assumption' } }
+export const HoldsAsStated: Story = { args: { evidence: 'holds' } }

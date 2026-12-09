@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { EvidenceBadge, EVIDENCE_VALUES } from '@/components/design/evidence-badge'
+import { EvidenceBadge } from '@/components/design/evidence-badge'
+import { EVIDENCE_TYPES } from '@/lib/claims'
 
 afterEach(() => cleanup())
 
@@ -16,8 +17,8 @@ const THEME = block(/@theme inline\s*\{([\s\S]*?)\n\}/)
 
 // Every wash/ink class the badge renders, across all six values.
 function badgeTokenClasses(): string[] {
-  return EVIDENCE_VALUES.flatMap((value) => {
-    const { container, unmount } = render(<EvidenceBadge value={value} />)
+  return EVIDENCE_TYPES.flatMap((evidence) => {
+    const { container, unmount } = render(<EvidenceBadge evidence={evidence} />)
     const classes = Array.from(container.querySelectorAll('[class]')).flatMap((el) =>
       (el.getAttribute('class') ?? '').split(/\s+/).filter((c) => /^(bg|text)-parchment-[a-z-]+$/.test(c)),
     )

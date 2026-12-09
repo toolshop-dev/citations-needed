@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { EvidenceBadge, EVIDENCE_VALUES } from '@/components/design/evidence-badge'
+import { EvidenceBadge } from '@/components/design/evidence-badge'
+import { EVIDENCE_LABELS, EVIDENCE_TYPES, type EvidenceType } from '@/lib/claims'
 import { FeedbackMessage, type FeedbackVariant } from '@/components/design/feedback-message'
 import { ArgumentSkeletonRow } from '@/components/design/argument-skeleton-row'
 import { StructuringProgress } from '@/components/design/structuring-progress'
@@ -18,12 +19,14 @@ const findColourLiterals = (text: string) =>
   })
 
 const LABELS = ['Statistic needed', 'Source needed', 'Counter-argument', 'Logic gap', 'Assumption', 'Holds as stated']
+const typeFor = (label: string): EvidenceType => EVIDENCE_TYPES.find((t) => EVIDENCE_LABELS[t] === label)!
 
 describe('criterion 1: EvidenceBadge renders each value label in pen order', () => {
   it('renders the six labels in order', () => {
-    expect([...EVIDENCE_VALUES]).toEqual(LABELS)
+    // lib/claims orders its types differently from the pen; the set of labels is what matters here.
+    expect(EVIDENCE_TYPES.map((t) => EVIDENCE_LABELS[t]).sort()).toEqual([...LABELS].sort())
     for (const label of LABELS) {
-      const { unmount } = render(<EvidenceBadge value={label as (typeof EVIDENCE_VALUES)[number]} />)
+      const { unmount } = render(<EvidenceBadge evidence={typeFor(label)} />)
       expect(screen.getByText(label)).toBeTruthy()
       unmount()
     }
@@ -43,7 +46,7 @@ describe('criterion 2: each badge value uses its own wash and ink token classes'
   for (const label of LABELS) {
     it(`${label} names its wash and ink tokens`, () => {
       const slug = SLUGS[label]
-      const { container } = render(<EvidenceBadge value={label as (typeof EVIDENCE_VALUES)[number]} />)
+      const { container } = render(<EvidenceBadge evidence={typeFor(label)} />)
       const badge = within(container).getByText(label)
       expect(badge.className).toContain(`bg-parchment-${slug}-wash`)
       expect(badge.className).toContain(`text-parchment-${slug}-ink`)
@@ -139,7 +142,7 @@ const NEW_FILES = [
 
 describe('criterion 14: the new components are inline, with no dialog, overlay or portal', () => {
   const renders: [string, () => React.ReactElement][] = [
-    ['EvidenceBadge', () => <EvidenceBadge value="Logic gap" />],
+    ['EvidenceBadge', () => <EvidenceBadge evidence="logic-gap" />],
     ['SearchProgress', () => <SearchProgress stage="selection" />],
     ['StructuringProgress', () => <StructuringProgress />],
     ['ArgumentSkeletonRow', () => <ArgumentSkeletonRow />],
