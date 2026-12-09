@@ -122,7 +122,7 @@ export function createPipelineRouter({ db, pipeline }: { db: Database; pipeline:
         select: stageCall('select', settings),
         search: pipeline.search,
       })
-      const runId = await storeReading(db, ownerId, claimId, reading, modelsUsed(pipeline.config))
+      const runId = await storeReading(db, ownerId, claimId, reading, modelsUsed(pipeline.config), subClaims)
       res.json({ runId, ...reading })
     } catch (error) {
       sendFailure(res, 'reading', error)

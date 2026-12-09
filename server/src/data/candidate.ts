@@ -26,9 +26,16 @@ export type RunModels = {
  * Stores one find-reading result for a claim: the run (queries, fallback searches and the models
  * used), a work row for each candidate, and a run_candidate row for each candidate with its
  * selection and reason. All in one transaction. Throws NotFoundError when the claim is not this
- * owner's. Returns the run id.
+ * owner's. Returns the run id. subClaims are the sub-claim texts the run sent as context, stored as they were sent.
  */
-export function storeReading(db: Database, ownerId: number, claimId: number, reading: Reading, models: RunModels): Promise<number> {
+export function storeReading(
+  db: Database,
+  ownerId: number,
+  claimId: number,
+  reading: Reading,
+  models: RunModels,
+  subClaims: string[] = [],
+): Promise<number> {
   return db.transaction(async (tx) => {
     const [owned] = await tx
       .select({ id: claim.id })
@@ -47,6 +54,7 @@ export function storeReading(db: Database, ownerId: number, claimId: number, rea
         selectEffort: models.selectEffort,
         queriesJson: reading.queries,
         fallbackJson: reading.fallbackSearches,
+        subClaimsJson: subClaims,
       })
       .returning({ id: run.id })
 

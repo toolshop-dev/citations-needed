@@ -15,7 +15,8 @@ import { OpenAlexError, type JsonGet } from '../src/openalex/client.ts'
 import { openAlexConfig } from '../src/openalex/config.ts'
 import { loadPipelineConfig } from '../src/pipeline/config.ts'
 import type { PipelineServices } from '../src/pipeline/routes.ts'
-import { eq } from 'drizzle-orm'
+import { desc, eq } from 'drizzle-orm'
+import { updateClaimText } from '../src/data/claim.ts'
 import { createTestDb, type TestDb } from './support/pglite.ts'
 
 const ALICE = { name: 'alice', password: 'alice-test-password' }
@@ -85,6 +86,7 @@ let base: string
 let model: MockLanguageModelV4
 let argumentId: number
 let claimId: number
+let aliceId: number
 let bobArgumentId: number
 
 async function startApp(services: PipelineServices) {
@@ -113,6 +115,7 @@ beforeAll(async () => {
   await createUser(ctx.db, ALICE.name, ALICE.password)
   await createUser(ctx.db, BOB.name, BOB.password)
   const alice = (await ctx.db.query.users.findFirst({ where: (u, { eq }) => eq(u.username, 'alice') }))!.id
+  aliceId = alice
   const bob = (await ctx.db.query.users.findFirst({ where: (u, { eq }) => eq(u.username, 'bob') }))!.id
 
   argumentId = await createArgument(ctx.db, alice, 'Coffee', 'Coffee improves focus because caffeine blocks adenosine.')
@@ -215,6 +218,17 @@ describe('POST /api/claims/:id/reading', () => {
     expect(storedRun).toMatchObject({ planModel: 'fake:model', selectEffort: 'medium', queriesJson: ['caffeine attention'] })
     const rows = await ctx.db.select({ key: runCandidate.candidateKey, selected: runCandidate.selected }).from(runCandidate).where(eq(runCandidate.runId, body.runId))
     expect(rows).toEqual([{ key: 'k1', selected: true }])
+  })
+
+  it('stores the sub-claim texts it sent as context, so the run keeps what was sent after the claim changes', async () => {
+    const res = await post(`/api/claims/${claimId}/reading`, ALICE)
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as { runId: number }
+    const [child] = await ctx.db.select({ id: claim.id }).from(claim).where(eq(claim.parentId, claimId))
+    await updateClaimText(ctx.db, aliceId, child.id, 'Caffeine blocks adenosine (revised).')
+
+    const [stored] = await ctx.db.select({ subClaimsJson: run.subClaimsJson }).from(run).where(eq(run.id, body.runId))
+    expect(stored.subClaimsJson).toEqual(['Caffeine blocks adenosine receptors.'])
   })
 
   it('a second user gets 404 for a claim they do not hold, and no model call is made', async () => {

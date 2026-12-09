@@ -62,6 +62,8 @@ export const run = pgTable(
     selectEffort: text('select_effort'),
     queriesJson: jsonb('queries_json').notNull(),
     fallbackJson: jsonb('fallback_json'),
+    // The sub-claim texts sent as context to the plan and select stages. Null for runs saved before this column.
+    subClaimsJson: jsonb('sub_claims_json'),
     createdAt: createdAt(),
   },
   (t) => [index('run_owner').on(t.ownerId), index('run_claim').on(t.claimId)],
