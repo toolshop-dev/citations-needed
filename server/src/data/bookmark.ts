@@ -102,12 +102,30 @@ export async function deleteBookmark(db: Database, ownerId: number, id: number):
   if (deleted.length === 0) throw new NotFoundError()
 }
 
+export const BOOKMARK_STATUSES = ['to_read', 'read', 'used', 'rejected'] as const
+export type BookmarkStatus = (typeof BOOKMARK_STATUSES)[number]
+
+export function isBookmarkStatus(value: unknown): value is BookmarkStatus {
+  return typeof value === 'string' && (BOOKMARK_STATUSES as readonly string[]).includes(value)
+}
+
+/** Sets the owner's bookmark status. Throws NotFoundError, and changes nothing, when the bookmark is not theirs. */
+export async function setBookmarkStatus(db: Database, ownerId: number, id: number, status: BookmarkStatus): Promise<void> {
+  const updated = await db
+    .update(bookmark)
+    .set({ status })
+    .where(and(eq(bookmark.id, id), eq(bookmark.ownerId, ownerId)))
+    .returning({ id: bookmark.id })
+  if (updated.length === 0) throw new NotFoundError()
+}
+
 const bookmarkColumns = {
   id: bookmark.id,
   ownerId: bookmark.ownerId,
   runId: bookmark.runId,
   workId: bookmark.workId,
   snapshot: bookmark.snapshotJson,
+  status: bookmark.status,
   createdAt: bookmark.createdAt,
 }
 

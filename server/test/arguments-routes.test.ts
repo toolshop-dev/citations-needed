@@ -345,6 +345,43 @@ describe('criterion 7: GET /api/bookmarks and /api/bookmarks/:id', () => {
   })
 })
 
+describe('AC1: PATCH /api/bookmarks/:id', () => {
+  async function newBookmark() {
+    const { id } = (await (await send('POST', '/api/bookmarks', { runId, openalexId: 'W1' }, ALICE)).json()) as { id: number }
+    return id
+  }
+
+  it('sets the status of the owner bookmark and returns it', async () => {
+    const id = await newBookmark()
+    expect((await (await get(`/api/bookmarks/${id}`, ALICE)).json() as { status: string }).status).toBe('to_read')
+
+    const res = await send('PATCH', `/api/bookmarks/${id}`, { status: 'used' }, ALICE)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ id, status: 'used' })
+    expect(await (await get(`/api/bookmarks/${id}`, ALICE)).json()).toMatchObject({ status: 'used' })
+  })
+
+  it('answers 400 for a status outside the four values, and changes nothing', async () => {
+    const id = await newBookmark()
+    await send('PATCH', `/api/bookmarks/${id}`, { status: 'read' }, ALICE)
+    expect((await send('PATCH', `/api/bookmarks/${id}`, { status: 'archived' }, ALICE)).status).toBe(400)
+    expect((await send('PATCH', `/api/bookmarks/${id}`, {}, ALICE)).status).toBe(400)
+    expect((await send('PATCH', `/api/bookmarks/${id}`, '{not json', ALICE)).status).toBe(400)
+    expect(await (await get(`/api/bookmarks/${id}`, ALICE)).json()).toMatchObject({ status: 'read' })
+  })
+
+  it("answers 404 for another owner's bookmark and leaves it unchanged", async () => {
+    const id = await newBookmark()
+    await send('PATCH', `/api/bookmarks/${id}`, { status: 'read' }, ALICE)
+    expect((await send('PATCH', `/api/bookmarks/${id}`, { status: 'rejected' }, BOB)).status).toBe(404)
+    expect(await (await get(`/api/bookmarks/${id}`, ALICE)).json()).toMatchObject({ status: 'read' })
+  })
+
+  it('rejects a request without credentials', async () => {
+    expect((await send('PATCH', '/api/bookmarks/1', { status: 'read' })).status).toBe(401)
+  })
+})
+
 describe('N1, N2: body limit, NUL bytes and failure logging', () => {
   it('answers 413 with a fixed body for a body over the JSON limit', async () => {
     const res = await send('POST', '/api/arguments', JSON.stringify({ text: 'x'.repeat(150_000) }), ALICE)
