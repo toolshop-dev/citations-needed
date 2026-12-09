@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EvidenceBadge } from '@/components/design/evidence-badge'
+import * as badgeStories from '@/components/design/evidence-badge.stories'
+import { composeStories } from '@storybook/react'
 import { EVIDENCE_LABELS, EVIDENCE_TYPES, type EvidenceType } from '@/lib/claims'
 import { FeedbackMessage, type FeedbackVariant } from '@/components/design/feedback-message'
 import { ArgumentSkeletonRow } from '@/components/design/argument-skeleton-row'
@@ -9,6 +11,8 @@ import { StructuringProgress } from '@/components/design/structuring-progress'
 import { SEARCH_STAGES, SearchProgress, type SearchStage } from '@/components/design/search-progress'
 
 afterEach(() => cleanup())
+
+const { AllValues } = composeStories(badgeStories)
 
 // Same pattern the colour scan in src/stories uses.
 const COLOUR_LITERAL = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/i
@@ -22,14 +26,20 @@ const LABELS = ['Statistic needed', 'Source needed', 'Counter-argument', 'Logic 
 const typeFor = (label: string): EvidenceType => EVIDENCE_TYPES.find((t) => EVIDENCE_LABELS[t] === label)!
 
 describe('criterion 1: EvidenceBadge renders each value label in pen order', () => {
-  it('renders the six labels in order', () => {
-    // lib/claims orders its types differently from the pen; the set of labels is what matters here.
+  it('renders each of the six labels', () => {
+    // lib/claims orders its types differently from the pen; the set of labels is checked here.
     expect(EVIDENCE_TYPES.map((t) => EVIDENCE_LABELS[t]).sort()).toEqual([...LABELS].sort())
     for (const label of LABELS) {
       const { unmount } = render(<EvidenceBadge evidence={typeFor(label)} />)
       expect(screen.getByText(label)).toBeTruthy()
       unmount()
     }
+  })
+
+  it('AllValues story renders the six labels in pen order', () => {
+    const { container } = render(<AllValues />)
+    const rendered = Array.from(container.querySelectorAll('[data-slot="evidence-badge"]')).map((el) => el.textContent)
+    expect(rendered).toEqual(LABELS)
   })
 })
 
