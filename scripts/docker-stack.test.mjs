@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdtempSync, readFileSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 
 const root = path.resolve(import.meta.dirname, '..')
 const read = (file) => readFileSync(path.join(root, file), 'utf8')
+// Scratch directories left by earlier runs; the last test checks this run added none.
+const scratchBefore = new Set(readdirSync(tmpdir()))
 const hasCompose = spawnSync('docker', ['compose', 'version'], { encoding: 'utf8' }).status === 0
 const skipNoDocker = hasCompose ? false : 'docker compose is not available'
 
@@ -14,12 +16,16 @@ const skipNoDocker = hasCompose ? false : 'docker compose is not available'
 // test never reads or needs a real .env.
 function composeConfig(files) {
   const dir = mkdtempSync(path.join(tmpdir(), 'stack-config-'))
-  for (const file of [...files, 'Dockerfile']) copyFileSync(path.join(root, file), path.join(dir, path.basename(file)))
-  copyFileSync(path.join(root, '.env.example'), path.join(dir, '.env'))
-  const args = files.flatMap((file) => ['-f', path.join(dir, path.basename(file))])
-  const result = spawnSync('docker', ['compose', ...args, 'config', '--format', 'json'], { cwd: dir, encoding: 'utf8' })
-  assert.equal(result.status, 0, result.stderr)
-  return JSON.parse(result.stdout)
+  try {
+    for (const file of [...files, 'Dockerfile']) copyFileSync(path.join(root, file), path.join(dir, path.basename(file)))
+    copyFileSync(path.join(root, '.env.example'), path.join(dir, '.env'))
+    const args = files.flatMap((file) => ['-f', path.join(dir, path.basename(file))])
+    const result = spawnSync('docker', ['compose', ...args, 'config', '--format', 'json'], { cwd: dir, encoding: 'utf8' })
+    assert.equal(result.status, 0, result.stderr)
+    return JSON.parse(result.stdout)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 }
 
 const stack = () => composeConfig(['compose.yaml'])
@@ -103,4 +109,53 @@ test('compose.dev.yaml publishes db on 127.0.0.1:5432 for local development', { 
   const cfg = composeConfig(['compose.yaml', 'compose.dev.yaml'])
   const ports = (service(cfg, 'db').ports ?? []).map((p) => `${p.host_ip}:${p.published}:${p.target}`)
   assert.deepEqual(ports, ['127.0.0.1:5432:5432'])
+})
+
+// Runs the Tiltfile in a scratch copy with the given POSTGRES_PASSWORD line.
+function tiltfileRun(passwordLine) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'stack-tilt-'))
+  try {
+    for (const file of ['Tiltfile', 'compose.yaml', 'Dockerfile']) copyFileSync(path.join(root, file), path.join(dir, file))
+    writeFileSync(path.join(dir, '.env'), read('.env.example').replace(/^POSTGRES_PASSWORD=.*$/m, passwordLine))
+    const result = spawnSync('tilt', ['alpha', 'tiltfile-result', '-f', path.join(dir, 'Tiltfile')], { cwd: dir, encoding: 'utf8' })
+    return { status: result.status, output: `${result.stdout}${result.stderr}` }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+const hasTilt = spawnSync('tilt', ['version'], { encoding: 'utf8' }).status === 0
+const skipNoTilt = hasTilt ? false : 'tilt is not available'
+
+test('Tiltfile refuses a POSTGRES_PASSWORD with characters outside letters, digits and - . _ ~', { skip: skipNoTilt }, () => {
+  const run = tiltfileRun('POSTGRES_PASSWORD=p@ss/w:rd#1%x')
+  assert.equal(run.status, 5, run.output)
+  assert.match(run.output, /POSTGRES_PASSWORD/)
+})
+
+test('Tiltfile refuses an empty POSTGRES_PASSWORD', { skip: skipNoTilt }, () => {
+  const run = tiltfileRun('POSTGRES_PASSWORD=')
+  assert.equal(run.status, 5, run.output)
+  assert.match(run.output, /POSTGRES_PASSWORD/)
+})
+
+test('Tiltfile accepts a POSTGRES_PASSWORD made of the safe characters', { skip: skipNoTilt }, () => {
+  const run = tiltfileRun('POSTGRES_PASSWORD=Safe-pass_1.2~x')
+  assert.equal(run.status, 0, run.output)
+})
+
+test('db healthcheck checks TCP on 127.0.0.1, so it does not pass during initdb (socket-only server)', { skip: skipNoDocker }, () => {
+  const test = service(stack(), 'db').healthcheck?.test ?? []
+  assert.match(test.join(' '), /pg_isready -h 127\.0\.0\.1 -U postgres -d citations_needed/)
+})
+
+test('.dockerignore also excludes nested and suffixed env files, such as web/.env.local', () => {
+  const ignore = read('.dockerignore')
+  assert.match(ignore, /^\*\*\/\.env\.\*$/m)
+  assert.match(ignore, /^\.env$/m)
+})
+
+test('the scratch directories these tests create are removed', () => {
+  const leaked = readdirSync(tmpdir()).filter((name) => /^stack-(config|tilt)-/.test(name) && !scratchBefore.has(name))
+  assert.deepEqual(leaked, [])
 })

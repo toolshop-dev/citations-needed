@@ -98,4 +98,25 @@ describe('README', () => {
     expect(body).toMatch(/Tilt/)
     expect(body).toMatch(/no host port/)
   })
+
+  it('Running with Tilt says the reset (docker compose down -v) is also needed after a password change, because Postgres reads it only at first init', () => {
+    const body = sections.get('Running with Tilt') ?? ''
+    expect(body).toMatch(/^.*(POSTGRES_PASSWORD.*docker compose down -v|docker compose down -v.*POSTGRES_PASSWORD).*$/m)
+    expect(body).toMatch(/only when it first (creates|initiali[sz]es)/)
+  })
+
+  it('Building the image says host.docker.internal needs --add-host on Linux Docker Engine', () => {
+    const body = sections.get('Building the image') ?? ''
+    expect(body).toMatch(/--add-host=host\.docker\.internal:host-gateway/)
+    expect(body).toMatch(/Linux/)
+  })
+
+  it('Local setup and Running with Tilt say POSTGRES_PASSWORD may use only letters, digits and - . _ ~, and that Compose does not check it', () => {
+    for (const name of ['Local setup', 'Running with Tilt']) {
+      const body = sections.get(name)
+      expect(body, name).toMatch(/POSTGRES_PASSWORD/)
+      expect(body, name).toMatch(/only letters, digits and - \. _ ~/)
+      expect(body, name).toMatch(/Compose (itself )?does not check/)
+    }
+  })
 })

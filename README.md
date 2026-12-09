@@ -4,7 +4,7 @@
 
 Needs Node 24 and Docker (for the local Postgres).
 
-1. `cp .env.example .env` and replace the placeholders. `POSTGRES_PASSWORD` is the database password, and `DATABASE_URL` must use the same password and point at the database in step 2. Each `AUTH_PASSWORD_*` must be a password you choose. The password goes into a URL, so avoid URL-reserved characters. `.env` is git-ignored; never commit it.
+1. `cp .env.example .env` and replace the placeholders. `POSTGRES_PASSWORD` is the database password, and `DATABASE_URL` must use the same password and point at the database in step 2. `POSTGRES_PASSWORD` may use only letters, digits and - . _ ~, because it goes into `DATABASE_URL` unescaped. Compose itself does not check this. Each `AUTH_PASSWORD_*` must be a password you choose. `.env` is git-ignored; never commit it.
 2. `docker compose -f compose.yaml -f compose.dev.yaml up -d db` starts Postgres 17 on localhost:5432 (local development only). The Tilt stack reads `compose.yaml` alone, so it has no host port for the database.
 3. `npm run setup` installs the web and server dependencies (once).
 4. `npm --prefix server run migrate` creates the tables in `DATABASE_URL` (safe to run again).
@@ -14,10 +14,10 @@ Needs Node 24 and Docker (for the local Postgres).
 
 Needs Docker and [Tilt](https://docs.tilt.dev/install.html). `tilt up` runs the stack in `compose.yaml`: the database, a `migrate` service that applies the migrations once, then the app on http://127.0.0.1:3000 once the migrations have finished.
 
-1. `cp .env.example .env` and set `POSTGRES_PASSWORD` and the `AUTH_*` values. The containers take `DATABASE_URL` from the compose file, so the one in `.env` is not used by this stack.
+1. `cp .env.example .env` and set `POSTGRES_PASSWORD` and the `AUTH_*` values. `POSTGRES_PASSWORD` may use only letters, digits and - . _ ~, because it goes into `DATABASE_URL` unescaped. `tilt up` refuses any other value, but Compose itself does not check this. The containers take `DATABASE_URL` from the compose file, so the one in `.env` is not used by this stack.
 2. `tilt up` builds the image and starts the stack. Tilt shows each service's status and prints the dashboard address.
 3. `tilt down` stops the stack and keeps the database. The `pgdata` volume survives.
-4. To start from an empty database, run `docker compose down -v`. It deletes the `pgdata` volume, so the next `tilt up` creates the tables again.
+4. To start from an empty database, run `docker compose down -v`. It deletes the `pgdata` volume, so the next `tilt up` creates the tables again. Run the same reset after changing `POSTGRES_PASSWORD`: Postgres reads it only when it first creates the database, so editing `.env` alone does not change the password of an existing volume.
 
 ## Authentication
 
@@ -33,4 +33,4 @@ Run the migrations, then the server, against the local database, for example:
 `docker run --rm --env-file .env -e DATABASE_URL=postgres://postgres:change-me@host.docker.internal:5432/citations_needed citations-needed node dist/db/migrate.js`
 `docker run --rm -p 3000:3000 --env-file .env -e DATABASE_URL=postgres://postgres:change-me@host.docker.internal:5432/citations_needed citations-needed`
 
-Replace `change-me` with the `POSTGRES_PASSWORD` in your `.env`.
+Replace `change-me` with the `POSTGRES_PASSWORD` in your `.env`. `host.docker.internal` resolves on Docker Desktop; on Linux Docker Engine add `--add-host=host.docker.internal:host-gateway` to each `docker run`.
