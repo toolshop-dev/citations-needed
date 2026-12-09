@@ -49,10 +49,11 @@ export type BookmarkSnapshot = {
 }
 
 /**
- * Bookmarks a work that a saved run surfaced. The snapshot is built here from the run's candidate, so the
+ * Bookmarks a candidate that a saved run surfaced. The snapshot is built here from the run's candidate, so the
  * client never supplies its text. The candidate is matched by the OpenAlex id in its saved snapshot, because
- * the work row may hold another OpenAlex id that shares the DOI. Posting the same run and work again returns
- * the existing bookmark's id. Throws NotFoundError when the run is not this owner's, or the run did not surface the work.
+ * the work row may hold another OpenAlex id that shares the DOI. Each candidate of a run has its own bookmark,
+ * even when candidates share a DOI and so share a work; posting the same candidate again returns the existing
+ * bookmark's id. Throws NotFoundError when the run is not this owner's, or the run did not surface the candidate.
  */
 export function createBookmarkForCandidate(
   db: Database,
@@ -103,13 +104,15 @@ async function saveCandidateBookmark(
     SELECT ${ownerId}::integer, ${runId}::integer, ${found.workId}::integer, ${JSON.stringify(snapshot)}::jsonb
     WHERE NOT EXISTS (
       SELECT 1 FROM bookmark b
-      WHERE b.owner_id = ${ownerId}::integer AND b.run_id = ${runId}::integer AND b.work_id = ${found.workId}::integer)
+      WHERE b.owner_id = ${ownerId}::integer AND b.run_id = ${runId}::integer
+        AND b.snapshot_json->>'openalexId' = ${c.openalexId})
     RETURNING id`)
   if (inserted.length > 0) return inserted[0].id
 
   const [existing] = await queryRows<{ id: number }>(db, sql`
     SELECT id FROM bookmark
-    WHERE owner_id = ${ownerId}::integer AND run_id = ${runId}::integer AND work_id = ${found.workId}::integer
+    WHERE owner_id = ${ownerId}::integer AND run_id = ${runId}::integer
+      AND snapshot_json->>'openalexId' = ${c.openalexId}
     ORDER BY id LIMIT 1`)
   return existing.id
 }

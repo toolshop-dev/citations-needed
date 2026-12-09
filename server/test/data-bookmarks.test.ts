@@ -88,6 +88,37 @@ describe('bookmarks', () => {
   })
 })
 
+describe('bookmarks of candidates that share a DOI', () => {
+  it('F2: two candidates of one run with the same DOI and different OpenAlex ids get their own bookmarks, both linked to the shared work', async () => {
+    const [row] = await ctx.db.insert(users).values({ username: 'carol', passwordHash: 'not-used' }).returning({ id: users.id })
+    const carol = row.id
+    const arg = await createArgument(ctx.db, carol, 'Coffee', 'Coffee helps.')
+    const claim = await createClaim(ctx.db, carol, arg, 'Coffee improves focus.')
+    const a = { ...candidateWith('ka', 'W-A', '10.1/same'), title: 'Record A' }
+    const b = { ...candidateWith('kb', 'W-B', '10.1/same'), title: 'Record B' }
+    const runId = await storeReading(ctx.db, carol, claim, {
+      queries: ['q'],
+      candidates: [a, b],
+      selected: [{ item: a, why: 'on point' }],
+      fallbackSearches: [],
+    }, { planModel: 'm', planEffort: 'low', selectModel: 'm', selectEffort: 'low' })
+
+    const idA = await createBookmarkForCandidate(ctx.db, carol, runId, 'W-A')
+    const idB = await createBookmarkForCandidate(ctx.db, carol, runId, 'W-B')
+    expect(idB).not.toBe(idA)
+    expect((await getBookmark(ctx.db, carol, idA))?.snapshot).toMatchObject({ openalexId: 'W-A', title: 'Record A' })
+    expect((await getBookmark(ctx.db, carol, idB))?.snapshot).toMatchObject({ openalexId: 'W-B', title: 'Record B' })
+    expect(await createBookmarkForCandidate(ctx.db, carol, runId, 'W-B')).toBe(idB)
+
+    const links = await ctx.client.query<{ bookmark_id: number; work_id: number }>(
+      'select bookmark_id, work_id from work_link where owner_id = $1 and bookmark_id is not null order by bookmark_id',
+      [carol],
+    )
+    expect(links.rows.map((r) => r.bookmark_id)).toEqual([idA, idB])
+    expect(links.rows[0].work_id).toBe(links.rows[1].work_id)
+  })
+})
+
 function candidateWith(id: string, openalexId: string, doi: string): Candidate {
   return {
     id,
