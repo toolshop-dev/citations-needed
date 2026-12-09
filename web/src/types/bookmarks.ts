@@ -54,6 +54,8 @@ export type ProvenanceRecord = {
 
 export type Bookmark = {
   id: string
+  // The work the bookmark is of, when the server reported it.
+  workId?: number
   title: string
   url: string
   authors: string

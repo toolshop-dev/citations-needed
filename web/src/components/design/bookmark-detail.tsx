@@ -4,6 +4,7 @@ import { ProvenanceDisclosure } from "@/components/design/provenance-disclosure"
 import { ReadingStatusControl, type ReadingStatus } from "@/components/design/reading-status"
 import { Button } from "@/components/ui/button"
 import { accessText } from "@/lib/reading"
+import { hashHref } from "@/lib/router"
 import { safeHref } from "@/lib/safe-href"
 import type { Bookmark } from "@/types/bookmarks"
 
@@ -42,6 +43,13 @@ export function BookmarkDetail({
         <h2 className="text-xs font-semibold text-parchment-muted-ink">Bookmarked for:</h2>
         <p className="text-sm">{b.claimText}</p>
       </section>
+
+      {b.workId !== undefined ? (
+        <section className="flex flex-col gap-1">
+          <h2 className="text-xs font-semibold text-parchment-muted-ink">Used in</h2>
+          <a href={hashHref(`/works/${b.workId}`)} className="text-sm underline">Every use of this work</a>
+        </section>
+      ) : null}
 
       <section className="flex flex-col gap-2">
         <h2 className="sr-only">Status</h2>

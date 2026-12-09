@@ -20,6 +20,7 @@ export const STATUS_VALUE: Record<ReadingStatus, ServerBookmarkStatus> = {
 export function toBookmark(row: BookmarkRecord, detail?: BookmarkDetailRecord): Bookmark {
   return {
     id: row.id,
+    workId: row.workId,
     title: row.title,
     url: row.url,
     authors: row.authors,

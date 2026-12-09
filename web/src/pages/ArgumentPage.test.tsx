@@ -131,3 +131,21 @@ describe("criterion 12: claim tree", () => {
     expect(screen.queryByText("Caffeine blocks adenosine.")).toBeNull()
   })
 })
+
+describe("AC14: a claim named in the link", () => {
+  it("scrolls that claim's row into view, opening its collapsed parent, and starts no search", async () => {
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    try {
+      const fetchMock = renderApp("#/arguments/7?claim=2", { "GET /api/arguments/:id": () => json(ARGUMENT) })
+      await claimsRegion()
+      await waitFor(() => expect(scroll).toHaveBeenCalled())
+      const row = scroll.mock.contexts[0] as HTMLElement
+      expect(row.dataset.claimId).toBe("2")
+      expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/reading"))).toBe(false)
+      expect(screen.queryByRole("complementary", { name: "Reading" })).toBeNull()
+    } finally {
+      delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
+    }
+  })
+})

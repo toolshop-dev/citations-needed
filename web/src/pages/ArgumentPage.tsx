@@ -23,6 +23,8 @@ import { usePhone } from "@/lib/use-media-query"
 type Props = {
   id: string
   structure: boolean
+  // A claim named by the link (#/arguments/:id?claim=:claimId): its row is scrolled into view, and no search starts.
+  claimId?: string
   bookmarks: BookmarkRecord[]
   onBookmarksChanged: () => void
 }
@@ -41,7 +43,7 @@ function claimCountLine(n: number): string {
   return `${n} ${n === 1 ? "claim" : "claims"}. Open a claim to see its detail, then Find reading on a flagged one.`
 }
 
-export function ArgumentPage({ id, structure, bookmarks, onBookmarksChanged }: Props) {
+export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksChanged }: Props) {
   const [view, setView] = useState<View>({ kind: "loading" })
   const [attempt, setAttempt] = useState(0)
   const [pane, setPane] = useState<Pane>(null)
@@ -96,6 +98,13 @@ export function ArgumentPage({ id, structure, bookmarks, onBookmarksChanged }: P
     // Only the argument id and the retry counter start a load; structure is read once, at mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, attempt])
+
+  // The claim named by the link is scrolled into view once the tree is shown. Its ancestors are opened by ClaimTree.
+  useEffect(() => {
+    if (!claimId || view.kind !== "ready") return
+    const row = [...document.querySelectorAll<HTMLElement>("[data-claim-id]")].find((el) => el.dataset.claimId === claimId)
+    row?.scrollIntoView({ block: "center" })
+  }, [claimId, view.kind])
 
   if (view.kind === "loading") return <p role="status" className="text-sm text-parchment-muted-ink">Loading the argument…</p>
   if (view.kind === "load-error") {
@@ -172,6 +181,7 @@ export function ArgumentPage({ id, structure, bookmarks, onBookmarksChanged }: P
       claims={tree}
       selectedClaimId={pane?.claimId ?? null}
       searchingClaimId={pane?.status === "searching" ? pane.claimId : null}
+      focusClaimId={claimId ?? null}
       savedClaimIds={[...savedSet]}
       onFindReading={openReading}
     />

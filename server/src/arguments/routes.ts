@@ -19,6 +19,7 @@ import {
 import { latestReadingForClaim } from '../data/candidate.ts'
 import { listClaims } from '../data/claim.ts'
 import { NotFoundError } from '../data/errors.ts'
+import { getWorkUses } from '../data/work.ts'
 import { basicAuth as verifyBasicAuth } from '../data/users.ts'
 import type { Database } from '../db/client.ts'
 import { toClaim } from '../pipeline/routes.ts'
@@ -55,10 +56,11 @@ function isoDate(value: Date | string): string {
 }
 
 // A bookmark saved before status existed, or never changed, reads as To read.
-function bookmarkBody(row: { id: number; runId: number | null; status: string | null; createdAt: Date | string; snapshot: unknown }) {
+function bookmarkBody(row: { id: number; runId: number | null; workId: number; status: string | null; createdAt: Date | string; snapshot: unknown }) {
   return {
     id: row.id,
     runId: row.runId,
+    workId: row.workId,
     status: row.status ?? 'to_read',
     createdAt: isoDate(row.createdAt),
     ...(row.snapshot as BookmarkSnapshot),
@@ -135,6 +137,18 @@ export function createArgumentsRouter({ db }: { db: Database }): Router {
       const reading = await latestReadingForClaim(db, res.locals.ownerId as number, claimId)
       if (!reading) return sendNotFound(res)
       res.json(reading)
+    } catch (error) {
+      sendFailure(res, error)
+    }
+  })
+
+  router.get('/works/:id', owner, async (req, res) => {
+    const workId = parseId(String(req.params.id))
+    if (workId === undefined) return sendNotFound(res)
+    try {
+      const found = await getWorkUses(db, res.locals.ownerId as number, workId)
+      if (!found) return sendNotFound(res)
+      res.json({ ...found, bookmarks: found.bookmarks.map((b) => ({ ...b, createdAt: isoDate(b.createdAt) })) })
     } catch (error) {
       sendFailure(res, error)
     }

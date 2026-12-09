@@ -263,3 +263,20 @@ describe("fix round 1: status change failures", () => {
     })
   })
 })
+
+describe("AC13: the work a bookmark belongs to", () => {
+  it("shows Used in with a link to the work when the bookmark has a workId", () => {
+    const first = BOOKMARK_ROWS.map(toItem)[0]
+    render(<BookmarksPage id={first.id} bookmarks={[{ ...first, workId: 7 }]} status="ready" onChanged={() => {}} />)
+    const detail = screen.getByRole("article")
+    expect(within(detail).getByText("Used in")).toBeTruthy()
+    expect(within(detail).getByRole("link", { name: "Every use of this work" }).getAttribute("href")).toBe("#/works/7")
+  })
+
+  it("shows no Used in section when the bookmark has no workId", () => {
+    const first = BOOKMARK_ROWS.map(toItem)[0]
+    render(<BookmarksPage id={first.id} bookmarks={[first]} status="ready" onChanged={() => {}} />)
+    const detail = screen.getByRole("article")
+    expect(within(detail).queryByText("Used in")).toBeNull()
+  })
+})

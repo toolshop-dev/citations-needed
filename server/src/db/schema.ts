@@ -1,6 +1,7 @@
 import {
   type AnyPgColumn,
   boolean,
+  check,
   index,
   integer,
   jsonb,
@@ -142,5 +143,25 @@ export const runCandidate = pgTable(
   (t) => [
     index('run_candidate_owner').on(t.ownerId),
     uniqueIndex('run_candidate_run_key').on(t.runId, t.candidateKey),
+  ],
+)
+
+// Links one work to a claim that returned it, or to a bookmark of it. Exactly one of claim_id and
+// bookmark_id is set; the check constraint enforces that.
+export const workLink = pgTable(
+  'work_link',
+  {
+    id: id(),
+    ownerId: integer('owner_id').notNull().references(() => users.id),
+    workId: integer('work_id').notNull().references(() => work.id),
+    claimId: integer('claim_id').references(() => claim.id, { onDelete: 'cascade' }),
+    bookmarkId: integer('bookmark_id').references(() => bookmark.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('work_link_owner').on(t.ownerId),
+    uniqueIndex('work_link_claim_work').on(t.claimId, t.workId).where(sql`${t.claimId} is not null`),
+    uniqueIndex('work_link_bookmark_work').on(t.bookmarkId, t.workId).where(sql`${t.bookmarkId} is not null`),
+    check('work_link_one_target', sql`(${t.claimId} is null) <> (${t.bookmarkId} is null)`),
   ],
 )

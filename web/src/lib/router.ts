@@ -4,13 +4,14 @@ import { useSyncExternalStore } from "react"
 export type Route =
   | { name: "arguments" }
   | { name: "new-argument" }
-  | { name: "argument"; id: string; structure: boolean }
+  | { name: "argument"; id: string; structure: boolean; claim?: string }
   | { name: "bookmarks"; id: string | null }
+  | { name: "work"; id: string }
   | { name: "settings" }
   | { name: "design" }
   | { name: "not-found" }
 
-// Reads "#/arguments/7?structure=1" style hashes. The query is only used by the argument view.
+// Reads "#/arguments/7?structure=1" and "#/arguments/7?claim=12" style hashes. The query is only used by the argument view.
 export function parseRoute(hash: string): Route {
   const [pathPart = "", query = ""] = hash.replace(/^#/, "").split("?", 2)
   let parts: string[]
@@ -24,9 +25,12 @@ export function parseRoute(hash: string): Route {
   if (parts.length === 0 || (head === "arguments" && parts.length === 1)) return { name: "arguments" }
   if (head === "arguments" && parts.length === 2 && id === "new") return { name: "new-argument" }
   if (head === "arguments" && parts.length === 2) {
-    return { name: "argument", id, structure: new URLSearchParams(query).get("structure") === "1" }
+    const params = new URLSearchParams(query)
+    const claim = params.get("claim")
+    return { name: "argument", id, structure: params.get("structure") === "1", ...(claim ? { claim } : {}) }
   }
   if (head === "bookmarks" && parts.length <= 2) return { name: "bookmarks", id: id ?? null }
+  if (head === "works" && parts.length === 2) return { name: "work", id }
   if (head === "settings" && parts.length === 1) return { name: "settings" }
   if (head === "design" && parts.length === 1) return { name: "design" }
   return { name: "not-found" }

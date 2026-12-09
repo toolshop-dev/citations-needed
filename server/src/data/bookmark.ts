@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, sql } from 'drizzle-orm'
 import { type Database, queryRows } from '../db/client.ts'
-import { bookmark, bookmarkNote, run, runCandidate } from '../db/schema.ts'
+import { bookmark, bookmarkNote, run, runCandidate, workLink } from '../db/schema.ts'
 import type { Candidate } from '../pipeline/find-reading.ts'
 import { NotFoundError } from './errors.ts'
 
@@ -94,83 +94,95 @@ async function claimPathTexts(db: Database, claimId: number): Promise<string[]> 
 }
 
 /**
- * Bookmarks a work that a saved run surfaced. The snapshot is built here from the run's candidate, so the
- * client never supplies its text. Posting the same run and work again returns the existing bookmark's id.
- * Throws NotFoundError when the run is not this owner's, or the run did not surface the work.
+ * Bookmarks a candidate that a saved run surfaced. The snapshot is built here from the run's candidate, so the
+ * client never supplies its text. The candidate is matched by the OpenAlex id in its saved snapshot, because
+ * the work row may hold another OpenAlex id that shares the DOI. Each candidate of a run has its own bookmark,
+ * even when candidates share a DOI and so share a work; posting the same candidate again returns the existing
+ * bookmark's id. The bookmark is linked to its work. Throws NotFoundError when the run is not this owner's, or
+ * the run did not surface the candidate.
  */
-export async function createBookmarkForCandidate(
+export function createBookmarkForCandidate(
   db: Database,
   ownerId: number,
   runId: number,
   openalexId: string,
 ): Promise<number> {
-  const [found] = await queryRows<SavedFind>(db, sql`
+  return db.transaction(async (tx) => {
+    const [found] = await queryRows<SavedFind>(tx, sql`
     SELECT rc.work_id AS "workId", rc.snapshot_json AS candidate, rc.reason AS reason,
       c.id AS "claimId", c.text AS "claimText", c.evidence AS evidence, c.recency AS recency, c.note AS "gapNote",
       a.title AS "argumentTitle", a.text AS "argumentText",
       r.queries_json AS queries, r.sub_claims_json AS "subClaims",
       r.plan_model AS "planModel", r.plan_effort AS "planEffort", r.select_model AS "selectModel", r.select_effort AS "selectEffort"
     FROM run_candidate rc
-    JOIN work w ON w.id = rc.work_id
     JOIN run r ON r.id = rc.run_id
     JOIN claim c ON c.id = r.claim_id
     JOIN argument a ON a.id = c.argument_id
-    WHERE rc.run_id = ${runId}::integer AND rc.owner_id = ${ownerId}::integer AND w.openalex_id = ${openalexId}
+    WHERE rc.run_id = ${runId}::integer AND rc.owner_id = ${ownerId}::integer
+      AND rc.snapshot_json->>'openalexId' = ${openalexId}
     ORDER BY rc.id
     LIMIT 1`)
-  if (!found) throw new NotFoundError()
+    if (!found) throw new NotFoundError()
 
-  const seen = await db
-    .select({ key: runCandidate.candidateKey, selected: runCandidate.selected, snapshot: runCandidate.snapshotJson })
-    .from(runCandidate)
-    .where(and(eq(runCandidate.runId, runId), eq(runCandidate.ownerId, ownerId)))
-    .orderBy(asc(runCandidate.id))
+    const seen = await tx
+      .select({ key: runCandidate.candidateKey, selected: runCandidate.selected, snapshot: runCandidate.snapshotJson })
+      .from(runCandidate)
+      .where(and(eq(runCandidate.runId, runId), eq(runCandidate.ownerId, ownerId)))
+      .orderBy(asc(runCandidate.id))
 
-  const c = found.candidate
-  const snapshot: BookmarkSnapshot = {
-    title: c.title,
-    url: c.url,
-    authors: c.authors,
-    year: c.year,
-    venue: c.venue,
-    access: c.accessLabel,
-    abstract: c.abstract,
-    doi: c.doi || null,
-    openalexId: c.openalexId,
-    claimText: found.claimText,
-    argumentTitle: found.argumentTitle,
-    provenance: {
-      why: found.reason ?? '',
-      claimPath: await claimPathTexts(db, found.claimId),
-      evidence: found.evidence,
-      recency: found.recency,
-      gapNote: found.gapNote ?? '',
-      subClaims: found.subClaims,
-      queries: found.queries,
-      candidates: seen.map((s) => {
-        const item = s.snapshot as Candidate
-        return { id: s.key, title: item.title, openalexId: item.openalexId, chosen: s.selected }
-      }),
-      models: {
-        plan: found.planModel === null || found.planEffort === null ? null : { model: found.planModel, effort: found.planEffort },
-        select: found.selectModel === null || found.selectEffort === null ? null : { model: found.selectModel, effort: found.selectEffort },
+    const c = found.candidate
+    const snapshot: BookmarkSnapshot = {
+      title: c.title,
+      url: c.url,
+      authors: c.authors,
+      year: c.year,
+      venue: c.venue,
+      access: c.accessLabel,
+      abstract: c.abstract,
+      doi: c.doi || null,
+      openalexId: c.openalexId,
+      claimText: found.claimText,
+      argumentTitle: found.argumentTitle,
+      provenance: {
+        why: found.reason ?? '',
+        claimPath: await claimPathTexts(tx, found.claimId),
+        evidence: found.evidence,
+        recency: found.recency,
+        gapNote: found.gapNote ?? '',
+        subClaims: found.subClaims,
+        queries: found.queries,
+        candidates: seen.map((s) => {
+          const item = s.snapshot as Candidate
+          return { id: s.key, title: item.title, openalexId: item.openalexId, chosen: s.selected }
+        }),
+        models: {
+          plan: found.planModel === null || found.planEffort === null ? null : { model: found.planModel, effort: found.planEffort },
+          select: found.selectModel === null || found.selectEffort === null ? null : { model: found.selectModel, effort: found.selectEffort },
+        },
+        argumentText: found.argumentText,
+        savedAt: new Date().toISOString(),
       },
-      argumentText: found.argumentText,
-      savedAt: new Date().toISOString(),
-    },
-  }
-  const inserted = await queryRows<{ id: number }>(db, sql`
-    INSERT INTO bookmark (owner_id, run_id, work_id, snapshot_json)
-    SELECT ${ownerId}::integer, ${runId}::integer, ${found.workId}::integer, ${JSON.stringify(snapshot)}::jsonb
-    WHERE NOT EXISTS (
-      SELECT 1 FROM bookmark b
-      WHERE b.owner_id = ${ownerId}::integer AND b.run_id = ${runId}::integer AND b.work_id = ${found.workId}::integer)
-    RETURNING id`)
-  if (inserted.length > 0) return inserted[0].id
+    }
+    const inserted = await queryRows<{ id: number }>(tx, sql`
+      INSERT INTO bookmark (owner_id, run_id, work_id, snapshot_json)
+      SELECT ${ownerId}::integer, ${runId}::integer, ${found.workId}::integer, ${JSON.stringify(snapshot)}::jsonb
+      WHERE NOT EXISTS (
+        SELECT 1 FROM bookmark b
+        WHERE b.owner_id = ${ownerId}::integer AND b.run_id = ${runId}::integer
+          AND b.snapshot_json->>'openalexId' = ${c.openalexId})
+      RETURNING id`)
+    const bookmarkId = inserted.length > 0 ? inserted[0].id : await existingBookmarkId(tx, ownerId, runId, c.openalexId)
+    await tx.insert(workLink).values({ ownerId, workId: found.workId, bookmarkId }).onConflictDoNothing()
+    return bookmarkId
+  })
+}
 
+// The bookmark of this run's candidate with this OpenAlex id, saved earlier.
+async function existingBookmarkId(db: Database, ownerId: number, runId: number, openalexId: string): Promise<number> {
   const [existing] = await queryRows<{ id: number }>(db, sql`
     SELECT id FROM bookmark
-    WHERE owner_id = ${ownerId}::integer AND run_id = ${runId}::integer AND work_id = ${found.workId}::integer
+    WHERE owner_id = ${ownerId}::integer AND run_id = ${runId}::integer
+      AND snapshot_json->>'openalexId' = ${openalexId}
     ORDER BY id LIMIT 1`)
   return existing.id
 }
