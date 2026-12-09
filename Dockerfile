@@ -3,6 +3,9 @@ WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./
+# web/vite.config.ts imports ../server/src; server/package.json supplies the "type": "module" those files need.
+COPY server/package.json /src/server/package.json
+COPY server/src /src/server/src
 RUN npm run build
 
 FROM node:24-alpine AS server-build

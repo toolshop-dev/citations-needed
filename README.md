@@ -10,6 +10,10 @@ Needs Node 24 and Docker (for the local Postgres).
 4. `npm --prefix server run migrate` creates the tables in `DATABASE_URL` (safe to run again).
 5. `npm run dev` starts the server on http://localhost:3000 and the front end on http://localhost:5173. Every request asks for one of the two users' basic-auth credentials.
 
+## Authentication
+
+Basic auth with two users, from `AUTH_USER_ONE`/`AUTH_PASSWORD_ONE` and `AUTH_USER_TWO`/`AUTH_PASSWORD_TWO`, is the interim strategy. Proper accounts and social login (OAuth) are planned and will replace it. Until then, the front end and the API both require credentials: the dev server (`npm run dev`, read from `.env`) and the deployed image (read from its environment). Both refuse to start if any of the four variables is missing.
+
 ## Building the image
 
 `docker build -t citations-needed .` builds the front end and the server into one image.
