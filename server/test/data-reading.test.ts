@@ -1,0 +1,174 @@
+import { eq } from 'drizzle-orm'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { storeReading } from '../src/data/candidate.ts'
+import { createArgument } from '../src/data/argument.ts'
+import { createClaim } from '../src/data/claim.ts'
+import { NotFoundError } from '../src/data/errors.ts'
+import { run, runCandidate, users, work } from '../src/db/schema.ts'
+import type { Candidate, Reading } from '../src/pipeline/find-reading.ts'
+import { createTestDb, type TestDb } from './support/pglite.ts'
+
+let ctx: TestDb
+
+beforeEach(async () => {
+  ctx = await createTestDb()
+})
+
+afterEach(async () => {
+  await ctx.client.close()
+})
+
+async function addUser(username: string): Promise<number> {
+  const [row] = await ctx.db.insert(users).values({ username, passwordHash: 'not-used' }).returning({ id: users.id })
+  return row.id
+}
+
+function candidate(id: string, openalexId: string, doi: string): Candidate {
+  return {
+    id,
+    type: '',
+    title: `Title ${id}`,
+    authors: 'A. Author',
+    year: '2020',
+    venue: 'Venue',
+    citations: 3,
+    abstract: 'Abstract',
+    url: doi ? `https://doi.org/${doi}` : `https://openalex.org/${openalexId}`,
+    doi,
+    accessLabel: 'open access',
+    openalexId,
+  }
+}
+
+const models = {
+  planModel: 'anthropic:claude-haiku-5-5',
+  planEffort: 'low',
+  selectModel: 'anthropic:claude-sonnet-5-5',
+  selectEffort: 'medium',
+}
+
+describe('storeReading', () => {
+  it('stores the run, every candidate as a work and a run_candidate, and the selection with its reason', async () => {
+    const alice = await addUser('alice')
+    const arg = await createArgument(ctx.db, alice, 'Coffee', 'Coffee helps.')
+    const claimId = await createClaim(ctx.db, alice, arg, 'Coffee improves focus.')
+
+    const k1 = candidate('k1', 'W1', '10.1/one')
+    const k2 = candidate('k2', 'W2', '10.1/two')
+    const reading: Reading = {
+      queries: ['coffee focus'],
+      candidates: [k1, k2],
+      selected: [{ item: k2, why: 'directly on point' }],
+      fallbackSearches: ['caffeine attention'],
+    }
+
+    const runId = await storeReading(ctx.db, alice, claimId, reading, models)
+
+    const [stored] = await ctx.db.select().from(run).where(eq(run.id, runId))
+    expect(stored).toMatchObject({
+      ownerId: alice,
+      claimId,
+      planModel: models.planModel,
+      selectEffort: 'medium',
+      queriesJson: ['coffee focus'],
+      fallbackJson: ['caffeine attention'],
+    })
+
+    const rows = await ctx.db.select().from(runCandidate).where(eq(runCandidate.runId, runId))
+    const byKey = new Map(rows.map((r) => [r.candidateKey, r]))
+    expect([...byKey.keys()].sort()).toEqual(['k1', 'k2'])
+    expect(byKey.get('k1')).toMatchObject({ selected: false, reason: null, snapshotJson: k1 })
+    expect(byKey.get('k2')).toMatchObject({ selected: true, reason: 'directly on point', snapshotJson: k2 })
+
+    const works = await ctx.db.select({ openalexId: work.openalexId, doi: work.doi }).from(work)
+    expect(works.map((w) => w.openalexId).sort()).toEqual(['W1', 'W2'])
+  })
+
+  it('stores a DOI once per run: a second record with the same DOI is kept without it', async () => {
+    const alice = await addUser('alice')
+    const arg = await createArgument(ctx.db, alice, 'Coffee', 'Coffee helps.')
+    const claimId = await createClaim(ctx.db, alice, arg, 'Coffee improves focus.')
+
+    const reading: Reading = {
+      queries: ['q'],
+      candidates: [candidate('k1', 'W1', '10.1/same'), candidate('k2', 'W2', '10.1/same'), candidate('k3', 'W3', '')],
+      selected: [],
+      fallbackSearches: [],
+    }
+    await storeReading(ctx.db, alice, claimId, reading, models)
+
+    const works = await ctx.db.select({ openalexId: work.openalexId, doi: work.doi }).from(work)
+    expect(new Map(works.map((w) => [w.openalexId, w.doi]))).toEqual(
+      new Map([
+        ['W1', '10.1/same'],
+        ['W2', null],
+        ['W3', null],
+      ]),
+    )
+  })
+
+  it('refuses a claim the owner does not hold, and writes no run', async () => {
+    const alice = await addUser('alice')
+    const bob = await addUser('bob')
+    const arg = await createArgument(ctx.db, alice, 'Coffee', 'Coffee helps.')
+    const claimId = await createClaim(ctx.db, alice, arg, 'Coffee improves focus.')
+    const reading: Reading = { queries: ['q'], candidates: [candidate('k1', 'W1', '')], selected: [], fallbackSearches: [] }
+
+    await expect(storeReading(ctx.db, bob, claimId, reading, models)).rejects.toBeInstanceOf(NotFoundError)
+    expect(await ctx.db.select({ id: run.id }).from(run)).toEqual([])
+    expect(await ctx.db.select({ id: work.id }).from(work)).toEqual([])
+  })
+
+  it('a record repeated in one run keeps its DOI, and a different record with that DOI is stored without it', async () => {
+    const alice = await addUser('alice')
+    const arg = await createArgument(ctx.db, alice, 'Coffee', 'Coffee helps.')
+    const claimId = await createClaim(ctx.db, alice, arg, 'Coffee improves focus.')
+    const reading: Reading = {
+      queries: ['q'],
+      candidates: [candidate('k1', 'W1', '10.1/rep'), candidate('k2', 'W1', '10.1/rep'), candidate('k3', 'W2', '10.1/rep')],
+      selected: [],
+      fallbackSearches: [],
+    }
+
+    await storeReading(ctx.db, alice, claimId, reading, models)
+
+    const works = await ctx.db.select({ openalexId: work.openalexId, doi: work.doi }).from(work)
+    expect(new Map(works.map((w) => [w.openalexId, w.doi]))).toEqual(
+      new Map([
+        ['W1', '10.1/rep'],
+        ['W2', null],
+      ]),
+    )
+  })
+
+  it('keeps a DOI already held by another work of this owner: the later record is stored without it', async () => {
+    const alice = await addUser('alice')
+    const arg = await createArgument(ctx.db, alice, 'Coffee', 'Coffee helps.')
+    const claimId = await createClaim(ctx.db, alice, arg, 'Coffee improves focus.')
+    const first: Reading = { queries: ['q'], candidates: [candidate('k1', 'W1', '10.1/held')], selected: [], fallbackSearches: [] }
+    const second: Reading = { queries: ['q2'], candidates: [candidate('k1', 'W2', '10.1/held')], selected: [], fallbackSearches: [] }
+
+    await storeReading(ctx.db, alice, claimId, first, models)
+    await expect(storeReading(ctx.db, alice, claimId, second, models)).resolves.toEqual(expect.any(Number))
+
+    const works = await ctx.db.select({ openalexId: work.openalexId, doi: work.doi }).from(work)
+    expect(new Map(works.map((w) => [w.openalexId, w.doi]))).toEqual(
+      new Map([
+        ['W1', '10.1/held'],
+        ['W2', null],
+      ]),
+    )
+  })
+
+  it('a failure part-way through the candidates rolls back the whole reading', async () => {
+    const alice = await addUser('alice')
+    const arg = await createArgument(ctx.db, alice, 'Coffee', 'Coffee helps.')
+    const claimId = await createClaim(ctx.db, alice, arg, 'Coffee improves focus.')
+    const broken = { ...candidate('k2', 'W2', ''), title: null as unknown as string }
+    const reading: Reading = { queries: ['q'], candidates: [candidate('k1', 'W1', ''), broken], selected: [], fallbackSearches: [] }
+
+    await expect(storeReading(ctx.db, alice, claimId, reading, models)).rejects.toThrow()
+    expect(await ctx.db.select({ id: run.id }).from(run)).toEqual([])
+    expect(await ctx.db.select({ id: work.id }).from(work)).toEqual([])
+  })
+})

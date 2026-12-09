@@ -1,0 +1,133 @@
+// The pipeline's HTTP routes. Every request resolves its owner from the DB user first, so no model or
+// OpenAlex call is made for an argument or claim the caller does not hold.
+import express, { type Response, type Router } from 'express'
+import { getArgument } from '../data/argument.ts'
+import { storeReading, type RunModels } from '../data/candidate.ts'
+import { getClaim, listChildClaimTexts, storeClaimTree } from '../data/claim.ts'
+import { NotFoundError } from '../data/errors.ts'
+import { basicAuth as verifyBasicAuth } from '../data/users.ts'
+import type { Database } from '../db/client.ts'
+import type { Claim, Evidence, Recency } from './claims.ts'
+import type { PipelineConfig } from './config.ts'
+import { findReading, type Search } from './find-reading.ts'
+import { EVIDENCE } from './prompts.ts'
+import { stageCall, type ModelRegistry, type StageSettings } from './stage.ts'
+import { runStructure } from './structure.ts'
+
+export type PipelineServices = { config: PipelineConfig; registry: ModelRegistry; search: Search }
+
+export const MAX_SUB_CLAIMS = 8
+const MAX_ROW_ID = 2_147_483_647
+
+// Digits only: Number() would also read 1e2, 0x10 and 1.0 as ids.
+function parseId(raw: string): number | undefined {
+  if (!/^\d{1,10}$/.test(raw)) return undefined
+  const id = Number(raw)
+  return id >= 1 && id <= MAX_ROW_ID ? id : undefined
+}
+
+function ownerOf(res: Response): number {
+  return res.locals.ownerId as number
+}
+
+function sendNotFound(res: Response) {
+  res.status(404).json({ error: 'not found' })
+}
+
+// Only the stage name leaves the server. Provider and OpenAlex replies are logged by message, never sent back.
+function sendFailure(res: Response, stage: string, error: unknown) {
+  if (error instanceof NotFoundError) return sendNotFound(res)
+  console.error(`${stage} stage failed: ${error instanceof Error ? error.message : String(error)}`)
+  res.status(502).json({ error: `the ${stage} stage failed` })
+}
+
+function toClaim(row: {
+  id: number
+  parentId: number | null
+  text: string
+  evidence: string | null
+  note: string | null
+  recency: string | null
+}): Claim {
+  return {
+    id: String(row.id),
+    parent_id: row.parentId === null ? null : String(row.parentId),
+    text: row.text,
+    evidence: row.evidence !== null && Object.hasOwn(EVIDENCE, row.evidence) ? (row.evidence as Evidence) : 'none',
+    note: row.note ?? '',
+    recency: row.recency === 'recent' || row.recency === 'foundational' ? (row.recency as Recency) : 'either',
+  }
+}
+
+function modelsUsed(config: PipelineConfig): RunModels {
+  return {
+    planModel: config.plan.model,
+    planEffort: config.plan.effort,
+    selectModel: config.select.model,
+    selectEffort: config.select.effort,
+  }
+}
+
+/**
+ * POST /arguments/:id/structure runs the structure stage on an argument and stores the claim tree.
+ * POST /claims/:id/reading runs find reading for a claim and stores the run and its candidates.
+ * Both answer with the pipeline's own output; the ids are the stored row ids, as strings.
+ */
+export function createPipelineRouter({ db, pipeline }: { db: Database; pipeline: PipelineServices }): Router {
+  const router = express.Router()
+  const settings: StageSettings = { config: pipeline.config, registry: pipeline.registry }
+
+  router.use(async (req, res, next) => {
+    const ownerId = await verifyBasicAuth(db, req.headers.authorization)
+    if (ownerId === undefined) {
+      res.setHeader('WWW-Authenticate', 'Basic realm="citations-needed"')
+      res.status(401).end()
+      return
+    }
+    res.locals.ownerId = ownerId
+    next()
+  })
+
+  router.post('/arguments/:id/structure', async (req, res) => {
+    const argumentId = parseId(req.params.id)
+    if (argumentId === undefined) return sendNotFound(res)
+    try {
+      const ownerId = ownerOf(res)
+      const found = await getArgument(db, ownerId, argumentId)
+      if (!found) return sendNotFound(res)
+      const claims = await runStructure(found.text, { call: stageCall('structure', settings) })
+      const stored = await storeClaimTree(db, ownerId, argumentId, claims)
+      res.json(
+        claims.map((c) => ({
+          ...c,
+          id: String(stored.get(c.id)),
+          parent_id: c.parent_id === null ? null : String(stored.get(c.parent_id)),
+        })),
+      )
+    } catch (error) {
+      sendFailure(res, 'structure', error)
+    }
+  })
+
+  router.post('/claims/:id/reading', async (req, res) => {
+    const claimId = parseId(req.params.id)
+    if (claimId === undefined) return sendNotFound(res)
+    try {
+      const ownerId = ownerOf(res)
+      const row = await getClaim(db, ownerId, claimId)
+      if (!row) return sendNotFound(res)
+      const subClaims = await listChildClaimTexts(db, ownerId, claimId, MAX_SUB_CLAIMS)
+      const reading = await findReading(toClaim(row), subClaims.join('; '), {
+        plan: stageCall('plan', settings),
+        select: stageCall('select', settings),
+        search: pipeline.search,
+      })
+      const runId = await storeReading(db, ownerId, claimId, reading, modelsUsed(pipeline.config))
+      res.json({ runId, ...reading })
+    } catch (error) {
+      sendFailure(res, 'reading', error)
+    }
+  })
+
+  return router
+}

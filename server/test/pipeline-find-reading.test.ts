@@ -7,7 +7,8 @@ const claim = { id: 'c1', parent_id: null, text: 'SAMPLE CLAIM', evidence: 'sour
 function work(title: string, year = '2020', extra: Partial<Work> = {}): Work {
   return {
     type: 'article', title, authors: 'A. Author', year, venue: 'V', citations: 1,
-    abstract: '', url: 'https://example.test/x', doi: '', accessLabel: 'publisher page (check your access)', ...extra,
+    abstract: '', url: 'https://example.test/x', doi: '', accessLabel: 'publisher page (check your access)',
+    openalexId: `W-${title}`, ...extra,
   }
 }
 

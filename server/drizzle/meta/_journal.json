@@ -15,6 +15,13 @@
       "when": 1796837699280,
       "tag": "0001_productive_karen_page",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796839908418,
+      "tag": "0002_reading_candidates",
+      "breakpoints": true
     }
   ]
 }

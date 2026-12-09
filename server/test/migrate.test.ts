@@ -16,7 +16,14 @@ describe.skipIf(!adminUrl)('migrations against an empty database', () => {
   const runMigrate = () =>
     execFileAsync(process.execPath, ['--import', 'tsx', 'src/db/migrate.ts'], {
       cwd: serverRoot,
-      env: { ...process.env, DATABASE_URL: databaseUrl },
+      env: {
+        ...process.env,
+        DATABASE_URL: databaseUrl,
+        AUTH_USER_ONE: 'one',
+        AUTH_PASSWORD_ONE: 'password-one',
+        AUTH_USER_TWO: 'two',
+        AUTH_PASSWORD_TWO: 'password-two',
+      },
     })
 
   beforeAll(async () => {

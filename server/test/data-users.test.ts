@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { basicAuth, createUser } from '../src/data/users.ts'
+import { basicAuth, createUser, ensureUsers } from '../src/data/users.ts'
 import { createTestDb, type TestDb } from './support/pglite.ts'
 
 let ctx: TestDb
@@ -42,5 +42,19 @@ describe('users', () => {
     const stored = rows[0].password_hash
     expect(stored).not.toBe('correct horse')
     expect(stored.startsWith('$argon2'), `expected a PHC argon2 string, got ${stored}`).toBe(true)
+  })
+
+  it('ensureUsers creates each configured user once, and a changed password replaces the old one', async () => {
+    await ensureUsers(ctx.db, [{ name: 'alice', password: 'first password' }, { name: 'bob', password: 'bob password' }])
+    const alice = await basicAuth(ctx.db, basic('alice', 'first password'))
+    expect(alice, 'created').toBeDefined()
+
+    await ensureUsers(ctx.db, [{ name: 'alice', password: 'second password' }, { name: 'bob', password: 'bob password' }])
+
+    expect(await basicAuth(ctx.db, basic('alice', 'first password')), 'old password').toBeUndefined()
+    expect(await basicAuth(ctx.db, basic('alice', 'second password')), 'new password').toBe(alice)
+    expect(await basicAuth(ctx.db, basic('bob', 'bob password'))).toBeDefined()
+    const { rows } = await ctx.client.query<{ n: number }>('select count(*)::int as n from users')
+    expect(rows[0].n).toBe(2)
   })
 })
