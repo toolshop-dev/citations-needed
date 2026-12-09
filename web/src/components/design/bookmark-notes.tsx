@@ -32,9 +32,9 @@ export function BookmarkNotes({ notes, onAddNote, onDeleteNote }: BookmarkNotesP
               key={note.id}
               className="flex items-start justify-between gap-2 rounded-[var(--radius)] border border-border bg-card px-3 py-2 text-sm text-parchment-accent"
             >
-              <span className="flex flex-col gap-0.5">
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="text-xs text-parchment-muted-ink">{note.savedAt.slice(0, 10)}</span>
-                <span>{note.text}</span>
+                <span className="break-words">{note.text}</span>
               </span>
               <Button
                 variant="ghost"

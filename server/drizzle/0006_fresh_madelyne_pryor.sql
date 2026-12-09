@@ -14,7 +14,8 @@ ALTER TABLE "work_link" ADD CONSTRAINT "work_link_claim_id_claim_id_fk" FOREIGN 
 ALTER TABLE "work_link" ADD CONSTRAINT "work_link_bookmark_id_bookmark_id_fk" FOREIGN KEY ("bookmark_id") REFERENCES "public"."bookmark"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "work_link_owner" ON "work_link" USING btree ("owner_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "work_link_claim_work" ON "work_link" USING btree ("claim_id","work_id") WHERE "work_link"."claim_id" is not null;--> statement-breakpoint
-CREATE UNIQUE INDEX "work_link_bookmark_work" ON "work_link" USING btree ("bookmark_id","work_id") WHERE "work_link"."bookmark_id" is not null;--> statement-breakpoint
+CREATE UNIQUE INDEX "work_link_bookmark_work" ON "work_link" USING btree ("bookmark_id","work_id") WHERE "work_link"."bookmark_id" is not null;
+--> statement-breakpoint
 INSERT INTO "work_link" ("owner_id", "work_id", "claim_id")
 SELECT DISTINCT rc.owner_id, rc.work_id, r.claim_id FROM "run_candidate" rc JOIN "run" r ON r.id = rc.run_id
 ON CONFLICT DO NOTHING;--> statement-breakpoint

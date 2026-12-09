@@ -1,6 +1,6 @@
-import { and, asc, desc, eq } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, ne } from 'drizzle-orm'
 import type { Database } from '../db/client.ts'
-import { claim, run, runCandidate, workLink } from '../db/schema.ts'
+import { claim, run, runCandidate, work, workLink } from '../db/schema.ts'
 import type { Candidate, Reading } from '../pipeline/find-reading.ts'
 import { NotFoundError } from './errors.ts'
 import { upsertWork } from './work.ts'
@@ -17,9 +17,16 @@ export type RunModels = {
  * used), a work row for each candidate (one work per DOI or OpenAlex id, see upsertWork), a run_candidate
  * row for each candidate with its selection and reason, and a work_link from the claim to each work.
  * All in one transaction. Throws NotFoundError when the claim is not this
- * owner's. Returns the run id.
+ * owner's. Returns the run id. subClaims are the sub-claim texts the run sent as context, stored as they were sent.
  */
-export function storeReading(db: Database, ownerId: number, claimId: number, reading: Reading, models: RunModels): Promise<number> {
+export function storeReading(
+  db: Database,
+  ownerId: number,
+  claimId: number,
+  reading: Reading,
+  models: RunModels,
+  subClaims: string[] = [],
+): Promise<number> {
   return db.transaction(async (tx) => {
     const [owned] = await tx
       .select({ id: claim.id })
@@ -38,6 +45,7 @@ export function storeReading(db: Database, ownerId: number, claimId: number, rea
         selectEffort: models.selectEffort,
         queriesJson: reading.queries,
         fallbackJson: reading.fallbackSearches,
+        subClaimsJson: subClaims,
       })
       .returning({ id: run.id })
 
@@ -61,7 +69,7 @@ export function storeReading(db: Database, ownerId: number, claimId: number, rea
   })
 }
 
-export type SavedReading = Reading & { runId: number }
+export type SavedReading = Omit<Reading, 'selected'> & { runId: number; selected: SelectedWithOrigins[] }
 
 /**
  * The latest run saved for a claim the owner holds, rebuilt into the Reading shape: candidates in the
@@ -82,11 +90,43 @@ export async function latestReadingForClaim(db: Database, ownerId: number, claim
     .where(and(eq(runCandidate.runId, latest.id), eq(runCandidate.ownerId, ownerId)))
     .orderBy(asc(runCandidate.id))
 
+  const selected = rows.flatMap((r) => (r.selected ? [{ item: r.snapshot as Candidate, why: r.reason ?? '' }] : []))
   return {
     runId: latest.id,
     queries: latest.queries as string[],
     candidates: rows.map((r) => r.snapshot as Candidate),
-    selected: rows.flatMap((r) => (r.selected ? [{ item: r.snapshot as Candidate, why: r.reason ?? '' }] : [])),
+    selected: await withAlsoSurfacedFor(db, ownerId, claimId, selected),
     fallbackSearches: (latest.fallback ?? []) as string[],
   }
+}
+
+/** A reading's selected item, with the other claims of the owner whose runs surfaced the same work. */
+export type SelectedWithOrigins = { item: Candidate; why: string; alsoSurfacedFor: string[] }
+
+/**
+ * Adds alsoSurfacedFor to each selected item of a reading: the texts of the owner's other claims whose runs
+ * surfaced the same work (by OpenAlex id). The claim itself is left out. Empty when no other claim has it.
+ */
+export async function withAlsoSurfacedFor(
+  db: Database,
+  ownerId: number,
+  claimId: number,
+  selected: Array<{ item: Candidate; why: string }>,
+): Promise<SelectedWithOrigins[]> {
+  const ids = [...new Set(selected.map((s) => s.item.openalexId))]
+  const rows = ids.length === 0
+    ? []
+    : await db
+      .selectDistinct({ claimId: claim.id, openalexId: work.openalexId, text: claim.text })
+      .from(runCandidate)
+      .innerJoin(work, eq(work.id, runCandidate.workId))
+      .innerJoin(run, eq(run.id, runCandidate.runId))
+      .innerJoin(claim, eq(claim.id, run.claimId))
+      .where(and(eq(runCandidate.ownerId, ownerId), ne(claim.id, claimId), inArray(work.openalexId, ids)))
+      .orderBy(asc(claim.id))
+
+  return selected.map((s) => ({
+    ...s,
+    alsoSurfacedFor: rows.filter((r) => r.openalexId === s.item.openalexId).map((r) => r.text),
+  }))
 }

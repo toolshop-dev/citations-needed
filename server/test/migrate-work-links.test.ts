@@ -48,9 +48,9 @@ describe('migration 0003: work_link', () => {
     ])
   })
 
-  it('from the state left by 0000 to 0002 keeps every row and backfills claim and bookmark links', { timeout: 30_000 }, async () => {
+  it('from the state left by 0000 to 0005 keeps every row and backfills claim and bookmark links', { timeout: 30_000 }, async () => {
     const { client, db } = openDb()
-    await migrate(db, { migrationsFolder: folderWithEntries(3) })
+    await migrate(db, { migrationsFolder: folderWithEntries(6) })
 
     await client.query(`insert into users (username, password_hash) values ('alice', 'not-used')`)
     await client.query(`insert into argument (owner_id, title, text) values (1, 'Coffee', 'Coffee helps.')`)

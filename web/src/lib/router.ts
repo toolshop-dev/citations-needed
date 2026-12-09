@@ -7,6 +7,7 @@ export type Route =
   | { name: "argument"; id: string; structure: boolean; claim?: string }
   | { name: "bookmarks"; id: string | null }
   | { name: "work"; id: string }
+  | { name: "settings" }
   | { name: "design" }
   | { name: "not-found" }
 
@@ -30,6 +31,7 @@ export function parseRoute(hash: string): Route {
   }
   if (head === "bookmarks" && parts.length <= 2) return { name: "bookmarks", id: id ?? null }
   if (head === "works" && parts.length === 2) return { name: "work", id }
+  if (head === "settings" && parts.length === 1) return { name: "settings" }
   if (head === "design" && parts.length === 1) return { name: "design" }
   return { name: "not-found" }
 }

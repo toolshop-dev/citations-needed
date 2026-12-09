@@ -11,7 +11,7 @@ export function accessText(label: string): string {
 }
 
 export function resultsFrom(reading: ReadingRun, isSaved: (candidate: Candidate) => boolean): ReadingResult[] {
-  return reading.selected.map(({ item, why }) => ({
+  return reading.selected.map(({ item, why, alsoSurfacedFor }) => ({
     id: item.id,
     title: item.title,
     href: safeHref(item.url),
@@ -22,7 +22,7 @@ export function resultsFrom(reading: ReadingRun, isSaved: (candidate: Candidate)
     citedBy: item.citations ?? undefined,
     reason: why,
     openAccess: item.accessLabel === OPEN_ACCESS,
-    alsoSurfacedFor: [],
+    alsoSurfacedFor,
     saved: isSaved(item),
   }))
 }

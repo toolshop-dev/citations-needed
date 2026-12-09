@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.ts'
 import { createArgument } from '../src/data/argument.ts'
 import { storeClaimTree } from '../src/data/claim.ts'
+import { storeReading } from '../src/data/candidate.ts'
 import { createUser } from '../src/data/users.ts'
 import { run, runCandidate, claim } from '../src/db/schema.ts'
 import { createPipelineSearch } from '../src/openalex/pipeline-search.ts'
@@ -16,6 +17,7 @@ import { openAlexConfig } from '../src/openalex/config.ts'
 import { loadPipelineConfig } from '../src/pipeline/config.ts'
 import type { PipelineServices } from '../src/pipeline/routes.ts'
 import { eq } from 'drizzle-orm'
+import { updateClaimText } from '../src/data/claim.ts'
 import { createTestDb, type TestDb } from './support/pglite.ts'
 
 const ALICE = { name: 'alice', password: 'alice-test-password' }
@@ -34,6 +36,7 @@ const STRUCTURE_REPLY = JSON.stringify({
   ],
 })
 const PLAN_REPLY = '{"searches":[{"query":"caffeine attention"}]}'
+const recorded2 = { type: 'article', title: 'Caffeine and attention', authors: 'A. Rivera', year: '2024', venue: 'Journal', citations: 3, abstract: '', url: 'https://example.org/W2741809807', doi: '10.1000/x', accessLabel: 'Open access', openalexId: 'W2741809807' }
 const SELECT_REPLY = '{"selected":[{"candidate_id":"k1","why":"reports the effect"}],"fallback_searches":[]}'
 
 // Answers by stage: each prompt contains a line that only its stage's prompt has.
@@ -85,6 +88,7 @@ let base: string
 let model: MockLanguageModelV4
 let argumentId: number
 let claimId: number
+let aliceId: number
 let bobArgumentId: number
 
 async function startApp(services: PipelineServices) {
@@ -113,6 +117,7 @@ beforeAll(async () => {
   await createUser(ctx.db, ALICE.name, ALICE.password)
   await createUser(ctx.db, BOB.name, BOB.password)
   const alice = (await ctx.db.query.users.findFirst({ where: (u, { eq }) => eq(u.username, 'alice') }))!.id
+  aliceId = alice
   const bob = (await ctx.db.query.users.findFirst({ where: (u, { eq }) => eq(u.username, 'bob') }))!.id
 
   argumentId = await createArgument(ctx.db, alice, 'Coffee', 'Coffee improves focus because caffeine blocks adenosine.')
@@ -217,6 +222,33 @@ describe('POST /api/claims/:id/reading', () => {
     expect(rows).toEqual([{ key: 'k1', selected: true }])
   })
 
+  it('stores the sub-claim texts it sent as context, so the run keeps what was sent after the claim changes', async () => {
+    const res = await post(`/api/claims/${claimId}/reading`, ALICE)
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as { runId: number }
+    const [child] = await ctx.db.select({ id: claim.id }).from(claim).where(eq(claim.parentId, claimId))
+    await updateClaimText(ctx.db, aliceId, child.id, 'Caffeine blocks adenosine (revised).')
+
+    const [stored] = await ctx.db.select({ subClaimsJson: run.subClaimsJson }).from(run).where(eq(run.id, body.runId))
+    expect(stored.subClaimsJson).toEqual(['Caffeine blocks adenosine receptors.'])
+  })
+
+  it('AC6: gives each selected item the texts of the other claims whose runs surfaced the same work', async () => {
+    const other = await storeClaimTree(ctx.db, aliceId, argumentId, [
+      { id: 'o', parent_id: null, text: 'Caffeine helps studying.', evidence: 'none', note: '', recency: 'either' },
+    ])
+    await storeReading(ctx.db, aliceId, other.get('o')!, {
+      queries: ['study caffeine'],
+      candidates: [{ ...recorded2, id: 'k1' }],
+      selected: [],
+      fallbackSearches: [],
+    }, { planModel: 'fake:model', planEffort: 'low', selectModel: 'fake:model', selectEffort: 'medium' })
+
+    const res = await post(`/api/claims/${claimId}/reading`, ALICE)
+    const body = (await res.json()) as { selected: Array<{ item: { openalexId: string }; alsoSurfacedFor: string[] }> }
+    expect(body.selected.map((s) => [s.item.openalexId, s.alsoSurfacedFor])).toEqual([['W2741809807', ['Caffeine helps studying.']]])
+  })
+
   it('a second user gets 404 for a claim they do not hold, and no model call is made', async () => {
     const before = model.doGenerateCalls.length
     expect((await post(`/api/claims/${claimId}/reading`, BOB)).status).toBe(404)
@@ -262,6 +294,55 @@ describe('pipeline routes: failures', () => {
       expect(after.length).toBe(before.length)
     } finally {
       await new Promise<void>((resolve) => failing.server.close(() => resolve()))
+    }
+  })
+})
+
+describe('AC8: a run uses the owner\'s saved model and effort for each stage', () => {
+  it("uses Alice's saved plan choice for her run, and does not apply it to Bob", async () => {
+    const requested: string[] = []
+    const provider = {
+      specificationVersion: 'v4' as const,
+      languageModel: (id: string) => {
+        requested.push(id)
+        return stageModel()
+      },
+    } as never
+    const started = await startApp({
+      config: pipelineConfig,
+      registry: createProviderRegistry({ fake: provider, anthropic: provider }),
+      search: createPipelineSearch(openAlexRecording(), openAlexConfig({})),
+    })
+    try {
+      const saved = await fetch(`${started.base}/api/settings/plan`, {
+        method: 'PUT',
+        headers: { Authorization: basic(ALICE), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: 'anthropic:claude-opus-5-5', effort: 'high' }),
+      })
+      expect(saved.status).toBe(200)
+
+      requested.length = 0
+      const reading = await fetch(`${started.base}/api/claims/${claimId}/reading`, {
+        method: 'POST',
+        headers: { Authorization: basic(ALICE) },
+      })
+      expect(reading.status).toBe(200)
+      const { runId } = (await reading.json()) as { runId: number }
+      expect(requested).toContain('claude-opus-5-5')
+      expect(requested).toContain('model')
+      const [stored] = await ctx.db.select({ planModel: run.planModel, planEffort: run.planEffort }).from(run).where(eq(run.id, runId))
+      expect(stored).toEqual({ planModel: 'anthropic:claude-opus-5-5', planEffort: 'high' })
+
+      requested.length = 0
+      const bobStructure = await fetch(`${started.base}/api/arguments/${bobArgumentId}/structure`, {
+        method: 'POST',
+        headers: { Authorization: basic(BOB) },
+      })
+      expect(bobStructure.status).toBe(200)
+      expect(requested).not.toContain('claude-opus-5-5')
+      expect(requested.every((id) => id === 'model')).toBe(true)
+    } finally {
+      await new Promise<void>((resolve) => started.server.close(() => resolve()))
     }
   })
 })

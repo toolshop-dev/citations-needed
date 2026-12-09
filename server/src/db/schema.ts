@@ -63,6 +63,8 @@ export const run = pgTable(
     selectEffort: text('select_effort'),
     queriesJson: jsonb('queries_json').notNull(),
     fallbackJson: jsonb('fallback_json'),
+    // The sub-claim texts sent as context to the plan and select stages. Null for runs saved before this column.
+    subClaimsJson: jsonb('sub_claims_json'),
     createdAt: createdAt(),
   },
   (t) => [index('run_owner').on(t.ownerId), index('run_claim').on(t.claimId)],
@@ -92,11 +94,37 @@ export const bookmark = pgTable(
     runId: integer('run_id').references(() => run.id, { onDelete: 'set null' }),
     workId: integer('work_id').notNull().references(() => work.id),
     snapshotJson: jsonb('snapshot_json').notNull(),
-    notes: text('notes'),
     status: text('status'),
     createdAt: createdAt(),
   },
   (t) => [index('bookmark_owner').on(t.ownerId)],
+)
+
+// A dated note the owner wrote on a bookmark. Notes go with their bookmark.
+export const bookmarkNote = pgTable(
+  'bookmark_note',
+  {
+    id: id(),
+    ownerId: integer('owner_id').notNull().references(() => users.id),
+    bookmarkId: integer('bookmark_id').notNull().references(() => bookmark.id, { onDelete: 'cascade' }),
+    text: text('text').notNull(),
+    savedAt: timestamp('saved_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('bookmark_note_owner').on(t.ownerId), index('bookmark_note_bookmark').on(t.bookmarkId)],
+)
+
+// The model and effort one owner chose for one pipeline stage. A missing row means the env default applies.
+export const stageSetting = pgTable(
+  'stage_setting',
+  {
+    id: id(),
+    ownerId: integer('owner_id').notNull().references(() => users.id),
+    stage: text('stage').notNull(),
+    model: text('model').notNull(),
+    effort: text('effort').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('stage_setting_owner_stage').on(t.ownerId, t.stage)],
 )
 
 export const runCandidate = pgTable(

@@ -2,13 +2,15 @@ import { fn } from 'storybook/test'
 import type { Meta, StoryObj } from '@storybook/react'
 import { ProvenanceCrossReferences } from '@/components/design/provenance-cross-references'
 import { BOOKMARK_FIXTURE } from '@/test/bookmark-fixture'
+import type { CrossReference } from '@/types/bookmarks'
+
+const refs = BOOKMARK_FIXTURE.crossReferences as CrossReference
 
 const meta = {
   title: 'Design/ProvenanceCrossReferences',
   component: ProvenanceCrossReferences,
   args: {
-    crossReferences: BOOKMARK_FIXTURE.provenance.crossReferences,
-    currentClaimId: BOOKMARK_FIXTURE.claimId,
+    crossReferences: refs,
     onOpenBookmark: fn(),
   },
 } satisfies Meta<typeof ProvenanceCrossReferences>
@@ -18,5 +20,5 @@ type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 export const NoOtherBookmarks: Story = {
-  args: { crossReferences: { ...BOOKMARK_FIXTURE.provenance.crossReferences, otherBookmarks: [] } },
+  args: { crossReferences: { ...refs, otherBookmarks: [] } },
 }

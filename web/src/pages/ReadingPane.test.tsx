@@ -93,9 +93,9 @@ describe("criterion 13: reading pane", () => {
     fireEvent.click(findReadingOn("Coffee improves focus."))
     await paneOf()
     fireEvent.click(findReadingOn("Tea is calming."))
-    second.resolve(json(readingFixture({ queries: ["tea second"], candidates: [CANDIDATE_B], selected: [{ item: CANDIDATE_B, why: "second" }] })))
+    second.resolve(json(readingFixture({ queries: ["tea second"], candidates: [CANDIDATE_B], selected: [{ item: CANDIDATE_B, why: "second", alsoSurfacedFor: [] }] })))
     expect(await within(await paneOf()).findByRole("link", { name: "Second study" })).toBeTruthy()
-    first.resolve(json(readingFixture({ selected: [{ item: CANDIDATE_A, why: "first" }] })))
+    first.resolve(json(readingFixture({ selected: [{ item: CANDIDATE_A, why: "first", alsoSurfacedFor: [] }] })))
     await new Promise((r) => setTimeout(r, 20))
     expect(screen.queryByRole("link", { name: "Caffeine and attention" })).toBeNull()
   })
@@ -105,7 +105,7 @@ describe("criterion 14: result card and fallback list", () => {
   it("shows Few strong matches with the fallback list when fewer than two results", async () => {
     renderApp({
       "POST /api/claims/:id/reading": () =>
-        json(readingFixture({ selected: [{ item: CANDIDATE_A, why: "only one" }] })),
+        json(readingFixture({ selected: [{ item: CANDIDATE_A, why: "only one", alsoSurfacedFor: [] }] })),
     })
     await screen.findByText("Tea is calming.")
     fireEvent.click(findReadingOn("Tea is calming."))
@@ -164,5 +164,31 @@ describe("criterion 14: result card and fallback list", () => {
     await waitFor(() =>
       expect(fetchMock.mock.calls.some(([url, init]) => String(url) === "/api/bookmarks/2" && (init as RequestInit).method === "DELETE")).toBe(true),
     )
+  })
+})
+
+describe("AC17: reading pane at phone width", () => {
+  afterEach(() => {
+    delete (window as { matchMedia?: unknown }).matchMedia
+  })
+
+  it("opens full screen, and closes from its Close reading action", async () => {
+    window.matchMedia = ((query: string) => ({
+      matches: /max-width:\s*767px/.test(query),
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia
+    renderApp({ "GET /api/claims/:id/reading": () => json(readingFixture({ runId: 40 })) })
+    await screen.findByText("Dose matters.")
+    fireEvent.click(findReadingOn("Dose matters."))
+    const dialog = await screen.findByRole("dialog")
+    expect(dialog.className).toContain("inset-0")
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close reading" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   })
 })

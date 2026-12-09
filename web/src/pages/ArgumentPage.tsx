@@ -18,6 +18,7 @@ import {
 } from "@/lib/api"
 import { EVIDENCE_LABELS, RECENCY_LABELS, type Claim } from "@/lib/claims"
 import { libraryHref, resultsFrom } from "@/lib/reading"
+import { usePhone } from "@/lib/use-media-query"
 
 type Props = {
   id: string
@@ -46,6 +47,8 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
   const [view, setView] = useState<View>({ kind: "loading" })
   const [attempt, setAttempt] = useState(0)
   const [pane, setPane] = useState<Pane>(null)
+  // At phone width the reading pane is a full-screen dialog; wider, it sits beside the claim tree.
+  const presentation = usePhone() ? "dialog" : "inline"
   const [readingIds, setReadingIds] = useState<string[]>([])
   const [bookmarkError, setBookmarkError] = useState<string | null>(null)
   const latest = useRef(0)
@@ -208,7 +211,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
             ) : null}
             <ReadingWorkspace
               paneOpen={pane !== null}
-              presentation="inline"
+              presentation={presentation}
               tree={treeNode}
               pane={
                 pane && claim && paneState ? (
@@ -216,7 +219,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
                     claimText={claim.text}
                     evidence={EVIDENCE_LABELS[claim.evidence]}
                     recency={claim.recency ? RECENCY_LABELS[claim.recency] : undefined}
-                    presentation="inline"
+                    presentation={presentation}
                     open
                     onClose={closePane}
                     onSearchAgain={() => startSearch(pane.claimId, (signal) => findReading(pane.claimId, signal))}

@@ -1,0 +1,1 @@
+ALTER TABLE "run" ADD COLUMN "sub_claims_json" jsonb;

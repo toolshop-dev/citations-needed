@@ -5,7 +5,8 @@ import type { Server } from 'node:http'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../src/app.ts'
 import { createArgument } from '../src/data/argument.ts'
-import { storeClaimTree } from '../src/data/claim.ts'
+import { storeClaimTree, updateClaimText } from '../src/data/claim.ts'
+import { argument as argumentTable } from '../src/db/schema.ts'
 import { storeReading } from '../src/data/candidate.ts'
 import type { Candidate, Work } from '../src/pipeline/find-reading.ts'
 import { createUser } from '../src/data/users.ts'
@@ -421,6 +422,190 @@ describe('criterion 9: workId on bookmarks', () => {
     expect(detail.workId).toBe(seeded.workId)
     const rows = (await (await get('/api/bookmarks', ALICE)).json()) as Array<{ id: number; workId?: number }>
     expect(rows.find((r) => r.id === id)?.workId).toBe(seeded.workId)
+  })
+})
+
+describe('AC1: PATCH /api/bookmarks/:id', () => {
+  async function newBookmark() {
+    const { id } = (await (await send('POST', '/api/bookmarks', { runId, openalexId: 'W1' }, ALICE)).json()) as { id: number }
+    return id
+  }
+
+  it('sets the status of the owner bookmark and returns it', async () => {
+    const id = await newBookmark()
+    expect((await (await get(`/api/bookmarks/${id}`, ALICE)).json() as { status: string }).status).toBe('to_read')
+
+    const res = await send('PATCH', `/api/bookmarks/${id}`, { status: 'used' }, ALICE)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ id, status: 'used' })
+    expect(await (await get(`/api/bookmarks/${id}`, ALICE)).json()).toMatchObject({ status: 'used' })
+  })
+
+  it('answers 400 for a status outside the four values, and changes nothing', async () => {
+    const id = await newBookmark()
+    await send('PATCH', `/api/bookmarks/${id}`, { status: 'read' }, ALICE)
+    expect((await send('PATCH', `/api/bookmarks/${id}`, { status: 'archived' }, ALICE)).status).toBe(400)
+    expect((await send('PATCH', `/api/bookmarks/${id}`, {}, ALICE)).status).toBe(400)
+    expect((await send('PATCH', `/api/bookmarks/${id}`, '{not json', ALICE)).status).toBe(400)
+    expect(await (await get(`/api/bookmarks/${id}`, ALICE)).json()).toMatchObject({ status: 'read' })
+  })
+
+  it("answers 404 for another owner's bookmark and leaves it unchanged", async () => {
+    const id = await newBookmark()
+    await send('PATCH', `/api/bookmarks/${id}`, { status: 'read' }, ALICE)
+    expect((await send('PATCH', `/api/bookmarks/${id}`, { status: 'rejected' }, BOB)).status).toBe(404)
+    expect(await (await get(`/api/bookmarks/${id}`, ALICE)).json()).toMatchObject({ status: 'read' })
+  })
+
+  it('rejects a request without credentials', async () => {
+    expect((await send('PATCH', '/api/bookmarks/1', { status: 'read' })).status).toBe(401)
+  })
+})
+
+describe('AC2: POST /api/bookmarks/:id/notes', () => {
+  async function newBookmark() {
+    const { id } = (await (await send('POST', '/api/bookmarks', { runId, openalexId: 'W1' }, ALICE)).json()) as { id: number }
+    return id
+  }
+
+  it('adds a note and answers 201 with its id; the detail lists notes newest first with id, text and savedAt', async () => {
+    const id = await newBookmark()
+    const first = await send('POST', `/api/bookmarks/${id}/notes`, { text: 'First thought' }, ALICE)
+    expect(first.status).toBe(201)
+    const firstId = ((await first.json()) as { id: number }).id
+    expect(typeof firstId).toBe('number')
+    await new Promise((r) => setTimeout(r, 5))
+    const second = (await (await send('POST', `/api/bookmarks/${id}/notes`, { text: 'Second thought' }, ALICE)).json()) as { id: number }
+
+    const detail = (await (await get(`/api/bookmarks/${id}`, ALICE)).json()) as { notes: Array<Record<string, unknown>> }
+    expect(detail.notes.map((n) => n.text)).toEqual(['Second thought', 'First thought'])
+    expect(detail.notes[0]).toMatchObject({ id: second.id, text: 'Second thought' })
+    expect(typeof detail.notes[0].savedAt).toBe('string')
+    expect(Number.isNaN(Date.parse(detail.notes[0].savedAt as string))).toBe(false)
+  })
+
+  it('answers 400 for empty, NUL-containing or over-2000-character text, and stores nothing', async () => {
+    const id = await newBookmark()
+    const before = ((await (await get(`/api/bookmarks/${id}`, ALICE)).json()) as { notes: unknown[] }).notes.length
+    expect((await send('POST', `/api/bookmarks/${id}/notes`, { text: '   ' }, ALICE)).status).toBe(400)
+    expect((await send('POST', `/api/bookmarks/${id}/notes`, {}, ALICE)).status).toBe(400)
+    expect((await send('POST', `/api/bookmarks/${id}/notes`, { text: 'a\u0000b' }, ALICE)).status).toBe(400)
+    expect((await send('POST', `/api/bookmarks/${id}/notes`, { text: 'x'.repeat(2001) }, ALICE)).status).toBe(400)
+    expect((await send('POST', `/api/bookmarks/${id}/notes`, { text: 'x'.repeat(2000) }, ALICE)).status).toBe(201)
+    const after = ((await (await get(`/api/bookmarks/${id}`, ALICE)).json()) as { notes: unknown[] }).notes.length
+    expect(after).toBe(before + 1)
+  })
+
+  it("answers 404 for another owner's bookmark, and 401 without credentials", async () => {
+    const id = await newBookmark()
+    expect((await send('POST', `/api/bookmarks/${id}/notes`, { text: 'mine' }, BOB)).status).toBe(404)
+    expect((await send('POST', `/api/bookmarks/${id}/notes`, { text: 'mine' })).status).toBe(401)
+  })
+})
+
+describe('AC3: DELETE /api/bookmarks/:id/notes/:noteId', () => {
+  it("removes that note with 204, and answers 404 for another owner's note, which stays", async () => {
+    const { id } = (await (await send('POST', '/api/bookmarks', { runId, openalexId: 'W1' }, ALICE)).json()) as { id: number }
+    const { id: noteId } = (await (await send('POST', `/api/bookmarks/${id}/notes`, { text: 'to delete' }, ALICE)).json()) as { id: number }
+
+    expect((await send('DELETE', `/api/bookmarks/${id}/notes/${noteId}`, undefined, BOB)).status).toBe(404)
+    const kept = (await (await get(`/api/bookmarks/${id}`, ALICE)).json()) as { notes: Array<{ id: number }> }
+    expect(kept.notes.map((n) => n.id)).toContain(noteId)
+
+    expect((await send('DELETE', `/api/bookmarks/${id}/notes/${noteId}`, undefined, ALICE)).status).toBe(204)
+    const gone = (await (await get(`/api/bookmarks/${id}`, ALICE)).json()) as { notes: Array<{ id: number }> }
+    expect(gone.notes.map((n) => n.id)).not.toContain(noteId)
+    expect((await send('DELETE', `/api/bookmarks/${id}/notes/${noteId}`, undefined, ALICE)).status).toBe(404)
+  })
+})
+
+describe('AC4: a bookmark stores its provenance when it is saved', () => {
+  it('keeps the reason, claim path, evidence, recency, gap note, sub-claims, queries, candidates, models, argument text and saved time, unchanged by later edits', async () => {
+    const arg = await createArgument(ctx.db, alice, 'Sleep matters', 'Sleep matters.\nNaps help.')
+    const tree = await storeClaimTree(ctx.db, alice, arg, [
+      { id: 'r', parent_id: null, text: 'Sleep matters.', evidence: 'none', note: '', recency: 'either' },
+      { id: 'c', parent_id: 'r', text: 'Naps help.', evidence: 'statistic', note: 'needs a trial', recency: 'recent' },
+      { id: 'g', parent_id: 'c', text: 'Naps aid memory.', evidence: 'none', note: '', recency: 'either' },
+    ])
+    const napClaim = tree.get('c')!
+    const napRun = await storeReading(ctx.db, alice, napClaim, {
+      queries: ['nap study'],
+      candidates: [candidate('k1', 'W9', 'Nap study'), candidate('k2', 'W8', 'Other study')],
+      selected: [{ item: candidate('k1', 'W9', 'Nap study'), why: 'tests naps' }],
+      fallbackSearches: [],
+    }, MODELS, ['Naps aid memory.'])
+
+    const { id } = (await (await send('POST', '/api/bookmarks', { runId: napRun, openalexId: 'W9' }, ALICE)).json()) as { id: number }
+    const read = async () => ((await (await get(`/api/bookmarks/${id}`, ALICE)).json()) as { provenance?: Record<string, unknown> }).provenance
+    const saved = await read()
+    expect(saved).toMatchObject({
+      why: 'tests naps',
+      claimPath: ['Sleep matters.', 'Naps help.'],
+      evidence: 'statistic',
+      recency: 'recent',
+      gapNote: 'needs a trial',
+      subClaims: ['Naps aid memory.'],
+      queries: ['nap study'],
+      candidates: [
+        { id: 'k1', title: 'Nap study', openalexId: 'W9', chosen: true },
+        { id: 'k2', title: 'Other study', openalexId: 'W8', chosen: false },
+      ],
+      models: {
+        plan: { model: 'fake:plan', effort: 'low' },
+        select: { model: 'fake:select', effort: 'medium' },
+      },
+      argumentText: 'Sleep matters.\nNaps help.',
+    })
+    expect(Number.isNaN(Date.parse(String(saved?.savedAt)))).toBe(false)
+
+    await ctx.db.update(argumentTable).set({ text: 'Sleep is optional.' }).where(eq(argumentTable.id, arg))
+    await updateClaimText(ctx.db, alice, napClaim, 'Naps do nothing.')
+    expect(await read()).toEqual(saved)
+  })
+})
+
+describe('AC5: GET /api/bookmarks/:id crossReferences', () => {
+  it('lists every claim of the owner whose run surfaced the work, with selected and current marked, and the other bookmarks of the work', async () => {
+    // The focus claim also surfaces W1, but does not select it.
+    const focusRun = await storeReading(ctx.db, alice, claimId, {
+      queries: ['focus trial'],
+      candidates: [candidate('k1', 'W1', 'Caffeine and attention')],
+      selected: [],
+      fallbackSearches: [],
+    }, MODELS)
+    const adenosine = (await (await send('POST', '/api/bookmarks', { runId, openalexId: 'W1' }, ALICE)).json()) as { id: number }
+    const focus = (await (await send('POST', '/api/bookmarks', { runId: focusRun, openalexId: 'W1' }, ALICE)).json()) as { id: number }
+
+    const detail = (await (await get(`/api/bookmarks/${adenosine.id}`, ALICE)).json()) as { crossReferences: Record<string, unknown> }
+    expect(detail.crossReferences).toEqual({
+      surfacedFor: [
+        { claimId: String(claimId), text: 'Coffee improves focus.', selected: false, current: false },
+        { claimId: String(claimIdWithReading), text: 'Caffeine blocks adenosine.', selected: true, current: true },
+      ],
+      otherBookmarks: [{ id: focus.id, claimText: 'Coffee improves focus.' }],
+    })
+
+    const other = (await (await get(`/api/bookmarks/${focus.id}`, ALICE)).json()) as { crossReferences: { otherBookmarks: unknown[] } }
+    expect(other.crossReferences.otherBookmarks).toEqual([{ id: adenosine.id, claimText: 'Caffeine blocks adenosine.' }])
+  })
+})
+
+describe('AC6: GET /api/claims/:id/reading gives alsoSurfacedFor on each selected item', () => {
+  it("lists the texts of the owner's other claims whose runs surfaced the same work, and [] when none", async () => {
+    // The focus claim surfaces W3, which the saved reading of the adenosine claim selected.
+    await storeReading(ctx.db, alice, claimId, {
+      queries: ['focus'],
+      candidates: [candidate('k1', 'W3', 'Second study')],
+      selected: [],
+      fallbackSearches: [],
+    }, MODELS)
+    const body = (await (await get(`/api/claims/${claimIdWithReading}/reading`, ALICE)).json()) as {
+      selected: Array<{ item: { openalexId: string }; alsoSurfacedFor: string[] }>
+    }
+    expect(body.selected.map((s) => [s.item.openalexId, s.alsoSurfacedFor])).toEqual([['W3', ['Coffee improves focus.']]])
+
+    const none = (await (await get(`/api/claims/${claimId}/reading`, ALICE)).json()) as { selected: unknown[] }
+    expect(none.selected).toEqual([])
   })
 })
 

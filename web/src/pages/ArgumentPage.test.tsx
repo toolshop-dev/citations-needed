@@ -25,7 +25,7 @@ const READING = {
   runId: 41,
   queries: ["caffeine attention"],
   candidates: [{ id: "k1", type: "article", title: "Caffeine and attention", authors: "A. Rivera", year: "2024", venue: "", citations: null, abstract: "", url: "https://example.org/W1", doi: "", accessLabel: "open access", openalexId: "W1" }],
-  selected: [{ item: { id: "k1", type: "article", title: "Caffeine and attention", authors: "A. Rivera", year: "2024", venue: "", citations: null, abstract: "", url: "https://example.org/W1", doi: "", accessLabel: "open access", openalexId: "W1" }, why: "reports the effect" }],
+  selected: [{ item: { id: "k1", type: "article", title: "Caffeine and attention", authors: "A. Rivera", year: "2024", venue: "", citations: null, abstract: "", url: "https://example.org/W1", doi: "", accessLabel: "open access", openalexId: "W1" }, why: "reports the effect", alsoSurfacedFor: [] }],
   fallbackSearches: [],
 }
 
