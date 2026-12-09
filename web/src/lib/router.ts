@@ -1,0 +1,48 @@
+// Hash routing by hand: the app's destinations are few, and the server serves index.html at /.
+import { useSyncExternalStore } from "react"
+
+export type Route =
+  | { name: "arguments" }
+  | { name: "new-argument" }
+  | { name: "argument"; id: string; structure: boolean }
+  | { name: "bookmarks"; id: string | null }
+  | { name: "design" }
+  | { name: "not-found" }
+
+// Reads "#/arguments/7?structure=1" style hashes. The query is only used by the argument view.
+export function parseRoute(hash: string): Route {
+  const [pathPart = "", query = ""] = hash.replace(/^#/, "").split("?", 2)
+  let parts: string[]
+  try {
+    parts = pathPart.split("/").filter(Boolean).map((p) => decodeURIComponent(p))
+  } catch {
+    // A malformed escape such as %E0%A4%A is a bad link, not a crash: it is the not-found route.
+    return { name: "not-found" }
+  }
+  const [head, id] = parts
+  if (parts.length === 0 || (head === "arguments" && parts.length === 1)) return { name: "arguments" }
+  if (head === "arguments" && parts.length === 2 && id === "new") return { name: "new-argument" }
+  if (head === "arguments" && parts.length === 2) {
+    return { name: "argument", id, structure: new URLSearchParams(query).get("structure") === "1" }
+  }
+  if (head === "bookmarks" && parts.length <= 2) return { name: "bookmarks", id: id ?? null }
+  if (head === "design" && parts.length === 1) return { name: "design" }
+  return { name: "not-found" }
+}
+
+function subscribe(onChange: () => void) {
+  window.addEventListener("hashchange", onChange)
+  return () => window.removeEventListener("hashchange", onChange)
+}
+
+export function useRoute(): Route {
+  const hash = useSyncExternalStore(subscribe, () => window.location.hash)
+  return parseRoute(hash)
+}
+
+// Takes a path such as "/arguments/new" and returns the href that reaches it.
+export const hashHref = (path: string) => `#${path}`
+
+export function navigate(path: string) {
+  window.location.hash = path
+}

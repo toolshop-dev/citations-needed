@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, asc, desc, eq } from 'drizzle-orm'
 import type { Database } from '../db/client.ts'
 import { claim, run, runCandidate, work } from '../db/schema.ts'
 import type { Candidate, Reading } from '../pipeline/find-reading.ts'
@@ -70,4 +70,34 @@ export function storeReading(db: Database, ownerId: number, claimId: number, rea
     }
     return created.id
   })
+}
+
+export type SavedReading = Reading & { runId: number }
+
+/**
+ * The latest run saved for a claim the owner holds, rebuilt into the Reading shape: candidates in the
+ * order they were stored, and the selected ones with their reasons. Undefined when the claim has no run.
+ */
+export async function latestReadingForClaim(db: Database, ownerId: number, claimId: number): Promise<SavedReading | undefined> {
+  const [latest] = await db
+    .select({ id: run.id, queries: run.queriesJson, fallback: run.fallbackJson })
+    .from(run)
+    .where(and(eq(run.claimId, claimId), eq(run.ownerId, ownerId)))
+    .orderBy(desc(run.id))
+    .limit(1)
+  if (!latest) return undefined
+
+  const rows = await db
+    .select({ selected: runCandidate.selected, reason: runCandidate.reason, snapshot: runCandidate.snapshotJson })
+    .from(runCandidate)
+    .where(and(eq(runCandidate.runId, latest.id), eq(runCandidate.ownerId, ownerId)))
+    .orderBy(asc(runCandidate.id))
+
+  return {
+    runId: latest.id,
+    queries: latest.queries as string[],
+    candidates: rows.map((r) => r.snapshot as Candidate),
+    selected: rows.flatMap((r) => (r.selected ? [{ item: r.snapshot as Candidate, why: r.reason ?? '' }] : [])),
+    fallbackSearches: (latest.fallback ?? []) as string[],
+  }
 }

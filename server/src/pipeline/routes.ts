@@ -41,7 +41,7 @@ function sendFailure(res: Response, stage: string, error: unknown) {
   res.status(502).json({ error: `the ${stage} stage failed` })
 }
 
-function toClaim(row: {
+export function toClaim(row: {
   id: number
   parentId: number | null
   text: string

@@ -1,0 +1,133 @@
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import { App } from "@/App"
+import { BOOKMARK_ROWS } from "@/test/api-fixtures"
+import { deferred, json, stubApi, type Routes } from "@/test/fake-api"
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  window.location.hash = ""
+})
+
+// Flat pipeline shape: A (flagged, with one sub-claim B), C (holds as stated), D (flagged, reading saved).
+const CLAIMS = [
+  { id: "1", parent_id: null, text: "Coffee improves focus.", evidence: "source", note: "needs a trial", recency: "recent", hasReading: false },
+  { id: "2", parent_id: "1", text: "Caffeine blocks adenosine.", evidence: "statistic", note: "", recency: "either", hasReading: false },
+  { id: "3", parent_id: null, text: "Coffee is a drink.", evidence: "none", note: "", recency: "foundational", hasReading: false },
+  { id: "4", parent_id: null, text: "Dose matters.", evidence: "logic_gap", note: "", recency: "either", hasReading: true },
+]
+
+const ARGUMENT = { id: 7, title: "Coffee improves focus", text: "Coffee improves focus.\nCaffeine blocks adenosine.", claims: CLAIMS }
+
+const READING = {
+  runId: 41,
+  queries: ["caffeine attention"],
+  candidates: [{ id: "k1", type: "article", title: "Caffeine and attention", authors: "A. Rivera", year: "2024", venue: "", citations: null, abstract: "", url: "https://example.org/W1", doi: "", accessLabel: "open access", openalexId: "W1" }],
+  selected: [{ item: { id: "k1", type: "article", title: "Caffeine and attention", authors: "A. Rivera", year: "2024", venue: "", citations: null, abstract: "", url: "https://example.org/W1", doi: "", accessLabel: "open access", openalexId: "W1" }, why: "reports the effect" }],
+  fallbackSearches: [],
+}
+
+function renderApp(hash: string, routes: Routes) {
+  window.location.hash = hash
+  const fetchMock = stubApi({ "GET /api/bookmarks": () => json(BOOKMARK_ROWS), ...routes })
+  render(
+    <TooltipProvider>
+      <App />
+    </TooltipProvider>,
+  )
+  return fetchMock
+}
+
+const claimsRegion = () => screen.findByRole("region", { name: "Claims" })
+
+describe("criterion 11: argument view while structuring and once ready", () => {
+  it("shows Structuring… in the claims area while the request runs, then the tree and the claim count", async () => {
+    const structure = deferred<Response>()
+    renderApp("#/arguments/7?structure=1", {
+      "GET /api/arguments/:id": () => json({ ...ARGUMENT, claims: [] }),
+      "POST /api/arguments/:id/structure": () => structure.promise,
+    })
+    expect(await within(await claimsRegion()).findByText("Structuring…")).toBeTruthy()
+    structure.resolve(json(CLAIMS.map(({ hasReading: _h, ...c }) => c), 200))
+    expect(await within(await claimsRegion()).findByText("Coffee improves focus.")).toBeTruthy()
+    expect(screen.getByText("4 claims. Open a claim to see its detail, then Find reading on a flagged one.")).toBeTruthy()
+  })
+
+  it("shows the structure error with Try again on a reload with no claims and no run in progress", async () => {
+    renderApp("#/arguments/7", { "GET /api/arguments/:id": () => json({ ...ARGUMENT, claims: [] }) })
+    const region = await claimsRegion()
+    expect(await within(region).findByText("Could not structure the argument.")).toBeTruthy()
+    expect(within(region).getByRole("button", { name: "Try again" })).toBeTruthy()
+    expect(screen.queryByText("No claims were found. Try adding more detail to the argument.")).toBeNull()
+    expect(screen.getByText("Coffee improves focus.", { exact: false })).toBeTruthy()
+  })
+
+  it("Try again on that state posts to the structure route", async () => {
+    const fetchMock = renderApp("#/arguments/7", {
+      "GET /api/arguments/:id": () => json({ ...ARGUMENT, claims: [] }),
+      "POST /api/arguments/:id/structure": () => json(CLAIMS.map(({ hasReading: _h, ...c }) => c)),
+    })
+    fireEvent.click(within(await claimsRegion()).getByRole("button", { name: "Try again" }))
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([url, init]) => String(url) === "/api/arguments/7/structure" && (init as RequestInit)?.method === "POST")).toBe(true),
+    )
+    expect(await within(await claimsRegion()).findByText("Coffee improves focus.")).toBeTruthy()
+  })
+
+  it("shows the no-claims line when the structure call itself returns zero claims", async () => {
+    renderApp("#/arguments/7?structure=1", {
+      "GET /api/arguments/:id": () => json({ ...ARGUMENT, claims: [] }),
+      "POST /api/arguments/:id/structure": () => json([]),
+    })
+    expect(await within(await claimsRegion()).findByText("No claims were found. Try adding more detail to the argument.")).toBeTruthy()
+    expect(screen.getByText("Coffee improves focus.", { exact: false })).toBeTruthy()
+  })
+
+  it("shows a plain error with Try again when structuring fails", async () => {
+    let attempts = 0
+    renderApp("#/arguments/7?structure=1", {
+      "GET /api/arguments/:id": () => json({ ...ARGUMENT, claims: [] }),
+      "POST /api/arguments/:id/structure": () => {
+        attempts += 1
+        return json({ error: "the structure stage failed" }, 502)
+      },
+    })
+    expect(await within(await claimsRegion()).findByText("Could not structure the argument.")).toBeTruthy()
+    fireEvent.click(within(await claimsRegion()).getByRole("button", { name: "Try again" }))
+    await waitFor(() => expect(attempts).toBe(2))
+  })
+})
+
+describe("criterion 12: claim tree", () => {
+  it("shows Find reading only on flagged claims, and Reading saved where a reading exists", async () => {
+    renderApp("#/arguments/7", { "GET /api/arguments/:id": () => json(ARGUMENT) })
+    await within(await claimsRegion()).findByText("Coffee improves focus.")
+    const findButtons = screen.getAllByRole("button", { name: "Find reading" })
+    expect(findButtons.length).toBe(3)
+    const holds = screen.getByText("Coffee is a drink.").closest("[data-slot='claim-row']")!
+    expect(within(holds as HTMLElement).queryByRole("button", { name: "Find reading" })).toBeNull()
+    const saved = screen.getByText("Dose matters.").closest("[data-slot='claim-row']") as HTMLElement
+    expect(within(saved).getByText("Reading saved")).toBeTruthy()
+  })
+
+  it("keeps a collapsed claim collapsed after its reading pane opens and closes", async () => {
+    renderApp("#/arguments/7", {
+      "GET /api/arguments/:id": () => json(ARGUMENT),
+      "POST /api/claims/:id/reading": () => json(READING),
+    })
+    await within(await claimsRegion()).findByText("Coffee improves focus.")
+    expect(screen.getByText("Caffeine blocks adenosine.")).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("button", { name: "1 sub-claim" }))
+    expect(screen.queryByText("Caffeine blocks adenosine.")).toBeNull()
+
+    const parent = screen.getByText("Coffee improves focus.").closest("[data-slot='claim-row']") as HTMLElement
+    fireEvent.click(within(parent).getByRole("button", { name: "Find reading" }))
+    expect(await screen.findByRole("complementary", { name: "Reading" })).toBeTruthy()
+    fireEvent.keyDown(document, { key: "Escape" })
+    await waitFor(() => expect(screen.queryByRole("complementary", { name: "Reading" })).toBeNull())
+    expect(screen.queryByText("Caffeine blocks adenosine.")).toBeNull()
+  })
+})

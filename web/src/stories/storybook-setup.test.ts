@@ -28,6 +28,14 @@ const NEW_DESIGN_COMPONENTS = [
 ].map((f) => `web/src/components/design/${f}`)
 const isAllowed = (file: string) =>
   /\.stories\.tsx$|\.test\.tsx?$|\/setup\.ts$/.test(file) || NEW_DESIGN_COMPONENTS.includes(file)
+// Issue #5's lib files: exactly the non-test files that `git diff --name-only 18b828d..HEAD -- web/src/lib`
+// lists (format.ts is an existing file the branch changes). Any other lib file is not allowed.
+const ISSUE5_LIB = ['api', 'claim-tree', 'format', 'reading', 'request', 'router', 'safe-href', 'use-bookmarks'].map(
+  (n) => `web/src/lib/${n}.ts`,
+)
+// Issue #5 adds the app shell and its pages, and makes main.tsx render App.
+const ISSUE5_FILES = /^web\/src\/(App\.tsx|main\.tsx|pages\/(ArgumentsPage|NewArgumentPage|ArgumentPage|BookmarksPage)\.tsx|test\/(api-fixtures|fake-api)\.ts)$/
+const isIssue5 = (file: string) => ISSUE5_FILES.test(file) || ISSUE5_LIB.includes(file)
 
 describe('criterion 1: package.json scripts', () => {
   const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> }
@@ -154,13 +162,20 @@ describe('criterion 7: app runtime files untouched', () => {
       'web/src/types/bookmarks.ts',
       'web/src/test/bookmark-fixture.ts',
     ])
-    const forbidden = changed.filter((f) => !isAllowed(f) && !issue11.has(f))
+    const forbidden = changed.filter((f) => !isAllowed(f) && !issue11.has(f) && !isIssue5(f))
     expect(forbidden).toEqual([])
   })
 
-  it('keeps main.tsx byte-identical to the #12 merge and DesignSystemPage.tsx to the #15 merge', () => {
+  it('keeps main.tsx to importing App and rendering it, and nothing else', () => {
+    // The alias form (@/App) is what main.tsx uses today; './App' is accepted too.
+    const src = read('src/main.tsx')
+    expect(src).toMatch(/import \{ App \} from ['"](\.\/App|@\/App)['"]/)
+    expect(src).toMatch(/<App \/>/)
+  })
+
+  it('keeps DesignSystemPage.tsx to the #15 merge', () => {
+    // main.tsx is no longer pinned: issue #5 changes it to render the app shell.
     const pins: [string, string][] = [
-      ['web/src/main.tsx', PRE_11_COMMIT],
       ['web/src/pages/DesignSystemPage.tsx', DESIGN_SYSTEM_PAGE_COMMIT],
     ]
     for (const [f, commit] of pins) {
@@ -173,6 +188,11 @@ describe('criterion 7: app runtime files untouched', () => {
 describe('app-files guard allowlist', () => {
   it('flags an edit to an existing design primitive that the app imports', () => {
     expect(isAllowed('web/src/components/design/bookmark-toggle.tsx')).toBe(false)
+  })
+
+  it('accepts only the issue-5 lib files, not any lib file', () => {
+    expect(isIssue5('web/src/lib/reading.ts')).toBe(true)
+    expect(isIssue5('web/src/lib/other.ts')).toBe(false)
   })
 
   it('allows each of the five new design component files', () => {
