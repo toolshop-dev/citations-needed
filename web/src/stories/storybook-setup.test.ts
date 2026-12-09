@@ -8,6 +8,11 @@ const WEB = `${process.cwd()}/`
 const REPO = `${path.resolve(WEB, '..')}/`
 // Last commit before the Storybook work (the branch's scaffold commit).
 const BASE_COMMIT = 'fae34ef'
+// The #12 merge. #11 adds components on purpose, so the #12 rule is checked for
+// the #12 range only. main.tsx is pinned to this commit.
+const PRE_11_COMMIT = '5086e81'
+// The #15 merge. DesignSystemPage.tsx gained #15's content, so it is pinned to that state.
+const DESIGN_SYSTEM_PAGE_COMMIT = '9c46929'
 
 const read = (rel: string) => readFileSync(`${WEB}${rel}`, 'utf8')
 
@@ -114,34 +119,52 @@ describe('criterion 7: app runtime files untouched', () => {
     }
   })
 
-  it('only changes new *.stories.tsx and test files under web/src/', () => {
-    // Tracked changes since the base commit, plus new files not yet added.
+  it('only changes new *.stories.tsx and test files under web/src/ in the #12 range', () => {
+    // Files changed by #12 (base commit to the #12 merge).
     const run = (cmd: string) => execSync(cmd, { cwd: REPO, encoding: 'utf8' }).split('\n').filter(Boolean)
-    const changed = [
-      ...run(`git diff --name-only ${BASE_COMMIT} -- web/src`),
-      ...run('git ls-files --others --exclude-standard -- web/src'),
-    ]
-    // Issue #9 adds design components and lib files and edits DesignSystemPage (criterion 11).
-    const issue9 = new Set([
-      'web/src/components/ui/collapsible.tsx',
-      'web/src/lib/argument.ts',
-      'web/src/lib/claims.ts',
-      'web/src/pages/DesignSystemPage.tsx',
-      'web/src/components/design/argument-list-row.tsx',
-      'web/src/components/design/argument-composer.tsx',
-      'web/src/components/design/source-argument-card.tsx',
-      'web/src/components/design/claim-row.tsx',
-      'web/src/components/design/claim-row-state.ts',
-      'web/src/components/design/claim-tree.tsx',
-      'web/src/components/design/evidence-badge.tsx',
-    ])
-    const forbidden = changed.filter((f) => !isAllowed(f) && !issue9.has(f))
+    const changed = run(`git diff --name-only ${BASE_COMMIT} ${PRE_11_COMMIT} -- web/src`)
+    const forbidden = changed.filter((f) => !isAllowed(f))
     expect(forbidden).toEqual([])
   })
 
-  it('keeps main.tsx byte-identical to the base commit', () => {
-    for (const f of ['web/src/main.tsx']) {
-      const base = execSync(`git show ${BASE_COMMIT}:${f}`, { cwd: REPO, encoding: 'utf8' })
+  it('only changes new *.stories.tsx and test files under web/src/ on this branch (vs origin/main)', () => {
+    // The branch's own delta against origin/main: committed changes since the merge base,
+    // tracked edits not yet committed, and new files not yet added. Main's changes
+    // (#8, #10, #14, #15, #16) are not checked here.
+    const run = (cmd: string) => execSync(cmd, { cwd: REPO, encoding: 'utf8' }).split('\n').filter(Boolean)
+    const changed = [
+      ...run('git diff --name-only origin/main...HEAD -- web/src'),
+      ...run('git diff --name-only HEAD -- web/src'),
+      ...run('git ls-files --others --exclude-standard -- web/src'),
+    ]
+    // Issue #11 adds the navigation, bookmark, provenance and settings components.
+    const issue11 = new Set([
+      'web/src/components/ui/dropdown-menu.tsx',
+      'web/src/components/design/app-header.tsx',
+      'web/src/components/design/collapsible-section.tsx',
+      'web/src/components/design/abstract-disclosure.tsx',
+      'web/src/components/design/bookmark-notes.tsx',
+      'web/src/components/design/bookmark-filters.tsx',
+      'web/src/components/design/bookmark-row.tsx',
+      'web/src/components/design/provenance-disclosure.tsx',
+      'web/src/components/design/provenance-cross-references.tsx',
+      'web/src/components/design/bookmark-detail.tsx',
+      'web/src/components/design/bookmarks-view.tsx',
+      'web/src/components/design/settings-stage-row.tsx',
+      'web/src/types/bookmarks.ts',
+      'web/src/test/bookmark-fixture.ts',
+    ])
+    const forbidden = changed.filter((f) => !isAllowed(f) && !issue11.has(f))
+    expect(forbidden).toEqual([])
+  })
+
+  it('keeps main.tsx byte-identical to the #12 merge and DesignSystemPage.tsx to the #15 merge', () => {
+    const pins: [string, string][] = [
+      ['web/src/main.tsx', PRE_11_COMMIT],
+      ['web/src/pages/DesignSystemPage.tsx', DESIGN_SYSTEM_PAGE_COMMIT],
+    ]
+    for (const [f, commit] of pins) {
+      const base = execSync(`git show ${commit}:${f}`, { cwd: REPO, encoding: 'utf8' })
       expect(readFileSync(`${REPO}${f}`, 'utf8')).toBe(base)
     }
   })

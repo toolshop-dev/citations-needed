@@ -1,0 +1,499 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import * as dropdown from '@/components/ui/dropdown-menu'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { AppHeader, NAV_DESTINATIONS } from '@/components/design/app-header'
+import { CollapsibleSection } from '@/components/design/collapsible-section'
+import { AbstractDisclosure } from '@/components/design/abstract-disclosure'
+import { BookmarkNotes } from '@/components/design/bookmark-notes'
+import type { Note } from '@/types/bookmarks'
+import { BookmarkFilters, NO_FILTERS } from '@/components/design/bookmark-filters'
+import { BookmarkRow } from '@/components/design/bookmark-row'
+import { BOOKMARK_FIXTURE, BOOKMARK_LIST } from '@/test/bookmark-fixture'
+import { ProvenanceDisclosure } from '@/components/design/provenance-disclosure'
+import { ProvenanceCrossReferences } from '@/components/design/provenance-cross-references'
+import { BookmarkDetail } from '@/components/design/bookmark-detail'
+import { BookmarksView } from '@/components/design/bookmarks-view'
+import { SettingsStageRow, EFFORT_OPTIONS } from '@/components/design/settings-stage-row'
+
+// criterion 1: dropdown menu primitive built on @base-ui/react/menu
+describe('criterion 1: ui/dropdown-menu exports', () => {
+  it('exports DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem', () => {
+    expect(dropdown.DropdownMenu).toBeTypeOf('function')
+    expect(dropdown.DropdownMenuTrigger).toBeTypeOf('function')
+    expect(dropdown.DropdownMenuContent).toBeTypeOf('function')
+    expect(dropdown.DropdownMenuItem).toBeTypeOf('function')
+  })
+})
+
+
+afterEach(() => cleanup())
+
+// criterion 2: one destination list, Arguments, Bookmarks, Settings
+describe('criterion 2: AppHeader destinations', () => {
+  it('lists Arguments, Bookmarks, Settings in that order with labels and hrefs', () => {
+    expect(NAV_DESTINATIONS.map((d) => [d.label, d.href])).toEqual([
+      ['Arguments', '/arguments'],
+      ['Bookmarks', '/bookmarks'],
+      ['Settings', '/settings'],
+    ])
+  })
+})
+
+// criterion 3: desktop variant
+describe('criterion 3: desktop header', () => {
+  it('renders the three destinations as links, with the count and aria-current', () => {
+    render(<AppHeader variant="desktop" bookmarkCount={4} current="bookmarks" />)
+    expect(screen.getByRole('link', { name: 'Arguments' }).getAttribute('href')).toBe('/arguments')
+    const bookmarks = screen.getByRole('link', { name: /Bookmarks/ })
+    expect(bookmarks.getAttribute('href')).toBe('/bookmarks')
+    expect(bookmarks.textContent).toContain('4')
+    expect(bookmarks.getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: 'Arguments' }).getAttribute('aria-current')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Settings' }).getAttribute('href')).toBe('/settings')
+  })
+
+  it('links the product name to Arguments', () => {
+    render(<AppHeader variant="desktop" bookmarkCount={0} />)
+    expect(screen.getByRole('link', { name: 'Citations Needed' }).getAttribute('href')).toBe('/arguments')
+  })
+
+  it('calls onNavigate with the href when a destination is clicked', () => {
+    const onNavigate = vi.fn()
+    render(<AppHeader variant="desktop" bookmarkCount={0} onNavigate={onNavigate} />)
+    fireEvent.click(screen.getByRole('link', { name: 'Settings' }))
+    expect(onNavigate).toHaveBeenCalledWith('/settings')
+  })
+
+  it('styles Settings as a secondary control: different class, no count', () => {
+    render(<AppHeader variant="desktop" bookmarkCount={4} current="arguments" />)
+    const settings = screen.getByRole('link', { name: 'Settings' })
+    const argumentsLink = screen.getByRole('link', { name: 'Arguments' })
+    const bookmarks = screen.getByRole('link', { name: /Bookmarks/ })
+    expect(settings.getAttribute('class')).not.toBe(argumentsLink.getAttribute('class'))
+    expect(settings.getAttribute('class')).not.toBe(bookmarks.getAttribute('class'))
+    expect(settings.textContent).toBe('Settings')
+  })
+})
+
+// criterion 4: phone variant opens a menu with the same destinations
+describe('criterion 4: phone header menu', () => {
+  it('renders a menu trigger and, once opened, the same labels and hrefs', () => {
+    render(<AppHeader variant="phone" bookmarkCount={2} />)
+    const trigger = screen.getByRole('button', { name: 'Menu' })
+    expect(trigger.getAttribute('aria-haspopup')).toBe('menu')
+    fireEvent.click(trigger)
+    const items = screen.getAllByRole('menuitem')
+    expect(items.map((i) => [i.textContent?.trim(), i.getAttribute('href')])).toEqual([
+      ['Arguments', '/arguments'],
+      ['Bookmarks', '/bookmarks'],
+      ['Settings', '/settings'],
+    ])
+    expect(within(screen.getByRole('menu')).getAllByRole('menuitem')).toHaveLength(3)
+  })
+})
+
+
+// criterion 5: collapsible section
+describe('criterion 5: CollapsibleSection', () => {
+  it('is closed by default: trigger has aria-expanded and aria-controls, body not in the DOM', () => {
+    render(
+      <CollapsibleSection title="Details">
+        <p>Hidden body text</p>
+      </CollapsibleSection>,
+    )
+    const trigger = screen.getByRole('button', { name: 'Details' })
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    expect(trigger.getAttribute('aria-controls')).toBeTruthy()
+    expect(screen.queryByText('Hidden body text')).toBeNull()
+  })
+
+  it('shows the body once the trigger is clicked', () => {
+    render(
+      <CollapsibleSection title="Details">
+        <p>Hidden body text</p>
+      </CollapsibleSection>,
+    )
+    const trigger = screen.getByRole('button', { name: 'Details' })
+    fireEvent.click(trigger)
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText('Hidden body text')).toBeTruthy()
+  })
+})
+
+// criterion 6: abstract disclosure
+describe('criterion 6: AbstractDisclosure', () => {
+  const text = 'An abstract about claims and sources.'
+
+  it('is collapsed to about five lines by default, with a toggle', () => {
+    render(<AbstractDisclosure abstract={text} />)
+    expect(screen.getByText(text).className).toContain('line-clamp-5')
+    const toggle = screen.getByRole('button', { name: 'Show abstract' })
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(toggle)
+    expect(screen.getByText(text).className).not.toContain('line-clamp-5')
+    expect(screen.getByRole('button', { name: 'Hide abstract' }).getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('shows the no-abstract line and no toggle when abstract is null', () => {
+    render(<AbstractDisclosure abstract={null} />)
+    expect(screen.getByText('No abstract was returned for this record.')).toBeTruthy()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+})
+
+
+// criterion 7: bookmark notes
+describe('criterion 7: BookmarkNotes', () => {
+  const notes: Note[] = [
+    { id: 'n1', text: 'Older note', savedAt: '2026-11-01T10:00:00Z' },
+    { id: 'n2', text: 'Newer note', savedAt: '2026-12-01T10:00:00Z' },
+  ]
+
+  it('lists notes newest first, each with a delete action', () => {
+    render(<BookmarkNotes notes={notes} onAddNote={vi.fn()} onDeleteNote={vi.fn()} />)
+    const texts = screen.getAllByRole('listitem').map((li) => li.textContent ?? '')
+    expect(texts[0]).toContain('Newer note')
+    expect(texts[1]).toContain('Older note')
+    expect(screen.getAllByRole('button', { name: 'Delete note' })).toHaveLength(2)
+  })
+
+  it('calls onDeleteNote with the note id', () => {
+    const onDeleteNote = vi.fn()
+    render(<BookmarkNotes notes={notes} onAddNote={vi.fn()} onDeleteNote={onDeleteNote} />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete note' })[0])
+    expect(onDeleteNote).toHaveBeenCalledWith('n2')
+  })
+
+  it('has a note input and an Add note action that passes the text', () => {
+    const onAddNote = vi.fn()
+    render(<BookmarkNotes notes={[]} onAddNote={onAddNote} onDeleteNote={vi.fn()} />)
+    fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'A new thought' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add note' }))
+    expect(onAddNote).toHaveBeenCalledWith('A new thought')
+  })
+
+  it('shows an empty line when there are no notes', () => {
+    render(<BookmarkNotes notes={[]} onAddNote={vi.fn()} onDeleteNote={vi.fn()} />)
+    expect(screen.getByText('No notes yet.')).toBeTruthy()
+  })
+})
+
+
+// criterion 8: bookmark filters
+describe('criterion 8: BookmarkFilters', () => {
+  const options = {
+    arguments: ['Policy reform'],
+    claims: ['Pilot schemes reduced costs'],
+    evidenceTypes: ['Trial', 'Review'],
+  }
+
+  it('shows a select for argument, claim, evidence type and saved date', () => {
+    render(<BookmarkFilters value={NO_FILTERS} options={options} onChange={vi.fn()} onClear={vi.fn()} />)
+    for (const label of ['Argument', 'Claim', 'Evidence type', 'Saved']) {
+      expect(screen.getByRole('combobox', { name: label })).toBeTruthy()
+    }
+  })
+
+  it('shows Clear filters only when a filter is set, and calls onClear', () => {
+    const onClear = vi.fn()
+    const { rerender } = render(
+      <BookmarkFilters value={NO_FILTERS} options={options} onChange={vi.fn()} onClear={onClear} />,
+    )
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull()
+    rerender(
+      <BookmarkFilters
+        value={{ ...NO_FILTERS, evidenceType: 'Trial' }}
+        options={options}
+        onChange={vi.fn()}
+        onClear={onClear}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(onClear).toHaveBeenCalledTimes(1)
+  })
+})
+
+
+// criterion 9: bookmark row
+describe('criterion 9: BookmarkRow', () => {
+  it('shows title, authors and year, and For: with the claim truncated to one line', () => {
+    render(<BookmarkRow bookmark={BOOKMARK_FIXTURE} selected={false} onSelect={vi.fn()} />)
+    const row = screen.getByRole('button', { name: /Pilot schemes in three cities/ })
+    expect(row.textContent).toContain('Pilot schemes in three cities')
+    expect(row.textContent).toContain('A. Rivera, K. Osei')
+    expect(row.textContent).toContain('2024')
+    const claim = screen.getByText(`For: ${BOOKMARK_FIXTURE.claimText}`)
+    expect(claim.className).toContain('truncate')
+  })
+
+  it('marks the selected row with aria-current="true"', () => {
+    const { rerender } = render(<BookmarkRow bookmark={BOOKMARK_FIXTURE} selected onSelect={vi.fn()} />)
+    expect(screen.getByRole('button').getAttribute('aria-current')).toBe('true')
+    rerender(<BookmarkRow bookmark={BOOKMARK_FIXTURE} selected={false} onSelect={vi.fn()} />)
+    expect(screen.getByRole('button').getAttribute('aria-current')).toBeNull()
+  })
+
+  it('calls onSelect with the bookmark id', () => {
+    const onSelect = vi.fn()
+    render(<BookmarkRow bookmark={BOOKMARK_FIXTURE} selected={false} onSelect={onSelect} />)
+    fireEvent.click(screen.getByRole('button'))
+    expect(onSelect).toHaveBeenCalledWith(BOOKMARK_FIXTURE.id)
+  })
+})
+
+
+// criterion 10: provenance disclosure
+describe('criterion 10: ProvenanceDisclosure', () => {
+  const p = BOOKMARK_FIXTURE.provenance
+
+  it('is a collapsed section titled "How this was found", closed by default', () => {
+    render(<ProvenanceDisclosure provenance={p} claimId="claim-2" onOpenBookmark={vi.fn()} />)
+    const trigger = screen.getByRole('button', { name: 'How this was found' })
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByText(p.whyRecommended)).toBeNull()
+  })
+
+  it('when open, shows the parts in the specified order', () => {
+    render(<ProvenanceDisclosure provenance={p} claimId="claim-2" onOpenBookmark={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'How this was found' }))
+    const body = document.body.textContent ?? ''
+    const markers = [
+      p.whyRecommended,
+      p.claimPath.join(' > '),
+      p.evidenceType,
+      p.gapNote,
+      p.subClaims[0],
+      p.searchQueries[0],
+      p.candidates[0].title,
+      p.models,
+      'Saved 2026-11-03',
+      'Surfaced for 2 claims',
+    ]
+    const positions = markers.map((m) => {
+      const at = body.indexOf(m)
+      expect(at, `missing: ${m}`).toBeGreaterThanOrEqual(0)
+      return at
+    })
+    expect(positions).toEqual([...positions].sort((a, b) => a - b))
+  })
+
+  it('marks the chosen candidate', () => {
+    render(<ProvenanceDisclosure provenance={p} claimId="claim-2" onOpenBookmark={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'How this was found' }))
+    const chosen = screen.getByText(p.candidates[0].title).closest('li')
+    expect(chosen?.textContent).toContain('Chosen')
+    expect(screen.getByText(p.candidates[1].title).closest('li')?.textContent).not.toContain('Chosen')
+  })
+
+  it('keeps the argument text collapsed inside the section, behind its own toggle', () => {
+    render(<ProvenanceDisclosure provenance={p} claimId="claim-2" onOpenBookmark={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'How this was found' }))
+    expect(screen.queryByText(p.argumentAsWritten)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Argument text as it was' }))
+    expect(screen.getByText(p.argumentAsWritten)).toBeTruthy()
+  })
+})
+
+
+// criterion 11: cross-references
+describe('criterion 11: ProvenanceCrossReferences', () => {
+  const refs = BOOKMARK_FIXTURE.provenance.crossReferences
+
+  it('lists the surfaced claims, marking the selected one and this bookmark claim', () => {
+    render(<ProvenanceCrossReferences crossReferences={refs} currentClaimId="claim-2" onOpenBookmark={vi.fn()} />)
+    expect(screen.getByText('Surfaced for 2 claims:')).toBeTruthy()
+    const current = screen.getByText('Pilot schemes reduced costs for councils').closest('li')
+    expect(current?.textContent).toContain('this bookmark')
+    expect(current?.textContent).toContain('selected')
+    const other = screen.getByText('Uptake depends on local engagement').closest('li')
+    expect(other?.textContent).not.toContain('selected')
+    expect(other?.textContent).not.toContain('this bookmark')
+  })
+
+  it('lists other bookmarks of the work, and each opens that bookmark', () => {
+    const onOpenBookmark = vi.fn()
+    render(<ProvenanceCrossReferences crossReferences={refs} currentClaimId="claim-2" onOpenBookmark={onOpenBookmark} />)
+    expect(screen.getByText('Also bookmarked for:')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Follow-up cost analysis/ }))
+    expect(onOpenBookmark).toHaveBeenCalledWith('bm-9')
+  })
+
+  it('says so when there are no other bookmarks', () => {
+    render(
+      <ProvenanceCrossReferences
+        crossReferences={{ ...refs, otherBookmarks: [] }}
+        currentClaimId="claim-2"
+        onOpenBookmark={vi.fn()}
+      />,
+    )
+    expect(screen.getByText('Also bookmarked for:')).toBeTruthy()
+    expect(screen.getByText('No other bookmarks for this work.')).toBeTruthy()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+})
+
+
+// criterion 12: bookmark detail order and actions
+describe('criterion 12: BookmarkDetail', () => {
+  const b = BOOKMARK_FIXTURE
+  const renderDetail = (extra: Partial<Parameters<typeof BookmarkDetail>[0]> = {}) => {
+    const props = {
+      bookmark: b,
+      onStatusChange: vi.fn(),
+      onAddNote: vi.fn(),
+      onDeleteNote: vi.fn(),
+      onRemove: vi.fn(),
+      onOpenBookmark: vi.fn(),
+      ...extra,
+    }
+    render(<BookmarkDetail {...props} />)
+    return props
+  }
+
+  it('shows the parts in order, with provenance after status and abstract, and remove last', () => {
+    renderDetail()
+    const at = (el: HTMLElement | null) => {
+      if (!el) throw new Error('missing element')
+      return el
+    }
+    const title = at(screen.getByRole('link', { name: b.title }))
+    const claimLabel = at(screen.getByText('Bookmarked for:'))
+    const status = at(screen.getByRole('group', { name: 'Reading status' }))
+    const abstract = at(screen.getByText(b.abstract ?? ''))
+    const notes = at(screen.getByText('Notes', { selector: 'h3,h4,span,p,div' }))
+    const provenance = at(screen.getByRole('button', { name: 'How this was found' }))
+    const remove = at(screen.getByRole('button', { name: 'Remove bookmark' }))
+    const order = [title, claimLabel, status, abstract, notes, provenance, remove]
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+    expect(title.getAttribute('href')).toBe(b.url)
+    expect(screen.getByText(b.claimText)).toBeTruthy()
+  })
+
+  it('shows the status with To read as the selected value', () => {
+    renderDetail()
+    expect(screen.getByRole('button', { name: 'To read' }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('calls onRemove from Remove bookmark', () => {
+    const { onRemove } = renderDetail()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove bookmark' }))
+    expect(onRemove).toHaveBeenCalledWith(b.id)
+  })
+
+  it('shows the no-abstract line when the bookmark has no abstract', () => {
+    renderDetail({ bookmark: { ...b, abstract: null } })
+    expect(screen.getByText('No abstract was returned for this record.')).toBeTruthy()
+  })
+})
+
+
+// criterion 13: bookmarks view, split and stack
+describe('criterion 13: BookmarksView', () => {
+  const baseProps = {
+    bookmarks: BOOKMARK_LIST,
+    selectedId: null as string | null,
+    onSelect: vi.fn(),
+    onBack: vi.fn(),
+    onOpenBookmark: vi.fn(),
+    onStatusChange: vi.fn(),
+    onAddNote: vi.fn(),
+    onDeleteNote: vi.fn(),
+    onRemove: vi.fn(),
+  }
+  const titleLink = () => screen.queryByRole('link', { name: BOOKMARK_FIXTURE.title })
+
+  it('split: shows the list and the detail side by side, with a prompt when nothing is selected', () => {
+    render(<BookmarksView {...baseProps} layout="split" />)
+    expect(screen.getAllByRole('button', { name: /For:/ })).toHaveLength(2)
+    expect(screen.getByText('Select a bookmark to see its details and notes.')).toBeTruthy()
+  })
+
+  it('split: selecting a row calls onSelect with its id', () => {
+    const onSelect = vi.fn()
+    render(<BookmarksView {...baseProps} onSelect={onSelect} layout="split" />)
+    fireEvent.click(screen.getByRole('button', { name: /Follow-up cost analysis/ }))
+    expect(onSelect).toHaveBeenCalledWith('bm-9')
+  })
+
+  it('stack with no selection: the list only', () => {
+    render(<BookmarksView {...baseProps} layout="stack" />)
+    expect(screen.getAllByRole('button', { name: /For:/ })).toHaveLength(2)
+    expect(titleLink()).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Back to bookmarks' })).toBeNull()
+  })
+
+  it('stack with a selection: the detail with a Back to bookmarks action', () => {
+    const onBack = vi.fn()
+    render(<BookmarksView {...baseProps} selectedId="bm-1" onBack={onBack} layout="stack" />)
+    expect(titleLink()).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to bookmarks' }))
+    expect(onBack).toHaveBeenCalledTimes(1)
+  })
+
+  it('no bookmarks: says so and how to make one', () => {
+    render(<BookmarksView {...baseProps} bookmarks={[]} layout="split" />)
+    expect(screen.getByText('No bookmarks yet.')).toBeTruthy()
+    expect(screen.getByText('Open Find reading on a claim, then bookmark a result.')).toBeTruthy()
+  })
+
+  it('filtered to nothing: says so, and Clear filters restores the list', () => {
+    render(
+      <BookmarksView
+        {...baseProps}
+        layout="split"
+        initialFilters={{ ...NO_FILTERS, evidenceType: 'Observational' }}
+      />,
+    )
+    expect(screen.getByText('No bookmarks match these filters.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(screen.getAllByRole('button', { name: /For:/ })).toHaveLength(2)
+  })
+})
+
+
+// criterion 14: settings stage row
+describe('criterion 14: SettingsStageRow', () => {
+  const modelOptions = [
+    { value: 'model-a', label: 'Model A' },
+    { value: 'model-b', label: 'Model B' },
+  ]
+  const props = () => ({
+    variant: 'desktop' as const,
+    stage: 'Structuring',
+    model: 'model-a',
+    modelOptions,
+    effort: 'low' as const,
+    onModelChange: vi.fn(),
+    onEffortChange: vi.fn(),
+  })
+
+  it('offers Low, Medium and High as the effort options', () => {
+    expect(EFFORT_OPTIONS.map((o) => o.label)).toEqual(['Low', 'Medium', 'High'])
+  })
+
+  it('uses select fields for model and effort', () => {
+    render(<SettingsStageRow {...props()} />)
+    expect(screen.getByRole('combobox', { name: 'Model' })).toBeTruthy()
+    expect(screen.getByRole('combobox', { name: 'Effort' })).toBeTruthy()
+  })
+
+  it('calls onEffortChange at once when effort is picked', () => {
+    const p = props()
+    render(<SettingsStageRow {...p} />)
+    fireEvent.click(screen.getByRole('combobox', { name: 'Effort' }))
+    const high = screen.getByRole('option', { name: 'High' })
+    fireEvent.pointerDown(high)
+    fireEvent.pointerUp(high)
+    fireEvent.click(high)
+    expect(p.onEffortChange).toHaveBeenCalledWith('high')
+  })
+
+  it('has no submit button, no form and no save button', () => {
+    const { container } = render(<SettingsStageRow {...props()} />)
+    expect(container.querySelector('button[type=submit]')).toBeNull()
+    expect(container.querySelector('form')).toBeNull()
+    expect(screen.queryByRole('button', { name: /save/i })).toBeNull()
+  })
+})

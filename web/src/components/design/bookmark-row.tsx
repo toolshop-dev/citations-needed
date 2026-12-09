@@ -1,0 +1,28 @@
+import { cn } from "@/lib/utils"
+import type { Bookmark } from "@/types/bookmarks"
+
+type BookmarkRowProps = {
+  bookmark: Pick<Bookmark, "id" | "title" | "authors" | "year" | "claimText">
+  selected: boolean
+  onSelect: (id: string) => void
+}
+
+export function BookmarkRow({ bookmark, selected, onSelect }: BookmarkRowProps) {
+  return (
+    <button
+      type="button"
+      aria-current={selected ? "true" : undefined}
+      onClick={() => onSelect(bookmark.id)}
+      className={cn(
+        "flex w-full min-w-0 flex-col gap-1 rounded-[var(--radius)] border border-border bg-card px-3 py-2.5 text-left text-parchment-accent hover:bg-accent",
+        selected && "border-parchment-accent bg-accent"
+      )}
+    >
+      <span className="text-sm font-semibold">{bookmark.title}</span>
+      <span className="text-xs text-parchment-muted-ink">
+        {bookmark.authors} · {bookmark.year}
+      </span>
+      <span className="truncate text-xs text-parchment-accent">{`For: ${bookmark.claimText}`}</span>
+    </button>
+  )
+}
