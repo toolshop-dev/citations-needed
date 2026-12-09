@@ -17,7 +17,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
       <dt className="text-xs text-parchment-muted-ink">{label}</dt>
-      <dd className="text-sm text-parchment-accent">{children}</dd>
+      <dd className="break-words text-sm text-parchment-accent">{children}</dd>
     </div>
   )
 }
@@ -68,7 +68,7 @@ export function ProvenanceDisclosure({ provenance: p, crossReferences, onOpenBoo
         <Row label="Saved">{p ? `Saved ${p.savedAt.slice(0, 10)}` : NOT_RECORDED}</Row>
       </dl>
       <CollapsibleSection title="Argument text as it was">
-        <p>{text(p?.argumentText)}</p>
+        <p className="break-words">{text(p?.argumentText)}</p>
       </CollapsibleSection>
       {crossReferences ? <ProvenanceCrossReferences crossReferences={crossReferences} onOpenBookmark={onOpenBookmark} /> : null}
     </CollapsibleSection>

@@ -503,3 +503,20 @@ describe('criterion 14: SettingsStageRow', () => {
     expect(screen.queryByRole('button', { name: /save/i })).toBeNull()
   })
 })
+
+// fix round 1: long unbroken text wraps instead of overflowing a phone width
+describe('fix round 1: long text breaks', () => {
+  it('lets provenance rows and the argument text break long words', () => {
+    const p = BOOKMARK_FIXTURE.provenance as ProvenanceRecord
+    render(<ProvenanceDisclosure provenance={p} crossReferences={null} onOpenBookmark={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'How this was found' }))
+    expect(screen.getByText(p.why).className).toContain('break-words')
+    fireEvent.click(screen.getByRole('button', { name: 'Argument text as it was' }))
+    expect(screen.getByText(p.argumentText).className).toContain('break-words')
+  })
+
+  it('lets note text break long words', () => {
+    render(<BookmarkNotes notes={[{ id: 'n9', text: 'https://example.org/' + 'z'.repeat(120), savedAt: '2026-11-03T10:00:00Z' }]} onAddNote={vi.fn()} onDeleteNote={vi.fn()} />)
+    expect(screen.getByText(/^https:\/\/example\.org\/z+$/).className).toContain('break-words')
+  })
+})
