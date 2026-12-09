@@ -127,27 +127,16 @@ describe('criterion 7: app runtime files untouched', () => {
     expect(forbidden).toEqual([])
   })
 
-  it('only changes new *.stories.tsx and test files under web/src/', () => {
-    // Tracked changes since the base commit, plus new files not yet added.
+  it('only changes new *.stories.tsx and test files under web/src/ on this branch (vs origin/main)', () => {
+    // The branch's own delta against origin/main: committed changes since the merge base,
+    // tracked edits not yet committed, and new files not yet added. Main's changes
+    // (#8, #10, #14, #15, #16) are not checked here.
     const run = (cmd: string) => execSync(cmd, { cwd: REPO, encoding: 'utf8' }).split('\n').filter(Boolean)
     const changed = [
-      ...run(`git diff --name-only ${BASE_COMMIT} -- web/src`),
+      ...run('git diff --name-only origin/main...HEAD -- web/src'),
+      ...run('git diff --name-only HEAD -- web/src'),
       ...run('git ls-files --others --exclude-standard -- web/src'),
     ]
-    // Issue #9 adds design components and lib files and edits DesignSystemPage (criterion 11).
-    const issue9 = new Set([
-      'web/src/components/ui/collapsible.tsx',
-      'web/src/lib/argument.ts',
-      'web/src/lib/claims.ts',
-      'web/src/pages/DesignSystemPage.tsx',
-      'web/src/components/design/argument-list-row.tsx',
-      'web/src/components/design/argument-composer.tsx',
-      'web/src/components/design/source-argument-card.tsx',
-      'web/src/components/design/claim-row.tsx',
-      'web/src/components/design/claim-row-state.ts',
-      'web/src/components/design/claim-tree.tsx',
-      'web/src/components/design/evidence-badge.tsx',
-    ])
     // Issue #11 adds the navigation, bookmark, provenance and settings components.
     const issue11 = new Set([
       'web/src/components/ui/dropdown-menu.tsx',
@@ -165,7 +154,7 @@ describe('criterion 7: app runtime files untouched', () => {
       'web/src/types/bookmarks.ts',
       'web/src/test/bookmark-fixture.ts',
     ])
-    const forbidden = changed.filter((f) => !allowed.test(f) && !isAllowed(f) && !issue9.has(f) && !issue11.has(f))
+    const forbidden = changed.filter((f) => !isAllowed(f) && !issue11.has(f))
     expect(forbidden).toEqual([])
   })
 
