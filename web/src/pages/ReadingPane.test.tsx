@@ -166,3 +166,29 @@ describe("criterion 14: result card and fallback list", () => {
     )
   })
 })
+
+describe("AC17: reading pane at phone width", () => {
+  afterEach(() => {
+    delete (window as { matchMedia?: unknown }).matchMedia
+  })
+
+  it("opens full screen, and closes from its Close reading action", async () => {
+    window.matchMedia = ((query: string) => ({
+      matches: /max-width:\s*767px/.test(query),
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia
+    renderApp({ "GET /api/claims/:id/reading": () => json(readingFixture({ runId: 40 })) })
+    await screen.findByText("Dose matters.")
+    fireEvent.click(findReadingOn("Dose matters."))
+    const dialog = await screen.findByRole("dialog")
+    expect(dialog.className).toContain("inset-0")
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close reading" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  })
+})
