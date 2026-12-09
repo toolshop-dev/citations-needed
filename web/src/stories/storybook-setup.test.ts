@@ -11,6 +11,19 @@ const BASE_COMMIT = 'fae34ef'
 
 const read = (rel: string) => readFileSync(`${WEB}${rel}`, 'utf8')
 
+// Files under web/src/ that a change may touch. Stories and tests are always allowed.
+// The design components are imported by the app runtime (DesignSystemPage), so only
+// the five new component files of #10 are listed; existing primitives are not.
+const NEW_DESIGN_COMPONENTS = [
+  'reading-pane.tsx',
+  'reading-toolbar.tsx',
+  'catalogue-hint.tsx',
+  'reading-result.tsx',
+  'fallback-search-list.tsx',
+].map((f) => `web/src/components/design/${f}`)
+const isAllowed = (file: string) =>
+  /\.stories\.tsx$|\.test\.tsx?$|\/setup\.ts$/.test(file) || NEW_DESIGN_COMPONENTS.includes(file)
+
 describe('criterion 1: package.json scripts', () => {
   const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> }
 
@@ -81,7 +94,6 @@ describe('criterion 7: app runtime files untouched', () => {
       ...run('git ls-files --others --exclude-standard -- web/src'),
     ]
     // Issue #9 adds design components and lib files and edits DesignSystemPage (criterion 11).
-    const allowed = /\.stories\.tsx$|\.test\.tsx?$|\/setup\.ts$/
     const issue9 = new Set([
       'web/src/components/ui/collapsible.tsx',
       'web/src/lib/argument.ts',
@@ -95,7 +107,7 @@ describe('criterion 7: app runtime files untouched', () => {
       'web/src/components/design/claim-tree.tsx',
       'web/src/components/design/evidence-badge.tsx',
     ])
-    const forbidden = changed.filter((f) => !allowed.test(f) && !issue9.has(f))
+    const forbidden = changed.filter((f) => !isAllowed(f) && !issue9.has(f))
     expect(forbidden).toEqual([])
   })
 
@@ -104,5 +116,15 @@ describe('criterion 7: app runtime files untouched', () => {
       const base = execSync(`git show ${BASE_COMMIT}:${f}`, { cwd: REPO, encoding: 'utf8' })
       expect(readFileSync(`${REPO}${f}`, 'utf8')).toBe(base)
     }
+  })
+})
+
+describe('app-files guard allowlist', () => {
+  it('flags an edit to an existing design primitive that the app imports', () => {
+    expect(isAllowed('web/src/components/design/bookmark-toggle.tsx')).toBe(false)
+  })
+
+  it('allows each of the five new design component files', () => {
+    for (const f of NEW_DESIGN_COMPONENTS) expect(isAllowed(f)).toBe(true)
   })
 })
