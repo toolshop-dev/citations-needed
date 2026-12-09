@@ -1,0 +1,7 @@
+# Local development only: publishes the database on the host so `npm run dev` can reach it.
+# Use with the base file: docker compose -f compose.yaml -f compose.dev.yaml up -d db
+# The Tilt stack reads compose.yaml alone, so it has no host port for the database.
+services:
+  db:
+    ports:
+      - "127.0.0.1:5432:5432"

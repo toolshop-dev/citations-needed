@@ -25,4 +25,5 @@ COPY --from=server-build /src/server/drizzle ./drizzle
 COPY --from=web-build /src/web/dist /app/web/dist
 USER node
 EXPOSE 3000
-CMD ["sh", "-c", "node dist/db/migrate.js && exec node dist/index.js"]
+# Migrations run in the compose "migrate" service, not on every start. See compose.yaml.
+CMD ["node", "dist/index.js"]

@@ -4,11 +4,20 @@
 
 Needs Node 24 and Docker (for the local Postgres).
 
-1. `docker compose up -d db` starts Postgres 17 on localhost:5432 with the credentials in `compose.yaml` (local development only).
-2. `cp .env.example .env` and replace the placeholders. `DATABASE_URL` must point at the database above, and each `AUTH_PASSWORD_*` must be a password you choose. `.env` is git-ignored; never commit it.
+1. `cp .env.example .env` and replace the placeholders. `POSTGRES_PASSWORD` is the database password, and `DATABASE_URL` must use the same password and point at the database in step 2. Each `AUTH_PASSWORD_*` must be a password you choose. The password goes into a URL, so avoid URL-reserved characters. `.env` is git-ignored; never commit it.
+2. `docker compose -f compose.yaml -f compose.dev.yaml up -d db` starts Postgres 17 on localhost:5432 (local development only). The Tilt stack reads `compose.yaml` alone, so it has no host port for the database.
 3. `npm run setup` installs the web and server dependencies (once).
 4. `npm --prefix server run migrate` creates the tables in `DATABASE_URL` (safe to run again).
-5. `npm run dev` starts the server on http://localhost:3000 and the front end on http://localhost:5173. Every request asks for one of the two users' basic-auth credentials.
+5. `npm run dev` starts the server on http://localhost:3000 and the front end on http://localhost:5173. Every request asks for one of the two users' basic-auth credentials. Port 3000 is also the Tilt app port, so stop one before starting the other.
+
+## Running with Tilt
+
+Needs Docker and [Tilt](https://docs.tilt.dev/install.html). `tilt up` runs the stack in `compose.yaml`: the database, a `migrate` service that applies the migrations once, then the app on http://127.0.0.1:3000 once the migrations have finished.
+
+1. `cp .env.example .env` and set `POSTGRES_PASSWORD` and the `AUTH_*` values. The containers take `DATABASE_URL` from the compose file, so the one in `.env` is not used by this stack.
+2. `tilt up` builds the image and starts the stack. Tilt shows each service's status and prints the dashboard address.
+3. `tilt down` stops the stack and keeps the database. The `pgdata` volume survives.
+4. To start from an empty database, run `docker compose down -v`. It deletes the `pgdata` volume, so the next `tilt up` creates the tables again.
 
 ## Authentication
 
@@ -18,7 +27,10 @@ Basic auth with two users, from `AUTH_USER_ONE`/`AUTH_PASSWORD_ONE` and `AUTH_US
 
 `docker build -t citations-needed .` builds the front end and the server into one image.
 
-The image takes its configuration only from the environment: `DATABASE_URL`, `AUTH_USER_ONE`, `AUTH_PASSWORD_ONE`, `AUTH_USER_TWO`, `AUTH_PASSWORD_TWO` and optionally `PORT` (default 3000). It runs the migrations, then the server. Basic auth sends credentials on every request, so put it behind HTTPS on any real host; the app does not terminate TLS.
+The image takes its configuration only from the environment: `DATABASE_URL`, `AUTH_USER_ONE`, `AUTH_PASSWORD_ONE`, `AUTH_USER_TWO`, `AUTH_PASSWORD_TWO` and optionally `PORT` (default 3000). Its command starts the server only. Migrations are a separate step: run `node dist/db/migrate.js` in the image before starting it, as the `migrate` service does in `compose.yaml`. Basic auth sends credentials on every request, so put it behind HTTPS on any real host; the app does not terminate TLS.
 
-Run it against the local database, for example:
-`docker run --rm -p 3000:3000 --env-file .env -e DATABASE_URL=postgres://postgres:postgres@host.docker.internal:5432/citations_needed citations-needed`
+Run the migrations, then the server, against the local database, for example:
+`docker run --rm --env-file .env -e DATABASE_URL=postgres://postgres:change-me@host.docker.internal:5432/citations_needed citations-needed node dist/db/migrate.js`
+`docker run --rm -p 3000:3000 --env-file .env -e DATABASE_URL=postgres://postgres:change-me@host.docker.internal:5432/citations_needed citations-needed`
+
+Replace `change-me` with the `POSTGRES_PASSWORD` in your `.env`.

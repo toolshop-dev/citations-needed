@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -21,12 +21,19 @@ function sectionsOf(markdown: string): Map<string, string> {
 }
 
 describe('environment variables', () => {
-  it('.env.example lists exactly the variables the server reads', () => {
+  it('.env.example lists exactly the variables the server and Compose read', () => {
     const read = new Set<string>()
     for (const file of sourceFiles(path.join(repoRoot, 'server/src'))) {
       const text = readFileSync(file, 'utf8')
       for (const match of text.matchAll(/['"]([A-Z][A-Z0-9_]+)['"]|\benv\.([A-Z][A-Z0-9_]+)/g)) {
         read.add(match[1] ?? match[2])
+      }
+    }
+    for (const file of ['compose.yaml', 'compose.dev.yaml']) {
+      const composePath = path.join(repoRoot, file)
+      if (!existsSync(composePath)) continue
+      for (const match of readFileSync(composePath, 'utf8').matchAll(/\$\{([A-Z][A-Z0-9_]*)/g)) {
+        read.add(match[1])
       }
     }
     const example = readFileSync(path.join(repoRoot, '.env.example'), 'utf8')
@@ -37,6 +44,11 @@ describe('environment variables', () => {
         .filter((name): name is string => Boolean(name)),
     )
     expect([...listed].sort()).toEqual([...read].sort())
+  })
+
+  it('.env.example lists POSTGRES_PASSWORD, which Compose reads for the database', () => {
+    const example = readFileSync(path.join(repoRoot, '.env.example'), 'utf8')
+    expect(example).toMatch(/^POSTGRES_PASSWORD=/m)
   })
 
   it('.env.example holds placeholders only', () => {
@@ -68,5 +80,22 @@ describe('README', () => {
     const body = sections.get('Building the image')
     expect(body).toBeDefined()
     expect(body).toMatch(/docker build/)
+  })
+
+  it('has a Running with Tilt section covering up, down, the reset and the migrate service', () => {
+    const body = sections.get('Running with Tilt')
+    expect(body).toBeDefined()
+    expect(body).toMatch(/tilt up/)
+    expect(body).toMatch(/tilt down/)
+    expect(body).toMatch(/docker compose down -v/)
+    expect(body).toMatch(/migrate/)
+  })
+
+  it('Local setup uses compose.dev.yaml, and says the Tilt stack has no database host port', () => {
+    const body = sections.get('Local setup')
+    expect(body).toMatch(/docker compose -f compose\.yaml -f compose\.dev\.yaml/)
+    expect(body).not.toMatch(/docker compose up -d db/)
+    expect(body).toMatch(/Tilt/)
+    expect(body).toMatch(/no host port/)
   })
 })
