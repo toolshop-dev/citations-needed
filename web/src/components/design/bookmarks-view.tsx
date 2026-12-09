@@ -96,6 +96,7 @@ export function BookmarksView({
 
   const detailFor = (b: Bookmark) => (
     <BookmarkDetail
+      key={b.id}
       bookmark={b}
       onStatusChange={(status) => onStatusChange(b.id, status)}
       onAddNote={(text) => onAddNote(b.id, text)}
