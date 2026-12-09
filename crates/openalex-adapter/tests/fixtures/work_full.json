@@ -1,0 +1,20 @@
+{
+  "id": "https://openalex.org/W2741809807",
+  "doi": "https://doi.org/10.1000/example.2019.001",
+  "title": "Example Study of Sample Things",
+  "display_name": "Example Study of Sample Things",
+  "publication_year": 2019,
+  "cited_by_count": 412,
+  "open_access": { "is_oa": true, "oa_status": "gold" },
+  "primary_location": { "source": { "display_name": "Journal of Examples" } },
+  "authorships": [
+    { "author": { "display_name": "Ada Lovelace" } },
+    { "author": { "display_name": "Alan Turing" } }
+  ],
+  "abstract_inverted_index": {
+    "is": [2],
+    "Sample": [1],
+    "works.": [3],
+    "This": [0]
+  }
+}
