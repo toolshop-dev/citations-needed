@@ -17,13 +17,17 @@ export function requireEnv(env: Env, name: string): string {
   return value
 }
 
+export function loadUsers(env: Env): AuthUser[] {
+  return [
+    { name: requireEnv(env, 'AUTH_USER_ONE'), password: requireEnv(env, 'AUTH_PASSWORD_ONE') },
+    { name: requireEnv(env, 'AUTH_USER_TWO'), password: requireEnv(env, 'AUTH_PASSWORD_TWO') },
+  ]
+}
+
 export function loadConfig(env: Env = process.env): Config {
   return {
     databaseUrl: requireEnv(env, 'DATABASE_URL'),
-    users: [
-      { name: requireEnv(env, 'AUTH_USER_ONE'), password: requireEnv(env, 'AUTH_PASSWORD_ONE') },
-      { name: requireEnv(env, 'AUTH_USER_TWO'), password: requireEnv(env, 'AUTH_PASSWORD_TWO') },
-    ],
+    users: loadUsers(env),
     port: Number(env.PORT || 3000),
     webDistDir:
       env.WEB_DIST_DIR || fileURLToPath(new URL('../../web/dist', import.meta.url)),

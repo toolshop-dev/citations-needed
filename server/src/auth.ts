@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
-import type { RequestHandler } from 'express'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { AuthUser } from './config.ts'
 
 // Hashing both sides gives timingSafeEqual inputs of equal length, which it requires.
@@ -13,12 +13,14 @@ function parseBasic(header: string | undefined): [name: string, password: string
   return colon < 0 ? undefined : [decoded.slice(0, colon), decoded.slice(colon + 1)]
 }
 
-export function basicAuth(users: AuthUser[]): RequestHandler {
+export function basicAuth(users: AuthUser[]) {
   const expected = users.map((u) => ({ name: u.name, passwordDigest: digest(u.password) }))
-  return (req, res, next) => {
+  return (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const [name = '', password = ''] = parseBasic(req.headers.authorization) ?? []
     const user = expected.find((u) => u.name === name)
     if (user && timingSafeEqual(digest(password), user.passwordDigest)) return next()
-    res.set('WWW-Authenticate', 'Basic realm="citations-needed"').status(401).end()
+    res.setHeader('WWW-Authenticate', 'Basic realm="citations-needed"')
+    res.statusCode = 401
+    res.end()
   }
 }
