@@ -1,0 +1,13 @@
+{
+  "name": "citations-needed",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "npm ci --prefix web && npm ci --prefix server",
+    "dev": "node scripts/dev.mjs",
+    "build": "npm --prefix web run build && npm --prefix server run build",
+    "test": "npm --prefix server test && npm --prefix web test && node --test \"scripts/*.test.mjs\"",
+    "lint": "npm --prefix web run lint && npm --prefix server run lint",
+    "start": "npm --prefix server start"
+  }
+}
