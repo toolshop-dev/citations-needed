@@ -1,0 +1,31 @@
+import { fileURLToPath } from 'node:url'
+
+type Env = Record<string, string | undefined>
+
+export type AuthUser = { name: string; password: string }
+
+export type Config = {
+  databaseUrl: string
+  users: AuthUser[]
+  port: number
+  webDistDir: string
+}
+
+export function requireEnv(env: Env, name: string): string {
+  const value = env[name]
+  if (!value) throw new Error(`Missing required environment variable ${name}`)
+  return value
+}
+
+export function loadConfig(env: Env = process.env): Config {
+  return {
+    databaseUrl: requireEnv(env, 'DATABASE_URL'),
+    users: [
+      { name: requireEnv(env, 'AUTH_USER_ONE'), password: requireEnv(env, 'AUTH_PASSWORD_ONE') },
+      { name: requireEnv(env, 'AUTH_USER_TWO'), password: requireEnv(env, 'AUTH_PASSWORD_TWO') },
+    ],
+    port: Number(env.PORT || 3000),
+    webDistDir:
+      env.WEB_DIST_DIR || fileURLToPath(new URL('../../web/dist', import.meta.url)),
+  }
+}
