@@ -35,3 +35,34 @@ describe("criterion 4: SourceArgumentCard", () => {
     expect(screen.getByText(TEXT)).toBeTruthy()
   })
 })
+
+describe("criterion 1 and 3: linked spans in the argument view", () => {
+  const found = {
+    id: 1,
+    start: 0,
+    end: 18,
+    quote: "Rents rise when",
+    status: "found" as const,
+    claims: [{ id: 7, text: "Rents rise with supply." }, { id: 8, text: "Supply limits rents." }],
+    bookmarks: [{ id: 3, title: "Housing supply and rents" }],
+  }
+  const lost = { ...found, id: 2, status: "lost" as const, quote: "Gone passage", claims: [], bookmarks: [] }
+
+  it("highlights a found span in the text and lists the claims and bookmarks behind it", () => {
+    const { container } = render(<SourceArgumentCard text={TEXT} spans={[found]} />)
+    const mark = container.querySelector('mark[data-slot="span-highlight"]')
+    expect(mark?.textContent).toBe(TEXT.slice(0, 18))
+    expect(screen.getByRole("list", { name: "Linked passages" })).toBeTruthy()
+    expect(screen.getByText("Rents rise with supply.")).toBeTruthy()
+    expect(screen.getByText("Supply limits rents.")).toBeTruthy()
+    expect(screen.getByText("Housing supply and rents")).toBeTruthy()
+  })
+
+  it("marks a lost span as lost, shows its saved quote, and does not highlight it", () => {
+    const { container } = render(<SourceArgumentCard text={TEXT} spans={[lost]} />)
+    expect(container.querySelector('mark[data-slot="span-highlight"]')).toBeNull()
+    expect(screen.getByText(/Passage changed/)).toBeTruthy()
+    expect(screen.getByText("Gone passage")).toBeTruthy()
+  })
+})
+
