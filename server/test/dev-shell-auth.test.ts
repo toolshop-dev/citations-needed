@@ -36,13 +36,18 @@ const AUTH_ENV = {
 
 describe('dev shell basic auth', () => {
   let server: Server | undefined
+  let previous: Record<string, string | undefined> = {}
 
   beforeEach(() => {
+    previous = Object.fromEntries(Object.keys(AUTH_ENV).map((name) => [name, process.env[name]]))
     Object.assign(process.env, AUTH_ENV)
   })
 
   afterEach(async () => {
-    for (const name of Object.keys(AUTH_ENV)) delete process.env[name]
+    for (const [name, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[name]
+      else process.env[name] = value
+    }
     await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()))
     server = undefined
   })
@@ -75,7 +80,8 @@ describe('dev shell basic auth', () => {
   })
 
   it('dev shell fails closed when AUTH_* is missing', async () => {
-    delete process.env.AUTH_PASSWORD_TWO
+    // An empty value shadows the repo-root .env that loadEnv reads (process.env wins) and requireEnv rejects it.
+    process.env.AUTH_PASSWORD_TWO = ''
     const plugin = await devShellAuth()
     expect(() =>
       plugin.configureServer({ config: { mode: 'development' }, middlewares: { use() {} } }),
