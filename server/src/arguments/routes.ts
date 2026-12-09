@@ -5,6 +5,7 @@ import { argumentTitle, createArgument, getArgument, listArgumentSummaries } fro
 import {
   addBookmarkNote,
   createBookmarkForCandidate,
+  crossReferencesFor,
   deleteBookmark,
   deleteBookmarkNote,
   getBookmark,
@@ -174,7 +175,12 @@ export function createArgumentsRouter({ db }: { db: Database }): Router {
       const found = await getBookmark(db, ownerId, id)
       if (!found) return sendNotFound(res)
       const notes = await listBookmarkNotes(db, ownerId, id)
-      res.json({ ...bookmarkBody(found), notes: notes.map((n) => ({ id: n.id, text: n.text, savedAt: isoDate(n.savedAt) })) })
+      const crossReferences = await crossReferencesFor(db, ownerId, found)
+      res.json({
+        ...bookmarkBody(found),
+        notes: notes.map((n) => ({ id: n.id, text: n.text, savedAt: isoDate(n.savedAt) })),
+        crossReferences,
+      })
     } catch (error) {
       sendFailure(res, error)
     }

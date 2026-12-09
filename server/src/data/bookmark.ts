@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, sql } from 'drizzle-orm'
 import { type Database, queryRows } from '../db/client.ts'
-import { bookmark, bookmarkNote, runCandidate } from '../db/schema.ts'
+import { bookmark, bookmarkNote, run, runCandidate } from '../db/schema.ts'
 import type { Candidate } from '../pipeline/find-reading.ts'
 import { NotFoundError } from './errors.ts'
 
@@ -230,6 +230,54 @@ export async function setBookmarkStatus(db: Database, ownerId: number, id: numbe
     .where(and(eq(bookmark.id, id), eq(bookmark.ownerId, ownerId)))
     .returning({ id: bookmark.id })
   if (updated.length === 0) throw new NotFoundError()
+}
+
+export type CrossReferences = {
+  surfacedFor: Array<{ claimId: string; text: string; selected: boolean; current: boolean }>
+  otherBookmarks: Array<{ id: number; claimText: string }>
+}
+
+/**
+ * Where else the bookmark's work and claim appear, for the owner. surfacedFor is every claim of the owner whose
+ * run surfaced the work, with whether any such run selected it, and the bookmark's own claim marked current.
+ * otherBookmarks are the owner's other bookmarks of the same work.
+ */
+export async function crossReferencesFor(
+  db: Database,
+  ownerId: number,
+  found: { id: number; workId: number; runId: number | null },
+): Promise<CrossReferences> {
+  const [origin] = found.runId === null
+    ? []
+    : await db.select({ claimId: run.claimId }).from(run).where(and(eq(run.id, found.runId), eq(run.ownerId, ownerId)))
+  const currentClaimId = origin?.claimId
+
+  const claims = await queryRows<{ claimId: number; text: string; selected: boolean }>(db, sql`
+    SELECT c.id AS "claimId", c.text AS text, bool_or(rc.selected) AS selected
+    FROM run_candidate rc
+    JOIN run r ON r.id = rc.run_id
+    JOIN claim c ON c.id = r.claim_id
+    WHERE rc.owner_id = ${ownerId}::integer AND rc.work_id = ${found.workId}::integer
+    GROUP BY c.id, c.text
+    ORDER BY c.id`)
+
+  const others = await db
+    .select({ id: bookmark.id, snapshot: bookmark.snapshotJson })
+    .from(bookmark)
+    .where(and(eq(bookmark.ownerId, ownerId), eq(bookmark.workId, found.workId)))
+    .orderBy(asc(bookmark.id))
+
+  return {
+    surfacedFor: claims.map((c) => ({
+      claimId: String(c.claimId),
+      text: c.text,
+      selected: c.selected,
+      current: c.claimId === currentClaimId,
+    })),
+    otherBookmarks: others
+      .filter((b) => b.id !== found.id)
+      .map((b) => ({ id: b.id, claimText: (b.snapshot as BookmarkSnapshot).claimText })),
+  }
 }
 
 const bookmarkColumns = {

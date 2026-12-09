@@ -486,6 +486,32 @@ describe('AC4: a bookmark stores its provenance when it is saved', () => {
   })
 })
 
+describe('AC5: GET /api/bookmarks/:id crossReferences', () => {
+  it('lists every claim of the owner whose run surfaced the work, with selected and current marked, and the other bookmarks of the work', async () => {
+    // The focus claim also surfaces W1, but does not select it.
+    const focusRun = await storeReading(ctx.db, alice, claimId, {
+      queries: ['focus trial'],
+      candidates: [candidate('k1', 'W1', 'Caffeine and attention')],
+      selected: [],
+      fallbackSearches: [],
+    }, MODELS)
+    const adenosine = (await (await send('POST', '/api/bookmarks', { runId, openalexId: 'W1' }, ALICE)).json()) as { id: number }
+    const focus = (await (await send('POST', '/api/bookmarks', { runId: focusRun, openalexId: 'W1' }, ALICE)).json()) as { id: number }
+
+    const detail = (await (await get(`/api/bookmarks/${adenosine.id}`, ALICE)).json()) as { crossReferences: Record<string, unknown> }
+    expect(detail.crossReferences).toEqual({
+      surfacedFor: [
+        { claimId: String(claimId), text: 'Coffee improves focus.', selected: false, current: false },
+        { claimId: String(claimIdWithReading), text: 'Caffeine blocks adenosine.', selected: true, current: true },
+      ],
+      otherBookmarks: [{ id: focus.id, claimText: 'Coffee improves focus.' }],
+    })
+
+    const other = (await (await get(`/api/bookmarks/${focus.id}`, ALICE)).json()) as { crossReferences: { otherBookmarks: unknown[] } }
+    expect(other.crossReferences.otherBookmarks).toEqual([{ id: adenosine.id, claimText: 'Caffeine blocks adenosine.' }])
+  })
+})
+
 describe('N1, N2: body limit, NUL bytes and failure logging', () => {
   it('answers 413 with a fixed body for a body over the JSON limit', async () => {
     const res = await send('POST', '/api/arguments', JSON.stringify({ text: 'x'.repeat(150_000) }), ALICE)
