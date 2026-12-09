@@ -1,0 +1,70 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { cleanup, render, screen, waitFor } from "@testing-library/react"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import { App } from "@/App"
+import { ARGUMENT_ROWS, BOOKMARK_ROWS } from "@/test/api-fixtures"
+import { json, stubApi, type Routes } from "@/test/fake-api"
+import { vi } from "vitest"
+
+const baseRoutes: Routes = {
+  "GET /api/bookmarks": () => json(BOOKMARK_ROWS),
+  "GET /api/arguments": () => json(ARGUMENT_ROWS),
+  "GET /api/arguments/:id": () =>
+    json({ id: 7, title: "Coffee improves focus", text: "Coffee improves focus.", claims: [] }),
+}
+
+function renderAt(hash: string, routes: Routes = baseRoutes) {
+  window.location.hash = hash
+  stubApi(routes)
+  return render(
+    <TooltipProvider>
+      <App />
+    </TooltipProvider>,
+  )
+}
+
+beforeEach(() => {
+  window.location.hash = ""
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  window.location.hash = ""
+})
+
+describe("criterion 8: routes, header and bookmark count", () => {
+  it("#/arguments renders the arguments list and marks Arguments as current", async () => {
+    renderAt("#/arguments")
+    expect(await screen.findByRole("heading", { name: "Arguments" })).toBeTruthy()
+    expect(screen.getByRole("link", { name: "Arguments" }).getAttribute("aria-current")).toBe("page")
+    expect(screen.getByRole("link", { name: /Bookmarks/ }).getAttribute("aria-current")).toBeNull()
+  })
+
+  it("#/arguments/new renders the New argument screen", async () => {
+    renderAt("#/arguments/new")
+    expect(await screen.findByRole("heading", { name: "New argument" })).toBeTruthy()
+    expect(screen.getByRole("textbox")).toBeTruthy()
+  })
+
+  it("#/arguments/:id renders the argument view with its title", async () => {
+    renderAt("#/arguments/7")
+    expect(await screen.findByRole("heading", { name: "Coffee improves focus" })).toBeTruthy()
+  })
+
+  it("#/bookmarks renders the bookmarks screen and marks Bookmarks as current", async () => {
+    renderAt("#/bookmarks")
+    expect(await screen.findByRole("heading", { name: "Bookmarks" })).toBeTruthy()
+    expect(screen.getByRole("link", { name: /Bookmarks/ }).getAttribute("aria-current")).toBe("page")
+  })
+
+  it("shows the bookmark count from GET /api/bookmarks in the header", async () => {
+    renderAt("#/arguments")
+    await waitFor(() => expect(screen.getByRole("link", { name: /Bookmarks/ }).textContent).toContain("2"))
+  })
+
+  it("keeps the design system page at #/design", async () => {
+    renderAt("#/design")
+    expect(await screen.findByText(/design/i, { selector: "h1, h2, h3, p" })).toBeTruthy()
+  })
+})

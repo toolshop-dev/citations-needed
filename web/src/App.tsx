@@ -1,0 +1,41 @@
+import { AppHeader, type NavDestinationId } from "@/components/design/app-header"
+import { DesignSystemPage } from "@/pages/DesignSystemPage"
+import { ArgumentPage } from "@/pages/ArgumentPage"
+import { ArgumentsPage } from "@/pages/ArgumentsPage"
+import { BookmarksPage } from "@/pages/BookmarksPage"
+import { NewArgumentPage } from "@/pages/NewArgumentPage"
+import { useBookmarks } from "@/lib/use-bookmarks"
+import { hashHref, useRoute } from "@/lib/router"
+
+export function App() {
+  const route = useRoute()
+  const bookmarks = useBookmarks()
+
+  if (route.name === "design") return <DesignSystemPage />
+
+  const current: NavDestinationId | undefined =
+    route.name === "bookmarks" ? "bookmarks" : route.name === "not-found" ? undefined : "arguments"
+
+  return (
+    <div className="min-h-dvh bg-parchment-sheet text-parchment-ink">
+      <AppHeader variant="desktop" bookmarkCount={bookmarks.items.length} current={current} toHref={hashHref} />
+      <main className="mx-auto flex w-full max-w-[900px] flex-col gap-6 px-4 py-6">
+        {route.name === "arguments" ? <ArgumentsPage /> : null}
+        {route.name === "new-argument" ? <NewArgumentPage /> : null}
+        {route.name === "argument" ? (
+          <ArgumentPage
+            key={route.id}
+            id={route.id}
+            structure={route.structure}
+            bookmarks={bookmarks.items}
+            onBookmarksChanged={bookmarks.reload}
+          />
+        ) : null}
+        {route.name === "bookmarks" ? (
+          <BookmarksPage id={route.id} bookmarks={bookmarks.items} status={bookmarks.status} onChanged={bookmarks.reload} />
+        ) : null}
+        {route.name === "not-found" ? <p className="text-sm text-parchment-muted-ink">This page does not exist.</p> : null}
+      </main>
+    </div>
+  )
+}

@@ -1,0 +1,53 @@
+import { ArgumentListRow } from "@/components/design/argument-list-row"
+import { ArgumentSkeletonRow } from "@/components/design/argument-skeleton-row"
+import { FeedbackMessage } from "@/components/design/feedback-message"
+import { buttonVariants } from "@/components/ui/button"
+import { listArguments } from "@/lib/api"
+import { shortDate } from "@/lib/format"
+import { hashHref, navigate } from "@/lib/router"
+import { useRequest } from "@/lib/request"
+
+const SKELETON_ROWS = [0, 1, 2]
+
+export function ArgumentsPage() {
+  const list = useRequest((signal) => listArguments(signal), [])
+
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="font-heading text-2xl text-parchment-ink">Arguments</h1>
+        <a href={hashHref("/arguments/new")} className={buttonVariants()}>
+          New argument
+        </a>
+      </div>
+
+      {list.status === "loading" ? (
+        <div aria-busy="true" className="flex flex-col gap-4">
+          {SKELETON_ROWS.map((i) => (
+            <ArgumentSkeletonRow key={i} />
+          ))}
+        </div>
+      ) : list.status === "error" ? (
+        <FeedbackMessage variant="error" onAction={list.retry} />
+      ) : list.data.length === 0 ? (
+        <FeedbackMessage variant="empty" onAction={() => navigate("/arguments/new")} />
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {list.data.map((row) => (
+            <li key={row.id}>
+              <a href={hashHref(`/arguments/${row.id}`)} className="block">
+                <ArgumentListRow
+                  title={row.title}
+                  claimCount={row.claimCount}
+                  flaggedCount={row.flaggedCount}
+                  bookmarkCount={row.bookmarkCount}
+                  lastChanged={shortDate(row.updatedAt)}
+                />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
