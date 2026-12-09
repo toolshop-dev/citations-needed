@@ -1,0 +1,64 @@
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import path from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const repoRoot = path.resolve(import.meta.dirname, '../..')
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((entry) => {
+    const full = path.join(dir, entry)
+    return statSync(full).isDirectory() ? sourceFiles(full) : full.endsWith('.ts') ? [full] : []
+  })
+}
+
+function sectionsOf(markdown: string): Map<string, string> {
+  const sections = new Map<string, string>()
+  for (const chunk of markdown.split(/^## /m).slice(1)) {
+    const [heading, ...body] = chunk.split('\n')
+    sections.set(heading.trim(), body.join('\n'))
+  }
+  return sections
+}
+
+describe('environment variables', () => {
+  it('.env.example lists exactly the variables the server reads', () => {
+    const read = new Set<string>()
+    for (const file of sourceFiles(path.join(repoRoot, 'server/src'))) {
+      const text = readFileSync(file, 'utf8')
+      for (const match of text.matchAll(/['"]([A-Z][A-Z0-9_]+)['"]|\benv\.([A-Z][A-Z0-9_]+)/g)) {
+        read.add(match[1] ?? match[2])
+      }
+    }
+    const example = readFileSync(path.join(repoRoot, '.env.example'), 'utf8')
+    const listed = new Set(
+      example
+        .split('\n')
+        .map((line) => /^([A-Z][A-Z0-9_]*)=/.exec(line)?.[1])
+        .filter((name): name is string => Boolean(name)),
+    )
+    expect([...listed].sort()).toEqual([...read].sort())
+  })
+
+  it('.env.example holds placeholders only', () => {
+    const example = readFileSync(path.join(repoRoot, '.env.example'), 'utf8')
+    expect(example).not.toMatch(/AUTH_PASSWORD_\w+=(?!change-me)/)
+  })
+})
+
+describe('README', () => {
+  const sections = sectionsOf(readFileSync(path.join(repoRoot, 'README.md'), 'utf8'))
+
+  it('has a Local setup section that mentions npm run dev, DATABASE_URL and docker compose', () => {
+    const body = sections.get('Local setup')
+    expect(body).toBeDefined()
+    expect(body).toMatch(/npm run dev/)
+    expect(body).toMatch(/DATABASE_URL/)
+    expect(body).toMatch(/docker compose/)
+  })
+
+  it('has a Building the image section that mentions docker build', () => {
+    const body = sections.get('Building the image')
+    expect(body).toBeDefined()
+    expect(body).toMatch(/docker build/)
+  })
+})

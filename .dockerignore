@@ -1,0 +1,8 @@
+.git
+.inky
+.env
+**/.env
+**/node_modules
+**/dist
+**/storybook-static
+.DS_Store
