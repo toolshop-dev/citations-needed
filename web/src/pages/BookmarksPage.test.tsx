@@ -66,3 +66,16 @@ describe("F3: bookmark links", () => {
     expect(document.querySelector('a[href^="javascript:"]')).toBeNull()
   })
 })
+
+describe("N3: destructive text token", () => {
+  it("uses the parchment destructive token for the remove action", () => {
+    const row = {
+      id: "b8", runId: 1, openalexId: "W8", title: "Some title", url: "https://example.org/W8", authors: "", year: "2024",
+      venue: "", access: "open access", abstract: "", doi: null, claimText: "A claim", argumentTitle: "Arg", createdAt: "2026-01-01T00:00:00Z",
+    }
+    render(<BookmarksPage id="b8" bookmarks={[row]} status="ready" onChanged={() => {}} />)
+    const remove = screen.getByRole("button", { name: "Remove bookmark" })
+    expect(remove.className).toContain("text-parchment-destructive-ink")
+    expect(remove.className).not.toMatch(/(^|\s)text-destructive(\s|$)/)
+  })
+})

@@ -73,7 +73,7 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
             {actionError ? (
               <p role="alert" className="text-sm text-parchment-destructive-ink">{actionError}</p>
             ) : null}
-            <Button variant="ghost" className="self-start text-destructive" onClick={() => remove(selected)}>
+            <Button variant="ghost" className="self-start text-parchment-destructive-ink" onClick={() => remove(selected)}>
               Remove bookmark
             </Button>
           </article>
