@@ -1,5 +1,6 @@
 // The server's JSON, typed as the screens use it. Errors carry the status only, never the body.
 import type { Recency } from "@/lib/claims"
+import type { ArgumentSpan } from "@/lib/spans"
 import type { CrossReference, Note, ProvenanceRecord } from "@/types/bookmarks"
 
 export class ApiError extends Error {
@@ -32,7 +33,7 @@ export type ServerClaim = {
   hasReading?: boolean
 }
 
-export type ArgumentDetail = { id: number; title: string; text: string; claims: ServerClaim[] }
+export type ArgumentDetail = { id: number; title: string; text: string; claims: ServerClaim[]; spans?: ArgumentSpan[] }
 
 export type Candidate = {
   id: string

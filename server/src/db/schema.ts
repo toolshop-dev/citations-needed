@@ -165,3 +165,46 @@ export const workLink = pgTable(
     check('work_link_one_target', sql`(${t.claimId} is null) <> (${t.bookmarkId} is null)`),
   ],
 )
+
+// A passage of an argument's text, as a range of UTF-16 offsets (the offsets String.slice reads) with the quote
+// it covered when it was made. Status is `found` while the quote still appears in the argument's text and `lost`
+// once it does not; a lost span keeps its quote, and nothing deletes it.
+export const span = pgTable(
+  'span',
+  {
+    id: id(),
+    ownerId: integer('owner_id').notNull().references(() => users.id),
+    argumentId: integer('argument_id').notNull().references(() => argument.id, { onDelete: 'cascade' }),
+    startOffset: integer('start_offset').notNull(),
+    endOffset: integer('end_offset').notNull(),
+    quote: text('quote').notNull(),
+    status: text('status').notNull().default('found'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('span_owner').on(t.ownerId),
+    index('span_argument').on(t.argumentId),
+    check('span_status', sql`${t.status} in ('found', 'lost')`),
+    check('span_range', sql`${t.startOffset} >= 0 and ${t.endOffset} > ${t.startOffset}`),
+  ],
+)
+
+// Links one span to a claim or to a bookmark that rests on it. Exactly one of claim_id and bookmark_id is set.
+// A span can link to any number of claims and bookmarks, and each of them to any number of spans.
+export const spanLink = pgTable(
+  'span_link',
+  {
+    id: id(),
+    ownerId: integer('owner_id').notNull().references(() => users.id),
+    spanId: integer('span_id').notNull().references(() => span.id, { onDelete: 'cascade' }),
+    claimId: integer('claim_id').references(() => claim.id, { onDelete: 'cascade' }),
+    bookmarkId: integer('bookmark_id').references(() => bookmark.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('span_link_owner').on(t.ownerId),
+    uniqueIndex('span_link_claim').on(t.spanId, t.claimId).where(sql`${t.claimId} is not null`),
+    uniqueIndex('span_link_bookmark').on(t.spanId, t.bookmarkId).where(sql`${t.bookmarkId} is not null`),
+    check('span_link_one_target', sql`(${t.claimId} is null) <> (${t.bookmarkId} is null)`),
+  ],
+)

@@ -5,6 +5,7 @@ import { getArgument } from '../data/argument.ts'
 import { storeReading, withAlsoSurfacedFor, type RunModels } from '../data/candidate.ts'
 import { getClaim, listChildClaimTexts, storeClaimTree } from '../data/claim.ts'
 import { NotFoundError } from '../data/errors.ts'
+import { relocateSpans } from '../data/span.ts'
 import { stageConfigFor } from '../data/settings.ts'
 import { basicAuth as verifyBasicAuth } from '../data/users.ts'
 import type { Database } from '../db/client.ts'
@@ -104,6 +105,8 @@ export function createPipelineRouter({ db, pipeline }: { db: Database; pipeline:
       const settings = await settingsFor(db, ownerId, pipeline)
       const claims = await runStructure(found.text, { call: stageCall('structure', settings) })
       const stored = await storeClaimTree(db, ownerId, argumentId, claims)
+      // Spans are re-found against the text the tree was built from, so a span whose passage moved is kept and one whose passage changed is marked lost.
+      await relocateSpans(db, ownerId, argumentId, found.text)
       res.json(
         claims.map((c) => ({
           ...c,

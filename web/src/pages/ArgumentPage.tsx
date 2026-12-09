@@ -190,7 +190,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
   return (
     <article className="flex flex-col gap-6">
       <h1 className="font-heading text-2xl text-parchment-ink">{argument.title}</h1>
-      <SourceArgumentCard text={argument.text} structuring={view.kind === "structuring"} />
+      <SourceArgumentCard text={argument.text} spans={argument.spans} structuring={view.kind === "structuring"} />
 
       <section aria-label="Claims" className="flex flex-col gap-3">
         <h2 className="text-[12px] font-semibold uppercase tracking-wide text-parchment-muted-ink">Claims</h2>
