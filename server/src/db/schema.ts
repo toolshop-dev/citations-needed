@@ -112,6 +112,20 @@ export const bookmarkNote = pgTable(
   (t) => [index('bookmark_note_owner').on(t.ownerId), index('bookmark_note_bookmark').on(t.bookmarkId)],
 )
 
+// The model and effort one owner chose for one pipeline stage. A missing row means the env default applies.
+export const stageSetting = pgTable(
+  'stage_setting',
+  {
+    id: id(),
+    ownerId: integer('owner_id').notNull().references(() => users.id),
+    stage: text('stage').notNull(),
+    model: text('model').notNull(),
+    effort: text('effort').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('stage_setting_owner_stage').on(t.ownerId, t.stage)],
+)
+
 export const runCandidate = pgTable(
   'run_candidate',
   {
