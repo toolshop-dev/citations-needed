@@ -5,7 +5,7 @@ import path from 'node:path'
 import type { Server } from 'node:http'
 import { createProviderRegistry } from 'ai'
 import { MockLanguageModelV4 } from 'ai/test'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../src/app.ts'
 import { createArgument } from '../src/data/argument.ts'
 import { storeClaimTree } from '../src/data/claim.ts'
@@ -342,6 +342,52 @@ describe('pipeline routes: failures', () => {
       const after = await ctx.db.select({ id: run.id }).from(run).where(eq(run.claimId, claimId))
       expect(after.length).toBe(before.length)
     } finally {
+      await new Promise<void>((resolve) => failing.server.close(() => resolve()))
+    }
+  })
+})
+
+// A non-JSON line is kept as { raw } so a test can see what was written.
+function parseOrRaw(line: string): Record<string, unknown> {
+  try {
+    return JSON.parse(line) as Record<string, unknown>
+  } catch {
+    return { raw: line }
+  }
+}
+
+describe('pipeline routes: logged failures', () => {
+  it('logs one OpenAlex failure line with the operation, status, service message and the request ID', async () => {
+    const lines: Array<Record<string, unknown>> = []
+    const previousEnv = process.env.NODE_ENV
+    process.env.NODE_ENV = 'production'
+    for (const method of ['log', 'warn', 'error'] as const) {
+      vi.spyOn(console, method).mockImplementation((line: unknown) => {
+        lines.push(parseOrRaw(String(line)))
+      })
+    }
+    // Only the keyword search fails, so the reading stage fails on one OpenAlex call.
+    const failing = await startApp(
+      servicesFor(stageModel(), async (_url, query) => {
+        if (query.some(([name]) => name === 'search')) {
+          throw new OpenAlexError('status', 'OpenAlex returned HTTP 503', 503, { serviceMessage: 'The service is busy.' })
+        }
+        return { results: [] }
+      }),
+    )
+    try {
+      const res = await fetch(`${failing.base}/api/claims/${claimId}/reading`, {
+        method: 'POST',
+        headers: { Cookie: sessionCookie(ALICE), 'X-Request-Id': 'reading-503' },
+      })
+      expect(res.status).toBe(502)
+      expect(res.headers.get('x-request-id')).toBe('reading-503')
+      const failures = lines.filter((line) => line.msg === 'OpenAlex call failed')
+      expect(failures).toHaveLength(1)
+      expect(failures[0]).toMatchObject({ service: 'openalex', operation: 'keyword', status: 503, serviceMessage: 'The service is busy.', requestId: 'reading-503' })
+    } finally {
+      process.env.NODE_ENV = previousEnv
+      vi.restoreAllMocks()
       await new Promise<void>((resolve) => failing.server.close(() => resolve()))
     }
   })

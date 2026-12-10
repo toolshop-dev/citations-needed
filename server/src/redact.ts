@@ -18,10 +18,10 @@ const SHAPES: Array<[RegExp, string]> = [
   [/(wos-session=)[^;\s"]+/g, `$1${REDACTED}`],
 ]
 
-/** The text with every known secret and every secret-shaped value replaced by [redacted]. */
-export function redact(text: string, secrets: readonly string[] = knownSecrets): string {
+/** The text with every known secret, the extra values given (for one call's key), and every secret-shaped value replaced by [redacted]. */
+export function redact(text: string, extra: readonly string[] = []): string {
   let out = text
-  for (const secret of secrets) out = out.split(secret).join(REDACTED)
+  for (const secret of [...knownSecrets, ...extra]) out = out.split(secret).join(REDACTED)
   for (const [pattern, replacement] of SHAPES) out = out.replace(pattern, replacement)
   return out
 }
