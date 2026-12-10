@@ -34,3 +34,20 @@ describe("criterion 15: provenance panel and labels", () => {
     expect(screen.queryByRole("button", { name: "Argument text as it was" })).toBeNull()
   })
 })
+
+describe("empty provenance lists", () => {
+  it("show None in the search queries and candidates rows when the lists are empty", () => {
+    render(
+      <ProvenanceDisclosure
+        provenance={{ ...p, queries: [], candidates: [] }}
+        crossReferences={null}
+        onOpenBookmark={vi.fn()}
+        defaultOpen
+      />,
+    )
+    const queries = screen.getByText("Search queries").closest("div")
+    const candidates = screen.getByText("Candidates").closest("div")
+    expect(queries?.textContent).toContain("None")
+    expect(candidates?.textContent).toContain("None")
+  })
+})

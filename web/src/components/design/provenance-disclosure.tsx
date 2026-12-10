@@ -51,18 +51,22 @@ export function ProvenanceDisclosure({ provenance: p, crossReferences, onOpenBoo
           {p?.subClaims ? (p.subClaims.length === 0 ? "None" : <ul>{p.subClaims.map((s, i) => <li key={`${i}-${s}`}>{s}</li>)}</ul>) : NOT_RECORDED}
         </Row>
         <Row label="Search queries">
-          {p ? <ul>{p.queries.map((q) => <li key={q}>{q}</li>)}</ul> : NOT_RECORDED}
+          {p ? (p.queries.length === 0 ? "None" : <ul>{p.queries.map((q) => <li key={q}>{q}</li>)}</ul>) : NOT_RECORDED}
         </Row>
         <Row label="Candidates">
           {p ? (
-            <ul className="flex flex-col gap-1">
-              {p.candidates.map((c) => (
-                <li key={c.id}>
-                  {c.title}
-                  {c.chosen && <span className="ml-2 text-xs font-semibold">Chosen</span>}
-                </li>
-              ))}
-            </ul>
+            p.candidates.length === 0 ? (
+              "None"
+            ) : (
+              <ul className="flex flex-col gap-1">
+                {p.candidates.map((c) => (
+                  <li key={c.id}>
+                    {c.title}
+                    {c.chosen && <span className="ml-2 text-xs font-semibold">Chosen</span>}
+                  </li>
+                ))}
+              </ul>
+            )
           ) : (
             NOT_RECORDED
           )}

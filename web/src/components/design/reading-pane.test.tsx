@@ -244,6 +244,14 @@ describe('criterion 10: reading pane copy and phone header', () => {
     expect(screen.queryByRole('button', { name: 'Search again without cache' })).toBeNull()
   })
 
+  it('the Search again without cache button appears only when the debug flag is on', () => {
+    debug.on = true
+    const onSearchAgainWithoutCache = vi.fn()
+    render(<ReadingPane {...makeProps({ onSearchAgainWithoutCache })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Search again without cache' }))
+    expect(onSearchAgainWithoutCache).toHaveBeenCalledTimes(1)
+  })
+
   it('shows no Fresh call line unless the debug flag is on', () => {
     const { unmount } = render(<ReadingPane {...makeProps({ stages })} />)
     expect(screen.queryByText(/Fresh call at/)).toBeNull()

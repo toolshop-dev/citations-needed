@@ -36,6 +36,14 @@ describe("AC12: the work view", () => {
     expect(within(bookmarks).getByRole("link", { name: "Caffeine blocks adenosine." }).getAttribute("href")).toBe("#/bookmarks/2")
   })
 
+  it("sets the work title in the heading face, not font-serif", async () => {
+    stubApi({ "GET /api/works/:id": () => json(WORK) })
+    render(<WorkPage id="7" />)
+    const title = await screen.findByRole("heading", { name: "Caffeine and attention" })
+    expect(title.classList).toContain("font-heading")
+    expect(title.classList).not.toContain("font-serif")
+  })
+
   it('shows "Not used yet." in each list that is empty', async () => {
     stubApi({ "GET /api/works/:id": () => json({ ...WORK, arguments: [], claims: [], bookmarks: [] }) })
     render(<WorkPage id="7" />)

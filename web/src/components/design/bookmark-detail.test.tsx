@@ -7,7 +7,6 @@ import { BOOKMARK_FIXTURE } from "@/test/bookmark-fixture"
 afterEach(() => cleanup())
 
 const source = readFileSync(`${process.cwd()}/src/components/design/bookmark-detail.tsx`, "utf8")
-const classes = (el: HTMLElement) => el.className.split(/\s+/)
 
 function renderDetail() {
   return render(
@@ -44,10 +43,12 @@ describe("BookmarkDetail type", () => {
     }
   })
 
-  it("does not underline the title", () => {
+  // Deliberate deviation from the pen: a link must not rely on colour alone (WCAG 1.4.1), so the underline is static.
+  it("underlines the title link statically", () => {
     renderDetail()
-    const title = screen.getByText(BOOKMARK_FIXTURE.title, { selector: "a, p" })
-    expect(classes(title)).not.toContain("underline")
+    const title = screen.getByRole("link", { name: BOOKMARK_FIXTURE.title })
+    expect(title.classList).toContain("underline")
+    expect(title.classList).toContain("underline-offset-2")
   })
 
   it("uses no font-serif class in the file", () => {

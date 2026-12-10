@@ -44,4 +44,6 @@ Tests run with `npm test` (Vitest, jsdom). They mount every story and check that
 
 ## Debug source lines
 
-The app hides the debug status lines from users: "Fresh call at …" or "From cache, saved …" under the claims summary, the "Plan:" and "Select:" lines in the reading pane, and the "Search again without cache" control. To show them while developing, set `VITE_DEBUG_SOURCES=true` in `web/.env.local` and restart the dev server. Any other value, or no value, hides them. The flag is read once in `src/lib/debug.ts`.
+The app hides the debug status lines from users: "Fresh call at …" or "From cache, saved …" under the claims summary, the "Plan:" and "Select:" lines in the reading pane, and the "Search again without cache" control. To show them while developing, set `VITE_DEBUG_SOURCES=true` in `web/.env.local` and restart the dev server. The flag works only in `vite` dev, never in builds (`npm run build`, `vite build` or a preview of one): `src/lib/debug.ts` also requires `import.meta.env.DEV`. Any other value, or no value, hides them. The flag is read once in `src/lib/debug.ts`.
+
+`VITE_DEBUG_SOURCES` is deliberately not in the root `.env.example`: it is a web-only dev flag, read from the git-ignored `web/.env.local`.

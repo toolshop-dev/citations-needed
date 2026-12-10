@@ -45,7 +45,7 @@ export function ReadingResultCard(props: ReadingResultCardProps) {
     <article className="flex flex-col gap-1.5 rounded-[var(--radius)] border border-border bg-card p-3">
       <h3 className="font-sans text-base font-semibold text-parchment-accent">
         {href ? (
-          <a className="hover:underline underline-offset-2" href={href} target="_blank" rel="noopener noreferrer">
+          <a className="underline underline-offset-2" href={href} target="_blank" rel="noopener noreferrer">
             {title}
           </a>
         ) : (
