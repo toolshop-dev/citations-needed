@@ -48,4 +48,5 @@ docker_compose('compose.yaml')
 
 dc_resource('db', labels=['data'])
 dc_resource('migrate', resource_deps=['db'], labels=['data'])
-dc_resource('app', resource_deps=['migrate'], links=['http://127.0.0.1:3000'], labels=['app'])
+dc_resource('app', resource_deps=['migrate'], links=['https://citations-needed.localhost'], labels=['app'])
+local_resource('portless', 'scripts/portless-alias.sh', resource_deps=['app'], labels=['app'])

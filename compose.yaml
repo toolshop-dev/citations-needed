@@ -39,7 +39,7 @@ services:
       DATABASE_URL: "postgres://postgres:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/citations_needed"
       PORT: "3000"
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1::3000"
     depends_on:
       migrate:
         condition: service_completed_successfully

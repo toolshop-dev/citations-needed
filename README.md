@@ -12,7 +12,7 @@ Needs Node 24 and Docker (for the local Postgres).
 
 ## Running with Tilt
 
-Needs Docker and [Tilt](https://docs.tilt.dev/install.html). `tilt up` runs the stack in `compose.yaml`: the database, a `migrate` service that applies the migrations once, then the app on http://127.0.0.1:3000 once the migrations have finished.
+Needs Docker and [Tilt](https://docs.tilt.dev/install.html). `tilt up` runs the stack in `compose.yaml`: the database, a `migrate` service that applies the migrations once, then the app once the migrations have finished. The app publishes a random 127.0.0.1 port, and the `portless` resource routes it to https://citations-needed.localhost. Run `portless proxy start` once beforehand (it may ask for your password); see `scripts/portless-alias.sh`.
 
 1. `cp .env.example .env` and set `POSTGRES_PASSWORD` and the `WORKOS_*` values. `POSTGRES_PASSWORD` may use only letters, digits and - . _ ~, because it goes into `DATABASE_URL` unescaped. `tilt up` refuses any other value, but Compose itself does not check this. The containers take `DATABASE_URL` from the compose file, so the one in `.env` is not used by this stack. Which variables each container gets: `db` gets `POSTGRES_PASSWORD`; `migrate` and `app` get every key in `.env` plus `DATABASE_URL`, built from `POSTGRES_PASSWORD`. `compose.yaml` sets `PORT` to 3000 for `app`, which overrides a `PORT` in `.env`. `tilt up` names any required key that is missing or empty in `.env`, and then stops. Compare by hand after pulling a change to `.env.example`: re-check `.env` against `.env.example` and copy any new key across, because Tilt checks only the required keys.
 2. `tilt up` builds the image and starts the stack. Tilt shows each service's status and prints the dashboard address.
@@ -26,7 +26,7 @@ Sign-in uses WorkOS AuthKit, with email and password only. Sign-up is off: publi
 Keys in `.env` (see `.env.example`):
 
 - `WORKOS_CLIENT_ID` and `WORKOS_API_KEY`: from the WorkOS dashboard. Keep the API key secret.
-- `WORKOS_REDIRECT_URI`: the callback the browser returns to. Register it in WorkOS under Redirects. Use `http://localhost:5173/callback` for `npm run dev`, and `http://127.0.0.1:3000/callback` for Tilt. Register each one you use, and the deployed host's when there is one.
+- `WORKOS_REDIRECT_URI`: the callback the browser returns to. Register it in WorkOS under Redirects. Use `http://localhost:5173/callback` for `npm run dev`, and `https://citations-needed.localhost/callback` for Tilt. Register each one you use, and the deployed host's when there is one.
 - `WORKOS_COOKIE_PASSWORD`: seals the session cookie; at least 32 characters, for example from `openssl rand -base64 32`.
 
 Register the sign-out redirect in WorkOS as `/login` on the same origin as the redirect URI (for example `http://localhost:5173/login`), so that signing out returns to the sign-in page.

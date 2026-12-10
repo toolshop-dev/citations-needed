@@ -45,9 +45,9 @@ test('db publishes no host port', { skip: skipNoDocker }, () => {
   assert.deepEqual(service(stack(), 'db').ports ?? [], [])
 })
 
-test('app publishes only 127.0.0.1:3000', { skip: skipNoDocker }, () => {
-  const ports = (service(stack(), 'app').ports ?? []).map((p) => `${p.host_ip}:${p.published}:${p.target}`)
-  assert.deepEqual(ports, ['127.0.0.1:3000:3000'])
+test('app publishes one random 127.0.0.1 host port for portless', { skip: skipNoDocker }, () => {
+  const ports = (service(stack(), 'app').ports ?? []).map((p) => `${p.host_ip}:${p.published ?? ''}:${p.target}`)
+  assert.deepEqual(ports, ['127.0.0.1::3000'])
 })
 
 test('migrate waits for healthy db, app waits for migrate to complete', { skip: skipNoDocker }, () => {
@@ -112,7 +112,7 @@ test('Tiltfile runs compose.yaml and orders db, migrate, app', () => {
 
 test('compose.dev.yaml publishes db on 127.0.0.1:5432 for local development', { skip: skipNoDocker }, () => {
   const cfg = composeConfig(['compose.yaml', 'compose.dev.yaml'])
-  const ports = (service(cfg, 'db').ports ?? []).map((p) => `${p.host_ip}:${p.published}:${p.target}`)
+  const ports = (service(cfg, 'db').ports ?? []).map((p) => `${p.host_ip}:${p.published ?? ''}:${p.target}`)
   assert.deepEqual(ports, ['127.0.0.1:5432:5432'])
 })
 
