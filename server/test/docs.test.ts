@@ -146,7 +146,7 @@ describe('README', () => {
   it('has a Deploying to Scaleway section that names every variable, the deploy, update, rollback and backup commands', () => {
     const body = sections.get('Deploying to Scaleway') ?? ''
     expect(body).not.toBe('')
-    for (const name of ['SITE_ADDRESS', 'POSTGRES_PASSWORD', 'AUTH_USER_ONE', 'AUTH_PASSWORD_ONE', 'AUTH_USER_TWO', 'AUTH_PASSWORD_TWO', 'BACKUP_BUCKET', 'BACKUP_REGION', 'BACKUP_RETENTION_DAYS', 'SCW_ACCESS_KEY', 'SCW_SECRET_KEY']) {
+    for (const name of ['SITE_ADDRESS', 'POSTGRES_PASSWORD', 'WORKOS_CLIENT_ID', 'WORKOS_API_KEY', 'WORKOS_REDIRECT_URI', 'WORKOS_COOKIE_PASSWORD', 'BACKUP_BUCKET', 'BACKUP_REGION', 'BACKUP_RETENTION_DAYS', 'SCW_ACCESS_KEY', 'SCW_SECRET_KEY']) {
       expect(body, name).toContain(name)
     }
     expect(body).toContain('docker compose -f compose.yaml -f compose.prod.yaml up -d --build')

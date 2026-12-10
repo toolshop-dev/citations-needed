@@ -55,14 +55,15 @@ Replace `change-me` with the `POSTGRES_PASSWORD` in your `.env`. `host.docker.in
 
 The host needs Docker with the `docker compose` plugin, and this repo checked out.
 The production stack is `compose.yaml` plus `compose.prod.yaml`.
-Caddy serves HTTPS on ports 80 and 443. `app` stays on 127.0.0.1:3000, and Postgres runs on the same host with no published port.
-Any other process on the host can reach 127.0.0.1:3000; that is accepted.
+Caddy serves HTTPS on ports 80 and 443. `app` publishes only on 127.0.0.1, on a random host port, so it is not reachable from outside the host. Postgres runs on the same host with no published port.
+Any other process on the host can reach that loopback port; that is accepted.
 
 Put these in `.env` on the host. Copy `.env.example` to `.env` and replace every placeholder:
 
 - `SITE_ADDRESS`: the public host name Caddy serves and gets a certificate for. Point its DNS at the host before the first start.
 - `POSTGRES_PASSWORD`: the database password, letters, digits and - . _ ~ only, as in the local setup.
-- `AUTH_USER_ONE`, `AUTH_PASSWORD_ONE`, `AUTH_USER_TWO`, `AUTH_PASSWORD_TWO`: the two basic-auth logins.
+- `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `WORKOS_COOKIE_PASSWORD`: the WorkOS AuthKit sign-in values, as in the local setup.
+- `WORKOS_REDIRECT_URI`: the public callback for this host, `https://<SITE_ADDRESS>/callback`. It must be registered in WorkOS.
 - `BACKUP_BUCKET`: the Object Storage bucket for nightly dumps. `BACKUP_REGION`: its region code, for example `fr-par`.
 - `BACKUP_RETENTION_DAYS`: how many days of dumps under `backups/` to keep. Older dumps are deleted after each backup.
 - `SCW_ACCESS_KEY`, `SCW_SECRET_KEY`: the Scaleway keys the backup uses to write to the bucket.

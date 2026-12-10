@@ -333,7 +333,11 @@ test('compose.prod.yaml adds caddy and backup to db, migrate and app', { skip: s
 test('only caddy publishes on all interfaces, on 80 and 443; app stays on loopback; db, migrate and backup publish nothing', { skip: skipNoDocker }, () => {
   const cfg = prodConfig()
   assert.deepEqual(portsOf(service(cfg, 'caddy')), [':80:80', ':443:443'])
-  assert.deepEqual(portsOf(service(cfg, 'app')), ['127.0.0.1:3000:3000'])
+  // app keeps the loopback-only publish that portless uses; its host port is random, and it is never on 0.0.0.0.
+  const appPorts = service(cfg, 'app').ports ?? []
+  assert.equal(appPorts.length, 1)
+  assert.equal(appPorts[0].host_ip, '127.0.0.1')
+  assert.equal(appPorts[0].target, 3000)
   for (const name of ['db', 'migrate', 'backup']) assert.deepEqual(portsOf(service(cfg, name)), [], name)
 })
 
