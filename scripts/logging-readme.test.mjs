@@ -54,3 +54,12 @@ test('the error bullet names the services by what they log: openalex and model w
   assert.match(errorLine, /status and code/)
   assert.doesNotMatch(errorLine, /workos`\) with its status and message/)
 })
+
+test('the info level counts a model call only when it was made, not a cache hit, and the sign-in code is never logged', () => {
+  const section = readingSection()
+  const infoLine = section.split('\n').find((line) => line.startsWith('- `info`'))
+  assert.ok(infoLine, 'missing info bullet')
+  assert.match(infoLine, /not each cache hit/)
+  assert.doesNotMatch(infoLine, /each successful model/)
+  assert.match(section, /sign-in code is never logged/)
+})
