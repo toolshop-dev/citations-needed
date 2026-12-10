@@ -538,3 +538,36 @@ describe('AC8: a run uses the owner\'s saved model and effort for each stage', (
     }
   })
 })
+
+describe('pipeline routes: a failure never logs the text it carries', () => {
+  it('a route failure whose message holds the claim text logs no line with that text, and the body lacks it', async () => {
+    const CLAIM_TEXT = 'PLANTED-CLAIM-TEXT-QRS'
+    // A Postgres-style error: its message quotes the value that failed to store.
+    const pgLike = Object.assign(new Error(`invalid input syntax for type integer: "${CLAIM_TEXT}"`), { code: '22P02' })
+    const lines: string[] = []
+    const previousEnv = process.env.NODE_ENV
+    process.env.NODE_ENV = 'production'
+    for (const method of ['log', 'warn', 'error'] as const) {
+      vi.spyOn(console, method).mockImplementation((line: unknown) => {
+        lines.push(String(line))
+      })
+    }
+    const failing = await startApp(servicesFor(stageModel({ fail: pgLike })))
+    try {
+      const fresh = await createArgument(ctx.db, aliceId, 'Coffee', 'Coffee failure text argument.')
+      const res = await fetch(`${failing.base}/api/arguments/${fresh}/structure?bypassCache=true`, {
+        method: 'POST',
+        headers: { Cookie: sessionCookie(ALICE) },
+      })
+      const text = await res.text()
+      expect(res.status).toBe(502)
+      expect(text).not.toContain(CLAIM_TEXT)
+      expect(lines.length).toBeGreaterThan(0)
+      expect(lines.join('\n')).not.toContain(CLAIM_TEXT)
+    } finally {
+      process.env.NODE_ENV = previousEnv
+      vi.restoreAllMocks()
+      await new Promise<void>((resolve) => failing.server.close(() => resolve()))
+    }
+  })
+})
