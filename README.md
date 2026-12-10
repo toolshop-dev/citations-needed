@@ -66,12 +66,12 @@ Every response carries an `X-Request-Id` header. An error response's JSON carrie
 
 The levels:
 
-- `debug`: development only. A detailed trace of each request. Not written in production.
-- `info`: each request completed, and a summary of each successful model or search call.
-- `warn`: a call that failed while the request carried on, for example one OpenAlex search of three.
-- `error`: a request or stage that failed and returned an error to the client. Where the service gave one, the line names it (`openalex`, `model` or `workos`) with its status and message.
+- `debug`: development only. A trace line as each request starts. Not written in production.
+- `info`: each request completed, the server starting, each model call that was made (not each cache hit), and each successful OpenAlex search.
+- `warn`: a sign-out where WorkOS gave no end-session URL. The local session still ends, and the user goes to `/login`.
+- `error`: a request, stage or database connection that failed. For an OpenAlex or model failure the line names the service (`openalex` or `model`) with its status and message. For a WorkOS failure it names `workos` with its status and code, never the message.
 
-Secrets (API keys, the cookie password, session cookies, the sign-in code) are removed from every line. The provider's and OpenAlex's bodies are cut to 300 characters.
+Secrets (API keys, the cookie password and session cookies) are removed from every line, and the sign-in code is never logged. The provider's and OpenAlex's bodies are cut to 300 characters.
 
 ## Building the image
 
