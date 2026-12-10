@@ -10,7 +10,8 @@ export type UserManagement = Pick<
   'getAuthorizationUrl' | 'authenticateWithCode' | 'loadSealedSession'
 >
 
-export type SessionUser = { workosUserId: string; email: string }
+// emailVerified is WorkOS's flag. An email is linked to an owner row only when it is verified.
+export type SessionUser = { workosUserId: string; email: string; emailVerified: boolean }
 
 export type SessionCheck = {
   user: SessionUser
@@ -37,9 +38,10 @@ type Options = {
 export function createSessionService({ userManagement, clientId, redirectUri, cookiePassword }: Options): SessionService {
   // Sign-up is not offered here: the authorization URL has no sign-up screen hint, and the
   // WorkOS environment has public sign-up turned off. Accounts are created by the owner.
-  const toUser = (user: { id: string; email: string }): SessionUser => ({
+  const toUser = (user: { id: string; email: string; emailVerified: boolean }): SessionUser => ({
     workosUserId: user.id,
     email: user.email.trim().toLowerCase(),
+    emailVerified: user.emailVerified === true,
   })
 
   return {

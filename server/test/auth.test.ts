@@ -5,11 +5,12 @@ import type { Server } from 'node:http'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.ts'
 import { createSessionService, type UserManagement } from '../src/session.ts'
+import { createUser } from '../src/data/users.ts'
 import { createTestDb, type TestDb } from './support/pglite.ts'
 
 // The real session service, over a fake SDK: no network call to WorkOS.
 function fakeUserManagement(): UserManagement {
-  const user = { id: 'wos_alice', email: 'Alice@Example.Test' }
+  const user = { id: 'wos_alice', email: 'Alice@Example.Test', emailVerified: true }
   const fake = {
     getAuthorizationUrl: (o: { provider: string; redirectUri: string; clientId: string }) =>
       `https://auth.example.test/authorize?provider=${o.provider}&client_id=${o.clientId}&redirect_uri=${encodeURIComponent(o.redirectUri)}`,
@@ -19,7 +20,12 @@ function fakeUserManagement(): UserManagement {
     },
     loadSealedSession: ({ sessionData }: { sessionData: string }) => ({
       authenticate: async () =>
-        sessionData === 'valid' ? { authenticated: true, user } : { authenticated: false, reason: 'invalid_session_cookie' },
+        sessionData === 'valid'
+          ? { authenticated: true, user }
+          : // Another WorkOS user with the same email as the linked owner: it cannot be linked.
+            sessionData === 'unlinked'
+            ? { authenticated: true, user: { id: 'wos_other', email: 'Alice@Example.Test', emailVerified: true } }
+            : { authenticated: false, reason: 'invalid_session_cookie' },
       refresh: async () =>
         sessionData === 'expired'
           ? { authenticated: true, user, sealedSession: 'sealed-refreshed' }
@@ -91,6 +97,14 @@ describe('the session gate', () => {
 
   it('refuses an unknown session value', async () => {
     expect((await go('/api/session', { cookie: 'wos-session=garbage' })).status).toBe(401)
+  })
+
+  it('answers 403 with a message, not a sign-in redirect, when a valid session has no linkable owner', async () => {
+    // The owner row is already linked to wos_alice, so wos_other with the same email cannot take it.
+    await createUser(ctx.db, 'alice@example.test', 'wos_alice')
+    const res = await go('/api/session', { cookie: 'wos-session=unlinked' })
+    expect(res.status).toBe(403)
+    expect(res.headers.get('location')).toBeNull()
   })
 
   it('lets a valid session through to the API and the app shell', async () => {

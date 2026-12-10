@@ -13,7 +13,7 @@ afterEach(async () => {
   await ctx.client.close()
 })
 
-const person = (workosUserId: string, email: string) => ({ workosUserId, email })
+const person = (workosUserId: string, email: string, emailVerified = true) => ({ workosUserId, email, emailVerified })
 
 describe('ownerForUser', () => {
   it('creates an owner row on the first sign-in of an account with no row yet', async () => {
@@ -41,6 +41,22 @@ describe('ownerForUser', () => {
     await createUser(ctx.db, 'alice@example.test', 'wos_alice')
     await expect(ownerForUser(ctx.db, person('wos_other', 'alice@example.test'))).rejects.toThrow(/already linked/)
     expect(await ctx.db.select().from(users)).toHaveLength(1)
+  })
+
+  it('refuses an unverified email: it neither claims an owner row nor creates one', async () => {
+    await createUser(ctx.db, 'alice@example.test')
+    await expect(ownerForUser(ctx.db, person('wos_mallory', 'alice@example.test', false))).rejects.toThrow(/not verified/)
+    const rows = await ctx.db.select().from(users)
+    expect(rows).toHaveLength(1)
+    expect(rows[0].workosUserId).toBeNull()
+    await expect(ownerForUser(ctx.db, person('wos_new', 'new@example.test', false))).rejects.toThrow(/not verified/)
+    expect(await ctx.db.select().from(users)).toHaveLength(1)
+  })
+
+  it('a refused account is an AccountError, which the gate answers with 403', async () => {
+    const { AccountError } = await import('../src/data/users.ts')
+    await createUser(ctx.db, 'alice@example.test', 'wos_alice')
+    await expect(ownerForUser(ctx.db, person('wos_other', 'alice@example.test'))).rejects.toBeInstanceOf(AccountError)
   })
 
   it('keeps two accounts apart: each WorkOS user gets its own owner', async () => {

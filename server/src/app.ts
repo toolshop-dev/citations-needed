@@ -1,5 +1,6 @@
 import express from 'express'
 import { createOwnerResolver } from './auth.ts'
+import { AccountError } from './data/users.ts'
 import { createAuthRouter } from './auth-routes.ts'
 import { createArgumentsRouter } from './arguments/routes.ts'
 import type { Database } from './db/client.ts'
@@ -32,8 +33,15 @@ export function createApp({ session, secureCookie, appOrigin, webDistDir, ping, 
     try {
       ownerId = await ownerOf(req, res)
     } catch (error) {
+      // A valid session that cannot be linked to an owner is refused with a message: sending it to
+      // sign-in again would return it here at once. Any other failure is a server error.
+      if (error instanceof AccountError) {
+        res.status(403).type('text/plain').send('This account is not linked to an owner. Ask the owner to check the account.')
+        return
+      }
       console.error(`session check failed: ${error instanceof Error ? error.name : 'non-error'}`)
-      ownerId = undefined
+      res.status(503).end()
+      return
     }
     if (ownerId === undefined) {
       if (req.path.startsWith('/api/')) {

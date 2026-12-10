@@ -21,7 +21,7 @@ try {
 
 const { pool, db } = createDatabase(config.databaseUrl)
 const workos = new WorkOS(config.workos.apiKey)
-const secureCookie = config.workos.redirectUri.startsWith('https:')
+const secureCookie = /^https:/i.test(config.workos.redirectUri)
 
 const app = createApp({
   session: createSessionService({
