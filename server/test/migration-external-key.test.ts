@@ -16,7 +16,7 @@ afterEach(async () => {
 })
 
 describe('migration 0010: owner keys', () => {
-  it('copies each existing username into external_key, and drops username', async () => {
+  it('copies each existing username into external_key, and drops username', { timeout: 30_000 }, async () => {
     // Migrate only up to 0009, so the database is at the state a deployed server has before this change.
     const scratch = mkdtempSync(path.join(tmpdir(), 'cn-mig-'))
     cpSync(drizzleDir, scratch, { recursive: true })

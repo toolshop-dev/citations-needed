@@ -24,6 +24,17 @@ describe("criterion 11: DesignSystemPage sections", () => {
     expect(tree05.querySelector('[data-slot="claim-tree"]')).not.toBeNull()
   })
 
+  it("shows the claim row states as flat rows, with no parent or nested sample", () => {
+    renderPage()
+    const tree05 = screen.getByRole("heading", { name: "05 / Claim tree" }).closest("section") as HTMLElement
+    expect(within(tree05).queryByText("A sub-claim")).toBeNull()
+    expect(within(tree05).queryByRole("button", { name: /sub-claim/ })).toBeNull()
+    expect(tree05.querySelectorAll('[data-slot="claim-row"]').length).toBeGreaterThan(0)
+    for (const row of tree05.querySelectorAll('[data-slot="claim-row"]')) {
+      expect(row.parentElement?.closest('[data-slot="claim-row"]')).toBeNull()
+    }
+  })
+
   it("keeps the existing 01 and 02 sections", () => {
     renderPage()
     expect(screen.getByRole("heading", { name: "01 / Foundations" })).toBeTruthy()

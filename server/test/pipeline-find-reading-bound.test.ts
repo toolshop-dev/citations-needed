@@ -18,7 +18,7 @@ const second = {
   open_access: { is_oa: false, oa_status: 'closed' },
 }
 
-const claim = { id: 'c1', parent_id: null, text: 'SAMPLE CLAIM', evidence: 'source' as const, note: '', recency: 'either' as const }
+const claim = { id: 'c1', text: 'SAMPLE CLAIM', evidence: 'source' as const, note: '', recency: 'either' as const, sub_claims: ['SUB'] }
 
 // A recorded OpenAlex response: two works for any keyword or semantic query.
 function recordedOpenAlex() {
@@ -45,7 +45,7 @@ describe('find reading with the OpenAlex search bound', () => {
       return { text: '{"selected":[{"candidate_id":"k2","why":"tests the second work"}],"fallback_searches":[]}' }
     }
 
-    const reading = await findReading(claim, 'SUB', { plan, select, search })
+    const reading = await findReading(claim, { plan, select, search })
 
     expect(reading.queries).toEqual(['sample things'])
     expect(reading.candidates.map((c) => [c.id, c.openalexId, c.doi])).toEqual([

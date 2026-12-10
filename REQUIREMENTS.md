@@ -17,9 +17,9 @@ Users: the owner and one other person (the owner's wife), who will use it for re
 
 ### 2.1 Pipeline as built
 
-1. **Structure** (model call, stage `structure`). Free text becomes a tree of claims. Each claim has: `id`, `parent_id`, `text`, `evidence` (`statistic` | `source` | `counterargument` | `assumption` | `logic_gap` | `none`), `note`, `recency` (`recent` | `foundational` | `either`). Capped at 25 claims. Parent cycles are broken in code.
+1. **Structure** (model call, stage `structure`). Free text becomes a flat list of claims. Each claim has: `id`, `text`, `sub_claims` (the wording of the claims it supports, up to 8), `evidence` (`statistic` | `source` | `counterargument` | `assumption` | `logic_gap` | `none`), `note`, `recency` (`recent` | `foundational` | `either`). Capped at 25 claims; claims with empty text are dropped before the cap. Sub-claims are also listed as claims of their own.
 2. **Find reading** (user clicks a flagged claim):
-   a. **Plan** (model call, stage `plan`): 2–3 short keyword queries, given the claim, its note, its recency and the text of its nested sub-claims (up to 8).
+   a. **Plan** (model call, stage `plan`): 2–3 short keyword queries, given the claim, its note, its recency and the text of its sub-claims (up to 8).
    b. **Retrieve** (deterministic): for each query, OpenAlex keyword search; if it returns fewer than two records, OpenAlex semantic search on the same query. The claim text plus sub-claim text also runs as a semantic search. For `recent` claims, `from_year` is set to the current year minus 5. Abstracts are requested (truncated to 600 characters).
    c. **De-duplicate** by normalised title and year, then number the records `k1`, `k2`, ...
    d. **Select** (model call, stage `select`): given the numbered records (title, authors, year, venue, citations, access label, abstract), return up to five `candidate_id`s with a one-sentence reason each, plus up to three fallback search strings if fewer than two are suitable.
@@ -135,7 +135,7 @@ This section sets out structure only: what the objects are, where they are reach
 ## 4. Suggested data model (for the coding agent to refine)
 
 - `Argument` (id, owner, title, text, created_at)
-- `Claim` (id, argument_id, parent_id, text, evidence, note, recency, run_id)
+- `Claim` (id, argument_id, text, sub_claim_texts, evidence, note, recency, run_id)
 - `Span` (id, argument_id, start, end, text_hash, status) with `SpanLink` (span_id, claim_id)
 - `Run` (id, claim_id, prompt_version, plan_model, plan_effort, select_model, select_effort, queries[], created_at)
 - `Work` (id, doi, openalex_id, title, authors[], year, venue, citations, is_oa, abstract, fetched_at)

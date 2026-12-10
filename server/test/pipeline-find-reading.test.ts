@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { dedupe, findReading, planSearches, selectCandidates, type Work } from '../src/pipeline/find-reading.ts'
 import { searchPlanPrompt, selectPrompt } from '../src/pipeline/prompts.ts'
 
-const claim = { id: 'c1', parent_id: null, text: 'SAMPLE CLAIM', evidence: 'source' as const, note: '', recency: 'recent' as const }
+const claim = { id: 'c1', text: 'SAMPLE CLAIM', evidence: 'source' as const, note: '', recency: 'recent' as const, sub_claims: [] as string[] }
 
 function work(title: string, year = '2020', extra: Partial<Work> = {}): Work {
   return {
@@ -24,25 +24,26 @@ function fakeCall(text: string) {
 describe('planSearches', () => {
   it('returns the trimmed queries, drops empty ones and sends searchPlanPrompt', async () => {
     const { call, prompts } = fakeCall('{"searches":[{"query":" alpha "},{"query":""},{"query":"beta"}]}')
-    const queries = await planSearches(claim, 'SUBS', { call })
+    const queries = await planSearches({ ...claim, sub_claims: ['SUBS'] }, { call })
     expect(queries).toEqual(['alpha', 'beta'])
     expect(prompts).toEqual([searchPlanPrompt(claim, 'SUBS')])
   })
 
   it('keeps at most three queries', async () => {
     const { call } = fakeCall('{"searches":[{"query":"a"},{"query":"b"},{"query":"c"},{"query":"d"}]}')
-    expect(await planSearches(claim, '', { call })).toEqual(['a', 'b', 'c'])
+    expect(await planSearches(claim, { call })).toEqual(['a', 'b', 'c'])
   })
 
   it('throws when no search terms remain', async () => {
     const { call } = fakeCall('{"searches":[{"query":"   "}]}')
-    await expect(planSearches(claim, '', { call })).rejects.toThrow('no search terms came back')
+    await expect(planSearches(claim, { call })).rejects.toThrow('no search terms came back')
   })
 })
 
 describe('findReading retrieval', () => {
-  it('runs keyword search, adds a semantic fallback when keyword finds fewer than two, and searches the claim with its sub-claims', async () => {
+  it('runs keyword search, adds a semantic fallback when keyword finds fewer than two, and searches the claim with its sub-claims joined by "; "', async () => {
     const calls: [string, string, number | undefined][] = []
+    const prompts: string[] = []
     const search = async (query: string, mode: 'keyword' | 'semantic', fromYear?: number) => {
       calls.push([query, mode, fromYear])
       if (query === 'alpha' && mode === 'keyword') return [work('A one'), work('A two', '2021')]
@@ -51,10 +52,11 @@ describe('findReading retrieval', () => {
       if (query === 'SAMPLE CLAIM. SUB') return [work('C one', '2022')]
       return []
     }
-    const { call: plan } = fakeCall('{"searches":[{"query":"alpha"},{"query":"beta"}]}')
+    const { call: plan, prompts: planPrompts } = fakeCall('{"searches":[{"query":"alpha"},{"query":"beta"}]}')
     const { call: select } = fakeCall('{"selected":[]}')
 
-    const reading = await findReading(claim, 'SUB', { plan, select, search })
+    const reading = await findReading({ ...claim, sub_claims: ['SUB'] }, { plan, select, search })
+    prompts.push(...planPrompts)
 
     const fromYear = new Date().getFullYear() - 5
     expect(calls).toHaveLength(4)
@@ -62,6 +64,7 @@ describe('findReading retrieval', () => {
     expect(calls).toContainEqual(['beta', 'keyword', fromYear])
     expect(calls).toContainEqual(['beta', 'semantic', fromYear])
     expect(calls).toContainEqual(['SAMPLE CLAIM. SUB', 'semantic', fromYear])
+    expect(prompts).toEqual([searchPlanPrompt(claim, 'SUB')])
     expect(calls.some(([q, m]) => q === 'alpha' && m === 'semantic')).toBe(false)
     expect(reading.candidates.map((c) => c.title)).toEqual(['A one', 'A two', 'B one', 'B two', 'C one'])
   })
@@ -75,7 +78,7 @@ describe('findReading retrieval', () => {
     const { call: plan } = fakeCall('{"searches":[{"query":"alpha"}]}')
     const { call: select } = fakeCall('{"selected":[]}')
 
-    await findReading({ ...claim, recency: 'either' }, '', { plan, select, search })
+    await findReading({ ...claim, recency: 'either' }, { plan, select, search })
 
     expect(calls.length).toBeGreaterThan(0)
     expect(calls.every(([, , fromYear]) => fromYear === undefined)).toBe(true)

@@ -12,12 +12,12 @@ afterEach(() => {
   window.location.hash = ""
 })
 
-// Flat pipeline shape: A (flagged, with one sub-claim B), C (holds as stated), D (flagged, reading saved).
+// Flat pipeline shape: four claims in one list. A (flagged), B (flagged), C (holds as stated), D (flagged, reading saved).
 const CLAIMS = [
-  { id: "1", parent_id: null, text: "Coffee improves focus.", evidence: "source", note: "needs a trial", recency: "recent", hasReading: false },
-  { id: "2", parent_id: "1", text: "Caffeine blocks adenosine.", evidence: "statistic", note: "", recency: "either", hasReading: false },
-  { id: "3", parent_id: null, text: "Coffee is a drink.", evidence: "none", note: "", recency: "foundational", hasReading: false },
-  { id: "4", parent_id: null, text: "Dose matters.", evidence: "logic_gap", note: "", recency: "either", hasReading: true },
+  { id: "1", text: "Coffee improves focus.", evidence: "source", note: "needs a trial", recency: "recent", hasReading: false },
+  { id: "2", text: "Caffeine blocks adenosine.", evidence: "statistic", note: "", recency: "either", hasReading: false },
+  { id: "3", text: "Coffee is a drink.", evidence: "none", note: "", recency: "foundational", hasReading: false },
+  { id: "4", text: "Dose matters.", evidence: "logic_gap", note: "", recency: "either", hasReading: true },
 ]
 
 const ARGUMENT = { id: 7, title: "Coffee improves focus", text: "Coffee improves focus.\nCaffeine blocks adenosine.", claims: CLAIMS }
@@ -113,28 +113,33 @@ describe("criterion 12: claim tree", () => {
     expect(within(saved).getByText("Reading saved")).toBeTruthy()
   })
 
-  it("keeps a collapsed claim collapsed after its reading pane opens and closes", async () => {
+  it("shows every claim at one level, with no sub-claim control", async () => {
+    renderApp("#/arguments/7", { "GET /api/arguments/:id": () => json(ARGUMENT) })
+    await within(await claimsRegion()).findByText("Coffee improves focus.")
+    expect(screen.getByText("Caffeine blocks adenosine.")).toBeTruthy()
+    expect(screen.queryByRole("button", { name: /sub-claim/ })).toBeNull()
+    const rows = document.querySelectorAll("[data-slot='claim-row']")
+    expect(rows).toHaveLength(CLAIMS.length)
+    for (const row of rows) expect(row.parentElement?.closest("[data-slot='claim-row']")).toBeNull()
+  })
+
+  it("keeps a claim's reading pane open and closed without hiding any other claim", async () => {
     renderApp("#/arguments/7", {
       "GET /api/arguments/:id": () => json(ARGUMENT),
       "POST /api/claims/:id/reading": () => json(READING),
     })
     await within(await claimsRegion()).findByText("Coffee improves focus.")
-    expect(screen.getByText("Caffeine blocks adenosine.")).toBeTruthy()
-
-    fireEvent.click(screen.getByRole("button", { name: "1 sub-claim" }))
-    expect(screen.queryByText("Caffeine blocks adenosine.")).toBeNull()
-
-    const parent = screen.getByText("Coffee improves focus.").closest("[data-slot='claim-row']") as HTMLElement
-    fireEvent.click(within(parent).getByRole("button", { name: "Find reading" }))
+    const first = screen.getByText("Coffee improves focus.").closest("[data-slot='claim-row']") as HTMLElement
+    fireEvent.click(within(first).getByRole("button", { name: "Find reading" }))
     expect(await screen.findByRole("complementary", { name: "Reading" })).toBeTruthy()
     fireEvent.keyDown(document, { key: "Escape" })
     await waitFor(() => expect(screen.queryByRole("complementary", { name: "Reading" })).toBeNull())
-    expect(screen.queryByText("Caffeine blocks adenosine.")).toBeNull()
+    expect(screen.getByText("Caffeine blocks adenosine.")).toBeTruthy()
   })
 })
 
 describe("AC14: a claim named in the link", () => {
-  it("scrolls that claim's row into view, opening its collapsed parent, and starts no search", async () => {
+  it("scrolls that claim's row into view, and starts no search", async () => {
     const scroll = vi.fn()
     Element.prototype.scrollIntoView = scroll
     try {

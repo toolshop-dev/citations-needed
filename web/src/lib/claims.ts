@@ -23,5 +23,4 @@ export type Claim = {
   evidence: EvidenceType
   note?: string
   recency?: Recency
-  subclaims: Claim[]
 }

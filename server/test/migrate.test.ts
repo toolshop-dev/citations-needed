@@ -65,6 +65,22 @@ describe.skipIf(!adminUrl)('migrations against an empty database', () => {
     }
   })
 
+  it('leaves the claim table flat: sub_claim_texts is present and parent_id is gone', { timeout: 30_000 }, async () => {
+    await runMigrate()
+    const client = new pg.Client({ connectionString: databaseUrl })
+    await client.connect()
+    try {
+      const { rows } = await client.query<{ column_name: string }>(
+        `select column_name from information_schema.columns where table_schema = 'public' and table_name = 'claim'`,
+      )
+      const columns = rows.map((r) => r.column_name)
+      expect(columns).toContain('sub_claim_texts')
+      expect(columns).not.toContain('parent_id')
+    } finally {
+      await client.end()
+    }
+  })
+
   it('runs a second time without error', { timeout: 30_000 }, async () => {
     await expect(runMigrate()).resolves.toBeDefined()
   })
