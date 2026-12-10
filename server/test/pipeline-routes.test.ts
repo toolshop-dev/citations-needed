@@ -316,7 +316,7 @@ describe('pipeline routes: failures', () => {
       })
       const text = await res.text()
       expect(res.status).toBe(502)
-      expect(JSON.parse(text)).toEqual({ error: 'the structure stage failed' })
+      expect(JSON.parse(text)).toEqual({ error: 'the structure stage failed', requestId: res.headers.get('x-request-id') })
       expect(text).not.toContain('secret-detail')
       const after = await ctx.db.select({ id: claim.id }).from(claim).where(eq(claim.argumentId, fresh))
       expect(after.length).toBe(before.length)
@@ -338,7 +338,7 @@ describe('pipeline routes: failures', () => {
         headers: { Cookie: sessionCookie(ALICE) },
       })
       expect(res.status).toBe(502)
-      expect(await res.json()).toEqual({ error: 'the reading stage failed' })
+      expect(await res.json()).toEqual({ error: 'the reading stage failed', requestId: res.headers.get('x-request-id') })
       const after = await ctx.db.select({ id: run.id }).from(run).where(eq(run.claimId, claimId))
       expect(after.length).toBe(before.length)
     } finally {

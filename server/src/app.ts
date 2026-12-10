@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import express from 'express'
 import { createOwnerResolver } from './auth.ts'
 import { createAuthRouter } from './auth-routes.ts'
@@ -5,6 +6,7 @@ import { createArgumentsRouter } from './arguments/routes.ts'
 import type { Database } from './db/client.ts'
 import { createPipelineRouter, type PipelineServices } from './pipeline/routes.ts'
 import { createSettingsRouter } from './settings/routes.ts'
+import { errorFields, logger, withRequestId } from './log.ts'
 import type { SessionService } from './session.ts'
 
 export type AppOptions = {
@@ -20,8 +22,34 @@ export type AppOptions = {
   pipeline?: PipelineServices
 }
 
+// A caller's X-Request-Id is reused only when it is short and plain; anything else gets a fresh ID. The ID is
+// echoed for tracing and never trusted for anything else.
+const ACCEPTED_REQUEST_ID = /^[A-Za-z0-9_-]{1,64}$/
+
 export function createApp({ session, secureCookie, appOrigin, webDistDir, ping, db, pipeline }: AppOptions) {
   const app = express()
+
+  // First in the chain, so the sign-in routes and the session gate below are covered too. Every log line written
+  // while the request is handled carries this ID (see log.ts), and every JSON error body carries it as requestId.
+  app.use((req, res, next) => {
+    const incoming = req.get('x-request-id')
+    const requestId = incoming && ACCEPTED_REQUEST_ID.test(incoming) ? incoming : randomUUID()
+    res.setHeader('X-Request-Id', requestId)
+    res.locals.requestId = requestId
+    const startedAt = Date.now()
+    const sendJson = res.json.bind(res) as (body: unknown) => express.Response
+    res.json = ((body: unknown) => {
+      const failed = res.statusCode >= 400 && typeof body === 'object' && body !== null && !Array.isArray(body)
+      return sendJson(failed ? { ...body, requestId } : body)
+    }) as typeof res.json
+    res.on('finish', () =>
+      withRequestId(requestId, () =>
+        logger.info('request completed', { method: req.method, path: req.path, status: res.statusCode, durationMs: Date.now() - startedAt }),
+      ),
+    )
+    withRequestId(requestId, () => next())
+  })
+
   app.use(createAuthRouter({ session, secureCookie, appOrigin }))
 
   // The one place a request gets its owner. Without a session, an API request gets 401 and any other
@@ -32,7 +60,7 @@ export function createApp({ session, secureCookie, appOrigin, webDistDir, ping, 
     try {
       ownerId = await ownerOf(req, res)
     } catch (error) {
-      console.error(`session check failed: ${error instanceof Error ? error.name : 'non-error'}`)
+      logger.error('session check failed', { service: 'workos', operation: 'session.check', ...errorFields(error) })
       res.status(503).end()
       return
     }
