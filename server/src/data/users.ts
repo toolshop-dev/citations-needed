@@ -1,60 +1,42 @@
-import { hash, verify } from '@node-rs/argon2'
 import { eq } from 'drizzle-orm'
 import type { Database } from '../db/client.ts'
 import { users } from '../db/schema.ts'
+import type { SessionUser } from '../session.ts'
 
-/** Creates a user with an argon2 password hash and returns the user id. */
-export async function createUser(db: Database, username: string, password: string): Promise<number> {
-  const passwordHash = await hash(password)
-  const [row] = await db.insert(users).values({ username, passwordHash }).returning({ id: users.id })
+/** Inserts an owner row with the given email (lower-cased) and returns its id. Tests and the sign-in path use it. */
+export async function createUser(db: Database, email: string, workosUserId?: string): Promise<number> {
+  const [row] = await db
+    .insert(users)
+    .values({ username: email.trim().toLowerCase(), workosUserId: workosUserId ?? null })
+    .returning({ id: users.id })
   return row.id
 }
 
-// Standard base64 with padding, as the Rust decoder accepted.
-const base64Pattern = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/
-
 /**
- * Makes sure each configured user has a row, with a hash of the configured password. A changed
- * password replaces the hash. Run at startup, so the pipeline routes can find the owner of a request.
+ * The owner row for a signed-in WorkOS user. Matched by WorkOS user ID first. An account the owner
+ * created by hand has no WorkOS ID yet, so it is matched by email, and the ID is saved on that first
+ * sign-in. An email that already belongs to a different WorkOS user is refused. With no match, a row
+ * is created.
  */
-export async function ensureUsers(db: Database, configured: Array<{ name: string; password: string }>): Promise<void> {
-  for (const { name, password } of configured) {
-    const passwordHash = await hash(password)
-    await db
-      .insert(users)
-      .values({ username: name, passwordHash })
-      .onConflictDoUpdate({ target: users.username, set: { passwordHash } })
-  }
-}
+export async function ownerForUser(db: Database, user: SessionUser): Promise<number> {
+  const [byId] = await db.select({ id: users.id }).from(users).where(eq(users.workosUserId, user.workosUserId))
+  if (byId) return byId.id
 
-/**
- * Parses an `Authorization: Basic ...` header and returns the user id when the credentials match.
- * A malformed header, unknown user, wrong password or database error returns undefined.
- */
-export async function basicAuth(db: Database, header: string | undefined): Promise<number | undefined> {
-  const [scheme = '', encoded = ''] = (header ?? '').trim().split(/ (.*)/s)
-  if (scheme.toLowerCase() !== 'basic' || !base64Pattern.test(encoded.trim())) return undefined
-
-  let credentials: string
-  try {
-    const bytes = Buffer.from(encoded.trim(), 'base64')
-    credentials = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
-  } catch {
-    return undefined
+  const [byEmail] = await db
+    .select({ id: users.id, workosUserId: users.workosUserId })
+    .from(users)
+    .where(eq(users.username, user.email))
+  if (byEmail) {
+    if (byEmail.workosUserId !== null) throw new Error('email is already linked to another WorkOS user')
+    await db.update(users).set({ workosUserId: user.workosUserId }).where(eq(users.id, byEmail.id))
+    return byEmail.id
   }
-  const colon = credentials.indexOf(':')
-  if (colon < 0) return undefined
-  const username = credentials.slice(0, colon)
-  const password = credentials.slice(colon + 1)
 
-  try {
-    const [user] = await db
-      .select({ id: users.id, passwordHash: users.passwordHash })
-      .from(users)
-      .where(eq(users.username, username))
-    if (!user) return undefined
-    return (await verify(user.passwordHash, password)) ? user.id : undefined
-  } catch {
-    return undefined
-  }
+  await db
+    .insert(users)
+    .values({ username: user.email, workosUserId: user.workosUserId })
+    .onConflictDoNothing({ target: users.username })
+  const [created] = await db.select({ id: users.id }).from(users).where(eq(users.workosUserId, user.workosUserId))
+  if (!created) throw new Error('could not create the owner row')
+  return created.id
 }

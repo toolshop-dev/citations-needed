@@ -1,4 +1,5 @@
 import { mkdtempSync, writeFileSync } from 'node:fs'
+import { emailOf, fakeSession, sessionCookie } from './support/session.ts'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { Server } from 'node:http'
@@ -15,8 +16,6 @@ import { createTestDb, type TestDb } from './support/pglite.ts'
 
 const ALICE = { name: 'alice', password: 'alice-test-password' }
 const BOB = { name: 'bob', password: 'bob-test-password' }
-const basic = (u: { name: string; password: string }) =>
-  'Basic ' + Buffer.from(`${u.name}:${u.password}`).toString('base64')
 
 const webDistDir = mkdtempSync(path.join(tmpdir(), 'cn-web-'))
 writeFileSync(path.join(webDistDir, 'index.html'), 'fixture')
@@ -35,12 +34,12 @@ let aliceId: number
 let bobId: number
 
 async function get(pathname: string, user?: { name: string; password: string }) {
-  return fetch(`${base}${pathname}`, { headers: user ? { Authorization: basic(user) } : {} })
+  return fetch(`${base}${pathname}`, { headers: user ? { Cookie: sessionCookie(user) } : {} })
 }
 
 async function send(method: string, pathname: string, body?: unknown, user?: { name: string; password: string }) {
   const headers: Record<string, string> = {}
-  if (user) headers.Authorization = basic(user)
+  if (user) headers.Cookie = sessionCookie(user)
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   return fetch(`${base}${pathname}`, {
     method,
@@ -51,8 +50,8 @@ async function send(method: string, pathname: string, body?: unknown, user?: { n
 
 beforeAll(async () => {
   ctx = await createTestDb()
-  aliceId = await createUser(ctx.db, ALICE.name, ALICE.password)
-  bobId = await createUser(ctx.db, BOB.name, BOB.password)
+  aliceId = await createUser(ctx.db, emailOf(ALICE.name))
+  bobId = await createUser(ctx.db, emailOf(BOB.name))
 
   argumentId = await createArgument(ctx.db, aliceId, 'Coffee', TEXT)
   const tree = await storeClaimTree(ctx.db, aliceId, argumentId, [
@@ -70,7 +69,9 @@ beforeAll(async () => {
     { id: 'x', parent_id: null, text: 'Tea is calming.', evidence: 'source', note: '', recency: 'either' },
   ])).get('x')!
 
-  const app = createApp({ users: [ALICE, BOB], webDistDir, ping: async () => {}, db: ctx.db })
+  const app = createApp({ session: fakeSession(),
+    secureCookie: false,
+    appOrigin: 'http://127.0.0.1', webDistDir, ping: async () => {}, db: ctx.db })
   server = await new Promise<Server>((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s))
   })

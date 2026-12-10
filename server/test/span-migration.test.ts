@@ -31,7 +31,7 @@ describe('criterion 10: migration 0007 on a database with existing rows', () => 
     client = new PGlite()
     const db = drizzle(client, { schema })
     await migrate(db, { migrationsFolder: scratch })
-    await client.query(`insert into users (username, password_hash) values ('alice', 'x')`)
+    await client.query(`insert into users (username) values ('alice')`)
     await client.query(`insert into argument (owner_id, title, text) values (1, 'Coffee', 'Coffee is healthy.')`)
     await client.query(`insert into claim (owner_id, argument_id, text) values (1, 1, 'Coffee is healthy.')`)
 

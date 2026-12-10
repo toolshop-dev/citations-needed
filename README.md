@@ -4,30 +4,46 @@
 
 Needs Node 24 and Docker (for the local Postgres).
 
-1. `cp .env.example .env` and replace the placeholders. `POSTGRES_PASSWORD` is the database password, and `DATABASE_URL` must use the same password and point at the database in step 2. `POSTGRES_PASSWORD` may use only letters, digits and - . _ ~, because it goes into `DATABASE_URL` unescaped. Compose itself does not check this. Each `AUTH_PASSWORD_*` must be a password you choose. `.env` is git-ignored; never commit it. Which variables each container gets: `db` gets `POSTGRES_PASSWORD`; `migrate` and `app` get every key in `.env` plus `DATABASE_URL`, built from `POSTGRES_PASSWORD` (they run only under Tilt). `compose.yaml` sets `PORT` to 3000 for `app`, which overrides a `PORT` in `.env`. Compare by hand after pulling a change to `.env.example`: re-check `.env` against `.env.example` and copy any new key across. `tilt up` checks the required keys only. `npm run stack:config` prints the stack's resolved config with secret values redacted, so you can see what each container gets without printing the secrets.
+1. `cp .env.example .env` and replace the placeholders. `POSTGRES_PASSWORD` is the database password, and `DATABASE_URL` must use the same password and point at the database in step 2. `POSTGRES_PASSWORD` may use only letters, digits and - . _ ~, because it goes into `DATABASE_URL` unescaped. Compose itself does not check this. The `WORKOS_*` keys come from your WorkOS application (see Authentication). `.env` is git-ignored; never commit it. Which variables each container gets: `db` gets `POSTGRES_PASSWORD`; `migrate` and `app` get every key in `.env` plus `DATABASE_URL`, built from `POSTGRES_PASSWORD` (they run only under Tilt). `compose.yaml` sets `PORT` to 3000 for `app`, which overrides a `PORT` in `.env`. Compare by hand after pulling a change to `.env.example`: re-check `.env` against `.env.example` and copy any new key across. `tilt up` checks the required keys only. `npm run stack:config` prints the stack's resolved config with secret values redacted, so you can see what each container gets without printing the secrets.
 2. `docker compose -f compose.yaml -f compose.dev.yaml up -d db` starts Postgres 17 on localhost:5432 (local development only). The Tilt stack reads `compose.yaml` alone, so it has no host port for the database.
 3. `npm run setup` installs the web and server dependencies (once).
 4. `npm --prefix server run migrate` creates the tables in `DATABASE_URL` (safe to run again).
-5. `npm run dev` starts the server on http://localhost:3000 and the front end on http://localhost:5173. Every request asks for one of the two users' basic-auth credentials. Port 3000 is also the Tilt app port, so stop one before starting the other.
+5. `npm run dev` starts the server on http://localhost:3000 and the front end on http://localhost:5173. Open http://localhost:5173: without a session you are sent to the WorkOS sign-in page. Port 3000 is also the Tilt app port, so stop one before starting the other.
 
 ## Running with Tilt
 
 Needs Docker and [Tilt](https://docs.tilt.dev/install.html). `tilt up` runs the stack in `compose.yaml`: the database, a `migrate` service that applies the migrations once, then the app on http://127.0.0.1:3000 once the migrations have finished.
 
-1. `cp .env.example .env` and set `POSTGRES_PASSWORD` and the `AUTH_*` values. `POSTGRES_PASSWORD` may use only letters, digits and - . _ ~, because it goes into `DATABASE_URL` unescaped. `tilt up` refuses any other value, but Compose itself does not check this. The containers take `DATABASE_URL` from the compose file, so the one in `.env` is not used by this stack. Which variables each container gets: `db` gets `POSTGRES_PASSWORD`; `migrate` and `app` get every key in `.env` plus `DATABASE_URL`, built from `POSTGRES_PASSWORD`. `compose.yaml` sets `PORT` to 3000 for `app`, which overrides a `PORT` in `.env`. `tilt up` names any required key that is missing or empty in `.env`, and then stops. Compare by hand after pulling a change to `.env.example`: re-check `.env` against `.env.example` and copy any new key across, because Tilt checks only the required keys.
+1. `cp .env.example .env` and set `POSTGRES_PASSWORD` and the `WORKOS_*` values. `POSTGRES_PASSWORD` may use only letters, digits and - . _ ~, because it goes into `DATABASE_URL` unescaped. `tilt up` refuses any other value, but Compose itself does not check this. The containers take `DATABASE_URL` from the compose file, so the one in `.env` is not used by this stack. Which variables each container gets: `db` gets `POSTGRES_PASSWORD`; `migrate` and `app` get every key in `.env` plus `DATABASE_URL`, built from `POSTGRES_PASSWORD`. `compose.yaml` sets `PORT` to 3000 for `app`, which overrides a `PORT` in `.env`. `tilt up` names any required key that is missing or empty in `.env`, and then stops. Compare by hand after pulling a change to `.env.example`: re-check `.env` against `.env.example` and copy any new key across, because Tilt checks only the required keys.
 2. `tilt up` builds the image and starts the stack. Tilt shows each service's status and prints the dashboard address.
 3. `tilt down` stops the stack and keeps the database. The `pgdata` volume survives.
 4. To start from an empty database, run `docker compose down -v`. It deletes the `pgdata` volume, so the next `tilt up` creates the tables again. Run the same reset after changing `POSTGRES_PASSWORD`: Postgres reads it only when it first creates the database, so editing `.env` alone does not change the password of an existing volume.
 
 ## Authentication
 
-Basic auth with two users, from `AUTH_USER_ONE`/`AUTH_PASSWORD_ONE` and `AUTH_USER_TWO`/`AUTH_PASSWORD_TWO`, is the interim strategy. Proper accounts and social login (OAuth) are planned and will replace it. Until then, the front end and the API both require credentials: the dev server (`npm run dev`, read from `.env`) and the deployed image (read from its environment). Both refuse to start if any of the four variables is missing.
+Sign-in uses WorkOS AuthKit, with email and password only. Sign-up is off: public sign-up is turned off in the WorkOS environment, by turning off the "Sign up" setting in the WorkOS dashboard's authentication section. The app has no sign-up page or route, and the owner creates every account by hand.
+
+Keys in `.env` (see `.env.example`):
+
+- `WORKOS_CLIENT_ID` and `WORKOS_API_KEY`: from the WorkOS dashboard. Keep the API key secret.
+- `WORKOS_REDIRECT_URI`: the callback the browser returns to. Register it in WorkOS under Redirects. Use `http://localhost:5173/callback` for `npm run dev`, and `http://127.0.0.1:3000/callback` for Tilt. Register each one you use, and the deployed host's when there is one.
+- `WORKOS_COOKIE_PASSWORD`: seals the session cookie; at least 32 characters, for example from `openssl rand -base64 32`.
+
+Register the sign-out redirect in WorkOS as `/login` on the same origin as the redirect URI (for example `http://localhost:5173/login`), so that signing out returns to the sign-in page.
+
+### Creating an account by hand
+
+1. In the WorkOS dashboard, open Users and create the user with the account's email address and a password.
+2. The app's owner row is matched by email. Set the row's `username` to that email in the database before the first sign-in: an owner row created before this change has a short name instead (for example `alice`), and it is not matched by email. Then the account's first sign-in links the WorkOS user to that row, and keeps the owner's data.
+3. An email with no owner row gets a new, empty owner on its first sign-in.
+
+The session cookie is HttpOnly and SameSite=Lax, and Secure when `WORKOS_REDIRECT_URI` is https. Sign-out is a POST, so a link cannot end a session.
 
 ## Building the image
 
 `docker build -t citations-needed .` builds the front end and the server into one image.
 
-The image takes its configuration only from the environment: `DATABASE_URL`, `AUTH_USER_ONE`, `AUTH_PASSWORD_ONE`, `AUTH_USER_TWO`, `AUTH_PASSWORD_TWO` and optionally `PORT` (default 3000). Its command starts the server only. Migrations are a separate step: run `node dist/db/migrate.js` in the image before starting it, as the `migrate` service does in `compose.yaml`. Basic auth sends credentials on every request, so put it behind HTTPS on any real host; the app does not terminate TLS.
+The image takes its configuration only from the environment: `DATABASE_URL`, `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `WORKOS_REDIRECT_URI`, `WORKOS_COOKIE_PASSWORD` and optionally `PORT` (default 3000). Its command starts the server only. Migrations are a separate step: run `node dist/db/migrate.js` in the image before starting it, as the `migrate` service does in `compose.yaml`. The session cookie is set over HTTPS in a real deployment, so put the app behind HTTPS on any real host; the app does not terminate TLS.
 
 Run the migrations, then the server, against the local database, for example:
 `docker run --rm --env-file .env -e DATABASE_URL=postgres://postgres:change-me@host.docker.internal:5432/citations_needed citations-needed node dist/db/migrate.js`

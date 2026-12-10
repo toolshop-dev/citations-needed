@@ -1,4 +1,5 @@
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { emailOf, fakeSession, sessionCookie } from './support/session.ts'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { Server } from 'node:http'
@@ -23,8 +24,6 @@ import { createTestDb, type TestDb } from './support/pglite.ts'
 
 const ALICE = { name: 'alice', password: 'alice-test-password' }
 const BOB = { name: 'bob', password: 'bob-test-password' }
-const basic = (u: { name: string; password: string }) =>
-  'Basic ' + Buffer.from(`${u.name}:${u.password}`).toString('base64')
 
 const webDistDir = mkdtempSync(path.join(tmpdir(), 'cn-web-'))
 writeFileSync(path.join(webDistDir, 'index.html'), 'fixture')
@@ -94,7 +93,9 @@ let bobArgumentId: number
 
 async function startApp(services: PipelineServices) {
   const app = createApp({
-    users: [ALICE, BOB],
+    session: fakeSession(),
+    secureCookie: false,
+    appOrigin: 'http://127.0.0.1',
     webDistDir,
     ping: async () => {},
     db: ctx.db,
@@ -115,11 +116,11 @@ const servicesFor = (m: MockLanguageModelV4, get: JsonGet = openAlexRecording())
 
 beforeAll(async () => {
   ctx = await createTestDb()
-  await createUser(ctx.db, ALICE.name, ALICE.password)
-  await createUser(ctx.db, BOB.name, BOB.password)
-  const alice = (await ctx.db.query.users.findFirst({ where: (u, { eq }) => eq(u.username, 'alice') }))!.id
+  await createUser(ctx.db, emailOf(ALICE.name))
+  await createUser(ctx.db, emailOf(BOB.name))
+  const alice = (await ctx.db.query.users.findFirst({ where: (u, { eq }) => eq(u.username, emailOf('alice')) }))!.id
   aliceId = alice
-  const bob = (await ctx.db.query.users.findFirst({ where: (u, { eq }) => eq(u.username, 'bob') }))!.id
+  const bob = (await ctx.db.query.users.findFirst({ where: (u, { eq }) => eq(u.username, emailOf('bob')) }))!.id
 
   argumentId = await createArgument(ctx.db, alice, 'Coffee', 'Coffee improves focus because caffeine blocks adenosine.')
   bobArgumentId = await createArgument(ctx.db, bob, 'Tea', 'Tea is calming.')
@@ -141,10 +142,10 @@ afterAll(async () => {
   await ctx.client.close()
 })
 
-async function post(pathname: string, user?: { name: string; password: string }) {
+async function post(pathname: string, user?: { name: string }) {
   return fetch(`${base}${pathname}`, {
     method: 'POST',
-    headers: user ? { Authorization: basic(user) } : {},
+    headers: user ? { Cookie: sessionCookie(user) } : {},
   })
 }
 
@@ -153,8 +154,8 @@ describe('pipeline routes: authentication', () => {
     expect((await post(`/api/arguments/${argumentId}/structure`)).status).toBe(401)
   })
 
-  it('rejects a wrong password for a configured user', async () => {
-    expect((await post(`/api/claims/${claimId}/reading`, { name: 'alice', password: 'wrong' })).status).toBe(401)
+  it('rejects a session that belongs to no account', async () => {
+    expect((await post(`/api/claims/${claimId}/reading`, { name: 'mallory' })).status).toBe(401)
   })
 })
 
@@ -281,7 +282,7 @@ describe('pipeline routes: failures', () => {
       const before = await ctx.db.select({ id: claim.id }).from(claim).where(eq(claim.argumentId, argumentId))
       const res = await fetch(`${failing.base}/api/arguments/${argumentId}/structure`, {
         method: 'POST',
-        headers: { Authorization: basic(ALICE) },
+        headers: { Cookie: sessionCookie(ALICE) },
       })
       const text = await res.text()
       expect(res.status).toBe(502)
@@ -304,7 +305,7 @@ describe('pipeline routes: failures', () => {
       const before = await ctx.db.select({ id: run.id }).from(run).where(eq(run.claimId, claimId))
       const res = await fetch(`${failing.base}/api/claims/${claimId}/reading`, {
         method: 'POST',
-        headers: { Authorization: basic(ALICE) },
+        headers: { Cookie: sessionCookie(ALICE) },
       })
       expect(res.status).toBe(502)
       expect(await res.json()).toEqual({ error: 'the reading stage failed' })
@@ -334,7 +335,7 @@ describe('AC8: a run uses the owner\'s saved model and effort for each stage', (
     try {
       const saved = await fetch(`${started.base}/api/settings/plan`, {
         method: 'PUT',
-        headers: { Authorization: basic(ALICE), 'Content-Type': 'application/json' },
+        headers: { Cookie: sessionCookie(ALICE), 'Content-Type': 'application/json' },
         body: JSON.stringify({ model: 'anthropic:claude-opus-5-5', effort: 'high' }),
       })
       expect(saved.status).toBe(200)
@@ -342,7 +343,7 @@ describe('AC8: a run uses the owner\'s saved model and effort for each stage', (
       requested.length = 0
       const reading = await fetch(`${started.base}/api/claims/${claimId}/reading`, {
         method: 'POST',
-        headers: { Authorization: basic(ALICE) },
+        headers: { Cookie: sessionCookie(ALICE) },
       })
       expect(reading.status).toBe(200)
       const { runId } = (await reading.json()) as { runId: number }
@@ -354,7 +355,7 @@ describe('AC8: a run uses the owner\'s saved model and effort for each stage', (
       requested.length = 0
       const bobStructure = await fetch(`${started.base}/api/arguments/${bobArgumentId}/structure`, {
         method: 'POST',
-        headers: { Authorization: basic(BOB) },
+        headers: { Cookie: sessionCookie(BOB) },
       })
       expect(bobStructure.status).toBe(200)
       expect(requested).not.toContain('claude-opus-5-5')

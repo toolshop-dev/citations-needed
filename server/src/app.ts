@@ -1,23 +1,52 @@
 import express from 'express'
-import { basicAuth } from './auth.ts'
-import type { AuthUser } from './config.ts'
-import type { Database } from './db/client.ts'
+import { createOwnerResolver } from './auth.ts'
+import { createAuthRouter } from './auth-routes.ts'
 import { createArgumentsRouter } from './arguments/routes.ts'
+import type { Database } from './db/client.ts'
 import { createPipelineRouter, type PipelineServices } from './pipeline/routes.ts'
 import { createSettingsRouter } from './settings/routes.ts'
+import type { SessionService } from './session.ts'
 
 export type AppOptions = {
-  users: AuthUser[]
+  session: SessionService
+  // True when the app is served over https: the session cookie then carries the Secure flag.
+  secureCookie: boolean
+  // The origin the browser uses for the app, for the post-logout landing page.
+  appOrigin: string
   webDistDir: string
   ping: () => Promise<unknown>
-  // The arguments routes are mounted under /api when the database is given. The pipeline routes need both.
-  db?: Database
+  db: Database
+  // The pipeline routes need the pipeline services; the settings routes read its defaults.
   pipeline?: PipelineServices
 }
 
-export function createApp({ users, webDistDir, ping, db, pipeline }: AppOptions) {
+export function createApp({ session, secureCookie, appOrigin, webDistDir, ping, db, pipeline }: AppOptions) {
   const app = express()
-  app.use(basicAuth(users))
+  app.use(createAuthRouter({ session, secureCookie, appOrigin }))
+
+  // The one place a request gets its owner. Without a session, an API request gets 401 and any other
+  // request (the app shell included) goes to the sign-in page.
+  const ownerOf = createOwnerResolver(db, session, secureCookie)
+  app.use(async (req, res, next) => {
+    let ownerId: number | undefined
+    try {
+      ownerId = await ownerOf(req, res)
+    } catch (error) {
+      console.error(`session check failed: ${error instanceof Error ? error.name : 'non-error'}`)
+      ownerId = undefined
+    }
+    if (ownerId === undefined) {
+      if (req.path.startsWith('/api/')) {
+        res.status(401).end()
+        return
+      }
+      res.redirect('/login')
+      return
+    }
+    res.locals.ownerId = ownerId
+    next()
+  })
+
   app.get('/api/health', async (_req, res) => {
     try {
       await ping()
@@ -26,9 +55,12 @@ export function createApp({ users, webDistDir, ping, db, pipeline }: AppOptions)
       res.status(503).json({ status: 'error', database: 'error' })
     }
   })
-  if (db) app.use('/api', createArgumentsRouter({ db }))
-  if (db && pipeline) app.use('/api', createSettingsRouter({ db, defaults: pipeline.config }))
-  if (db && pipeline) app.use('/api', createPipelineRouter({ db, pipeline }))
+  app.get('/api/session', (_req, res) => {
+    res.json({ status: 'ok' })
+  })
+  app.use('/api', createArgumentsRouter({ db }))
+  if (pipeline) app.use('/api', createSettingsRouter({ db, defaults: pipeline.config }))
+  if (pipeline) app.use('/api', createPipelineRouter({ db, pipeline }))
   app.use(express.static(webDistDir))
   return app
 }

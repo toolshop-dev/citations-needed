@@ -4,20 +4,56 @@ import path from 'node:path'
 import type { Server } from 'node:http'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.ts'
+import { createSessionService, type UserManagement } from '../src/session.ts'
+import { createTestDb, type TestDb } from './support/pglite.ts'
 
-const users = [
-  { name: 'alice', password: 'alice-test-password' },
-  { name: 'bob', password: 'bob-test-password' },
-]
+// The real session service, over a fake SDK: no network call to WorkOS.
+function fakeUserManagement(): UserManagement {
+  const user = { id: 'wos_alice', email: 'Alice@Example.Test' }
+  const fake = {
+    getAuthorizationUrl: (o: { provider: string; redirectUri: string; clientId: string }) =>
+      `https://auth.example.test/authorize?provider=${o.provider}&client_id=${o.clientId}&redirect_uri=${encodeURIComponent(o.redirectUri)}`,
+    authenticateWithCode: async ({ code }: { code: string }) => {
+      if (code !== 'good-code') throw new Error('invalid code')
+      return { user, sealedSession: 'sealed-new' }
+    },
+    loadSealedSession: ({ sessionData }: { sessionData: string }) => ({
+      authenticate: async () =>
+        sessionData === 'valid' ? { authenticated: true, user } : { authenticated: false, reason: 'invalid_session_cookie' },
+      refresh: async () =>
+        sessionData === 'expired'
+          ? { authenticated: true, user, sealedSession: 'sealed-refreshed' }
+          : { authenticated: false, reason: 'invalid_session_cookie', retryable: false },
+      getLogoutUrl: async ({ returnTo }: { returnTo?: string }) =>
+        `https://auth.example.test/logout?return_to=${encodeURIComponent(returnTo ?? '')}`,
+    }),
+  }
+  return fake as unknown as UserManagement
+}
 
 const webDistDir = mkdtempSync(path.join(tmpdir(), 'cn-web-'))
 writeFileSync(path.join(webDistDir, 'index.html'), '<!doctype html><title>fixture</title>')
 
+let ctx: TestDb
 let server: Server
 let base: string
 
 beforeAll(async () => {
-  const app = createApp({ users, webDistDir, ping: async () => {} })
+  ctx = await createTestDb()
+  const session = createSessionService({
+    userManagement: fakeUserManagement(),
+    clientId: 'client_test',
+    redirectUri: 'http://127.0.0.1/callback',
+    cookiePassword: 'cookie-password-of-at-least-thirty-two-chars',
+  })
+  const app = createApp({
+    session,
+    secureCookie: false,
+    appOrigin: 'http://127.0.0.1',
+    webDistDir,
+    ping: async () => {},
+    db: ctx.db,
+  })
   server = await new Promise<Server>((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s))
   })
@@ -25,55 +61,104 @@ beforeAll(async () => {
   base = `http://127.0.0.1:${port}`
 })
 
-afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())))
+afterAll(async () => {
+  await new Promise<void>((resolve) => server.close(() => resolve()))
+  await ctx.client.close()
+})
 
-const basic = (user: string, password: string) =>
-  'Basic ' + Buffer.from(`${user}:${password}`).toString('base64')
+// Does not follow redirects, so the test sees the Location and Set-Cookie of each response.
+const go = (pathname: string, init: RequestInit & { cookie?: string } = {}) => {
+  const { cookie, ...rest } = init
+  return fetch(`${base}${pathname}`, {
+    redirect: 'manual',
+    ...rest,
+    headers: cookie ? { Cookie: cookie } : {},
+  })
+}
 
-const health = (authorization?: string) =>
-  fetch(`${base}/api/health`, { headers: authorization ? { Authorization: authorization } : {} })
-
-describe('basic auth on /api/health', () => {
-  it('returns 401 with a Basic challenge and no body when no credentials are sent', async () => {
-    const res = await health()
+describe('the session gate', () => {
+  it('refuses an API request with no session: 401, no body, no sign-in redirect', async () => {
+    const res = await go('/api/session')
     expect(res.status).toBe(401)
-    expect(res.headers.get('www-authenticate')).toMatch(/^Basic/)
     expect(await res.text()).toBe('')
   })
 
-  it('accepts user one with the right password', async () => {
-    expect((await health(basic('alice', 'alice-test-password'))).status).toBe(200)
+  it('sends the app shell to the sign-in page when there is no session', async () => {
+    const res = await go('/')
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('/login')
   })
 
-  it('accepts user two with the right password', async () => {
-    expect((await health(basic('bob', 'bob-test-password'))).status).toBe(200)
+  it('refuses an unknown session value', async () => {
+    expect((await go('/api/session', { cookie: 'wos-session=garbage' })).status).toBe(401)
   })
 
-  it('refuses a wrong password', async () => {
-    expect((await health(basic('alice', 'bob-test-password'))).status).toBe(401)
+  it('lets a valid session through to the API and the app shell', async () => {
+    expect((await go('/api/session', { cookie: 'wos-session=valid' })).status).toBe(200)
+    const shell = await go('/', { cookie: 'wos-session=valid' })
+    expect(shell.status).toBe(200)
+    expect(await shell.text()).toContain('fixture')
   })
 
-  it('refuses an unknown user', async () => {
-    expect((await health(basic('carol', 'alice-test-password'))).status).toBe(401)
+  it('sets the refreshed session cookie when the access token had expired', async () => {
+    const res = await go('/api/session', { cookie: 'wos-session=expired' })
+    expect(res.status).toBe(200)
+    expect(res.headers.get('set-cookie')).toContain('wos-session=sealed-refreshed')
   })
 
-  it('refuses a non-Basic scheme', async () => {
-    expect((await health('Bearer alice-test-password')).status).toBe(401)
-  })
-
-  it('refuses malformed base64', async () => {
-    expect((await health('Basic !!!not-base64!!!')).status).toBe(401)
+  it('does not force sign-in on the health route once a session exists, and refuses it without one', async () => {
+    expect((await go('/api/health')).status).toBe(401)
+    expect((await go('/api/health', { cookie: 'wos-session=valid' })).status).toBe(200)
   })
 })
 
-describe('basic auth on the front end', () => {
-  it('returns 401 for / with no credentials', async () => {
-    expect((await fetch(`${base}/`)).status).toBe(401)
+describe('sign-in routes', () => {
+  it('/login sends the browser to AuthKit with the client and the redirect URI, and no sign-up screen', async () => {
+    const res = await go('/login')
+    expect(res.status).toBe(302)
+    const location = new URL(res.headers.get('location') ?? '')
+    expect(location.origin + location.pathname).toBe('https://auth.example.test/authorize')
+    expect(location.searchParams.get('provider')).toBe('authkit')
+    expect(location.searchParams.get('client_id')).toBe('client_test')
+    expect(location.searchParams.get('redirect_uri')).toBe('http://127.0.0.1/callback')
+    expect(location.searchParams.has('screen_hint')).toBe(false)
   })
 
-  it('returns the built index.html for / with valid credentials', async () => {
-    const res = await fetch(`${base}/`, { headers: { Authorization: basic('bob', 'bob-test-password') } })
-    expect(res.status).toBe(200)
-    expect(await res.text()).toContain('<title>fixture</title>')
+  it('/callback without a code is refused', async () => {
+    expect((await go('/callback')).status).toBe(400)
+  })
+
+  it('/callback with a good code sets an HttpOnly, SameSite=Lax session cookie and goes to the app', async () => {
+    const res = await go('/callback?code=good-code')
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('/')
+    const cookie = res.headers.get('set-cookie') ?? ''
+    expect(cookie).toContain('wos-session=sealed-new')
+    expect(cookie).toMatch(/HttpOnly/)
+    expect(cookie).toMatch(/SameSite=Lax/)
+    expect(cookie).not.toMatch(/Secure/)
+  })
+
+  it('/callback with a bad code goes back to sign-in and sets no cookie', async () => {
+    const res = await go('/callback?code=bad-code')
+    expect(res.headers.get('location')).toBe('/login')
+    expect(res.headers.get('set-cookie')).toBeNull()
+  })
+
+  it('there is no sign-up route: sign-up paths are not served, even with a session', async () => {
+    for (const pathname of ['/sign-up', '/signup', '/register']) {
+      expect((await go(pathname, { cookie: 'wos-session=valid' })).status, pathname).toBe(404)
+    }
+  })
+
+  it('POST /logout clears the cookie and goes to the WorkOS logout URL', async () => {
+    const res = await go('/logout', { method: 'POST', cookie: 'wos-session=valid' })
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toMatch(/^https:\/\/auth\.example\.test\/logout/)
+    expect(res.headers.get('set-cookie')).toMatch(/wos-session=;.*Max-Age=0/)
+  })
+
+  it('GET /logout is not a route, so a link cannot end a session', async () => {
+    expect((await go('/logout', { cookie: 'wos-session=valid' })).status).toBe(404)
   })
 })

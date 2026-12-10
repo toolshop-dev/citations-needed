@@ -7,7 +7,7 @@ SAFE_PASSWORD_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz01234
 
 # Keys the stack needs from .env. Optional keys (ANTHROPIC_API_KEY, PIPELINE_*, PORT, WEB_DIST_DIR) are not listed.
 # scripts/docker-stack.test.mjs and server/test/docs.test.ts keep this list in step with .env.example.
-REQUIRED_KEYS = ['POSTGRES_PASSWORD', 'AUTH_USER_ONE', 'AUTH_PASSWORD_ONE', 'AUTH_USER_TWO', 'AUTH_PASSWORD_TWO']
+REQUIRED_KEYS = ['POSTGRES_PASSWORD', 'WORKOS_CLIENT_ID', 'WORKOS_API_KEY', 'WORKOS_REDIRECT_URI', 'WORKOS_COOKIE_PASSWORD']
 
 # Reads a .env value the way Compose does: a quoted value is taken up to its closing quote, and
 # an unquoted value loses an inline comment that starts after a space (" #").

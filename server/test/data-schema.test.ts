@@ -96,7 +96,7 @@ describe('data model migrations', () => {
   it('work rejects a repeated (owner, openalex id) and a repeated (owner, doi), but allows two NULL dois', async () => {
     const [owner] = await ctx.db
       .insert(users)
-      .values({ username: 'alice', passwordHash: 'not-used' })
+      .values({ username: 'alice' })
       .returning({ id: users.id })
     const ownerId = owner.id
 
@@ -118,7 +118,7 @@ describe('data model migrations', () => {
   })
 
   it('work_link refuses a row with both a claim and a bookmark, or with neither', async () => {
-    const [owner] = await ctx.db.insert(users).values({ username: 'alice', passwordHash: 'not-used' }).returning({ id: users.id })
+    const [owner] = await ctx.db.insert(users).values({ username: 'alice' }).returning({ id: users.id })
     const ownerId = owner.id
     const [arg] = await ctx.db.insert(argument).values({ ownerId, title: 'Coffee', text: 'Coffee helps.' }).returning({ id: argument.id })
     const [cl] = await ctx.db.insert(claim).values({ ownerId, argumentId: arg.id, text: 'Coffee helps.' }).returning({ id: claim.id })

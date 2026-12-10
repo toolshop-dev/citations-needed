@@ -81,7 +81,7 @@ test('migrate and app read secrets from .env, and compose.yaml has no literal pa
   // Compose folds env_file into "environment" in its JSON output, so check that a value that
   // exists only in .env (the placeholder copy used here) reaches both services.
   for (const name of ['migrate', 'app']) {
-    assert.equal(service(cfg, name).environment?.AUTH_PASSWORD_ONE, 'change-me', `${name} must read .env`)
+    assert.equal(service(cfg, name).environment?.WORKOS_REDIRECT_URI, 'http://localhost:5173/callback', `${name} must read .env`)
   }
   const text = read('compose.yaml')
   assert.doesNotMatch(text, /^\s*POSTGRES_PASSWORD:\s*(?!\$\{)\S/m, 'POSTGRES_PASSWORD must not have a literal value')
@@ -135,11 +135,11 @@ test('npm run stack:config prints the compose config with secret values redacted
     assert.equal(result.status, 0, result.stderr)
     // Checked without echoing the placeholder back in a failure message.
     assert.equal(result.stdout.includes('change-me'), false, 'a placeholder secret was printed')
-    for (const name of ['AUTH_USER_ONE', 'POSTGRES_PASSWORD', 'DATABASE_URL']) assert.ok(result.stdout.includes(name), `${name} must be listed`)
+    for (const name of ['WORKOS_CLIENT_ID', 'POSTGRES_PASSWORD', 'DATABASE_URL']) assert.ok(result.stdout.includes(name), `${name} must be listed`)
     assert.ok(result.stdout.includes('<redacted>'))
     const env = JSON.parse(result.stdout).services.migrate.environment
-    assert.equal(env.AUTH_PASSWORD_ONE, '<redacted>')
-    assert.equal(env.AUTH_USER_ONE, 'user-one')
+    assert.equal(env.WORKOS_API_KEY, '<redacted>')
+    assert.ok(Object.hasOwn(env, 'WORKOS_CLIENT_ID'), 'a name that is not secret stays in the output')
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
@@ -160,7 +160,7 @@ test('npm run stack:config says why it failed when docker is not on PATH, and ex
 
 test('redactEnvironment redacts every secret-looking name, including token, credential, pass, private and URL names', () => {
   const secretNames = [
-    'POSTGRES_PASSWORD', 'AUTH_PASSWORD_ONE', 'ANTHROPIC_API_KEY', 'SESSION_SECRET', 'ANTHROPIC_AUTH_TOKEN',
+    'POSTGRES_PASSWORD', 'WORKOS_API_KEY', 'ANTHROPIC_API_KEY', 'SESSION_SECRET', 'ANTHROPIC_AUTH_TOKEN',
     'GITHUB_TOKEN', 'CLOUD_CREDENTIALS', 'DB_PASS', 'MIGRATE_URL', 'DATABASE_URL', 'PRIVATE_KEY_PATH', 'OAUTH_CLIENT_SECRET',
   ]
   const env = Object.fromEntries(secretNames.map((name) => [name, `${name.toLowerCase()}-value`]))
@@ -169,10 +169,10 @@ test('redactEnvironment redacts every secret-looking name, including token, cred
 })
 
 test('redactEnvironment leaves ordinary names alone and does not change its input', () => {
-  const env = { AUTH_USER_ONE: 'user-one', PORT: '3000', PIPELINE_STRUCTURE_MODEL: 'anthropic:claude-haiku-5-5', WEB_DIST_DIR: '/app/web' }
+  const env = { WORKOS_CLIENT_ID: 'user-one', PORT: '3000', PIPELINE_STRUCTURE_MODEL: 'anthropic:claude-haiku-5-5', WEB_DIST_DIR: '/app/web' }
   const out = redactEnvironment(env)
   assert.deepEqual(out, env)
-  assert.equal(env.AUTH_USER_ONE, 'user-one')
+  assert.ok(Object.hasOwn(env, 'WORKOS_CLIENT_ID'), 'a name that is not secret stays in the output')
 })
 
 // Runs the Tiltfile in a scratch copy with the given POSTGRES_PASSWORD line.
@@ -180,7 +180,7 @@ function tiltfileRun(passwordLine) {
   const dir = mkdtempSync(path.join(tmpdir(), 'stack-tilt-'))
   try {
     for (const file of ['Tiltfile', 'compose.yaml', 'Dockerfile']) copyFileSync(path.join(root, file), path.join(dir, file))
-    writeFileSync(path.join(dir, '.env'), read('.env.example').replace(/^POSTGRES_PASSWORD=.*$/m, passwordLine))
+    writeFileSync(path.join(dir, '.env'), envWith({}).replace(/^POSTGRES_PASSWORD=.*$/m, passwordLine))
     const result = spawnSync('tilt', ['alpha', 'tiltfile-result', '-f', path.join(dir, 'Tiltfile')], { cwd: dir, encoding: 'utf8' })
     return { status: result.status, output: `${result.stdout}${result.stderr}` }
   } finally {
@@ -204,9 +204,9 @@ function tiltfileRunEnv(envText) {
   }
 }
 
-const REQUIRED_KEYS = ['POSTGRES_PASSWORD', 'AUTH_USER_ONE', 'AUTH_PASSWORD_ONE', 'AUTH_USER_TWO', 'AUTH_PASSWORD_TWO']
+const REQUIRED_KEYS = ['POSTGRES_PASSWORD', 'WORKOS_CLIENT_ID', 'WORKOS_API_KEY', 'WORKOS_REDIRECT_URI', 'WORKOS_COOKIE_PASSWORD']
 const envWith = (overrides) => {
-  const values = { POSTGRES_PASSWORD: 'Safe-pass_1', AUTH_USER_ONE: 'user-one', AUTH_PASSWORD_ONE: 'change-me', AUTH_USER_TWO: 'user-two', AUTH_PASSWORD_TWO: 'change-me', ...overrides }
+  const values = { POSTGRES_PASSWORD: 'Safe-pass_1', WORKOS_CLIENT_ID: 'user-one', WORKOS_API_KEY: 'change-me', WORKOS_REDIRECT_URI: 'user-two', WORKOS_COOKIE_PASSWORD: 'change-me', ...overrides }
   return REQUIRED_KEYS.map((key) => (values[key] === undefined ? '' : `${key}=${values[key]}`)).filter(Boolean).join('\n') + '\n'
 }
 
@@ -217,29 +217,29 @@ test('Tiltfile names every missing required key when .env is empty', { skip: ski
 })
 
 test('Tiltfile reports a required key that is present but empty, or whitespace only, as missing', { skip: skipNoTilt }, () => {
-  const empty = tiltfileRunEnv(envWith({ AUTH_PASSWORD_TWO: '' }))
+  const empty = tiltfileRunEnv(envWith({ WORKOS_COOKIE_PASSWORD: '' }))
   assert.equal(empty.status, 5, empty.output)
-  assert.match(empty.output, /AUTH_PASSWORD_TWO/)
-  const spaces = tiltfileRunEnv(envWith({ AUTH_USER_ONE: '   ' }))
+  assert.match(empty.output, /WORKOS_COOKIE_PASSWORD/)
+  const spaces = tiltfileRunEnv(envWith({ WORKOS_CLIENT_ID: '   ' }))
   assert.equal(spaces.status, 5, spaces.output)
-  assert.match(spaces.output, /AUTH_USER_ONE/)
+  assert.match(spaces.output, /WORKOS_CLIENT_ID/)
 })
 
 // Replaces one line of the placeholder .env, so a test can use a quoted, exported or commented form.
 const withLine = (key, line) => envWith({}).replace(new RegExp(`^${key}=.*$`, 'm'), line)
 
 test('Tiltfile treats a quoted empty value as missing, as Compose does', { skip: skipNoTilt }, () => {
-  for (const line of ['AUTH_PASSWORD_TWO=""', "AUTH_PASSWORD_TWO=''"]) {
-    const run = tiltfileRunEnv(withLine('AUTH_PASSWORD_TWO', line))
+  for (const line of ['WORKOS_COOKIE_PASSWORD=""', "WORKOS_COOKIE_PASSWORD=''"]) {
+    const run = tiltfileRunEnv(withLine('WORKOS_COOKIE_PASSWORD', line))
     assert.equal(run.status, 5, `${line}\n${run.output}`)
-    assert.match(run.output, /AUTH_PASSWORD_TWO/)
+    assert.match(run.output, /WORKOS_COOKIE_PASSWORD/)
   }
 })
 
 test('Tiltfile treats a value that is only an inline comment as missing, as the spec says', { skip: skipNoTilt }, () => {
-  const run = tiltfileRunEnv(withLine('AUTH_PASSWORD_TWO', 'AUTH_PASSWORD_TWO= # set me'))
+  const run = tiltfileRunEnv(withLine('WORKOS_COOKIE_PASSWORD', 'WORKOS_COOKIE_PASSWORD= # set me'))
   assert.equal(run.status, 5, run.output)
-  assert.match(run.output, /AUTH_PASSWORD_TWO/)
+  assert.match(run.output, /WORKOS_COOKIE_PASSWORD/)
 })
 
 test('Tiltfile accepts an exported POSTGRES_PASSWORD, as Compose does', { skip: skipNoTilt }, () => {
@@ -269,7 +269,7 @@ test('Tiltfile accepts a .env that sets the five required keys and no optional o
 })
 
 test('Tiltfile failure says how to fix .env and never prints a secret value', { skip: skipNoTilt }, () => {
-  const run = tiltfileRunEnv(envWith({ POSTGRES_PASSWORD: 'zz-secret-pg', AUTH_PASSWORD_ONE: 'zz-secret-one', AUTH_PASSWORD_TWO: '' }))
+  const run = tiltfileRunEnv(envWith({ POSTGRES_PASSWORD: 'zz-secret-pg', WORKOS_API_KEY: 'zz-secret-one', WORKOS_COOKIE_PASSWORD: '' }))
   assert.equal(run.status, 5, run.output)
   assert.match(run.output, /copy \.env\.example to \.env again, then add the keys listed/)
   for (const secret of ['zz-secret-pg', 'zz-secret-one']) assert.equal(run.output.includes(secret), false, 'the output printed a secret value')

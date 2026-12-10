@@ -1,4 +1,5 @@
 import type { Server } from 'node:http'
+import { emailOf, fakeSession, sessionCookie } from './support/session.ts'
 import { createProviderRegistry } from 'ai'
 import { MockLanguageModelV4 } from 'ai/test'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -11,8 +12,6 @@ import { createTestDb, type TestDb } from './support/pglite.ts'
 
 const ALICE = { name: 'alice', password: 'alice-test-password' }
 const BOB = { name: 'bob', password: 'bob-test-password' }
-const basic = (u: { name: string; password: string }) =>
-  'Basic ' + Buffer.from(`${u.name}:${u.password}`).toString('base64')
 
 const OFFERED = ['anthropic:claude-haiku-5-5', 'anthropic:claude-sonnet-5-5', 'anthropic:claude-opus-5-5']
 const DEFAULTS = {
@@ -26,12 +25,12 @@ let server: Server
 let base: string
 
 async function get(pathname: string, user?: { name: string; password: string }) {
-  return fetch(`${base}${pathname}`, { headers: user ? { Authorization: basic(user) } : {} })
+  return fetch(`${base}${pathname}`, { headers: user ? { Cookie: sessionCookie(user) } : {} })
 }
 
 async function send(method: string, pathname: string, body?: unknown, user?: { name: string; password: string }) {
   const headers: Record<string, string> = {}
-  if (user) headers.Authorization = basic(user)
+  if (user) headers.Cookie = sessionCookie(user)
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   return fetch(`${base}${pathname}`, {
     method,
@@ -42,11 +41,13 @@ async function send(method: string, pathname: string, body?: unknown, user?: { n
 
 beforeAll(async () => {
   ctx = await createTestDb()
-  await createUser(ctx.db, ALICE.name, ALICE.password)
-  await createUser(ctx.db, BOB.name, BOB.password)
+  await createUser(ctx.db, emailOf(ALICE.name))
+  await createUser(ctx.db, emailOf(BOB.name))
   const model = new MockLanguageModelV4({ modelId: 'unused' })
   const app = createApp({
-    users: [ALICE, BOB],
+    session: fakeSession(),
+    secureCookie: false,
+    appOrigin: 'http://127.0.0.1',
     webDistDir: '/nonexistent',
     ping: async () => {},
     db: ctx.db,
