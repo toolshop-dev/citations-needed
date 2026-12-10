@@ -48,5 +48,25 @@ docker_compose('compose.yaml')
 
 dc_resource('db', labels=['data'])
 dc_resource('migrate', resource_deps=['db'], labels=['data'])
-dc_resource('app', resource_deps=['migrate'], links=['http://citations-needed.localhost:1355'], labels=['app'])
-local_resource('portless', 'scripts/portless-alias.sh', resource_deps=['app'], labels=['app'])
+# The portless name for this checkout. The main checkout binds the bare name. A worker's worktree binds its
+# worker ID (HERDR_WORKSPACE_ID), so each worker gets http://<worker>.citations-needed.localhost:1355.
+PORTLESS_BASE = 'citations-needed'
+PORTLESS_PORT = '1355'
+# Outside a git checkout both are empty, which counts as the main checkout.
+git_dir = str(local('git rev-parse --git-dir 2>/dev/null || true', quiet=True)).strip()
+git_common_dir = str(local('git rev-parse --git-common-dir 2>/dev/null || true', quiet=True)).strip()
+worker = os.getenv('HERDR_WORKSPACE_ID', '')
+if git_dir == git_common_dir:
+    portless_name = PORTLESS_BASE
+elif worker:
+    portless_name = worker + '.' + PORTLESS_BASE
+else:
+    portless_name = None
+
+if portless_name:
+    portless_url = 'http://%s.localhost:%s' % (portless_name, PORTLESS_PORT)
+    dc_resource('app', resource_deps=['migrate'], links=[portless_url], labels=['app'])
+    local_resource('portless', 'scripts/portless-alias.sh ' + portless_name, resource_deps=['app'], links=[portless_url], labels=['app'])
+else:
+    dc_resource('app', resource_deps=['migrate'], labels=['app'])
+    local_resource('portless', 'echo "This worktree has no HERDR_WORKSPACE_ID, so it has no portless name." >&2; exit 1', resource_deps=['app'], labels=['app'])

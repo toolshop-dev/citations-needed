@@ -1,5 +1,6 @@
 #!/bin/sh
-# Points the portless name (citations-needed, or PORTLESS_NAME) at the app's current host port.
+# Points a portless name at the app's current host port. The name is the first argument, then PORTLESS_NAME,
+# then citations-needed. Tilt passes the name for each checkout (see Tiltfile).
 # The app publishes a random 127.0.0.1 port (see compose.yaml). Tilt runs this once the app is up, but it does
 # not rerun when the app is recreated on a new port: run it again by hand (or trigger the portless resource).
 # Start the proxy once with `PORTLESS_PORT=1355 portless proxy start --no-tls`; this script does not start it.
@@ -13,6 +14,6 @@ port=${port##*:}
 case "$port" in
   ''|*[!0-9]*) echo "could not read the app port: $port" >&2; exit 1 ;;
 esac
-name=${PORTLESS_NAME:-citations-needed}
+name=${1:-${PORTLESS_NAME:-citations-needed}}
 portless alias "$name" "$port"
 echo "$name.localhost -> 127.0.0.1:$port"
