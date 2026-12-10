@@ -32,6 +32,16 @@ describe('redact', () => {
     expect(out).toContain('[redacted]')
   })
 
+  it('removes an sk-ant- key whatever its case', () => {
+    expect(redact('auth failed for SK-ANT-API03-UPPER-CASE')).not.toContain('UPPER-CASE')
+  })
+
+  it('removes a known secret whatever its case', () => {
+    setKnownSecrets(['Mixed-Case-Key-9'])
+    expect(redact('provider echoed mixed-case-key-9')).not.toContain('mixed-case-key-9')
+    setKnownSecrets([])
+  })
+
   it('removes a session cookie value and keeps the rest of the header', () => {
     expect(redact('cookie: wos-session=sealed.value.here; theme=dark')).toBe('cookie: wos-session=[redacted]; theme=dark')
   })

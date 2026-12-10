@@ -571,3 +571,39 @@ describe('pipeline routes: a failure never logs the text it carries', () => {
     }
   })
 })
+
+describe('pipeline routes: an uppercased provider key is redacted', () => {
+  it('a model error whose body carries an uppercased sk-ant key logs it redacted', async () => {
+    const KEY = 'sk-ant-api03-PLANTEDUPPER-000'
+    const lines: Array<Record<string, unknown>> = []
+    const previousEnv = process.env.NODE_ENV
+    process.env.NODE_ENV = 'production'
+    for (const method of ['log', 'warn', 'error'] as const) {
+      vi.spyOn(console, method).mockImplementation((line: unknown) => {
+        lines.push(parseOrRaw(String(line)))
+      })
+    }
+    const rejected = new APICallError({
+      message: 'Unauthorized',
+      url: 'https://api.example.test/v1/messages',
+      requestBodyValues: {},
+      statusCode: 401,
+      isRetryable: false,
+      responseBody: JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: `invalid key ${KEY.toUpperCase()}` } }),
+    })
+    const failing = await startApp(servicesFor(stageModel({ fail: rejected })))
+    try {
+      const fresh = await createArgument(ctx.db, aliceId, 'Coffee', 'Coffee uppercase key argument.')
+      await fetch(`${failing.base}/api/arguments/${fresh}/structure?bypassCache=true`, {
+        method: 'POST',
+        headers: { Cookie: sessionCookie(ALICE) },
+      })
+      expect(lines.some((line) => line.msg === 'model call failed')).toBe(true)
+      expect(JSON.stringify(lines)).not.toContain('PLANTEDUPPER')
+    } finally {
+      process.env.NODE_ENV = previousEnv
+      vi.restoreAllMocks()
+      await new Promise<void>((resolve) => failing.server.close(() => resolve()))
+    }
+  })
+})
