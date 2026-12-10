@@ -4,6 +4,7 @@ import { BookmarkFilters, NO_FILTERS, type BookmarkFilterValue } from "@/compone
 import { BookmarkRow } from "@/components/design/bookmark-row"
 import { Button } from "@/components/ui/button"
 import type { ReadingStatus } from "@/components/design/reading-status"
+import type { ArgumentSpan } from "@/lib/spans"
 import type { Bookmark } from "@/types/bookmarks"
 
 type BookmarksViewProps = {
@@ -17,6 +18,9 @@ type BookmarksViewProps = {
   onAddNote: (id: string, text: string) => void
   onDeleteNote: (id: string, noteId: string) => void
   onRemove: (id: string) => void
+  // The passages of the selected bookmark's argument, and the link action for one of them.
+  argumentSpans?: ArgumentSpan[]
+  onLinkPassage?: (bookmarkId: string, spanId: string) => void
   // Stories and tests start with filters already set.
   initialFilters?: BookmarkFilterValue
 }
@@ -47,6 +51,8 @@ export function BookmarksView({
   onAddNote,
   onDeleteNote,
   onRemove,
+  argumentSpans = [],
+  onLinkPassage,
   initialFilters = NO_FILTERS,
 }: BookmarksViewProps) {
   const [filters, setFilters] = useState<BookmarkFilterValue>(initialFilters)
@@ -103,6 +109,8 @@ export function BookmarksView({
       onDeleteNote={(noteId) => onDeleteNote(b.id, noteId)}
       onRemove={onRemove}
       onOpenBookmark={onOpenBookmark}
+      argumentSpans={argumentSpans}
+      onLinkPassage={onLinkPassage ? (spanId) => onLinkPassage(b.id, spanId) : undefined}
     />
   )
 

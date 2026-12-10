@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, sql } from 'drizzle-orm'
 import { type Database, queryRows } from '../db/client.ts'
-import { bookmark, bookmarkNote, run, runCandidate, workLink } from '../db/schema.ts'
+import { bookmark, bookmarkNote, claim, run, runCandidate, workLink } from '../db/schema.ts'
 import type { Candidate } from '../pipeline/find-reading.ts'
 import { NotFoundError } from './errors.ts'
 
@@ -311,4 +311,18 @@ export async function getBookmark(db: Database, ownerId: number, id: number) {
     .from(bookmark)
     .where(and(eq(bookmark.ownerId, ownerId), eq(bookmark.id, id)))
   return found
+}
+
+/**
+ * The argument the bookmark was found in, through its run and claim. Null when the run has been deleted, because
+ * the bookmark then no longer knows which argument it came from. Another owner's bookmark has none.
+ */
+export async function argumentIdOfBookmark(db: Database, ownerId: number, bookmarkId: number): Promise<number | null> {
+  const [row] = await db
+    .select({ argumentId: claim.argumentId })
+    .from(bookmark)
+    .innerJoin(run, and(eq(run.id, bookmark.runId), eq(run.ownerId, ownerId)))
+    .innerJoin(claim, eq(claim.id, run.claimId))
+    .where(and(eq(bookmark.id, bookmarkId), eq(bookmark.ownerId, ownerId)))
+  return row?.argumentId ?? null
 }

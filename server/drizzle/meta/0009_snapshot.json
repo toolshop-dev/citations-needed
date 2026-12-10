@@ -1,6 +1,6 @@
 {
-  "id": "710b1864-affc-4d8c-b6c5-d354439ab30e",
-  "prevId": "2b774c13-0e50-4df8-850f-cb518847920f",
+  "id": "ffb4db32-c03b-42e9-92e3-73d5c924cd5e",
+  "prevId": "cc16a245-5ce0-4b5f-82ed-ed9bdb936f19",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -868,6 +868,33 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "span_argument_range": {
+          "name": "span_argument_range",
+          "columns": [
+            {
+              "expression": "argument_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "start_offset",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "end_offset",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}

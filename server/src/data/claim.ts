@@ -2,6 +2,7 @@ import { and, eq, sql } from 'drizzle-orm'
 import { type Database, queryRows } from '../db/client.ts'
 import { argument, claim } from '../db/schema.ts'
 import { NotFoundError } from './errors.ts'
+import { relocateSpansIn } from './span.ts'
 
 /** Creates a claim only when the argument belongs to this owner; otherwise throws NotFoundError. */
 export async function createClaim(
@@ -64,31 +65,57 @@ export function storeClaimTree(
   argumentId: number,
   claims: TreeClaim[],
 ): Promise<Map<string, number>> {
-  return db.transaction(async (tx) => {
-    const [owned] = await tx
-      .select({ id: argument.id })
-      .from(argument)
-      .where(and(eq(argument.id, argumentId), eq(argument.ownerId, ownerId)))
-    if (!owned) throw new NotFoundError()
+  return db.transaction((tx) => storeClaimTreeIn(tx, ownerId, argumentId, claims))
+}
 
-    const dbIdOf = new Map<string, number>()
-    for (const c of claims) {
-      const [row] = await tx
-        .insert(claim)
-        .values({
-          ownerId,
-          argumentId,
-          text: c.text,
-          evidence: c.evidence,
-          note: c.note,
-          recency: c.recency,
-          subClaimTexts: c.sub_claims,
-        })
-        .returning({ id: claim.id })
-      dbIdOf.set(c.id, row.id)
-    }
-    return dbIdOf
+/**
+ * Stores a structured tree and re-finds the argument's spans against the text the tree was built from, in one
+ * transaction. If either write fails, neither is kept. Returns the stored id for each model id.
+ */
+export function storeStructure(
+  db: Database,
+  ownerId: number,
+  argumentId: number,
+  text: string,
+  claims: TreeClaim[],
+): Promise<Map<string, number>> {
+  return db.transaction(async (tx) => {
+    const stored = await storeClaimTreeIn(tx, ownerId, argumentId, claims)
+    await relocateSpansIn(tx, ownerId, argumentId, text)
+    return stored
   })
+}
+
+// The tree write, on the given transaction. Throws NotFoundError when the argument is not this owner's.
+async function storeClaimTreeIn(
+  tx: Database,
+  ownerId: number,
+  argumentId: number,
+  claims: TreeClaim[],
+): Promise<Map<string, number>> {
+  const [owned] = await tx
+    .select({ id: argument.id })
+    .from(argument)
+    .where(and(eq(argument.id, argumentId), eq(argument.ownerId, ownerId)))
+  if (!owned) throw new NotFoundError()
+
+  const dbIdOf = new Map<string, number>()
+  for (const c of claims) {
+    const [row] = await tx
+      .insert(claim)
+      .values({
+        ownerId,
+        argumentId,
+        text: c.text,
+        evidence: c.evidence,
+        note: c.note,
+        recency: c.recency,
+        subClaimTexts: c.sub_claims,
+      })
+      .returning({ id: claim.id })
+    dbIdOf.set(c.id, row.id)
+  }
+  return dbIdOf
 }
 
 /** The claim, if this owner holds it. */

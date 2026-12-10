@@ -184,6 +184,8 @@ export const span = pgTable(
   (t) => [
     index('span_owner').on(t.ownerId),
     index('span_argument').on(t.argumentId),
+    // One span per range of an argument. Two spans over one range would split its links, so the database refuses it.
+    uniqueIndex('span_argument_range').on(t.argumentId, t.startOffset, t.endOffset),
     check('span_status', sql`${t.status} in ('found', 'lost')`),
     check('span_range', sql`${t.startOffset} >= 0 and ${t.endOffset} > ${t.startOffset}`),
   ],
