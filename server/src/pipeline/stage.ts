@@ -1,6 +1,8 @@
 import { generateText, type LanguageModel } from 'ai'
 import type { Database } from '../db/client.ts'
 import { cacheKey, findCached, storeCached } from '../data/model-cache.ts'
+import { errorFields, logger } from '../log.ts'
+import { redact } from '../redact.ts'
 import type { PipelineConfig, Stage } from './config.ts'
 
 // Where a stage's reply came from. calledAt is when the model was called: for a cache hit, the time of the original call.
@@ -39,18 +41,46 @@ export async function callStage(stage: Stage, prompt: string, settings: StageSet
   }
 
   const provider = model.slice(0, model.indexOf(':'))
-  const result = await generateText({
-    model: settings.registry.languageModel(model),
-    prompt,
-    // Effort is passed under the provider's own name, so each provider reads its own options.
-    providerOptions: { [provider]: { effort } },
-  })
+  let result: Awaited<ReturnType<typeof generateText>>
+  try {
+    result = await generateText({
+      model: settings.registry.languageModel(model),
+      prompt,
+      // Effort is passed under the provider's own name, so each provider reads its own options.
+      providerOptions: { [provider]: { effort } },
+    })
+  } catch (error) {
+    logger.error('model call failed', { service: 'model', provider, model, stage, ...providerFailure(error) })
+    throw error
+  }
   const calledAt = new Date()
+  logger.info('model call completed', { service: 'model', provider, model, stage })
   // Postgres text cannot hold a NUL byte, so one in a reply would fail the store after a good call. It is removed
   // from the reply itself, so a fresh call and a later cache hit return the same text.
   const text = result.text.replaceAll('\u0000', '')
   if (cache) await storeCached(cache.db, cache.ownerId, stage, key, text, calledAt)
   return { text, cached: false, calledAt: calledAt.toISOString() }
+}
+
+// The provider's status, error code and message from a failed call. The provider's body is redacted before
+// it is cut, so a secret it repeats cannot be split at the cut and survive.
+function providerFailure(error: unknown): Record<string, unknown> {
+  const body = (error as { responseBody?: unknown } | null)?.responseBody
+  if (typeof body !== 'string') return errorFields(error)
+  let parsed: { type?: unknown; error?: { type?: unknown; message?: unknown } } = {}
+  try {
+    parsed = JSON.parse(body) as typeof parsed
+  } catch {
+    // A body that is not JSON is logged as it is, below.
+  }
+  const providerCode = parsed.error?.type ?? parsed.type
+  const providerMessage = typeof parsed.error?.message === 'string' ? redact(parsed.error.message).slice(0, 300) : undefined
+  return {
+    ...errorFields(error),
+    providerCode: typeof providerCode === 'string' ? providerCode : undefined,
+    providerMessage,
+    providerBody: redact(body).slice(0, 300),
+  }
 }
 
 // A Call for one stage, for the stage functions to take as a dependency.

@@ -3,7 +3,7 @@ import { fakeSession, sessionCookie } from './support/session.ts'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { Server } from 'node:http'
-import { createProviderRegistry } from 'ai'
+import { APICallError, createProviderRegistry } from 'ai'
 import { MockLanguageModelV4 } from 'ai/test'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../src/app.ts'
@@ -21,6 +21,7 @@ import { eq } from 'drizzle-orm'
 import { updateClaimText } from '../src/data/claim.ts'
 import { createSpan, listSpans } from '../src/data/span.ts'
 import { createTestDb, type TestDb } from './support/pglite.ts'
+import { setKnownSecrets } from '../src/redact.ts'
 
 const ALICE = { name: 'alice', password: 'alice-test-password' }
 const BOB = { name: 'bob', password: 'bob-test-password' }
@@ -40,11 +41,11 @@ const recorded2 = { type: 'article', title: 'Caffeine and attention', authors: '
 const SELECT_REPLY = '{"selected":[{"candidate_id":"k1","why":"reports the effect"}],"fallback_searches":[]}'
 
 // Answers by stage: each prompt contains a line that only its stage's prompt has.
-function stageModel(overrides: { fail?: string } = {}) {
+function stageModel(overrides: { fail?: string | Error } = {}) {
   return new MockLanguageModelV4({
     modelId: 'mock-model',
     doGenerate: async (options) => {
-      if (overrides.fail) throw new Error(overrides.fail)
+      if (overrides.fail) throw typeof overrides.fail === 'string' ? new Error(overrides.fail) : overrides.fail
       const prompt = JSON.stringify(options.prompt)
       const text = prompt.includes('turn a rough')
         ? STRUCTURE_REPLY
@@ -357,6 +358,89 @@ function parseOrRaw(line: string): Record<string, unknown> {
 }
 
 describe('pipeline routes: logged failures', () => {
+  it('logs a failing model call with the provider, model, stage, status and provider code and message, and never the key', async () => {
+    const KEY = 'ANTHROPIC-PLANTED-KEY-000'
+    const lines: Array<Record<string, unknown>> = []
+    const previousEnv = process.env.NODE_ENV
+    process.env.NODE_ENV = 'production'
+    for (const method of ['log', 'warn', 'error'] as const) {
+      vi.spyOn(console, method).mockImplementation((line: unknown) => {
+        lines.push(parseOrRaw(String(line)))
+      })
+    }
+    setKnownSecrets([KEY])
+    // A 400 is not retried, so the one call fails at once. The provider's text repeats the configured key.
+    const rejected = new APICallError({
+      message: 'Bad Request',
+      url: 'https://api.example.test/v1/messages',
+      requestBodyValues: {},
+      statusCode: 400,
+      isRetryable: false,
+      responseBody: JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: `key ${KEY} is not allowed` } }),
+    })
+    const failing = await startApp(servicesFor(stageModel({ fail: rejected })))
+    try {
+      const fresh = await createArgument(ctx.db, aliceId, 'Coffee', 'Coffee model failure logging argument.')
+      const res = await fetch(`${failing.base}/api/arguments/${fresh}/structure?bypassCache=true`, {
+        method: 'POST',
+        headers: { Cookie: sessionCookie(ALICE), 'X-Request-Id': 'model-400' },
+      })
+      expect(res.status).toBe(502)
+      const modelLines = lines.filter((line) => line.msg === 'model call failed')
+      expect(modelLines).toHaveLength(1)
+      expect(modelLines[0]).toMatchObject({
+        service: 'model',
+        provider: 'fake',
+        model: 'fake:model',
+        stage: 'structure',
+        status: 400,
+        providerCode: 'invalid_request_error',
+        providerMessage: 'key [redacted] is not allowed',
+        requestId: 'model-400',
+      })
+      expect(JSON.stringify(lines)).not.toContain(KEY)
+    } finally {
+      setKnownSecrets([])
+      process.env.NODE_ENV = previousEnv
+      vi.restoreAllMocks()
+      await new Promise<void>((resolve) => failing.server.close(() => resolve()))
+    }
+  })
+
+  it('answers a failed reading with the stage name and the request ID only, and the same ID as the log line', async () => {
+    const lines: Array<Record<string, unknown>> = []
+    const previousEnv = process.env.NODE_ENV
+    process.env.NODE_ENV = 'production'
+    for (const method of ['log', 'warn', 'error'] as const) {
+      vi.spyOn(console, method).mockImplementation((line: unknown) => {
+        lines.push(parseOrRaw(String(line)))
+      })
+    }
+    const failing = await startApp(
+      servicesFor(stageModel(), async (_url, query) => {
+        if (query.some(([name]) => name === 'search')) {
+          throw new OpenAlexError('status', 'OpenAlex returned HTTP 503', 503, { serviceMessage: 'The service is busy.' })
+        }
+        return { results: [] }
+      }),
+    )
+    try {
+      const res = await fetch(`${failing.base}/api/claims/${claimId}/reading`, {
+        method: 'POST',
+        headers: { Cookie: sessionCookie(ALICE), 'X-Request-Id': 'reading-body' },
+      })
+      const text = await res.text()
+      expect(JSON.parse(text)).toEqual({ error: 'the reading stage failed', requestId: 'reading-body' })
+      expect(text).not.toContain('busy')
+      const routeLine = lines.find((line) => line.msg === 'reading stage failed')
+      expect(routeLine?.requestId).toBe(res.headers.get('x-request-id'))
+    } finally {
+      process.env.NODE_ENV = previousEnv
+      vi.restoreAllMocks()
+      await new Promise<void>((resolve) => failing.server.close(() => resolve()))
+    }
+  })
+
   it('logs one OpenAlex failure line with the operation, status, service message and the request ID', async () => {
     const lines: Array<Record<string, unknown>> = []
     const previousEnv = process.env.NODE_ENV

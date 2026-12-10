@@ -7,6 +7,8 @@ import { getClaim, listClaimsWithSubClaims, storeStructure } from '../data/claim
 import { NotFoundError } from '../data/errors.ts'
 import { stageConfigFor } from '../data/settings.ts'
 import { requireOwner } from '../auth.ts'
+import { errorFields, logger } from '../log.ts'
+import { redact } from '../redact.ts'
 import type { Database } from '../db/client.ts'
 import type { Claim, Evidence, Recency } from './claims.ts'
 import type { PipelineConfig } from './config.ts'
@@ -35,10 +37,15 @@ function sendNotFound(res: Response) {
   res.status(404).json({ error: 'not found' })
 }
 
-// Only the stage name leaves the server. Provider and OpenAlex replies are logged by message, never sent back.
+// Only the stage name and the request ID leave the server (the ID is added to the body by app.ts). The
+// provider's and OpenAlex's own messages are logged by the call that failed, never sent back.
 function sendFailure(res: Response, stage: string, error: unknown) {
   if (error instanceof NotFoundError) return sendNotFound(res)
-  console.error(`${stage} stage failed: ${error instanceof Error ? error.message : String(error)}`)
+  logger.error(`${stage} stage failed`, {
+    stage,
+    ...errorFields(error),
+    reason: error instanceof Error ? redact(error.message).slice(0, 300) : undefined,
+  })
   res.status(502).json({ error: `the ${stage} stage failed` })
 }
 
