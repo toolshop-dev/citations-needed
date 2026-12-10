@@ -47,7 +47,10 @@ export function createApp({ session, secureCookie, appOrigin, webDistDir, ping, 
         logger.info('request completed', { method: req.method, path: req.path, status: res.statusCode, durationMs: Date.now() - startedAt }),
       ),
     )
-    withRequestId(requestId, () => next())
+    withRequestId(requestId, () => {
+      logger.debug('request started', { method: req.method, path: req.path })
+      next()
+    })
   })
 
   app.use(createAuthRouter({ session, secureCookie, appOrigin }))

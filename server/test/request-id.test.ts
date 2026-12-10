@@ -129,3 +129,22 @@ describe('X-Request-Id on responses', () => {
     }
   })
 })
+
+describe('request logging: the debug trace', () => {
+  it('writes a debug line when each request starts in development, and none in production', async () => {
+    const lines: string[] = []
+    for (const method of ['log', 'warn', 'error'] as const) {
+      vi.spyOn(console, method).mockImplementation((line: unknown) => {
+        lines.push(String(line))
+      })
+    }
+    process.env.NODE_ENV = 'development'
+    await fetch(`${base}/api/health`)
+    expect(lines.filter((line) => /DEBUG/.test(line) && /request started/.test(line))).toHaveLength(1)
+
+    lines.length = 0
+    process.env.NODE_ENV = 'production'
+    await fetch(`${base}/api/health`)
+    expect(lines.some((line) => /request started/.test(line))).toBe(false)
+  })
+})
