@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { span, users } from '../src/db/schema.ts'
+import { bookmark as bookmarkTable, span, users } from '../src/db/schema.ts'
+import { eq } from 'drizzle-orm'
 import { createArgument } from '../src/data/argument.ts'
 import { createBookmark, getBookmark } from '../src/data/bookmark.ts'
 import { createClaim } from '../src/data/claim.ts'
@@ -8,6 +9,7 @@ import { NotFoundError } from '../src/data/errors.ts'
 import { upsertWork } from '../src/data/work.ts'
 import {
   createSpan,
+  insertSpanRow,
   linkSpanToBookmark,
   linkSpanToClaim,
   listSpans,
@@ -258,5 +260,88 @@ describe('criterion A4: relocation that lands two spans on one occurrence merges
       [gamma, 0, 5, 'found'],
       [alpha, 7, 12, 'found'],
     ])
+  })
+})
+
+describe('F1: the insert path returns the existing span when the range is already taken', () => {
+  // createSpan's select finds nothing under a concurrent create, so the insert meets the unique index. insertSpanRow
+  // is that insert; a row written before it stands in for the concurrent writer, so the conflict branch runs.
+  it('returns the id of the row that holds the range and writes no second row', async () => {
+    const arg = await createArgument(ctx.db, alice, 'Coffee', TEXT)
+    const [existing] = await ctx.db
+      .insert(span)
+      .values({ ownerId: alice, argumentId: arg, startOffset: 0, endOffset: 21, quote: sliceOf(TEXT, 0, 21), status: 'found' })
+      .returning({ id: span.id })
+    const id = await insertSpanRow(ctx.db, {
+      ownerId: alice,
+      argumentId: arg,
+      startOffset: 0,
+      endOffset: 21,
+      quote: sliceOf(TEXT, 0, 21),
+    })
+    expect(id).toBe(existing.id)
+    expect(await listSpans(ctx.db, alice, arg)).toHaveLength(1)
+  })
+})
+
+describe('F2: a merge keeps the found span, not a lost one with a lower id', () => {
+  it('keeps the found span with its quote and offsets, and moves the lost span\'s links onto it', async () => {
+    const arg = await createArgument(ctx.db, alice, 'AB', 'A B')
+    const claimA = await createClaim(ctx.db, alice, arg, 'A is a letter.')
+    const claimB = await createClaim(ctx.db, alice, arg, 'B is a letter.')
+    const lost = await createSpan(ctx.db, alice, arg, 0, 1) // quote "A"; lower id
+    const found = await createSpan(ctx.db, alice, arg, 2, 3) // quote "B"
+    await linkSpanToClaim(ctx.db, alice, lost, claimA)
+    await linkSpanToClaim(ctx.db, alice, found, claimB)
+
+    await relocateSpans(ctx.db, alice, arg, 'B C')
+
+    const spans = await listSpans(ctx.db, alice, arg)
+    expect(spans).toHaveLength(1)
+    expect(spans[0]).toMatchObject({ id: found, start: 0, end: 1, quote: 'B', status: 'found' })
+    expect(spans[0].claims.map((c) => c.id).sort()).toEqual([claimA, claimB].sort())
+  })
+})
+
+describe('F4: a span links only to a bookmark found in the same argument', () => {
+  it('answers NotFoundError for a bookmark whose run belongs to another argument, and links nothing', async () => {
+    const argA = await createArgument(ctx.db, alice, 'Coffee', TEXT)
+    const argB = await createArgument(ctx.db, alice, 'Tea', 'Tea is calming.')
+    const claimA = await createClaim(ctx.db, alice, argA, 'Coffee is healthy.')
+    const spanB = await createSpan(ctx.db, alice, argB, 0, 12)
+    const work = await upsertWork(ctx.db, alice, 'W1', '10.1000/w1', 'A cohort study')
+    const run = await createRun(ctx.db, alice, claimA, ['q'])
+    const bookmarkA = await createBookmark(ctx.db, alice, run, work, { claim: 'Coffee is healthy.' })
+
+    await expect(linkSpanToBookmark(ctx.db, alice, spanB, bookmarkA)).rejects.toBeInstanceOf(NotFoundError)
+    const spans = await listSpans(ctx.db, alice, argB)
+    expect(spans[0].bookmarks).toEqual([])
+  })
+
+  it('answers NotFoundError for a bookmark whose run was deleted, since it no longer knows its argument', async () => {
+    const arg = await createArgument(ctx.db, alice, 'Coffee', TEXT)
+    const claim = await createClaim(ctx.db, alice, arg, 'Coffee is healthy.')
+    const span = await createSpan(ctx.db, alice, arg, 0, 18)
+    const work = await upsertWork(ctx.db, alice, 'W1', '10.1000/w1', 'A cohort study')
+    const run = await createRun(ctx.db, alice, claim, ['q'])
+    const bookmark = await createBookmark(ctx.db, alice, run, work, { claim: 'Coffee is healthy.' })
+    await ctx.db.update(bookmarkTable).set({ runId: null }).where(eq(bookmarkTable.id, bookmark))
+
+    await expect(linkSpanToBookmark(ctx.db, alice, span, bookmark)).rejects.toBeInstanceOf(NotFoundError)
+    const [only] = await listSpans(ctx.db, alice, arg)
+    expect(only.bookmarks).toEqual([])
+  })
+
+  it('still links a bookmark whose run belongs to the span\'s own argument', async () => {
+    const arg = await createArgument(ctx.db, alice, 'Coffee', TEXT)
+    const claim = await createClaim(ctx.db, alice, arg, 'Coffee is healthy.')
+    const span = await createSpan(ctx.db, alice, arg, 0, 18)
+    const work = await upsertWork(ctx.db, alice, 'W1', '10.1000/w1', 'A cohort study')
+    const run = await createRun(ctx.db, alice, claim, ['q'])
+    const bookmark = await createBookmark(ctx.db, alice, run, work, { claim: 'Coffee is healthy.' })
+
+    await linkSpanToBookmark(ctx.db, alice, span, bookmark)
+    const [only] = await listSpans(ctx.db, alice, arg)
+    expect(only.bookmarks.map((b) => b.id)).toEqual([bookmark])
   })
 })

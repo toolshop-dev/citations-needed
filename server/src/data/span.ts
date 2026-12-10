@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm'
 import type { Database } from '../db/client.ts'
 import { argument, bookmark, claim, span, spanLink } from '../db/schema.ts'
+import { argumentIdOfBookmark } from './bookmark.ts'
 import { NotFoundError } from './errors.ts'
 
 export type SpanStatus = 'found' | 'lost'
@@ -41,25 +42,36 @@ export function createSpan(db: Database, ownerId: number, argumentId: number, st
       throw new RangeError('span range splits a character')
     }
 
-    const [existing] = await tx
-      .select({ id: span.id })
-      .from(span)
-      .where(and(eq(span.argumentId, argumentId), eq(span.startOffset, start), eq(span.endOffset, end)))
-    if (existing) return existing.id
-
-    const [row] = await tx
-      .insert(span)
-      .values({
-        ownerId,
-        argumentId,
-        startOffset: start,
-        endOffset: end,
-        quote: owned.text.slice(start, end),
-        status: 'found',
-      })
-      .returning({ id: span.id })
-    return row.id
+    return insertSpanRow(tx, {
+      ownerId,
+      argumentId,
+      startOffset: start,
+      endOffset: end,
+      quote: owned.text.slice(start, end),
+    })
   })
+}
+
+/**
+ * Inserts a span over one range and returns its id, or the id of the span already over that range. The insert
+ * ignores a conflict on the range, so two creates racing for one range both return one id; the select then reads
+ * the row the other create committed. Run it inside the transaction that checked the argument.
+ */
+export async function insertSpanRow(
+  tx: Database,
+  values: { ownerId: number; argumentId: number; startOffset: number; endOffset: number; quote: string },
+): Promise<number> {
+  const [inserted] = await tx
+    .insert(span)
+    .values({ ...values, status: 'found' })
+    .onConflictDoNothing({ target: [span.argumentId, span.startOffset, span.endOffset] })
+    .returning({ id: span.id })
+  if (inserted) return inserted.id
+  const [existing] = await tx
+    .select({ id: span.id })
+    .from(span)
+    .where(and(eq(span.argumentId, values.argumentId), eq(span.startOffset, values.startOffset), eq(span.endOffset, values.endOffset)))
+  return existing.id
 }
 
 /** Links a span to a claim the owner holds. Linking twice is a no-op. Throws NotFoundError if either is not this owner's. */
@@ -67,7 +79,10 @@ export function linkSpanToClaim(db: Database, ownerId: number, spanId: number, c
   return insertLink(db, ownerId, spanId, { claimId })
 }
 
-/** Links a span to a bookmark the owner holds. Linking twice is a no-op. Throws NotFoundError if either is not this owner's. */
+/**
+ * Links a span to a bookmark the owner holds, in the same argument as the span. Linking twice is a no-op. Throws NotFoundError
+ * if the span or bookmark is not this owner's, or if the bookmark was found in another argument or in none.
+ */
 export function linkSpanToBookmark(db: Database, ownerId: number, spanId: number, bookmarkId: number): Promise<void> {
   return insertLink(db, ownerId, spanId, { bookmarkId })
 }
@@ -80,7 +95,7 @@ async function insertLink(
 ): Promise<void> {
   await db.transaction(async (tx) => {
     const [owned] = await tx
-      .select({ id: span.id })
+      .select({ id: span.id, argumentId: span.argumentId })
       .from(span)
       .where(and(eq(span.id, spanId), eq(span.ownerId, ownerId)))
     if (!owned) throw new NotFoundError()
@@ -93,6 +108,10 @@ async function insertLink(
         .from(bookmark)
         .where(and(eq(bookmark.id, target.bookmarkId), eq(bookmark.ownerId, ownerId)))
       if (!b) throw new NotFoundError()
+      // A bookmark shows the passages of its own argument only. A bookmark with no argument (its run was deleted) is
+      // refused too, so the span cannot be linked to a bookmark the owner cannot place in any argument.
+      const bookmarkArgument = await argumentIdOfBookmark(tx, ownerId, target.bookmarkId)
+      if (bookmarkArgument === null || bookmarkArgument !== owned.argumentId) throw new NotFoundError()
     }
     await tx
       .insert(spanLink)
@@ -112,7 +131,7 @@ export function relocateSpans(db: Database, ownerId: number, argumentId: number,
 
 /**
  * The relocation of relocateSpans, run on the given transaction so a caller can make it part of a larger write.
- * Two spans can land on one range, which the unique index would refuse. The lowest-id span of each range is kept;
+ * Two spans can land on one range, which the unique index would refuse. One span of each range is kept (see below);
  * the others' links move to it and they are deleted. Then the ranges that change are parked outside the text, so a
  * swap of two ranges does not clash with itself, and only then are the final ranges written.
  */
@@ -136,9 +155,11 @@ export async function relocateSpansIn(tx: Database, ownerId: number, argumentId:
     return { ...row, start: occurrence, end: occurrence + row.quote.length, status: 'found' as const }
   })
 
-  // Spans whose final range is shared keep the lowest id; the others give their links to it and are deleted.
+  // Spans whose final range is shared keep one of their number: a found span over a lost one, then the lowest id.
+  // A lost span keeps its old quote, so it must not stand for a found passage. The others give their links to the keeper and are deleted.
   const keeperOf = new Map<string, number>()
-  for (const plan of plans) {
+  const byKeeping = [...plans].sort((a, b) => Number(b.status === 'found') - Number(a.status === 'found') || a.id - b.id)
+  for (const plan of byKeeping) {
     const key = `${plan.start}:${plan.end}`
     if (!keeperOf.has(key)) keeperOf.set(key, plan.id)
   }
