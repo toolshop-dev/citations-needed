@@ -2,6 +2,7 @@
 // session cookie, and POST /logout ends the session. They are mounted before the session gate.
 import express, { type Router } from 'express'
 import { clearSessionCookie, readCookie, sessionCookie } from './auth.ts'
+import { errorFields, logger } from './log.ts'
 import { SESSION_COOKIE, type SessionService } from './session.ts'
 
 export function createAuthRouter({ session, secureCookie, appOrigin }: { session: SessionService; secureCookie: boolean; appOrigin: string }): Router {
@@ -22,8 +23,9 @@ export function createAuthRouter({ session, secureCookie, appOrigin }: { session
       res.appendHeader('Set-Cookie', sessionCookie(sealedSession, secureCookie))
       res.redirect('/')
     } catch (error) {
-      // The message can carry the code, so only the error kind is logged.
-      console.error(`sign-in failed: ${error instanceof Error ? error.name : 'non-error'}`)
+      // The SDK's message can repeat the code, which is a one-time credential from the URL. Only the
+      // operation and the status and code the SDK gives are logged.
+      logger.error('sign-in failed', { service: 'workos', operation: 'authenticateWithCode', ...errorFields(error) })
       res.redirect('/login')
     }
   })
@@ -35,7 +37,9 @@ export function createAuthRouter({ session, secureCookie, appOrigin }: { session
     let target: string | undefined
     try {
       target = await session.logoutUrl(sealed, `${appOrigin}/login`)
-    } catch {
+    } catch (error) {
+      // The request still ends the local session and goes to /login; only the WorkOS end-session step is lost.
+      logger.warn('sign-out URL unavailable', { service: 'workos', operation: 'getLogoutUrl', ...errorFields(error) })
       target = undefined
     }
     res.redirect(target ?? '/login')

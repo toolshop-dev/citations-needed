@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { Server } from 'node:http'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../src/app.ts'
 import { createSessionService, type UserManagement } from '../src/session.ts'
 import { createUser } from '../src/data/users.ts'
@@ -16,7 +16,8 @@ function fakeUserManagement(): UserManagement {
     getAuthorizationUrl: (o: { provider: string; redirectUri: string; clientId: string }) =>
       `https://auth.example.test/authorize?provider=${o.provider}&client_id=${o.clientId}&redirect_uri=${encodeURIComponent(o.redirectUri)}`,
     authenticateWithCode: async ({ code }: { code: string }) => {
-      if (code !== 'good-code') throw new Error('invalid code')
+      // Shaped like the SDK's error: a status and a code, and a message that repeats the code the caller sent.
+      if (code !== 'good-code') throw Object.assign(new Error(`invalid code ${code}`), { status: 400, code: 'invalid_grant' })
       return { user, sealedSession: 'sealed-new' }
     },
     loadSealedSession: ({ sessionData }: { sessionData: string }) => ({
@@ -31,8 +32,10 @@ function fakeUserManagement(): UserManagement {
         sessionData === 'expired'
           ? { authenticated: true, user, sealedSession: 'sealed-refreshed' }
           : { authenticated: false, reason: 'invalid_session_cookie', retryable: false },
-      getLogoutUrl: async ({ returnTo }: { returnTo?: string }) =>
-        `https://auth.example.test/logout?return_to=${encodeURIComponent(returnTo ?? '')}`,
+      getLogoutUrl: async ({ returnTo }: { returnTo?: string }) => {
+        if (sessionData === 'broken') throw Object.assign(new Error('logout unavailable'), { status: 503 })
+        return `https://auth.example.test/logout?return_to=${encodeURIComponent(returnTo ?? '')}`
+      },
     }),
   }
   return fake as unknown as UserManagement
@@ -171,6 +174,56 @@ describe('sign-in routes', () => {
     expect(res.status).toBe(302)
     expect(res.headers.get('location')).toMatch(/^https:\/\/auth\.example\.test\/logout/)
     expect(res.headers.get('set-cookie')).toMatch(/wos-session=;.*Max-Age=0/)
+  })
+
+  it('a failing code exchange logs the WorkOS operation, status and code, never the code, and still goes to /login', async () => {
+    const lines: Array<Record<string, unknown>> = []
+    const previousEnv = process.env.NODE_ENV
+    process.env.NODE_ENV = 'production'
+    for (const method of ['log', 'warn', 'error'] as const) {
+      vi.spyOn(console, method).mockImplementation((line: unknown) => {
+        lines.push(JSON.parse(String(line)) as Record<string, unknown>)
+      })
+    }
+    try {
+      const res = await go('/callback?code=code-SECRET-777')
+      expect(res.status).toBe(302)
+      expect(res.headers.get('location')).toBe('/login')
+      expect(lines.find((line) => line.msg === 'sign-in failed')).toMatchObject({
+        service: 'workos',
+        operation: 'authenticateWithCode',
+        status: 400,
+        code: 'invalid_grant',
+      })
+      expect(JSON.stringify(lines)).not.toContain('code-SECRET-777')
+    } finally {
+      process.env.NODE_ENV = previousEnv
+      vi.restoreAllMocks()
+    }
+  })
+
+  it('a failing sign-out URL logs a warning with the operation, and the browser still goes to /login', async () => {
+    const lines: Array<Record<string, unknown>> = []
+    const previousEnv = process.env.NODE_ENV
+    process.env.NODE_ENV = 'production'
+    for (const method of ['log', 'warn', 'error'] as const) {
+      vi.spyOn(console, method).mockImplementation((line: unknown) => {
+        lines.push(JSON.parse(String(line)) as Record<string, unknown>)
+      })
+    }
+    try {
+      const res = await go('/logout', { method: 'POST', cookie: 'wos-session=broken' })
+      expect(res.headers.get('location')).toBe('/login')
+      expect(lines.find((line) => line.msg === 'sign-out URL unavailable')).toMatchObject({
+        level: 'warn',
+        service: 'workos',
+        operation: 'getLogoutUrl',
+        status: 503,
+      })
+    } finally {
+      process.env.NODE_ENV = previousEnv
+      vi.restoreAllMocks()
+    }
   })
 
   it('GET /logout is not a route, so a link cannot end a session', async () => {
