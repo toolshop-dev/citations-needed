@@ -9,6 +9,7 @@
     "test": "npm --prefix server test && npm --prefix web test && node --test \"scripts/*.test.mjs\"",
     "lint": "npm --prefix web run lint && npm --prefix server run lint",
     "start": "npm --prefix server start",
-    "stack:config": "node scripts/stack-config.mjs"
+    "stack:config": "node scripts/stack-config.mjs",
+    "env:check": "node scripts/env-check.mjs"
   }
 }
