@@ -520,3 +520,44 @@ describe('fix round 1: long text breaks', () => {
     expect(screen.getByText(/^https:\/\/example\.org\/z+$/).className).toContain('break-words')
   })
 })
+
+describe('ProvenanceDisclosure: repeated sub-claim texts', () => {
+  it('lists a repeated sub-claim without a duplicate-key error', () => {
+    const p = BOOKMARK_FIXTURE.provenance as ProvenanceRecord
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      render(
+        <ProvenanceDisclosure
+          provenance={{ ...p, subClaims: ['Z', 'Z'] }}
+          crossReferences={BOOKMARK_FIXTURE.crossReferences as CrossReference}
+          onOpenBookmark={vi.fn()}
+        />,
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'How this was found' }))
+      expect(screen.getAllByText('Z')).toHaveLength(2)
+      const sameKey = errorSpy.mock.calls.filter((c) => String(c[0]).includes('same key'))
+      expect(sameKey).toEqual([])
+    } finally {
+      errorSpy.mockRestore()
+    }
+  })
+})
+
+describe('ProvenanceDisclosure: no sub-claims sent', () => {
+  it('shows None alone, with no empty list', () => {
+    const p = BOOKMARK_FIXTURE.provenance as ProvenanceRecord
+    render(
+      <ProvenanceDisclosure
+        provenance={{ ...p, subClaims: [] }}
+        crossReferences={BOOKMARK_FIXTURE.crossReferences as CrossReference}
+        onOpenBookmark={vi.fn()}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'How this was found' }))
+    const label = screen.getByText('Sub-claims sent as context')
+    const value = label.nextElementSibling as HTMLElement
+    expect(value.textContent).toBe('None')
+    expect(value.querySelector('ul')).toBeNull()
+  })
+})
+

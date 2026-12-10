@@ -9,7 +9,7 @@ const parts = fixture.split(/^=== (\w+) ===\n/m).slice(1)
 const expected = new Map<string, string>()
 for (let i = 0; i < parts.length; i += 2) expected.set(parts[i], parts[i + 1].replace(/\n$/, ''))
 
-const claim = { id: 'c1', parent_id: null, text: 'SAMPLE CLAIM', evidence: 'statistic' as const, note: 'SAMPLE NOTE', recency: 'recent' as const }
+const claim = { id: 'c1', text: 'SAMPLE CLAIM', evidence: 'statistic' as const, note: 'SAMPLE NOTE', recency: 'recent' as const, sub_claims: [] as string[] }
 const candidate = {
   id: 'k1',
   type: 'article',
@@ -24,6 +24,15 @@ const candidate = {
   accessLabel: 'open access (follow the link to the free copy)',
   openalexId: 'W-SAMPLE',
 }
+
+describe('structurePrompt asks for a flat outline', () => {
+  it('asks for sub_claims on each claim, with no parent_id, and shows sub_claims in the reply shape', () => {
+    const prompt = structurePrompt('SAMPLE ARGUMENT')
+    expect(prompt).not.toContain('parent_id')
+    expect(prompt).toContain('"sub_claims"')
+    expect(prompt).toContain('one level')
+  })
+})
 
 describe('prototype prompts', () => {
   it('structurePrompt matches the prototype text', () => {

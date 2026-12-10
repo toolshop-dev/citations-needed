@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { type Database, queryRows } from '../db/client.ts'
 import { argument, claim } from '../db/schema.ts'
 import { NotFoundError } from './errors.ts'
@@ -42,18 +42,21 @@ export async function deleteClaim(db: Database, ownerId: number, claimId: number
   if (deleted.length === 0) throw new NotFoundError()
 }
 
-/** One claim of a structured tree, with the ids the model gave it. Parents must be listed in the same tree. */
+/**
+ * One claim of a structured outline, with the id the model gave it. sub_claims are the wording of the claims
+ * this one supports; they are stored on the claim as search context, and each is also listed as a claim of its own.
+ */
 export type TreeClaim = {
   id: string
-  parent_id: string | null
   text: string
   evidence: string
   note: string
   recency: string
+  sub_claims: string[]
 }
 
 /**
- * Stores a claim tree under an argument the owner holds, in one transaction. Returns the stored
+ * Stores a flat claim outline under an argument the owner holds, in one transaction. Returns the stored
  * id for each model id. Throws NotFoundError, and writes nothing, when the argument is not this owner's.
  */
 export function storeClaimTree(
@@ -96,19 +99,21 @@ async function storeClaimTreeIn(
     .where(and(eq(argument.id, argumentId), eq(argument.ownerId, ownerId)))
   if (!owned) throw new NotFoundError()
 
-  const rows: Array<{ modelId: string; dbId: number; claim: TreeClaim }> = []
+  const dbIdOf = new Map<string, number>()
   for (const c of claims) {
     const [row] = await tx
       .insert(claim)
-      .values({ ownerId, argumentId, text: c.text, evidence: c.evidence, note: c.note, recency: c.recency })
+      .values({
+        ownerId,
+        argumentId,
+        text: c.text,
+        evidence: c.evidence,
+        note: c.note,
+        recency: c.recency,
+        subClaimTexts: c.sub_claims,
+      })
       .returning({ id: claim.id })
-    rows.push({ modelId: c.id, dbId: row.id, claim: c })
-  }
-  // Parents are linked once every row exists, so the order of the list does not matter.
-  const dbIdOf = new Map(rows.map((r) => [r.modelId, r.dbId]))
-  for (const r of rows) {
-    const parentId = r.claim.parent_id === null ? undefined : dbIdOf.get(r.claim.parent_id)
-    if (parentId !== undefined) await tx.update(claim).set({ parentId }).where(eq(claim.id, r.dbId))
+    dbIdOf.set(c.id, row.id)
   }
   return dbIdOf
 }
@@ -119,36 +124,19 @@ export async function getClaim(db: Database, ownerId: number, claimId: number) {
     .select({
       id: claim.id,
       argumentId: claim.argumentId,
-      parentId: claim.parentId,
       text: claim.text,
       evidence: claim.evidence,
       note: claim.note,
       recency: claim.recency,
+      subClaimTexts: claim.subClaimTexts,
     })
     .from(claim)
     .where(and(eq(claim.id, claimId), eq(claim.ownerId, ownerId)))
   return found
 }
 
-/** Texts of the claim's direct sub-claims, in stored order, at most limit of them. */
-export async function listChildClaimTexts(
-  db: Database,
-  ownerId: number,
-  claimId: number,
-  limit: number,
-): Promise<string[]> {
-  const rows = await db
-    .select({ text: claim.text })
-    .from(claim)
-    .where(and(eq(claim.ownerId, ownerId), eq(claim.parentId, claimId)))
-    .orderBy(asc(claim.id))
-    .limit(limit)
-  return rows.map((r) => r.text)
-}
-
 export type ClaimRow = {
   id: number
-  parentId: number | null
   text: string
   evidence: string | null
   note: string | null
@@ -159,7 +147,7 @@ export type ClaimRow = {
 /** The claims of an argument the owner holds, in stored order. hasReading is true when a run exists for the claim. */
 export async function listClaims(db: Database, ownerId: number, argumentId: number): Promise<ClaimRow[]> {
   return queryRows<ClaimRow>(db, sql`
-    SELECT c.id, c.parent_id AS "parentId", c.text, c.evidence, c.note, c.recency,
+    SELECT c.id, c.text, c.evidence, c.note, c.recency,
       EXISTS (SELECT 1 FROM run r WHERE r.claim_id = c.id AND r.owner_id = c.owner_id) AS "hasReading"
     FROM claim c
     WHERE c.owner_id = ${ownerId}::integer AND c.argument_id = ${argumentId}::integer

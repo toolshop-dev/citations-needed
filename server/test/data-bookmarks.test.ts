@@ -4,7 +4,7 @@ import { createArgument } from '../src/data/argument.ts'
 import { createBookmark, createBookmarkForCandidate, getBookmark } from '../src/data/bookmark.ts'
 import { storeReading } from '../src/data/candidate.ts'
 import type { Candidate } from '../src/pipeline/find-reading.ts'
-import { createClaim, deleteClaim, updateClaimText } from '../src/data/claim.ts'
+import { createClaim, deleteClaim, storeClaimTree, updateClaimText } from '../src/data/claim.ts'
 import { createRun, deleteRun } from '../src/data/run.ts'
 import { upsertWork } from '../src/data/work.ts'
 import { createTestDb, type TestDb } from './support/pglite.ts'
@@ -45,6 +45,26 @@ describe('bookmarks', () => {
     expect(kept, 'bookmark must survive the restructure').toBeDefined()
     expect(kept?.runId).toBeNull()
     expect(kept?.snapshot).toEqual({ claim: 'Coffee is healthy.', queries })
+  })
+
+  it('a claim with sub-claims has a provenance claim path of its own text only', async () => {
+    const [row] = await ctx.db.insert(users).values({ workosUserId: 'wos_alice' }).returning({ id: users.id })
+    const alice = row.id
+    const arg = await createArgument(ctx.db, alice, 'Coffee', 'Coffee helps.')
+    const ids = await storeClaimTree(ctx.db, alice, arg, [
+      { id: 'c1', text: 'Coffee improves focus.', evidence: 'source', note: '', recency: 'either', sub_claims: ['Caffeine blocks adenosine.'] },
+    ])
+    const claim = ids.get('c1')!
+    const runId = await storeReading(ctx.db, alice, claim, {
+      queries: ['q'],
+      candidates: [candidateWith('k1', 'W300', '')],
+      selected: [{ item: candidateWith('k1', 'W300', ''), why: 'on point' }],
+      fallbackSearches: [],
+    }, { planModel: 'm', planEffort: 'low', selectModel: 'm', selectEffort: 'low' })
+
+    const bookmark = await createBookmarkForCandidate(ctx.db, alice, runId, 'W300')
+    const kept = await getBookmark(ctx.db, alice, bookmark)
+    expect(kept?.snapshot).toMatchObject({ provenance: { claimPath: ['Coffee improves focus.'] } })
   })
 
   it('bookmarks a candidate whose OpenAlex id differs from the stored work with the same DOI, and a repeated post returns the same bookmark', async () => {

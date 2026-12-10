@@ -4,7 +4,7 @@
 
 Needs Node 24 and Docker (for the local Postgres).
 
-1. `cp .env.example .env` and replace the placeholders. `POSTGRES_PASSWORD` is the database password, and `DATABASE_URL` must use the same password and point at the database in step 2. `POSTGRES_PASSWORD` may use only letters, digits and - . _ ~, because it goes into `DATABASE_URL` unescaped. Compose itself does not check this. The `WORKOS_*` keys come from your WorkOS application (see Authentication). `.env` is git-ignored; never commit it. Which variables each container gets: `db` gets `POSTGRES_PASSWORD`; `migrate` and `app` get every key in `.env` plus `DATABASE_URL`, built from `POSTGRES_PASSWORD` (they run only under Tilt). `compose.yaml` sets `PORT` to 3000 for `app`, which overrides a `PORT` in `.env`. Compare by hand after pulling a change to `.env.example`: re-check `.env` against `.env.example` and copy any new key across. `tilt up` checks the required keys only. `npm run stack:config` prints the stack's resolved config with secret values redacted, so you can see what each container gets without printing the secrets.
+1. `cp .env.example .env` and replace the placeholders. `POSTGRES_PASSWORD` is the database password, and `DATABASE_URL` must use the same password and point at the database in step 2. `POSTGRES_PASSWORD` may use only letters, digits and - . _ ~, because it goes into `DATABASE_URL` unescaped. Compose itself does not check this. The `WORKOS_*` keys come from your WorkOS application (see Authentication). `.env` is git-ignored; never commit it. Which variables each container gets: `db` gets `POSTGRES_PASSWORD`; `migrate` and `app` get every key in `.env` plus `DATABASE_URL`, built from `POSTGRES_PASSWORD` (they run only under Tilt). `compose.yaml` sets `PORT` to 3000 for `app`, which overrides a `PORT` in `.env`. Compare by hand after pulling a change to `.env.example`: re-check `.env` against `.env.example` and copy any new key across. `tilt up` checks the required keys only. `npm run stack:config` prints the stack's resolved config with secret values redacted, so you can see what each container gets without printing the secrets. Worker worktrees get their `.env` from inky; see [Worker worktrees and .env](#worker-worktrees-and-env).
 2. `docker compose -f compose.yaml -f compose.dev.yaml up -d db` starts Postgres 17 on localhost:5432 (local development only). The Tilt stack reads `compose.yaml` alone, so it has no host port for the database.
 3. `npm run setup` installs the web and server dependencies (once).
 4. `npm --prefix server run migrate` creates the tables in `DATABASE_URL` (safe to run again).
@@ -27,6 +27,16 @@ Each worker's sign-in callback is a manual WorkOS step, and nothing here registe
 2. `tilt up` builds the image and starts the stack. Tilt shows each service's status and prints the dashboard address.
 3. `tilt down` stops the stack and keeps the database. The `pgdata` volume survives.
 4. To start from an empty database, run `docker compose down -v`. It deletes the `pgdata` volume, so the next `tilt up` creates the tables again. Run the same reset after changing `POSTGRES_PASSWORD`: Postgres reads it only when it first creates the database, so editing `.env` alone does not change the password of an existing volume.
+
+## Worker worktrees and .env
+
+inky copies the repo-root `.env` into each new worker worktree when it spawns a worker. The stream profile's env list includes `.`, so the copy comes from the main checkout first. A worker does not copy `.env` by hand.
+
+- `.env` is git-ignored and never committed. The main checkout's `.env` is the source for every copy.
+- inky does not check the keys when it copies. A stale main `.env` is copied as it is, so run `npm run env:check` in a new worker worktree to see which keys are missing.
+- When `.env.example` gains a key, copy the key into the main checkout's `.env` yourself, keeping the value you set, then run `npm run env:check` in the main checkout.
+- inky never overwrites a worktree's existing `.env`. An existing worker worktree needs the new key copied by hand too, then `npm run env:check` in that worktree.
+- No key is marked as shared (inky's `--shared`). inky does not copy from a worktree whose `.env` sets a shared key. Marking the API keys shared would leave a worker with no copy source once the main `.env` holds them.
 
 ## Authentication
 
@@ -59,3 +69,46 @@ Run the migrations, then the server, against the local database, for example:
 `docker run --rm -p 3000:3000 --env-file .env -e DATABASE_URL=postgres://postgres:change-me@host.docker.internal:5432/citations_needed citations-needed`
 
 Replace `change-me` with the `POSTGRES_PASSWORD` in your `.env`. `host.docker.internal` resolves on Docker Desktop; on Linux Docker Engine add `--add-host=host.docker.internal:host-gateway` to each `docker run`.
+
+## Deploying to Scaleway
+
+The host needs Docker with the `docker compose` plugin, and this repo checked out.
+The production stack is `compose.yaml` plus `compose.prod.yaml`.
+Caddy serves HTTPS on ports 80 and 443. `app` publishes only on 127.0.0.1, on a random host port, so it is not reachable from outside the host. Postgres runs on the same host with no published port.
+Any other process on the host can reach that loopback port; that is accepted.
+
+Put these in `.env` on the host. Copy `.env.example` to `.env` and replace every placeholder:
+
+- `SITE_ADDRESS`: the public host name Caddy serves and gets a certificate for. Point its DNS at the host before the first start.
+- `POSTGRES_PASSWORD`: the database password, letters, digits and - . _ ~ only, as in the local setup.
+- `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `WORKOS_COOKIE_PASSWORD`: the WorkOS AuthKit sign-in values, as in the local setup.
+- `WORKOS_REDIRECT_URI`: the public callback for this host, `https://<SITE_ADDRESS>/callback`. It must be registered in WorkOS.
+- `BACKUP_BUCKET`: the Object Storage bucket for nightly dumps. `BACKUP_REGION`: its region code, for example `fr-par`.
+- `BACKUP_RETENTION_DAYS`: how many days of dumps under `backups/` to keep. Older dumps are deleted after each backup.
+- `SCW_ACCESS_KEY`, `SCW_SECRET_KEY`: the Scaleway keys the backup uses to write to the bucket.
+
+`migrate` and `app` receive every key in `.env`, so the Scaleway keys reach them too.
+The app process can read them, so keep this host for this app only.
+The backup service gets just the database URL, the bucket values and the Scaleway keys.
+
+The first deploy, run on the host from the repo root:
+
+    docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+
+Caddy requests the certificate on the first HTTPS request to `SITE_ADDRESS`. `docker compose -f compose.yaml -f compose.prod.yaml ps` shows each service's state.
+
+To update, run `git pull`, then the same command. A database with owner rows must have each owner's WorkOS user ID set (see the migration note under Authentication) before updating; the first deploy is unaffected.
+
+To roll back, run `git checkout <previous-commit>`, then the same command.
+Migrations only move forward. A rollback past a migration also needs the database restored from the dump taken before that migration.
+`restore.sh` only checks a dump in a scratch database, so restoring the live database is a manual `pg_restore`.
+
+A manual backup, which uploads a dump now and applies the retention rule:
+
+    docker compose -f compose.yaml -f compose.prod.yaml run --rm backup /usr/local/bin/backup.sh
+
+The restore check, which restores a dump into a scratch database, checks it, and drops that database. `<key>` is an object key printed by backup.sh, such as `backups/citations-needed-<UTC timestamp>.dump`:
+
+    docker compose -f compose.yaml -f compose.prod.yaml run --rm backup /usr/local/bin/restore.sh <key>
+
+The Scaleway product, region and price are recorded in the issue, not here.

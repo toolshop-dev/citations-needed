@@ -51,8 +51,13 @@ function queriesFrom(items: unknown, limit: number): string[] {
     .slice(0, limit)
 }
 
-export async function planSearches(claim: Claim, subClaimsText: string, deps: { call: Call }): Promise<string[]> {
-  const { text } = await deps.call(searchPlanPrompt(claim, subClaimsText))
+// The claim's sub-claim wording as one string, as the prompts and the claim search show it.
+function subClaimsText(claim: Claim): string {
+  return claim.sub_claims.join('; ')
+}
+
+export async function planSearches(claim: Claim, deps: { call: Call }): Promise<string[]> {
+  const { text } = await deps.call(searchPlanPrompt(claim, subClaimsText(claim)))
   const queries = queriesFrom((extractJson(text) as { searches?: unknown }).searches, MAX_QUERIES)
   if (!queries.length) throw new Error('no search terms came back')
   return queries
@@ -96,12 +101,13 @@ export async function selectCandidates(
   return { selected, fallbackSearches: queriesFrom(data.fallback_searches, MAX_FALLBACK) }
 }
 
-export async function findReading(claim: Claim, subClaimsText: string, deps: ReadingDeps): Promise<Reading> {
-  const queries = await planSearches(claim, subClaimsText, { call: deps.plan })
+// Find reading for one claim. Its sub-claim wording goes into the plan prompt and the claim search, as it did when sub-claims were separate.
+export async function findReading(claim: Claim, deps: ReadingDeps): Promise<Reading> {
+  const queries = await planSearches(claim, { call: deps.plan })
   const fromYear = claim.recency === 'recent' ? new Date().getFullYear() - 5 : undefined
 
   const perQuery = await Promise.all(queries.map((q) => retrieve(q, fromYear, deps.search)))
-  const byClaim = await deps.search([claim.text, subClaimsText].filter(Boolean).join('. '), 'semantic', fromYear)
+  const byClaim = await deps.search([claim.text, subClaimsText(claim)].filter(Boolean).join('. '), 'semantic', fromYear)
   const candidates = dedupe([...perQuery.flat(), ...byClaim])
 
   if (!candidates.length) return { queries, candidates, selected: [], fallbackSearches: queries }

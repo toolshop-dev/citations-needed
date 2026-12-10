@@ -12,7 +12,6 @@ const meta = {
     state: 'flagged',
     note: 'Give the vacancy rate for the last decade.',
     recency: 'recent',
-    subclaimCount: 0,
     readingSaved: false,
     onFindReading: fn(),
   },
@@ -23,31 +22,14 @@ const meta = {
       options: ['statistic', 'source', 'counter', 'assumption', 'logic-gap', 'holds'],
     },
     recency: { control: 'select', options: [undefined, 'recent', 'foundational'] },
-    subclaimCount: { control: 'number' },
   },
 } satisfies Meta<typeof ClaimRow>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Parent: Story = {
-  args: { state: 'parent', subclaimCount: 2, recency: undefined, note: undefined },
-  render: (args) => (
-    <ClaimRow {...args}>
-      <ClaimRow text="A sub-claim" evidence="source" state="nested" />
-    </ClaimRow>
-  ),
-}
-export const Nested: Story = { args: { state: 'nested', evidence: 'source', recency: undefined } }
 export const Selected: Story = { args: { state: 'selected' } }
 export const Searching: Story = { args: { state: 'searching' } }
 export const Unflagged: Story = { args: { state: 'unflagged', evidence: 'holds', note: undefined, recency: undefined } }
-export const NestedCounter: Story = {
-  args: { state: 'nested-counter', subclaimCount: 1, readingSaved: true },
-  render: (args) => (
-    <ClaimRow {...args}>
-      <ClaimRow text="A sub-claim" evidence="source" state="nested" />
-    </ClaimRow>
-  ),
-}
+export const Saved: Story = { args: { state: 'flagged', readingSaved: true } }
 export const Flagged: Story = {}

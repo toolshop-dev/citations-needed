@@ -49,44 +49,46 @@ describe('normaliseClaims', () => {
     expect(claims.map((c) => c.id)).toEqual(['a', 'b', 'a_2', 'a_3'])
   })
 
-  it('sets parent_id to null when it matches no claim', () => {
-    const [claim] = normaliseClaims([{ id: 'c1', text: 'x', parent_id: 'nope' }])
-    expect(claim.parent_id).toBeNull()
-  })
-
-  it('breaks a two-claim cycle so both reach the top level', () => {
+  it('returns claims with no parent_id, each claim once, in the order the model gave them', () => {
     const claims = normaliseClaims([
-      { id: 'a', text: 'one', parent_id: 'b' },
+      { id: 'a', text: 'one', sub_claims: ['two'] },
       { id: 'b', text: 'two', parent_id: 'a' },
     ])
-    expect(reachesTop(claims, 'a')).toBe(true)
-    expect(reachesTop(claims, 'b')).toBe(true)
+    expect(claims.map((c) => c.id)).toEqual(['a', 'b'])
+    for (const c of claims) expect(c, 'a claim carries no parent_id').not.toHaveProperty('parent_id')
   })
 
-  it('breaks a self-parent so the claim reaches the top level', () => {
-    const claims = normaliseClaims([{ id: 'a', text: 'one', parent_id: 'a' }])
-    expect(claims[0].parent_id).toBeNull()
-  })
-
-  it('reaches the top level for a claim that leads into a cycle', () => {
-    const claims = normaliseClaims([
-      { id: 'x', text: 'lead in', parent_id: 'a' },
-      { id: 'a', text: 'one', parent_id: 'b' },
-      { id: 'b', text: 'two', parent_id: 'a' },
+  it('keeps sub_claims trimmed and non-empty, at most 8, and an empty list when none are given', () => {
+    const subs = ['  s1 ', '', 's2', '   ', ...Array.from({ length: 9 }, (_, i) => `s${i + 3}`)]
+    const [withSubs, bare] = normaliseClaims([
+      { id: 'a', text: 'one', sub_claims: subs },
+      { id: 'b', text: 'two' },
     ])
-    for (const id of ['x', 'a', 'b']) expect(reachesTop(claims, id)).toBe(true)
+    expect(withSubs.sub_claims).toEqual(['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'])
+    expect(bare.sub_claims).toEqual([])
+  })
+  it('keeps only string sub-claims, trimmed, non-empty and de-duplicated, never coercing other values', () => {
+    const [claim] = normaliseClaims([{ id: 'a', text: 'one', sub_claims: [{ text: 'Y' }, 7, 'Z', ' Z ', 'Z'] }])
+    expect(claim.sub_claims).toEqual(['Z'])
+  })
+
+  it('gives a renamed duplicate an id no other claim uses', () => {
+    const claims = normaliseClaims([
+      { id: 'a_2', text: 'one' },
+      { id: 'a', text: 'two' },
+      { id: 'a', text: 'three' },
+    ])
+    expect(new Set(claims.map((c) => c.id)).size).toBe(3)
+    expect(claims.map((c) => c.id)[0]).toBe('a_2')
+  })
+
+  it('drops empty claims before the 25 cap, so a claim after 25 empty ones is kept', () => {
+    const raw = [...Array.from({ length: 25 }, () => ({ id: 'e', text: '   ' })), { id: 'z', text: 'late' }]
+    expect(normaliseClaims(raw).map((c) => c.text)).toEqual(['late'])
+  })
+
+  it('drops a claim whose text is not a string, rather than converting it', () => {
+    const claims = normaliseClaims([{ id: 'a', text: ['p', 'q'] }, { id: 'b', text: 'kept' }])
+    expect(claims.map((c) => c.id)).toEqual(['b'])
   })
 })
-
-function reachesTop(claims: { id: string; parent_id: string | null }[], start: string): boolean {
-  const byId = new Map(claims.map((c) => [c.id, c]))
-  const seen = new Set<string>()
-  let current = byId.get(start)
-  while (current) {
-    if (seen.has(current.id)) return false
-    seen.add(current.id)
-    if (current.parent_id === null) return true
-    current = byId.get(current.parent_id)
-  }
-  return false
-}

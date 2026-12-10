@@ -80,9 +80,9 @@ beforeAll(async () => {
   // Alice: two arguments, the first with three claims (two flagged) and a bookmarked reading.
   argumentId = await createArgument(ctx.db, alice, 'Coffee improves focus', 'Coffee improves focus.\nCaffeine blocks adenosine.')
   const tree = await storeClaimTree(ctx.db, alice, argumentId, [
-    { id: 'p', parent_id: null, text: 'Coffee improves focus.', evidence: 'source', note: 'needs a trial', recency: 'recent' },
-    { id: 'c', parent_id: 'p', text: 'Caffeine blocks adenosine.', evidence: 'statistic', note: '', recency: 'either' },
-    { id: 'h', parent_id: null, text: 'Coffee is a drink.', evidence: 'none', note: '', recency: 'foundational' },
+    { id: 'p', text: 'Coffee improves focus.', evidence: 'source', note: 'needs a trial', recency: 'recent', sub_claims: ['Caffeine blocks adenosine.'] },
+    { id: 'c', text: 'Caffeine blocks adenosine.', evidence: 'statistic', note: '', recency: 'either', sub_claims: [] },
+    { id: 'h', text: 'Coffee is a drink.', evidence: 'none', note: '', recency: 'foundational', sub_claims: [] },
   ])
   claimId = tree.get('p')!
   claimIdWithReading = tree.get('c')!
@@ -104,7 +104,7 @@ beforeAll(async () => {
   // Bob's argument and reading, which Alice must not reach.
   const bobArgument = await createArgument(ctx.db, bob, 'Tea is calming', 'Tea is calming.')
   bobClaimId = (await storeClaimTree(ctx.db, bob, bobArgument, [
-    { id: 'b', parent_id: null, text: 'Tea is calming.', evidence: 'source', note: '', recency: 'either' },
+    { id: 'b', text: 'Tea is calming.', evidence: 'source', note: '', recency: 'either', sub_claims: [] },
   ])).get('b')!
   bobRunId = await storeReading(ctx.db, bob, bobClaimId, {
     queries: ['tea calm'],
@@ -142,7 +142,7 @@ describe('criterion 1: GET /api/arguments', () => {
     const newer = await createArgument(ctx.db, alice, 'Later argument', 'Later argument.')
     await new Promise((r) => setTimeout(r, 5))
     await storeClaimTree(ctx.db, alice, argumentId, [
-      { id: 'n', parent_id: null, text: 'A new claim.', evidence: 'logic_gap', note: '', recency: 'either' },
+      { id: 'n', text: 'A new claim.', evidence: 'logic_gap', note: '', recency: 'either', sub_claims: [] },
     ])
 
     const res = await get('/api/arguments', ALICE)
@@ -212,15 +212,15 @@ describe('criterion 3: GET /api/arguments/:id', () => {
     const byText = Object.fromEntries(body.claims.map((c) => [c.text, c]))
     expect(byText['Coffee improves focus.']).toMatchObject({
       id: String(claimId),
-      parent_id: null,
       evidence: 'source',
       note: 'needs a trial',
       recency: 'recent',
       hasReading: false,
     })
+    expect(new Set(body.claims.map((c) => c.id)).size, 'each claim is listed once').toBe(body.claims.length)
+    for (const c of body.claims) expect(c, 'claims are flat: no parent_id').not.toHaveProperty('parent_id')
     expect(byText['Caffeine blocks adenosine.']).toMatchObject({
       id: String(claimIdWithReading),
-      parent_id: String(claimId),
       evidence: 'statistic',
       hasReading: true,
     })
@@ -353,8 +353,8 @@ describe('criterion 7: GET /api/bookmarks and /api/bookmarks/:id', () => {
 async function seedSharedWork(owner: number, openalexId: string, title: string) {
   const argumentId = await createArgument(ctx.db, owner, 'Sleep', 'Sleep aids memory.')
   const tree = await storeClaimTree(ctx.db, owner, argumentId, [
-    { id: 'a', parent_id: null, text: 'Sleep aids memory.', evidence: 'source', note: '', recency: 'either' },
-    { id: 'b', parent_id: null, text: 'Naps help recall.', evidence: 'source', note: '', recency: 'either' },
+    { id: 'a', text: 'Sleep aids memory.', evidence: 'source', note: '', recency: 'either', sub_claims: [] },
+    { id: 'b', text: 'Naps help recall.', evidence: 'source', note: '', recency: 'either', sub_claims: [] },
   ])
   const claimA = tree.get('a')!
   const claimB = tree.get('b')!
@@ -524,9 +524,9 @@ describe('AC4: a bookmark stores its provenance when it is saved', () => {
   it('keeps the reason, claim path, evidence, recency, gap note, sub-claims, queries, candidates, models, argument text and saved time, unchanged by later edits', async () => {
     const arg = await createArgument(ctx.db, alice, 'Sleep matters', 'Sleep matters.\nNaps help.')
     const tree = await storeClaimTree(ctx.db, alice, arg, [
-      { id: 'r', parent_id: null, text: 'Sleep matters.', evidence: 'none', note: '', recency: 'either' },
-      { id: 'c', parent_id: 'r', text: 'Naps help.', evidence: 'statistic', note: 'needs a trial', recency: 'recent' },
-      { id: 'g', parent_id: 'c', text: 'Naps aid memory.', evidence: 'none', note: '', recency: 'either' },
+      { id: 'r', text: 'Sleep matters.', evidence: 'none', note: '', recency: 'either', sub_claims: ['Naps help.'] },
+      { id: 'c', text: 'Naps help.', evidence: 'statistic', note: 'needs a trial', recency: 'recent', sub_claims: ['Naps aid memory.'] },
+      { id: 'g', text: 'Naps aid memory.', evidence: 'none', note: '', recency: 'either', sub_claims: [] },
     ])
     const napClaim = tree.get('c')!
     const napRun = await storeReading(ctx.db, alice, napClaim, {
@@ -541,7 +541,7 @@ describe('AC4: a bookmark stores its provenance when it is saved', () => {
     const saved = await read()
     expect(saved).toMatchObject({
       why: 'tests naps',
-      claimPath: ['Sleep matters.', 'Naps help.'],
+      claimPath: ['Naps help.'],
       evidence: 'statistic',
       recency: 'recent',
       gapNote: 'needs a trial',

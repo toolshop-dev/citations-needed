@@ -57,8 +57,8 @@ beforeAll(async () => {
 
   argumentId = await createArgument(ctx.db, aliceId, 'Coffee', TEXT)
   const tree = await storeClaimTree(ctx.db, aliceId, argumentId, [
-    { id: 'a', parent_id: null, text: 'Coffee is healthy.', evidence: 'source', note: '', recency: 'either' },
-    { id: 'b', parent_id: null, text: 'Coffee helps health.', evidence: 'source', note: '', recency: 'either' },
+    { id: 'a', text: 'Coffee is healthy.', evidence: 'source', note: '', recency: 'either', sub_claims: [] },
+    { id: 'b', text: 'Coffee helps health.', evidence: 'source', note: '', recency: 'either', sub_claims: [] },
   ])
   claimA = tree.get('a')!
   claimB = tree.get('b')!
@@ -68,7 +68,7 @@ beforeAll(async () => {
 
   const bobArgument = await createArgument(ctx.db, bobId, 'Tea', 'Tea is calming.')
   bobClaim = (await storeClaimTree(ctx.db, bobId, bobArgument, [
-    { id: 'x', parent_id: null, text: 'Tea is calming.', evidence: 'source', note: '', recency: 'either' },
+    { id: 'x', text: 'Tea is calming.', evidence: 'source', note: '', recency: 'either', sub_claims: [] },
   ])).get('x')!
 
   const app = createApp({ session: fakeSession(),

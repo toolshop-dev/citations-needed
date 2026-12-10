@@ -3,7 +3,7 @@
 import express, { type Response, type Router } from 'express'
 import { getArgument } from '../data/argument.ts'
 import { storeReading, withAlsoSurfacedFor, type RunModels } from '../data/candidate.ts'
-import { getClaim, listChildClaimTexts, storeStructure } from '../data/claim.ts'
+import { getClaim, storeStructure } from '../data/claim.ts'
 import { NotFoundError } from '../data/errors.ts'
 import { stageConfigFor } from '../data/settings.ts'
 import { requireOwner } from '../auth.ts'
@@ -42,22 +42,26 @@ function sendFailure(res: Response, stage: string, error: unknown) {
   res.status(502).json({ error: `the ${stage} stage failed` })
 }
 
-export function toClaim(row: {
+/** The claim's own fields as the pipeline and the argument view show them. */
+export function toClaimFields(row: {
   id: number
-  parentId: number | null
   text: string
   evidence: string | null
   note: string | null
   recency: string | null
-}): Claim {
+}): Omit<Claim, 'sub_claims'> {
   return {
     id: String(row.id),
-    parent_id: row.parentId === null ? null : String(row.parentId),
     text: row.text,
     evidence: row.evidence !== null && Object.hasOwn(EVIDENCE, row.evidence) ? (row.evidence as Evidence) : 'none',
     note: row.note ?? '',
     recency: row.recency === 'recent' || row.recency === 'foundational' ? (row.recency as Recency) : 'either',
   }
+}
+
+/** The claim as the reading stage takes it: its fields and the sub-claim texts stored on it, at most 8. */
+export function toClaim(row: Parameters<typeof toClaimFields>[0] & { subClaimTexts: string[] }): Claim {
+  return { ...toClaimFields(row), sub_claims: row.subClaimTexts.slice(0, MAX_SUB_CLAIMS) }
 }
 
 // The stages' models and efforts for this run: the owner's saved choices, or the env defaults where none is saved.
@@ -96,13 +100,7 @@ export function createPipelineRouter({ db, pipeline }: { db: Database; pipeline:
       const claims = await runStructure(found.text, { call: stageCall('structure', settings) })
       // The tree and the re-found spans are stored together: a span whose passage moved is kept, one whose passage changed is marked lost.
       const stored = await storeStructure(db, ownerId, argumentId, found.text, claims)
-      res.json(
-        claims.map((c) => ({
-          ...c,
-          id: String(stored.get(c.id)),
-          parent_id: c.parent_id === null ? null : String(stored.get(c.parent_id)),
-        })),
-      )
+      res.json(claims.map((c) => ({ ...c, id: String(stored.get(c.id)) })))
     } catch (error) {
       sendFailure(res, 'structure', error)
     }
@@ -115,14 +113,14 @@ export function createPipelineRouter({ db, pipeline }: { db: Database; pipeline:
       const ownerId = ownerOf(res)
       const row = await getClaim(db, ownerId, claimId)
       if (!row) return sendNotFound(res)
-      const subClaims = await listChildClaimTexts(db, ownerId, claimId, MAX_SUB_CLAIMS)
+      const claim = toClaim(row)
       const settings = await settingsFor(db, ownerId, pipeline)
-      const reading = await findReading(toClaim(row), subClaims.join('; '), {
+      const reading = await findReading(claim, {
         plan: stageCall('plan', settings),
         select: stageCall('select', settings),
         search: pipeline.search,
       })
-      const runId = await storeReading(db, ownerId, claimId, reading, modelsUsed(settings.config), subClaims)
+      const runId = await storeReading(db, ownerId, claimId, reading, modelsUsed(settings.config), claim.sub_claims)
       const selected = await withAlsoSurfacedFor(db, ownerId, claimId, reading.selected)
       res.json({ runId, ...reading, selected })
     } catch (error) {

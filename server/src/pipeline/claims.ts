@@ -6,60 +6,56 @@ export type Recency = 'recent' | 'foundational' | 'either'
 
 export type Claim = {
   id: string
-  parent_id: string | null
   text: string
   evidence: Evidence
   note: string
   recency: Recency
+  // The wording of the claims this one supports. Each is also listed as a claim of its own.
+  sub_claims: string[]
 }
 
 const MAX_CLAIMS = 25
+const MAX_SUB_CLAIMS = 8
 
 export function normaliseClaims(raw: unknown): Claim[] {
   if (!Array.isArray(raw)) throw new Error('the outline came back in an unexpected shape')
 
-  const list: Claim[] = raw.slice(0, MAX_CLAIMS).flatMap((item, i) => {
+  // Empty claims are dropped before the cap, so they do not use up the 25 places.
+  const list: Claim[] = raw.flatMap((item, i): Claim[] => {
     const c = (item ?? {}) as Record<string, unknown>
-    const text = String(c.text ?? '').trim()
+    // Only a string is a claim text. Other values are dropped, not converted.
+    const text = typeof c.text === 'string' ? c.text.trim() : ''
     if (!text) return []
     return [{
       id: String(c.id || `c${i + 1}`),
-      parent_id: c.parent_id ? String(c.parent_id) : null,
       text,
       evidence: Object.hasOwn(EVIDENCE, String(c.evidence)) ? (c.evidence as Evidence) : 'none',
       note: c.note ? String(c.note) : '',
       recency: c.recency === 'recent' || c.recency === 'foundational' ? c.recency : 'either',
+      sub_claims: subClaimsFrom(c.sub_claims),
     }]
-  })
+  }).slice(0, MAX_CLAIMS)
 
-  // Rename duplicate ids, so the first occurrence keeps its id.
+  // A duplicate takes the first `<id>_<n>` that no claim in the list already has, so the first occurrence keeps its id.
+  const taken = new Set(list.map((c) => c.id))
   const seen = new Set<string>()
   list.forEach((c, i) => {
-    if (seen.has(c.id)) c.id = `${c.id}_${i}`
+    if (seen.has(c.id)) {
+      let n = i
+      while (taken.has(`${c.id}_${n}`)) n++
+      c.id = `${c.id}_${n}`
+      taken.add(c.id)
+    }
     seen.add(c.id)
   })
 
-  breakParentCycles(list)
   return list
 }
 
-// Drop parents that match no claim, then break any cycle so every claim reaches the top level.
-function breakParentCycles(list: Claim[]): void {
-  const byId = new Map(list.map((c) => [c.id, c]))
-  for (const c of list) {
-    if (c.parent_id && !byId.has(c.parent_id)) c.parent_id = null
-  }
-
-  const done = new Set<string>()
-  for (const start of list) {
-    const path: Claim[] = []
-    let current: Claim | undefined = start
-    while (current && !done.has(current.id) && !path.includes(current)) {
-      path.push(current)
-      current = current.parent_id ? byId.get(current.parent_id) : undefined
-    }
-    // Reaching a claim already on this path means a cycle. Cut the link at the claim we re-entered.
-    if (current && path.includes(current)) current.parent_id = null
-    for (const c of path) done.add(c.id)
-  }
+// Sub-claim texts the model sent: strings only, trimmed, non-empty and de-duplicated (first occurrence kept), at most 8.
+// Other values are dropped, not converted to text.
+function subClaimsFrom(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return []
+  const texts = raw.flatMap((s) => (typeof s === 'string' && s.trim() ? [s.trim()] : []))
+  return [...new Set(texts)].slice(0, MAX_SUB_CLAIMS)
 }

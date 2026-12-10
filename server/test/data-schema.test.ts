@@ -66,6 +66,8 @@ describe('data model migrations', () => {
     const claimColumns = await columnNames('claim')
     expect(claimColumns, 'claim needs text').toContain('text')
     expect(claimColumns, 'claim must not have run_id').not.toContain('run_id')
+    expect(claimColumns, 'claim keeps its sub-claim texts').toContain('sub_claim_texts')
+    expect(claimColumns, 'claim has no parent link after the flatten').not.toContain('parent_id')
 
     const { rows } = await ctx.client.query<{ table_name: string; column_name: string }>(
       `select ccu.table_name, kcu.column_name

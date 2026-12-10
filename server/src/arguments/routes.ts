@@ -24,7 +24,7 @@ import { getWorkUses } from '../data/work.ts'
 import { createSpan, linkSpanToBookmark, linkSpanToClaim, listSpans, passagesFor } from '../data/span.ts'
 import { requireOwner } from '../auth.ts'
 import type { Database } from '../db/client.ts'
-import { toClaim } from '../pipeline/routes.ts'
+import { toClaimFields } from '../pipeline/routes.ts'
 
 const MAX_ROW_ID = 2_147_483_647
 
@@ -116,7 +116,7 @@ export function createArgumentsRouter({ db }: { db: Database }): Router {
         id: found.id,
         title: found.title,
         text: found.text,
-        claims: rows.map((row) => ({ ...toClaim(row), hasReading: row.hasReading })),
+        claims: rows.map((row) => ({ ...toClaimFields(row), hasReading: row.hasReading })),
         spans,
       })
     } catch (error) {

@@ -10,30 +10,11 @@ const CLAIMS: Claim[] = [
     evidence: 'statistic',
     note: 'Give the vacancy rate for the last decade.',
     recency: 'recent',
-    subclaims: [
-      { id: 'zoning', text: 'Zoning limits how many homes get built', evidence: 'source', subclaims: [] },
-      {
-        id: 'demand',
-        text: 'Demand is growing faster than supply',
-        evidence: 'counter',
-        subclaims: [
-          { id: 'jobs', text: 'Jobs are concentrated in a few districts', evidence: 'assumption', subclaims: [] },
-        ],
-      },
-    ],
   },
-  {
-    id: 'emissions',
-    text: 'Building near transit cuts emissions',
-    evidence: 'logic-gap',
-    subclaims: [],
-  },
-  {
-    id: 'character',
-    text: 'New buildings change the character of older streets',
-    evidence: 'holds',
-    subclaims: [],
-  },
+  { id: 'zoning', text: 'Zoning limits how many homes get built', evidence: 'source' },
+  { id: 'demand', text: 'Demand is growing faster than supply', evidence: 'counter' },
+  { id: 'emissions', text: 'Building near transit cuts emissions', evidence: 'logic-gap' },
+  { id: 'character', text: 'New buildings change the character of older streets', evidence: 'holds' },
 ]
 
 const meta = {

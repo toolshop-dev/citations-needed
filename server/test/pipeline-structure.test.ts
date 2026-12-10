@@ -8,7 +8,7 @@ describe('runStructure', () => {
     const call = async (prompt: string) => {
       prompts.push(prompt)
       return {
-        text: 'Here is the outline.\n{"claims":[{"id":"c1","parent_id":null,"text":"Remote work lifts output.","evidence":"statistic","note":"needs data","recency":"recent"},{"id":"c2","parent_id":"c1","text":"Commutes are lost time.","evidence":"none","note":"","recency":"either"}]}\nThat is all.',
+        text: 'Here is the outline.\n{"claims":[{"id":"c1","text":"Remote work lifts output.","evidence":"statistic","note":"needs data","recency":"recent","sub_claims":["Commutes are lost time."]},{"id":"c2","text":"Commutes are lost time.","evidence":"none","note":"","recency":"either","sub_claims":[]}]}\nThat is all.',
       }
     }
 
@@ -16,8 +16,8 @@ describe('runStructure', () => {
 
     expect(prompts).toEqual([structurePrompt('SAMPLE ARGUMENT')])
     expect(claims).toEqual([
-      { id: 'c1', parent_id: null, text: 'Remote work lifts output.', evidence: 'statistic', note: 'needs data', recency: 'recent' },
-      { id: 'c2', parent_id: 'c1', text: 'Commutes are lost time.', evidence: 'none', note: '', recency: 'either' },
+      { id: 'c1', text: 'Remote work lifts output.', evidence: 'statistic', note: 'needs data', recency: 'recent', sub_claims: ['Commutes are lost time.'] },
+      { id: 'c2', text: 'Commutes are lost time.', evidence: 'none', note: '', recency: 'either', sub_claims: [] },
     ])
   })
 })
