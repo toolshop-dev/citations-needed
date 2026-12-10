@@ -41,8 +41,8 @@ async function send(method: string, pathname: string, body?: unknown, user?: { n
 
 beforeAll(async () => {
   ctx = await createTestDb()
-  await createUser(ctx.db, ALICE.name)
-  await createUser(ctx.db, BOB.name)
+  await createUser(ctx.db, 'wos_' + ALICE.name)
+  await createUser(ctx.db, 'wos_' + BOB.name)
   const model = new MockLanguageModelV4({ modelId: 'unused' })
   const app = createApp({
     session: fakeSession(),

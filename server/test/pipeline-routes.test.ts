@@ -116,11 +116,11 @@ const servicesFor = (m: MockLanguageModelV4, get: JsonGet = openAlexRecording())
 
 beforeAll(async () => {
   ctx = await createTestDb()
-  await createUser(ctx.db, ALICE.name)
-  await createUser(ctx.db, BOB.name)
-  const alice = (await ctx.db.query.users.findFirst({ where: (u, { eq }) => eq(u.externalKey, 'alice') }))!.id
+  await createUser(ctx.db, 'wos_' + ALICE.name)
+  await createUser(ctx.db, 'wos_' + BOB.name)
+  const alice = (await ctx.db.query.users.findFirst({ where: (u, { eq }) => eq(u.workosUserId, 'wos_alice') }))!.id
   aliceId = alice
-  const bob = (await ctx.db.query.users.findFirst({ where: (u, { eq }) => eq(u.externalKey, 'bob') }))!.id
+  const bob = (await ctx.db.query.users.findFirst({ where: (u, { eq }) => eq(u.workosUserId, 'wos_bob') }))!.id
 
   argumentId = await createArgument(ctx.db, alice, 'Coffee', 'Coffee improves focus because caffeine blocks adenosine.')
   bobArgumentId = await createArgument(ctx.db, bob, 'Tea', 'Tea is calming.')

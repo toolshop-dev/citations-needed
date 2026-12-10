@@ -28,8 +28,8 @@ beforeEach(async () => {
   const rows = await ctx.db
     .insert(users)
     .values([
-      { externalKey: 'alice' },
-      { externalKey: 'bob' },
+      { workosUserId: 'wos_alice' },
+      { workosUserId: 'wos_bob' },
     ])
     .returning({ id: users.id })
   alice = rows[0].id

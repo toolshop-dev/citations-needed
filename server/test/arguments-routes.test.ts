@@ -74,8 +74,8 @@ async function send(method: string, pathname: string, body?: unknown, user?: { n
 
 beforeAll(async () => {
   ctx = await createTestDb()
-  alice = await createUser(ctx.db, ALICE.name)
-  bob = await createUser(ctx.db, BOB.name)
+  alice = await createUser(ctx.db, 'wos_' + ALICE.name)
+  bob = await createUser(ctx.db, 'wos_' + BOB.name)
 
   // Alice: two arguments, the first with three claims (two flagged) and a bookmarked reading.
   argumentId = await createArgument(ctx.db, alice, 'Coffee improves focus', 'Coffee improves focus.\nCaffeine blocks adenosine.')

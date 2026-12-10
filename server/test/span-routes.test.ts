@@ -52,8 +52,8 @@ async function send(method: string, pathname: string, body?: unknown, user?: { n
 
 beforeAll(async () => {
   ctx = await createTestDb()
-  aliceId = await createUser(ctx.db, ALICE.name)
-  bobId = await createUser(ctx.db, BOB.name)
+  aliceId = await createUser(ctx.db, 'wos_' + ALICE.name)
+  bobId = await createUser(ctx.db, 'wos_' + BOB.name)
 
   argumentId = await createArgument(ctx.db, aliceId, 'Coffee', TEXT)
   const tree = await storeClaimTree(ctx.db, aliceId, argumentId, [

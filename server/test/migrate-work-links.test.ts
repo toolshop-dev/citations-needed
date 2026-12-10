@@ -69,6 +69,9 @@ describe('migration 0003: work_link', () => {
     )
     await client.query(`insert into bookmark (owner_id, run_id, work_id, snapshot_json) values (1, 1, 2, '{}')`)
 
+    // Through 0010, then link the owner: 0011 refuses an owner with no WorkOS user, so the rest of the chain needs one.
+    await migrate(db, { migrationsFolder: folderWithEntries(11) })
+    await client.query(`update users set workos_user_id = 'wos_alice'`)
     await migrate(db, { migrationsFolder: fullFolder })
 
     const count = async (table: string) =>

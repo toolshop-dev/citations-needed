@@ -22,7 +22,7 @@ describe('migration 0010: owner keys', () => {
     cpSync(drizzleDir, scratch, { recursive: true })
     const journalPath = path.join(scratch, 'meta/_journal.json')
     const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: Array<{ tag: string }> }
-    journal.entries = journal.entries.filter((e) => !e.tag.startsWith('0010_'))
+    journal.entries = journal.entries.filter((e) => !/^001[01]_/.test(e.tag))
     writeFileSync(journalPath, JSON.stringify(journal))
 
     client = new PGlite()

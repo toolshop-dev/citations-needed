@@ -14,7 +14,7 @@ let base: string
 
 beforeAll(async () => {
   ctx = await createTestDb()
-  await createUser(ctx.db, 'alice')
+  await createUser(ctx.db, 'wos_alice')
   const webDistDir = mkdtempSync(path.join(tmpdir(), 'cn-web-'))
   writeFileSync(path.join(webDistDir, 'index.html'), 'fixture')
   const app = createApp({

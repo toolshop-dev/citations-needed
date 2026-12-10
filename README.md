@@ -33,13 +33,9 @@ Register the sign-out redirect in WorkOS as `/login` on the same origin as the r
 
 ### Creating an account by hand
 
-Each owner has a key, listed in `server/seed/owners.json` (for example `"owners": ["gary"]`). The migrate step creates one owner row per key, in every environment, so nothing is edited in the database.
+Sign-up is off, so the owner creates each account in the WorkOS dashboard: open Users, create the user with the account's email address and a password. The first sign-in creates that user's owner row, which starts empty. Nothing is added to the database by hand.
 
-1. Add the key to `server/seed/owners.json` (lower-case letters, digits and hyphens, starting with a letter or digit), then run `npm --prefix server run migrate`.
-2. In the WorkOS dashboard, open Users, create the user with the account's email address and a password, and set its external ID to the same key.
-3. Sign in at the app. The first sign-in saves the WorkOS user ID on the owner row. A WorkOS user with no key, or an unknown key, is refused with 403.
-
-Existing owners keep their data: migration 0010 copies each old username into its key. Set each existing owner's WorkOS external ID to that old username.
+Migration 0011 needs every existing owner row to have a WorkOS user ID. It refuses to run otherwise, so sign in as each existing owner before that migration.
 
 The session cookie is HttpOnly and SameSite=Lax, and Secure when `WORKOS_REDIRECT_URI` is https. Sign-out is a POST, so a link cannot end a session.
 

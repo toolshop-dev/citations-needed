@@ -10,8 +10,7 @@ export type UserManagement = Pick<
   'getAuthorizationUrl' | 'authenticateWithCode' | 'loadSealedSession'
 >
 
-// externalId is the owner key the WorkOS user was created with; null when WorkOS has none.
-export type SessionUser = { workosUserId: string; externalId: string | null }
+export type SessionUser = { workosUserId: string }
 
 export type SessionCheck = {
   user: SessionUser
@@ -38,10 +37,7 @@ type Options = {
 export function createSessionService({ userManagement, clientId, redirectUri, cookiePassword }: Options): SessionService {
   // Sign-up is not offered here: the authorization URL has no sign-up screen hint, and the
   // WorkOS environment has public sign-up turned off. Accounts are created by the owner.
-  const toUser = (user: { id: string; externalId?: string | null }): SessionUser => ({
-    workosUserId: user.id,
-    externalId: user.externalId ? user.externalId : null,
-  })
+  const toUser = (user: { id: string }): SessionUser => ({ workosUserId: user.id })
 
   return {
     loginUrl() {

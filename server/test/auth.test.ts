@@ -6,11 +6,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.ts'
 import { createSessionService, type UserManagement } from '../src/session.ts'
 import { createUser } from '../src/data/users.ts'
+import { users } from '../src/db/schema.ts'
 import { createTestDb, type TestDb } from './support/pglite.ts'
 
 // The real session service, over a fake SDK: no network call to WorkOS.
 function fakeUserManagement(): UserManagement {
-  const user = { id: 'wos_alice', externalId: 'alice' }
+  const user = { id: 'wos_alice' }
   const fake = {
     getAuthorizationUrl: (o: { provider: string; redirectUri: string; clientId: string }) =>
       `https://auth.example.test/authorize?provider=${o.provider}&client_id=${o.clientId}&redirect_uri=${encodeURIComponent(o.redirectUri)}`,
@@ -22,9 +23,9 @@ function fakeUserManagement(): UserManagement {
       authenticate: async () =>
         sessionData === 'valid'
           ? { authenticated: true, user }
-          : // Another WorkOS user with the same email as the linked owner: it cannot be linked.
-            sessionData === 'unlinked'
-            ? { authenticated: true, user: { id: 'wos_other', externalId: 'alice' } }
+          : // A WorkOS user with no owner row yet: its first sign-in creates one.
+            sessionData === 'new'
+            ? { authenticated: true, user: { id: 'wos_other' } }
             : { authenticated: false, reason: 'invalid_session_cookie' },
       refresh: async () =>
         sessionData === 'expired'
@@ -46,7 +47,7 @@ let base: string
 
 beforeAll(async () => {
   ctx = await createTestDb()
-  await createUser(ctx.db, 'alice')
+  await createUser(ctx.db, 'wos_alice')
   const session = createSessionService({
     userManagement: fakeUserManagement(),
     clientId: 'client_test',
@@ -100,12 +101,11 @@ describe('the session gate', () => {
     expect((await go('/api/session', { cookie: 'wos-session=garbage' })).status).toBe(401)
   })
 
-  it('answers 403 with a message, not a sign-in redirect, when a valid session has no linkable owner', async () => {
-    // The owner key is linked to wos_alice on the first valid request, so wos_other with the same key is refused.
-    await go('/api/session', { cookie: 'wos-session=valid' })
-    const res = await go('/api/session', { cookie: 'wos-session=unlinked' })
-    expect(res.status).toBe(403)
-    expect(res.headers.get('location')).toBeNull()
+  it('creates an owner on a WorkOS user first sign-in, and leaves the existing owners alone', async () => {
+    const res = await go('/api/session', { cookie: 'wos-session=new' })
+    expect(res.status).toBe(200)
+    const rows = await ctx.db.select({ workosUserId: users.workosUserId }).from(users)
+    expect(rows.map((r) => r.workosUserId).sort()).toEqual(['wos_alice', 'wos_other'])
   })
 
   it('lets a valid session through to the API and the app shell', async () => {
