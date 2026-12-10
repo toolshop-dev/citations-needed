@@ -1,6 +1,6 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
-import { type ArgumentSpan, highlightSegments } from "@/lib/spans"
+import { type ArgumentSpan, highlightSegments, passageRangeFromSelection } from "@/lib/spans"
 import { cn } from "@/lib/utils"
 
 export type SourceArgumentCardProps = {
@@ -10,19 +10,43 @@ export type SourceArgumentCardProps = {
   structuring?: boolean
   // Starting state of the full-text toggle. The user can change it.
   defaultExpanded?: boolean
+  // Called with the passage the user selected in the text: its UTF-16 range and the text it covers.
+  onPassageSelected?: (passage: { start: number; end: number; quote: string }) => void
   className?: string
 }
 
 // The argument as the user wrote it. Read-only: no editable control is rendered.
-export function SourceArgumentCard({ text, spans = [], structuring = false, defaultExpanded = false, className }: SourceArgumentCardProps) {
+export function SourceArgumentCard({
+  text,
+  spans = [],
+  structuring = false,
+  defaultExpanded = false,
+  onPassageSelected,
+  className,
+}: SourceArgumentCardProps) {
   const [expanded, setExpanded] = useState(defaultExpanded)
+  const textRef = useRef<HTMLParagraphElement>(null)
   const segments = spans.length > 0 ? highlightSegments(text, spans) : null
+  // Each segment says where it starts in the text, so a selection's offsets can be read from the page.
+  const starts = segments ? segmentStarts(segments.map((segment) => segment.text)) : []
+
+  // A selection whose start and end both lie in the text is the passage the user chose. If either end lies outside the text, no passage is read.
+  const readSelection = () => {
+    if (!onPassageSelected || !textRef.current) return
+    const range = passageRangeFromSelection(textRef.current, window.getSelection())
+    if (range) onPassageSelected({ ...range, quote: text.slice(range.start, range.end) })
+  }
   return (
     <div
       data-slot="source-argument-card"
       className={cn("flex flex-col gap-2 rounded-[var(--radius)] border border-border bg-card p-4", className)}
     >
       <p
+        ref={textRef}
+        // The plain text is the paragraph's own text, so its start is the paragraph's.
+        data-start={segments ? undefined : 0}
+        onMouseUp={readSelection}
+        onKeyUp={readSelection}
         className={cn(
           "text-[15px] leading-relaxed whitespace-pre-wrap text-parchment-ink",
           !expanded && "line-clamp-7",
@@ -35,12 +59,15 @@ export function SourceArgumentCard({ text, spans = [], structuring = false, defa
                   key={i}
                   data-slot="span-highlight"
                   data-span-ids={segment.spanIds.join(" ")}
+                  data-start={starts[i]}
                   className="rounded-sm bg-parchment-accent/20 text-inherit"
                 >
                   {segment.text}
                 </mark>
               ) : (
-                <span key={i}>{segment.text}</span>
+                <span key={i} data-start={starts[i]}>
+                  {segment.text}
+                </span>
               ),
             )
           : text}
@@ -63,6 +90,17 @@ export function SourceArgumentCard({ text, spans = [], structuring = false, defa
       </div>
     </div>
   )
+}
+
+// Where each segment starts in the text: the segments join back to the text, so each start is the length before it.
+function segmentStarts(texts: string[]): number[] {
+  const starts: number[] = []
+  let offset = 0
+  for (const t of texts) {
+    starts.push(offset)
+    offset += t.length
+  }
+  return starts
 }
 
 // The passages with what rests on each. A lost passage is named as changed and shows the quote saved when it was linked.

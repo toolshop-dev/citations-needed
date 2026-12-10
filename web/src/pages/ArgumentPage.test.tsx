@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { App } from "@/App"
 import { BOOKMARK_ROWS } from "@/test/api-fixtures"
 import { deferred, json, stubApi, type Routes } from "@/test/fake-api"
+import { clearSelection, selectText } from "@/test/selection"
 
 afterEach(() => {
   cleanup()
@@ -147,5 +148,82 @@ describe("AC14: a claim named in the link", () => {
     } finally {
       delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
     }
+  })
+})
+
+// The page's own fake server for passages: it keeps the links made, and the span list GET returns follows them.
+function passageServer() {
+  const links: Array<{ id: number; text: string }> = []
+  const routes: Routes = {
+    "GET /api/arguments/:id": () =>
+      json({
+        ...ARGUMENT,
+        claims: CLAIMS,
+        spans: links.length === 0 ? [] : [{ id: 5, start: 0, end: 6, quote: "Coffee", status: "found", claims: [...links], bookmarks: [] }],
+      }),
+    "POST /api/arguments/:id/spans": () => json({ id: 5 }, 201),
+    "POST /api/spans/:id/links": ({ body }) => {
+      const claimId = (body as { claimId: number }).claimId
+      const claim = CLAIMS.find((c) => Number(c.id) === claimId)!
+      links.push({ id: claimId, text: claim.text })
+      return new Response(null, { status: 204 })
+    },
+  }
+  return routes
+}
+
+function selectPassage() {
+  const paragraph = document.querySelector<HTMLElement>('[data-slot="source-argument-card"] p')!
+  // The first text node of the paragraph: a highlighted passage wraps its text in a mark, so firstChild is not always text.
+  const first = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT).nextNode()!
+  selectText(first, 0, 6)
+  fireEvent.mouseUp(paragraph)
+}
+
+describe("criterion B3: a selected passage is linked to a claim", () => {
+  afterEach(() => clearSelection())
+
+  it("creates the span from the range, links it to the chosen claim, and shows the highlight", async () => {
+    const fetchMock = renderApp("#/arguments/7", passageServer())
+    await claimsRegion()
+    selectPassage()
+    fireEvent.change(await screen.findByRole("combobox", { name: "Claim to link" }), { target: { value: "1" } })
+    fireEvent.click(screen.getByRole("button", { name: "Link passage" }))
+
+    await waitFor(() => expect(document.querySelector('mark[data-slot="span-highlight"]')?.textContent).toBe("Coffee"))
+    const urls = fetchMock.mock.calls.map(([url, init]) => `${(init as RequestInit)?.method ?? "GET"} ${String(url)}`)
+    const created = urls.indexOf("POST /api/arguments/7/spans")
+    const linked = urls.indexOf("POST /api/spans/5/links")
+    expect(created).toBeGreaterThanOrEqual(0)
+    expect(linked).toBeGreaterThan(created)
+    const spanBody = fetchMock.mock.calls[created][1] as RequestInit
+    expect(JSON.parse(spanBody.body as string)).toEqual({ start: 0, end: 6 })
+    const linkBody = fetchMock.mock.calls[linked][1] as RequestInit
+    expect(JSON.parse(linkBody.body as string)).toEqual({ claimId: 1 })
+  })
+})
+
+describe("criterion B4: a second claim on the same passage", () => {
+  afterEach(() => clearSelection())
+
+  it("lists both claims behind the highlight once the page has refreshed", async () => {
+    renderApp("#/arguments/7", passageServer())
+    await claimsRegion()
+    selectPassage()
+    fireEvent.change(await screen.findByRole("combobox", { name: "Claim to link" }), { target: { value: "1" } })
+    fireEvent.click(screen.getByRole("button", { name: "Link passage" }))
+    await waitFor(() => expect(document.querySelector('mark[data-slot="span-highlight"]')).not.toBeNull())
+
+    selectPassage()
+    fireEvent.change(await screen.findByRole("combobox", { name: "Claim to link" }), { target: { value: "3" } })
+    fireEvent.click(screen.getByRole("button", { name: "Link passage" }))
+
+    const list = await waitFor(() => {
+      const found = screen.getByRole("list", { name: "Claims behind this passage" })
+      expect(within(found).getAllByRole("listitem")).toHaveLength(2)
+      return found
+    })
+    expect(within(list).getByText("Coffee improves focus.")).toBeTruthy()
+    expect(within(list).getByText("Coffee is a drink.")).toBeTruthy()
   })
 })

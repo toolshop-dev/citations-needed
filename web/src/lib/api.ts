@@ -1,7 +1,7 @@
 // The server's JSON, typed as the screens use it. Errors carry the status only, never the body.
 import type { Recency } from "@/lib/claims"
 import type { ArgumentSpan } from "@/lib/spans"
-import type { CrossReference, Note, ProvenanceRecord } from "@/types/bookmarks"
+import type { CrossReference, Note, Passage, ProvenanceRecord } from "@/types/bookmarks"
 
 export class ApiError extends Error {
   readonly status: number
@@ -89,6 +89,9 @@ export type BookmarkRecord = {
 export type BookmarkDetailRecord = BookmarkRecord & {
   notes: Note[]
   crossReferences: CrossReference
+  // The argument the bookmark was found in, or null when its run is gone.
+  argumentId: number | null
+  passages: Passage[]
 }
 
 type Options = { body?: unknown; signal?: AbortSignal }
@@ -114,6 +117,15 @@ export const createArgument = (text: string) => call<{ id: number }>("POST", "/a
 
 export const getArgument = (id: string, signal?: AbortSignal) =>
   call<ArgumentDetail>("GET", `/api/arguments/${encodeURIComponent(id)}`, { signal })
+
+// Makes a span over [start, end) of the argument's text. The server answers the id of the span over that range, existing or new.
+export const createSpan = (argumentId: string, start: number, end: number) =>
+  call<{ id: number }>("POST", `/api/arguments/${encodeURIComponent(argumentId)}/spans`, { body: { start, end } })
+
+// Links a span to a claim or to a bookmark. The server answers no body.
+export async function linkSpan(spanId: number, target: { claimId: number } | { bookmarkId: number }): Promise<void> {
+  await request("POST", `/api/spans/${spanId}/links`, { body: target })
+}
 
 export const structureArgument = (id: string) =>
   call<ServerClaim[]>("POST", `/api/arguments/${encodeURIComponent(id)}/structure`)
@@ -157,6 +169,8 @@ type ServerNote = { id: number; text: string; savedAt: string }
 type ServerDetail = Omit<BookmarkRecord, "id" | "provenance"> & {
   id: number
   provenance?: ProvenanceRecord
+  argumentId: number | null
+  passages: Array<Omit<Passage, "id"> & { id: number }>
   notes: ServerNote[]
   crossReferences: {
     surfacedFor: CrossReference["surfacedFor"]
@@ -170,6 +184,8 @@ export async function getBookmark(id: string, signal?: AbortSignal): Promise<Boo
     ...row,
     id: String(row.id),
     provenance: row.provenance ?? null,
+    argumentId: row.argumentId ?? null,
+    passages: (row.passages ?? []).map((p) => ({ ...p, id: String(p.id) })),
     notes: row.notes.map((n) => ({ id: String(n.id), text: n.text, savedAt: n.savedAt })),
     crossReferences: {
       surfacedFor: row.crossReferences.surfacedFor,

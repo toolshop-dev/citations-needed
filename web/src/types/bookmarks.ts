@@ -52,10 +52,23 @@ export type ProvenanceRecord = {
   savedAt: string
 }
 
+// A passage of the bookmark's argument that the owner linked to it, with the quote saved when it was linked.
+export type Passage = {
+  id: string
+  start: number
+  end: number
+  quote: string
+  status: "found" | "lost"
+}
+
 export type Bookmark = {
   id: string
   // The work the bookmark is of, when the server reported it.
   workId?: number
+  // The argument the bookmark was found in; null when its run is gone. Absent until the detail has loaded.
+  argumentId?: number | null
+  // The passages linked to the bookmark. Absent until the detail has loaded.
+  passages?: Passage[]
   title: string
   url: string
   authors: string

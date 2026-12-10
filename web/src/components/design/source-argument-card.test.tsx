@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { SourceArgumentCard } from "@/components/design/source-argument-card"
+import { clearSelection, selectText } from "@/test/selection"
 
 afterEach(() => cleanup())
 
@@ -66,3 +67,39 @@ describe("criterion 1 and 3: linked spans in the argument view", () => {
   })
 })
 
+describe("criterion B2: a selected passage is reported", () => {
+  afterEach(() => clearSelection())
+
+  it("calls onPassageSelected with the range and its quote on mouseup over a selection in the text", () => {
+    const onPassageSelected = vi.fn()
+    render(<SourceArgumentCard text={TEXT} onPassageSelected={onPassageSelected} />)
+    const paragraph = screen.getByText(TEXT)
+    selectText(paragraph.firstChild!, 0, 6)
+    fireEvent.mouseUp(paragraph)
+    expect(onPassageSelected).toHaveBeenCalledWith({ start: 0, end: 6, quote: "Cities" })
+  })
+
+  it("reports a passage that runs across a linked span, with the offsets of the whole text", () => {
+    const onPassageSelected = vi.fn()
+    const linked = { id: 1, start: 0, end: 6, quote: "Cities", status: "found" as const, claims: [], bookmarks: [] }
+    const { container } = render(<SourceArgumentCard text={TEXT} spans={[linked]} onPassageSelected={onPassageSelected} />)
+    const mark = container.querySelector('mark[data-slot="span-highlight"]')!
+    const rest = mark.nextSibling!.firstChild!
+    selectText(mark.firstChild!, 2, 6)
+    fireEvent.mouseUp(container.querySelector("p")!)
+    expect(onPassageSelected).toHaveBeenLastCalledWith({ start: 2, end: 6, quote: "ties" })
+    selectText(rest, 0, 3)
+    fireEvent.mouseUp(container.querySelector("p")!)
+    expect(onPassageSelected).toHaveBeenLastCalledWith({ start: 6, end: 9, quote: " sh" })
+  })
+
+  it("does not report a collapsed selection, or a mouseup outside the text", () => {
+    const onPassageSelected = vi.fn()
+    render(<SourceArgumentCard text={TEXT} onPassageSelected={onPassageSelected} />)
+    const paragraph = screen.getByText(TEXT)
+    selectText(paragraph.firstChild!, 3, 3)
+    fireEvent.mouseUp(paragraph)
+    fireEvent.mouseUp(screen.getByRole("button", { name: "Show full argument" }))
+    expect(onPassageSelected).not.toHaveBeenCalled()
+  })
+})
