@@ -21,7 +21,7 @@ export function normaliseClaims(raw: unknown): Claim[] {
   if (!Array.isArray(raw)) throw new Error('the outline came back in an unexpected shape')
 
   // Empty claims are dropped before the cap, so they do not use up the 25 places.
-  const list: Claim[] = raw.flatMap((item, i) => {
+  const list: Claim[] = raw.flatMap((item, i): Claim[] => {
     const c = (item ?? {}) as Record<string, unknown>
     // Only a string is a claim text. Other values are dropped, not converted.
     const text = typeof c.text === 'string' ? c.text.trim() : ''
