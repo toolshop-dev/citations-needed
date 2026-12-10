@@ -1,6 +1,7 @@
-import { and, eq, sql } from 'drizzle-orm'
+import { and, asc, eq, sql } from 'drizzle-orm'
 import { type Database, queryRows } from '../db/client.ts'
 import { argument, claim } from '../db/schema.ts'
+import type { StageSource } from '../pipeline/stage.ts'
 import { NotFoundError } from './errors.ts'
 import { relocateSpansIn } from './span.ts'
 
@@ -70,7 +71,8 @@ export function storeClaimTree(
 
 /**
  * Stores a structured tree and re-finds the argument's spans against the text the tree was built from, in one
- * transaction. If either write fails, neither is kept. Returns the stored id for each model id.
+ * transaction. With a source, the structure stage source is saved on the argument in the same transaction, so the
+ * argument view can say where the tree came from after a reload. If any write fails, none is kept. Returns the stored id for each model id.
  */
 export function storeStructure(
   db: Database,
@@ -78,10 +80,14 @@ export function storeStructure(
   argumentId: number,
   text: string,
   claims: TreeClaim[],
+  source?: StageSource,
 ): Promise<Map<string, number>> {
   return db.transaction(async (tx) => {
     const stored = await storeClaimTreeIn(tx, ownerId, argumentId, claims)
     await relocateSpansIn(tx, ownerId, argumentId, text)
+    if (source) {
+      await tx.update(argument).set({ structureSourceJson: source }).where(and(eq(argument.id, argumentId), eq(argument.ownerId, ownerId)))
+    }
     return stored
   })
 }
@@ -133,6 +139,25 @@ export async function getClaim(db: Database, ownerId: number, claimId: number) {
     .from(claim)
     .where(and(eq(claim.id, claimId), eq(claim.ownerId, ownerId)))
   return found
+}
+
+/**
+ * The claims of an argument the owner holds, with their stored sub-claim texts, in stored order. Empty when the
+ * argument has no claims or is not this owner's. The structure route reads it to answer a repeat with the stored tree.
+ */
+export function listClaimsWithSubClaims(db: Database, ownerId: number, argumentId: number) {
+  return db
+    .select({
+      id: claim.id,
+      text: claim.text,
+      evidence: claim.evidence,
+      note: claim.note,
+      recency: claim.recency,
+      subClaimTexts: claim.subClaimTexts,
+    })
+    .from(claim)
+    .where(and(eq(claim.ownerId, ownerId), eq(claim.argumentId, argumentId)))
+    .orderBy(asc(claim.id))
 }
 
 export type ClaimRow = {

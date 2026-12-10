@@ -5,6 +5,8 @@ import { ReadingResultCard, type ReadingResult } from "@/components/design/readi
 import { Button } from "@/components/ui/button"
 import { FallbackSearchList } from "@/components/design/fallback-search-list"
 import { CatalogueHint } from "@/components/design/catalogue-hint"
+import type { ReadingStages } from "@/lib/api"
+import { sourceText } from "@/lib/format"
 
 export type ReadingPaneState =
   | { kind: "searching"; step: string }
@@ -25,6 +27,9 @@ export type ReadingPaneProps = {
   noRecords?: boolean
   fallbackQueries: string[]
   onToggleBookmark: (id: string) => void
+  // Where the saved run's two replies came from. Undefined while no run is shown; null for a run saved before the sources were kept.
+  stages?: ReadingStages | null
+  onSearchAgainWithoutCache: () => void
 }
 
 // Moves focus to the close control when the pane opens, and back to the
@@ -52,6 +57,17 @@ function thinResultNote(results: ReadingResult[], noRecords: boolean | undefined
   return null
 }
 
+// The plan and select replies' sources for the shown run: from the cache or a fresh call, and when.
+function StageSources({ stages }: { stages: ReadingStages | null }) {
+  if (stages === null) return <p className="text-[12px] text-parchment-muted-ink">Source not recorded</p>
+  return (
+    <div className="flex flex-col gap-1 text-[12px] text-parchment-muted-ink">
+      <p>{`Plan: ${sourceText(stages.plan)}`}</p>
+      <p>{stages.select ? `Select: ${sourceText(stages.select)}` : "Select: not run, no candidates"}</p>
+    </div>
+  )
+}
+
 function PaneBody({
   claimText,
   evidence,
@@ -64,6 +80,8 @@ function PaneBody({
   onToggleBookmark,
   onClose,
   onSearchAgain,
+  onSearchAgainWithoutCache,
+  stages,
 }: ReadingPaneProps) {
   const note = state.kind === "ready" ? thinResultNote(results, noRecords) : null
   return (
@@ -71,7 +89,7 @@ function PaneBody({
       <header className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-2">
           <p className="text-[12px] font-semibold uppercase tracking-wide text-parchment-muted-ink">Reading</p>
-          <ReadingToolbar onSearchAgain={onSearchAgain} onClose={onClose} />
+          <ReadingToolbar onSearchAgain={onSearchAgain} onSearchAgainWithoutCache={onSearchAgainWithoutCache} onClose={onClose} />
         </div>
         <h2 className="font-heading text-[18px] leading-snug text-parchment-ink">{claimText}</h2>
         <p className="text-[13px] text-parchment-muted-ink">{[evidence, recency].filter(Boolean).join(" · ")}</p>
@@ -79,6 +97,7 @@ function PaneBody({
       {state.kind === "searching" ? (
         <p role="status" className="text-[13px] text-parchment-muted-ink">{state.step}</p>
       ) : null}
+      {state.kind === "ready" && stages !== undefined ? <StageSources stages={stages} /> : null}
       <CatalogueHint libraryHref={libraryHref} />
       {state.kind === "ready"
         ? results.slice(0, MAX_RESULTS).map((result) => (

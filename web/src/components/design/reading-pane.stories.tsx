@@ -35,11 +35,16 @@ const meta = {
     open: true,
     onClose: fn(),
     onSearchAgain: fn(),
+    onSearchAgainWithoutCache: fn(),
     libraryHref: 'https://example.org/library-search',
     state: { kind: 'ready' },
     results: twoResults,
     fallbackQueries: ['ferry emissions short routes', 'ferry electrification study'],
     onToggleBookmark: fn(),
+    stages: {
+      plan: { cached: true, calledAt: '2026-12-08T10:00:00.000Z' },
+      select: { cached: false, calledAt: '2026-12-09T09:30:00.000Z' },
+    },
   },
   argTypes: {
     presentation: { control: 'radio', options: ['inline', 'dialog'] },

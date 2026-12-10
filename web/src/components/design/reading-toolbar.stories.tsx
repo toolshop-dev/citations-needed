@@ -5,7 +5,7 @@ import { ReadingToolbar } from '@/components/design/reading-toolbar'
 const meta = {
   title: 'Design/ReadingToolbar',
   component: ReadingToolbar,
-  args: { onSearchAgain: fn(), onClose: fn() },
+  args: { onSearchAgain: fn(), onSearchAgainWithoutCache: fn(), onClose: fn() },
 } satisfies Meta<typeof ReadingToolbar>
 
 export default meta

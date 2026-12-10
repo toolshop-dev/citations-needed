@@ -1,0 +1,1 @@
+ALTER TABLE "argument" ADD COLUMN "structure_source_json" jsonb;

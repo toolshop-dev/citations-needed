@@ -8,7 +8,7 @@ const item = (url: string): Candidate => ({
 })
 
 const run = (url: string): ReadingRun => ({
-  runId: 1, queries: [], candidates: [], fallbackSearches: [], selected: [{ item: item(url), why: "x", alsoSurfacedFor: [] }],
+  runId: 1, queries: [], candidates: [], fallbackSearches: [], selected: [{ item: item(url), why: "x", alsoSurfacedFor: [] }], stages: null,
 })
 
 describe("resultsFrom links", () => {

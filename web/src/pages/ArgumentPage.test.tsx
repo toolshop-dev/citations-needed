@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { App } from "@/App"
 import { BOOKMARK_ROWS } from "@/test/api-fixtures"
+import { shortDateTime } from "@/lib/format"
 import { deferred, json, stubApi, type Routes } from "@/test/fake-api"
 import { clearSelection, selectText } from "@/test/selection"
 
@@ -30,6 +31,10 @@ const READING = {
   fallbackSearches: [],
 }
 
+// A structure reply as the server sends it: the claims and where the reply came from.
+const STAGE_FRESH = { cached: false, calledAt: "2026-12-09T09:30:00.000Z" }
+const structured = (stage = STAGE_FRESH) => ({ claims: CLAIMS.map(({ hasReading: _h, ...c }) => c), stage })
+
 function renderApp(hash: string, routes: Routes) {
   window.location.hash = hash
   const fetchMock = stubApi({ "GET /api/bookmarks": () => json(BOOKMARK_ROWS), ...routes })
@@ -51,7 +56,7 @@ describe("criterion 11: argument view while structuring and once ready", () => {
       "POST /api/arguments/:id/structure": () => structure.promise,
     })
     expect(await within(await claimsRegion()).findByText("Structuring…")).toBeTruthy()
-    structure.resolve(json(CLAIMS.map(({ hasReading: _h, ...c }) => c), 200))
+    structure.resolve(json(structured(), 200))
     expect(await within(await claimsRegion()).findByText("Coffee improves focus.")).toBeTruthy()
     expect(screen.getByText("4 claims. Open a claim to see its detail, then Find reading on a flagged one.")).toBeTruthy()
   })
@@ -68,11 +73,12 @@ describe("criterion 11: argument view while structuring and once ready", () => {
   it("Try again on that state posts to the structure route", async () => {
     const fetchMock = renderApp("#/arguments/7", {
       "GET /api/arguments/:id": () => json({ ...ARGUMENT, claims: [] }),
-      "POST /api/arguments/:id/structure": () => json(CLAIMS.map(({ hasReading: _h, ...c }) => c)),
+      "POST /api/arguments/:id/structure": () => json(structured()),
     })
     fireEvent.click(within(await claimsRegion()).getByRole("button", { name: "Try again" }))
+    // B2: the retry on the structure-error view bypasses the cache, so it makes a fresh model call.
     await waitFor(() =>
-      expect(fetchMock.mock.calls.some(([url, init]) => String(url) === "/api/arguments/7/structure" && (init as RequestInit)?.method === "POST")).toBe(true),
+      expect(fetchMock.mock.calls.some(([url, init]) => String(url) === "/api/arguments/7/structure?bypassCache=true" && (init as RequestInit)?.method === "POST")).toBe(true),
     )
     expect(await within(await claimsRegion()).findByText("Coffee improves focus.")).toBeTruthy()
   })
@@ -80,7 +86,7 @@ describe("criterion 11: argument view while structuring and once ready", () => {
   it("shows the no-claims line when the structure call itself returns zero claims", async () => {
     renderApp("#/arguments/7?structure=1", {
       "GET /api/arguments/:id": () => json({ ...ARGUMENT, claims: [] }),
-      "POST /api/arguments/:id/structure": () => json([]),
+      "POST /api/arguments/:id/structure": () => json({ claims: [], stage: STAGE_FRESH }),
     })
     expect(await within(await claimsRegion()).findByText("No claims were found. Try adding more detail to the argument.")).toBeTruthy()
     expect(screen.getByText("Coffee improves focus.", { exact: false })).toBeTruthy()
@@ -98,6 +104,25 @@ describe("criterion 11: argument view while structuring and once ready", () => {
     expect(await within(await claimsRegion()).findByText("Could not structure the argument.")).toBeTruthy()
     fireEvent.click(within(await claimsRegion()).getByRole("button", { name: "Try again" }))
     await waitFor(() => expect(attempts).toBe(2))
+  })
+})
+
+describe("B2: the structure stage's source on the argument view", () => {
+  it("shows From cache, saved <time> when the structure reply came from the cache", async () => {
+    const savedAt = "2026-12-08T10:00:00.000Z"
+    renderApp("#/arguments/7?structure=1", {
+      "GET /api/arguments/:id": () => json({ ...ARGUMENT, claims: [] }),
+      "POST /api/arguments/:id/structure": () => json(structured({ cached: true, calledAt: savedAt })),
+    })
+    expect(await within(await claimsRegion()).findByText(`From cache, saved ${shortDateTime(savedAt)}`)).toBeTruthy()
+  })
+
+  it("shows Fresh call at <time> when the structure reply is a fresh model call", async () => {
+    renderApp("#/arguments/7?structure=1", {
+      "GET /api/arguments/:id": () => json({ ...ARGUMENT, claims: [] }),
+      "POST /api/arguments/:id/structure": () => json(structured(STAGE_FRESH)),
+    })
+    expect(await within(await claimsRegion()).findByText(`Fresh call at ${shortDateTime(STAGE_FRESH.calledAt)}`)).toBeTruthy()
   })
 })
 
@@ -230,5 +255,30 @@ describe("criterion B4: a second claim on the same passage", () => {
     })
     expect(within(list).getByText("Coffee improves focus.")).toBeTruthy()
     expect(within(list).getByText("Coffee is a drink.")).toBeTruthy()
+  })
+})
+
+describe("the structure source on a loaded argument (saved with the claim tree)", () => {
+  it("shows From cache, saved <time> for an argument loaded with claims and a saved structure source", async () => {
+    const savedAt = "2026-12-08T10:00:00.000Z"
+    renderApp("#/arguments/7", {
+      "GET /api/arguments/:id": () => json({ ...ARGUMENT, structureSource: { cached: true, calledAt: savedAt } }),
+    })
+    expect(await within(await claimsRegion()).findByText(`From cache, saved ${shortDateTime(savedAt)}`)).toBeTruthy()
+  })
+
+  it("shows Fresh call at <time> for a loaded argument whose saved structure source is a fresh call", async () => {
+    renderApp("#/arguments/7", {
+      "GET /api/arguments/:id": () => json({ ...ARGUMENT, structureSource: STAGE_FRESH }),
+    })
+    expect(await within(await claimsRegion()).findByText(`Fresh call at ${shortDateTime(STAGE_FRESH.calledAt)}`)).toBeTruthy()
+  })
+
+  it("shows no source line for a loaded argument whose structureSource is null", async () => {
+    renderApp("#/arguments/7", {
+      "GET /api/arguments/:id": () => json({ ...ARGUMENT, structureSource: null }),
+    })
+    expect(await within(await claimsRegion()).findByText("Coffee improves focus.", { exact: false })).toBeTruthy()
+    expect(screen.queryByText(/From cache, saved|Fresh call at/)).toBeNull()
   })
 })

@@ -28,6 +28,8 @@ export const argument = pgTable(
     ownerId: integer('owner_id').notNull().references(() => users.id),
     title: text('title').notNull(),
     text: text('text').notNull(),
+    // The structure stage source ({ cached, calledAt }) of the run that stored this argument's claim tree. Null when none was recorded.
+    structureSourceJson: jsonb('structure_source_json'),
     createdAt: createdAt(),
   },
   (t) => [index('argument_owner').on(t.ownerId)],
@@ -65,6 +67,8 @@ export const run = pgTable(
     fallbackJson: jsonb('fallback_json'),
     // The sub-claim texts sent as context to the plan and select stages. Null for runs saved before this column.
     subClaimsJson: jsonb('sub_claims_json'),
+    // Where each stage's reply came from: { plan, select } with cached and calledAt, select null when there were no candidates. Null for runs saved before this column.
+    stageSourcesJson: jsonb('stage_sources_json'),
     createdAt: createdAt(),
   },
   (t) => [index('run_owner').on(t.ownerId), index('run_claim').on(t.claimId)],
@@ -209,4 +213,19 @@ export const spanLink = pgTable(
     uniqueIndex('span_link_bookmark').on(t.spanId, t.bookmarkId).where(sql`${t.bookmarkId} is not null`),
     check('span_link_one_target', sql`(${t.claimId} is null) <> (${t.bookmarkId} is null)`),
   ],
+)
+
+// A model reply kept under its cache key, per owner. The key is a hash of the model, the effort and the full input
+// text, so a changed prompt or setting is a new key. Only the reply text is stored: no key or request header is.
+export const modelCache = pgTable(
+  'model_cache',
+  {
+    id: id(),
+    ownerId: integer('owner_id').notNull().references(() => users.id),
+    stage: text('stage').notNull(),
+    key: text('key').notNull(),
+    response: text('response').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('model_cache_owner_key').on(t.ownerId, t.key)],
 )

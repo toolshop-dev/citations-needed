@@ -9,6 +9,7 @@ import {
   type ArgumentDetail,
   type BookmarkRecord,
   type Candidate,
+  type StageSource,
   createBookmark,
   createSpan,
   deleteBookmark,
@@ -21,6 +22,7 @@ import {
 } from "@/lib/api"
 import { EVIDENCE_LABELS, RECENCY_LABELS, type Claim } from "@/lib/claims"
 import { libraryHref, resultsFrom } from "@/lib/reading"
+import { sourceText } from "@/lib/format"
 import type { PassageRange } from "@/lib/spans"
 import { usePhone } from "@/lib/use-media-query"
 
@@ -39,7 +41,8 @@ type View =
   | { kind: "structuring"; argument: ArgumentDetail }
   | { kind: "structure-error"; argument: ArgumentDetail }
   | { kind: "no-claims"; argument: ArgumentDetail }
-  | { kind: "ready"; argument: ArgumentDetail; claims: Claim[]; savedIds: string[] }
+  // structureSource is where the claim tree came from: the structure call made in this visit, or the source saved with a loaded argument.
+  | { kind: "ready"; argument: ArgumentDetail; claims: Claim[]; savedIds: string[]; structureSource?: StageSource }
 
 type Pane = { claimId: string; status: "searching" | "ready" | "error"; reading?: ReadingRun } | null
 
@@ -62,16 +65,16 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
   const latest = useRef(0)
   const inFlight = useRef<AbortController | null>(null)
 
-  // Structuring is one request: the view shows it until the tree comes back.
-  const runStructure = (argument: ArgumentDetail) => {
+  // Structuring is one request: the view shows it until the tree comes back. bypassCache makes a fresh model call.
+  const runStructure = (argument: ArgumentDetail, bypassCache = false) => {
     const token = ++latest.current
     setView({ kind: "structuring", argument })
-    structureArgument(id).then(
-      (claims) => {
+    structureArgument(id, { bypassCache }).then(
+      ({ claims, stage }) => {
         if (latest.current !== token) return
         // Zero claims from the structure call is a real answer; it is not a failure to retry.
         if (claims.length === 0) setView({ kind: "no-claims", argument })
-        else setView({ kind: "ready", argument, ...buildClaimList(claims) })
+        else setView({ kind: "ready", argument, ...buildClaimList(claims), structureSource: stage })
       },
       () => {
         if (latest.current === token) setView({ kind: "structure-error", argument })
@@ -87,7 +90,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
       (argument) => {
         if (latest.current !== token) return
         if (argument.claims.length > 0) {
-          setView({ kind: "ready", argument, ...buildClaimList(argument.claims) })
+          setView({ kind: "ready", argument, ...buildClaimList(argument.claims), structureSource: argument.structureSource ?? undefined })
         } else if (structure) {
           // The URL flag is spent once structuring starts, so a reload does not run it again.
           history.replaceState(null, "", `#/arguments/${id}`)
@@ -243,7 +246,8 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
           <p role="status" className="text-[14px] text-parchment-muted-ink">Structuring…</p>
         ) : null}
         {view.kind === "structure-error" ? (
-          <Failure message="Could not structure the argument." onRetry={() => runStructure(argument)} />
+          // The retry bypasses the cache: a reply stored for this argument is the one that failed, or none was stored.
+          <Failure message="Could not structure the argument." onRetry={() => runStructure(argument, true)} />
         ) : null}
         {view.kind === "no-claims" ? (
           <p className="text-[13px] text-parchment-muted-ink">No claims were found. Try adding more detail to the argument.</p>
@@ -251,6 +255,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
         {view.kind === "ready" ? (
           <>
             <p className="text-[13px] text-parchment-muted-ink">{claimCountLine(claims.length)}</p>
+            {view.structureSource ? <p className="text-[12px] text-parchment-muted-ink">{sourceText(view.structureSource)}</p> : null}
             {bookmarkError ? (
               <p role="alert" className="text-[13px] text-parchment-destructive-ink">{bookmarkError}</p>
             ) : null}
@@ -268,6 +273,10 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
                     open
                     onClose={closePane}
                     onSearchAgain={() => startSearch(pane.claimId, (signal) => findReading(pane.claimId, signal))}
+                    onSearchAgainWithoutCache={() =>
+                      startSearch(pane.claimId, (signal) => findReading(pane.claimId, signal, { bypassCache: true }))
+                    }
+                    stages={reading ? reading.stages : undefined}
                     libraryHref={libraryHref(claim.text)}
                     state={paneState}
                     results={reading ? resultsFrom(reading, isSaved(reading)) : []}

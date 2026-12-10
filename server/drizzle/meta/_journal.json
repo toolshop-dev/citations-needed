@@ -92,6 +92,20 @@
       "when": 1796980000000,
       "tag": "0012_flatten_claims",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796990000000,
+      "tag": "0013_model_cache",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797000000000,
+      "tag": "0014_structure_source",
+      "breakpoints": true
     }
   ]
 }
