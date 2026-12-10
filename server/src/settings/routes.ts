@@ -3,7 +3,7 @@
 import express, { type NextFunction, type Request, type Response, type Router } from 'express'
 import { NotFoundError } from '../data/errors.ts'
 import { isStage, parseStageChoice, saveStageChoice, stageConfigFor } from '../data/settings.ts'
-import { basicAuth as verifyBasicAuth } from '../data/users.ts'
+import { requireOwner } from '../auth.ts'
 import type { Database } from '../db/client.ts'
 import type { PipelineConfig } from '../pipeline/config.ts'
 import { OFFERED_MODELS } from '../pipeline/provider.ts'
@@ -11,18 +11,8 @@ import { OFFERED_MODELS } from '../pipeline/provider.ts'
 export function createSettingsRouter({ db, defaults }: { db: Database; defaults: PipelineConfig }): Router {
   const router = express.Router()
 
-  function owner(req: Request, res: Response, next: NextFunction) {
-    verifyBasicAuth(db, req.headers.authorization)
-      .then((ownerId) => {
-        if (ownerId === undefined) {
-          res.setHeader('WWW-Authenticate', 'Basic realm="citations-needed"')
-          res.status(401).end()
-          return
-        }
-        res.locals.ownerId = ownerId
-        next()
-      }, next)
-  }
+  // The gate in app.ts resolves the owner once per request; this checks that it was set.
+  const owner = requireOwner
 
   router.get('/settings', owner, async (_req, res) => {
     try {

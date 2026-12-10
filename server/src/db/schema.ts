@@ -15,10 +15,10 @@ import { sql } from 'drizzle-orm'
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 const id = () => integer('id').primaryKey().generatedByDefaultAsIdentity()
 
+// One row per owner (a tenant). It is created on the WorkOS user's first sign-in; workos_user_id is that user's ID.
 export const users = pgTable('users', {
   id: id(),
-  username: text('username').notNull().unique(),
-  passwordHash: text('password_hash').notNull(),
+  workosUserId: text('workos_user_id').notNull().unique(),
   createdAt: createdAt(),
 })
 
@@ -184,6 +184,8 @@ export const span = pgTable(
   (t) => [
     index('span_owner').on(t.ownerId),
     index('span_argument').on(t.argumentId),
+    // One span per range of an argument. Two spans over one range would split its links, so the database refuses it.
+    uniqueIndex('span_argument_range').on(t.argumentId, t.startOffset, t.endOffset),
     check('span_status', sql`${t.status} in ('found', 'lost')`),
     check('span_range', sql`${t.startOffset} >= 0 and ${t.endOffset} > ${t.startOffset}`),
   ],

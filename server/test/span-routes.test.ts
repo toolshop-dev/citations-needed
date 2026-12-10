@@ -1,4 +1,5 @@
 import { mkdtempSync, writeFileSync } from 'node:fs'
+import { fakeSession, sessionCookie } from './support/session.ts'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { Server } from 'node:http'
@@ -9,14 +10,14 @@ import { createBookmark } from '../src/data/bookmark.ts'
 import { storeClaimTree } from '../src/data/claim.ts'
 import { createRun } from '../src/data/run.ts'
 import { upsertWork } from '../src/data/work.ts'
-import { listSpans } from '../src/data/span.ts'
+import { createSpan, listSpans } from '../src/data/span.ts'
+import { bookmark, spanLink } from '../src/db/schema.ts'
+import { eq } from 'drizzle-orm'
 import { createUser } from '../src/data/users.ts'
 import { createTestDb, type TestDb } from './support/pglite.ts'
 
 const ALICE = { name: 'alice', password: 'alice-test-password' }
 const BOB = { name: 'bob', password: 'bob-test-password' }
-const basic = (u: { name: string; password: string }) =>
-  'Basic ' + Buffer.from(`${u.name}:${u.password}`).toString('base64')
 
 const webDistDir = mkdtempSync(path.join(tmpdir(), 'cn-web-'))
 writeFileSync(path.join(webDistDir, 'index.html'), 'fixture')
@@ -35,12 +36,12 @@ let aliceId: number
 let bobId: number
 
 async function get(pathname: string, user?: { name: string; password: string }) {
-  return fetch(`${base}${pathname}`, { headers: user ? { Authorization: basic(user) } : {} })
+  return fetch(`${base}${pathname}`, { headers: user ? { Cookie: sessionCookie(user) } : {} })
 }
 
 async function send(method: string, pathname: string, body?: unknown, user?: { name: string; password: string }) {
   const headers: Record<string, string> = {}
-  if (user) headers.Authorization = basic(user)
+  if (user) headers.Cookie = sessionCookie(user)
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   return fetch(`${base}${pathname}`, {
     method,
@@ -51,8 +52,8 @@ async function send(method: string, pathname: string, body?: unknown, user?: { n
 
 beforeAll(async () => {
   ctx = await createTestDb()
-  aliceId = await createUser(ctx.db, ALICE.name, ALICE.password)
-  bobId = await createUser(ctx.db, BOB.name, BOB.password)
+  aliceId = await createUser(ctx.db, 'wos_' + ALICE.name)
+  bobId = await createUser(ctx.db, 'wos_' + BOB.name)
 
   argumentId = await createArgument(ctx.db, aliceId, 'Coffee', TEXT)
   const tree = await storeClaimTree(ctx.db, aliceId, argumentId, [
@@ -70,7 +71,9 @@ beforeAll(async () => {
     { id: 'x', parent_id: null, text: 'Tea is calming.', evidence: 'source', note: '', recency: 'either' },
   ])).get('x')!
 
-  const app = createApp({ users: [ALICE, BOB], webDistDir, ping: async () => {}, db: ctx.db })
+  const app = createApp({ session: fakeSession(),
+    secureCookie: false,
+    appOrigin: 'http://127.0.0.1', webDistDir, ping: async () => {}, db: ctx.db })
   server = await new Promise<Server>((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s))
   })
@@ -145,5 +148,46 @@ describe("criterion 8: a user only sees spans in their own arguments", () => {
   it("answers 404 for another owner's argument and lists no spans for Bob", async () => {
     expect((await get(`/api/arguments/${argumentId}`, BOB)).status).toBe(404)
     expect(await listSpans(ctx.db, bobId, argumentId)).toEqual([])
+  })
+})
+
+describe('criterion A6: GET /api/bookmarks/:id carries its argument and its passages', () => {
+  it('returns the argument id and the spans linked to the bookmark, with quote and status', async () => {
+    const span = await createSpan(ctx.db, aliceId, argumentId, 19, TEXT.length)
+    await send('POST', `/api/spans/${span}/links`, { bookmarkId }, ALICE)
+    const res = await get(`/api/bookmarks/${bookmarkId}`, ALICE)
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as { argumentId: number | null; passages: Array<Record<string, unknown>> }
+    expect(body.argumentId).toBe(argumentId)
+    expect(body.passages).toContainEqual({ id: span, start: 19, end: TEXT.length, quote: 'Cohorts agree on this.', status: 'found' })
+  })
+
+  it('returns argumentId null for a bookmark whose run is gone', async () => {
+    const work = await upsertWork(ctx.db, aliceId, 'W7', '10.1000/w7', 'Another study')
+    const run = await createRun(ctx.db, aliceId, claimA, ['q'])
+    const orphan = await createBookmark(ctx.db, aliceId, run, work, { title: 'Another study' })
+    await ctx.db.update(bookmark).set({ runId: null }).where(eq(bookmark.id, orphan))
+    const body = (await (await get(`/api/bookmarks/${orphan}`, ALICE)).json()) as { argumentId: number | null }
+    expect(body.argumentId).toBeNull()
+  })
+
+  it("leaves out another owner's span linked to the bookmark, and hides another owner's bookmark", async () => {
+    const bobArgument = await createArgument(ctx.db, bobId, 'Tea', 'Tea is calming.')
+    const bobSpan = await createSpan(ctx.db, bobId, bobArgument, 0, 3)
+    await ctx.db.insert(spanLink).values({ ownerId: bobId, spanId: bobSpan, bookmarkId })
+    const body = (await (await get(`/api/bookmarks/${bookmarkId}`, ALICE)).json()) as { passages: Array<{ id: number }> }
+    expect(body.passages.map((p) => p.id)).not.toContain(bobSpan)
+    expect((await get(`/api/bookmarks/${bookmarkId}`, BOB)).status).toBe(404)
+  })
+})
+
+describe('criterion A7: a link cannot reach across owners', () => {
+  it("answers 404 when the span is another owner's, whichever side holds the claim", async () => {
+    const bobArgument = await createArgument(ctx.db, bobId, 'Tea', 'Tea is calming.')
+    const bobSpan = await createSpan(ctx.db, bobId, bobArgument, 0, 3)
+    const aliceSpan = (await listSpans(ctx.db, aliceId, argumentId))[0].id
+    expect((await send('POST', `/api/spans/${bobSpan}/links`, { claimId: claimA }, ALICE)).status).toBe(404)
+    expect((await send('POST', `/api/spans/${aliceSpan}/links`, { claimId: bobClaim }, BOB)).status).toBe(404)
+    expect((await send('POST', `/api/spans/${bobSpan}/links`, { bookmarkId }, ALICE)).status).toBe(404)
   })
 })

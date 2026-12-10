@@ -19,10 +19,6 @@ describe.skipIf(!adminUrl)('migrations against an empty database', () => {
       env: {
         ...process.env,
         DATABASE_URL: databaseUrl,
-        AUTH_USER_ONE: 'one',
-        AUTH_PASSWORD_ONE: 'password-one',
-        AUTH_USER_TWO: 'two',
-        AUTH_PASSWORD_TWO: 'password-two',
       },
     })
 

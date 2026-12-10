@@ -9,6 +9,9 @@ export type ArgumentSpan = {
   bookmarks: { id: number; title: string }[]
 }
 
+// A range of the argument text, as UTF-16 offsets.
+export type PassageRange = { start: number; end: number }
+
 export type TextSegment = { text: string; spanIds: number[] }
 
 /**
@@ -36,4 +39,53 @@ export function highlightSegments(text: string, spans: ArgumentSpan[]): TextSegm
 
 function clamp(offset: number, length: number): number {
   return Math.min(Math.max(offset, 0), length)
+}
+
+/**
+ * The UTF-16 range the user selected in the argument text, read from the segments of root that carry data-start.
+ * A point's offset is its segment's data-start plus the text before the point inside that segment, so no offset
+ * comes from a position elsewhere on the page. A point on the paragraph itself, between its segments, is read from
+ * the segment at its child index. Returns null when the selection is collapsed, when either end lies outside the
+ * paragraph (the passage is the text only), or when an end inside cannot be read.
+ */
+export function passageRangeFromSelection(root: HTMLElement, selection: Selection | null): PassageRange | null {
+  if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return null
+  const { anchorNode, anchorOffset, focusNode, focusOffset } = selection
+  if (!anchorNode || !focusNode) return null
+  const inside = document.createRange()
+  inside.selectNodeContents(root)
+  if (inside.comparePoint(anchorNode, anchorOffset) !== 0 || inside.comparePoint(focusNode, focusOffset) !== 0) return null
+  const anchor = pointOffset(root, anchorNode, anchorOffset)
+  const focus = pointOffset(root, focusNode, focusOffset)
+  if (anchor === null || focus === null || anchor === focus) return null
+  return { start: Math.min(anchor, focus), end: Math.max(anchor, focus) }
+}
+
+// The offset of a point inside the paragraph. Only the paragraph's own point (a child index) differs from a point in a segment.
+function pointOffset(root: HTMLElement, node: Node, offset: number): number | null {
+  if (node === root && !root.hasAttribute("data-start")) return paragraphOffset(root, offset)
+  const element = node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement
+  const segment = element?.closest<HTMLElement>("[data-start]")
+  if (!segment || !root.contains(segment)) return null
+  const before = document.createRange()
+  before.setStart(segment, 0)
+  before.setEnd(node, offset)
+  return Number(segment.dataset.start) + before.toString().length
+}
+
+// A point on the paragraph at child index i sits at the start of the segment at i. Past the last segment, it sits at
+// the end of the last one.
+function paragraphOffset(root: HTMLElement, index: number): number | null {
+  const children = Array.from(root.childNodes)
+  const child = children[index]
+  if (child) return segmentStart(child)
+  const last = children[children.length - 1]
+  if (!last) return null
+  const start = segmentStart(last)
+  return start === null ? null : start + (last.textContent ?? "").length
+}
+
+function segmentStart(node: Node): number | null {
+  const start = node instanceof HTMLElement ? node.dataset.start : undefined
+  return start === undefined ? null : Number(start)
 }

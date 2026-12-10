@@ -1,4 +1,5 @@
 import { mkdtempSync, writeFileSync } from 'node:fs'
+import { fakeSession, sessionCookie } from './support/session.ts'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { Server } from 'node:http'
@@ -16,8 +17,6 @@ import { createTestDb, type TestDb } from './support/pglite.ts'
 
 const ALICE = { name: 'alice', password: 'alice-test-password' }
 const BOB = { name: 'bob', password: 'bob-test-password' }
-const basic = (u: { name: string; password: string }) =>
-  'Basic ' + Buffer.from(`${u.name}:${u.password}`).toString('base64')
 
 const webDistDir = mkdtempSync(path.join(tmpdir(), 'cn-web-'))
 writeFileSync(path.join(webDistDir, 'index.html'), 'fixture')
@@ -59,12 +58,12 @@ let bobRunId: number
 let bobClaimId: number
 
 async function get(pathname: string, user?: { name: string; password: string }) {
-  return fetch(`${base}${pathname}`, { headers: user ? { Authorization: basic(user) } : {} })
+  return fetch(`${base}${pathname}`, { headers: user ? { Cookie: sessionCookie(user) } : {} })
 }
 
 async function send(method: string, pathname: string, body?: unknown, user?: { name: string; password: string }) {
   const headers: Record<string, string> = {}
-  if (user) headers.Authorization = basic(user)
+  if (user) headers.Cookie = sessionCookie(user)
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   return fetch(`${base}${pathname}`, {
     method,
@@ -75,8 +74,8 @@ async function send(method: string, pathname: string, body?: unknown, user?: { n
 
 beforeAll(async () => {
   ctx = await createTestDb()
-  alice = await createUser(ctx.db, ALICE.name, ALICE.password)
-  bob = await createUser(ctx.db, BOB.name, BOB.password)
+  alice = await createUser(ctx.db, 'wos_' + ALICE.name)
+  bob = await createUser(ctx.db, 'wos_' + BOB.name)
 
   // Alice: two arguments, the first with three claims (two flagged) and a bookmarked reading.
   argumentId = await createArgument(ctx.db, alice, 'Coffee improves focus', 'Coffee improves focus.\nCaffeine blocks adenosine.')
@@ -115,7 +114,9 @@ beforeAll(async () => {
   }, MODELS)
 
   const app = createApp({
-    users: [ALICE, BOB],
+    session: fakeSession(),
+    secureCookie: false,
+    appOrigin: 'http://127.0.0.1',
     webDistDir,
     ping: async () => {},
     db: ctx.db,

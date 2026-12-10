@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, sql } from 'drizzle-orm'
 import { type Database, queryRows } from '../db/client.ts'
-import { bookmark, bookmarkNote, run, runCandidate, workLink } from '../db/schema.ts'
+import { bookmark, bookmarkNote, claim, run, runCandidate, workLink } from '../db/schema.ts'
 import type { Candidate } from '../pipeline/find-reading.ts'
 import { NotFoundError } from './errors.ts'
 
@@ -115,9 +115,9 @@ export function createBookmarkForCandidate(
       r.queries_json AS queries, r.sub_claims_json AS "subClaims",
       r.plan_model AS "planModel", r.plan_effort AS "planEffort", r.select_model AS "selectModel", r.select_effort AS "selectEffort"
     FROM run_candidate rc
-    JOIN run r ON r.id = rc.run_id
-    JOIN claim c ON c.id = r.claim_id
-    JOIN argument a ON a.id = c.argument_id
+    JOIN run r ON r.id = rc.run_id AND r.owner_id = rc.owner_id
+    JOIN claim c ON c.id = r.claim_id AND c.owner_id = rc.owner_id
+    JOIN argument a ON a.id = c.argument_id AND a.owner_id = rc.owner_id
     WHERE rc.run_id = ${runId}::integer AND rc.owner_id = ${ownerId}::integer
       AND rc.snapshot_json->>'openalexId' = ${openalexId}
     ORDER BY rc.id
@@ -267,8 +267,8 @@ export async function crossReferencesFor(
   const claims = await queryRows<{ claimId: number; text: string; selected: boolean }>(db, sql`
     SELECT c.id AS "claimId", c.text AS text, bool_or(rc.selected) AS selected
     FROM run_candidate rc
-    JOIN run r ON r.id = rc.run_id
-    JOIN claim c ON c.id = r.claim_id
+    JOIN run r ON r.id = rc.run_id AND r.owner_id = rc.owner_id
+    JOIN claim c ON c.id = r.claim_id AND c.owner_id = rc.owner_id
     WHERE rc.owner_id = ${ownerId}::integer AND rc.work_id = ${found.workId}::integer
     GROUP BY c.id, c.text
     ORDER BY c.id`)
@@ -316,4 +316,18 @@ export async function getBookmark(db: Database, ownerId: number, id: number) {
     .from(bookmark)
     .where(and(eq(bookmark.ownerId, ownerId), eq(bookmark.id, id)))
   return found
+}
+
+/**
+ * The argument the bookmark was found in, through its run and claim. Null when the run has been deleted, because
+ * the bookmark then no longer knows which argument it came from. Another owner's bookmark has none.
+ */
+export async function argumentIdOfBookmark(db: Database, ownerId: number, bookmarkId: number): Promise<number | null> {
+  const [row] = await db
+    .select({ argumentId: claim.argumentId })
+    .from(bookmark)
+    .innerJoin(run, and(eq(run.id, bookmark.runId), eq(run.ownerId, ownerId)))
+    .innerJoin(claim, eq(claim.id, run.claimId))
+    .where(and(eq(bookmark.id, bookmarkId), eq(bookmark.ownerId, ownerId)))
+  return row?.argumentId ?? null
 }

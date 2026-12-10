@@ -36,6 +36,7 @@ const EXPECTED: Record<string, string[]> = {
   'components/design/source-argument-card.stories.tsx': ['Collapsed', 'Expanded', 'Structuring'],
   'components/design/claim-row.stories.tsx': ['Parent', 'Nested', 'Selected', 'Searching', 'Unflagged', 'NestedCounter', 'Flagged'],
   'components/design/claim-tree.stories.tsx': ['Default'],
+  'components/design/passage-linker.stories.tsx': ['Default', 'Error'],
   'components/ui/collapsible.stories.tsx': ['Default'],
 }
 
