@@ -1,7 +1,8 @@
 #!/bin/sh
 # Points the portless name citations-needed at the app's current host port.
-# The app publishes a random 127.0.0.1 port (see compose.yaml), so this runs after each app start.
-# Start the proxy once with `portless proxy start`; this script does not start it.
+# The app publishes a random 127.0.0.1 port (see compose.yaml). Tilt runs this once the app is up, but it does
+# not rerun when the app is recreated on a new port: run it again by hand (or trigger the portless resource).
+# Start the proxy once with `sudo portless proxy start --https`; this script does not start it.
 set -eu
 cd "$(dirname "$0")/.."
 port=$(docker compose -f compose.yaml port app 3000) || { echo "app has no published port; is the stack running?" >&2; exit 1; }

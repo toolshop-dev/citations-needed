@@ -105,6 +105,7 @@ test('the image never copies .env, and .dockerignore excludes it (guard)', () =>
 
 test('Tiltfile runs compose.yaml and orders db, migrate, app', () => {
   const tilt = read('Tiltfile')
+  assert.match(tilt, /^local_resource\('portless', 'scripts\/portless-alias\.sh', resource_deps=\['app'\]/m)
   assert.match(tilt, /^docker_compose\('compose\.yaml'\)/m)
   assert.match(tilt, /^dc_resource\('migrate',.*resource_deps=\['db'\]/m)
   assert.match(tilt, /^dc_resource\('app',.*resource_deps=\['migrate'\]/m)
