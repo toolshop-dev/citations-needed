@@ -309,12 +309,31 @@ test('.dockerignore also excludes nested and suffixed env files, such as web/.en
 // HERDR_WORKSPACE_ID=worker when worker is set, and no such variable otherwise. Returns each resource's links,
 // command and the app's ServiceYAML, as Tilt would show them. The scratch directory is removed before returning.
 function tiltResult({ worktree = false, worker = '' } = {}) {
+  const run = tiltRun({ worktree, worker })
+  assert.equal(run.status, 0, run.output)
+  const manifests = JSON.parse(run.stdout).Manifests
+  return Object.fromEntries(
+    manifests.map((m) => [
+      m.Name,
+      {
+        links: (m.DeployTarget?.Links ?? []).map((link) => `${link.URL.Scheme}://${link.URL.Host}${link.URL.Path}`),
+        serviceYAML: m.DeployTarget?.ServiceYAML ?? '',
+        cmd: (m.DeployTarget?.UpdateCmdSpec?.args ?? m.DeployTarget?.ServeCmd?.Argv ?? []).join(' '),
+        triggerMode: m.TriggerMode,
+      },
+    ]),
+  )
+}
+
+// Runs tilt alpha tiltfile-result in a scratch main checkout (or a worktree of it) with exactly envText as .env.
+// verbose adds -v, which is how Tilt prints warn() lines. Returns the status, stdout, stderr, and stdout plus stderr as output.
+function tiltRun({ worktree = false, worker = '', envText = envWith({}), verbose = false } = {}) {
   const base = mkdtempSync(path.join(tmpdir(), 'stack-tilt-'))
   try {
     const main = path.join(base, 'main')
     mkdirSync(main)
     for (const file of ['Tiltfile', 'compose.yaml', 'Dockerfile']) copyFileSync(path.join(root, file), path.join(main, file))
-    writeFileSync(path.join(main, '.env'), envWith({}))
+    writeFileSync(path.join(main, '.env'), envText)
     writeFileSync(path.join(main, '.gitignore'), '.env\n')
     const git = (cwd, args) => {
       const r = spawnSync('git', args, { cwd, encoding: 'utf8' })
@@ -332,20 +351,9 @@ function tiltResult({ worktree = false, worker = '' } = {}) {
     const env = { ...process.env }
     delete env.HERDR_WORKSPACE_ID
     if (worker) env.HERDR_WORKSPACE_ID = worker
-    const result = spawnSync('tilt', ['alpha', 'tiltfile-result', '-f', path.join(dir, 'Tiltfile')], { cwd: dir, env, encoding: 'utf8' })
-    assert.equal(result.status, 0, `${result.stdout}${result.stderr}`)
-    const manifests = JSON.parse(result.stdout).Manifests
-    return Object.fromEntries(
-      manifests.map((m) => [
-        m.Name,
-        {
-          links: (m.DeployTarget?.Links ?? []).map((link) => `${link.URL.Scheme}://${link.URL.Host}${link.URL.Path}`),
-          serviceYAML: m.DeployTarget?.ServiceYAML ?? '',
-          cmd: (m.DeployTarget?.UpdateCmdSpec?.args ?? m.DeployTarget?.ServeCmd?.Argv ?? []).join(' '),
-          triggerMode: m.TriggerMode,
-        },
-      ]),
-    )
+    const args = ['alpha', 'tiltfile-result', ...(verbose ? ['-v'] : []), '-f', path.join(dir, 'Tiltfile')]
+    const result = spawnSync('tilt', args, { cwd: dir, env, encoding: 'utf8' })
+    return { status: result.status, stdout: result.stdout, stderr: result.stderr, output: `${result.stdout}${result.stderr}` }
   } finally {
     rmSync(base, { recursive: true, force: true })
   }
@@ -391,6 +399,32 @@ test('a worktree with no HERDR_WORKSPACE_ID keeps the error portless resource an
   assert.deepEqual(resource(r, 'portless').links, [])
   assert.deepEqual(resource(r, 'app').links, [])
   assert.deepEqual(resource(r, 'storybook').links, [])
+})
+
+const OLD_CALLBACK = 'http://citations-needed.localhost:1355/callback'
+const NEW_CALLBACK = 'http://app.citations-needed.localhost:1355/callback'
+const warningText = /WORKOS_REDIRECT_URI in \.env must be http:\/\/app\.citations-needed\.localhost:1355\/callback/
+
+test('main checkout warns when .env still has the old callback name, and the load still succeeds', { skip: skipNoTilt }, () => {
+  const run = tiltRun({ envText: envWith({ WORKOS_REDIRECT_URI: OLD_CALLBACK }), verbose: true })
+  assert.equal(run.status, 0, run.output)
+  assert.match(run.output, warningText)
+  assert.match(run.output, /registered in WorkOS/)
+  assert.equal(run.stderr.includes(OLD_CALLBACK), false, 'the warning must not print the value from .env')
+})
+
+test('main checkout gives no callback warning when .env already has the new name', { skip: skipNoTilt }, () => {
+  const run = tiltRun({ envText: envWith({ WORKOS_REDIRECT_URI: NEW_CALLBACK }), verbose: true })
+  assert.equal(run.status, 0, run.output)
+  assert.doesNotMatch(run.output, warningText)
+})
+
+test('a worker ID with $, quotes or spaces fails the load and names HERDR_WORKSPACE_ID', { skip: skipNoTilt }, () => {
+  for (const worker of ['w$P', 'w"P', "w'P", 'w P']) {
+    const run = tiltRun({ worktree: true, worker })
+    assert.equal(run.status, 5, `${worker}\n${run.output}`)
+    assert.match(run.output, /HERDR_WORKSPACE_ID must be letters, digits or hyphens/, worker)
+  }
 })
 
 test('the scratch directories these tests create are removed', () => {

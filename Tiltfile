@@ -50,6 +50,9 @@ for ch in password.elems():
 #   worker: app.<worker>.citations-needed and storybook.<worker>.citations-needed (both on port 1355)
 PORTLESS_BASE = 'citations-needed'
 PORTLESS_PORT = '1355'
+# A worker ID becomes part of a Portless name and of a shell command (Tilt runs serve_cmd through sh -c),
+# so only these characters are allowed.
+WORKER_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-'
 # Outside a git checkout both are empty, which counts as the main checkout.
 git_dir = str(local('git rev-parse --git-dir 2>/dev/null || true', quiet=True)).strip()
 git_common_dir = str(local('git rev-parse --git-common-dir 2>/dev/null || true', quiet=True)).strip()
@@ -57,9 +60,17 @@ worker = os.getenv('HERDR_WORKSPACE_ID', '')
 if git_dir == git_common_dir:
     checkout_name = PORTLESS_BASE
 elif worker:
+    for ch in worker.elems():
+        if ch not in WORKER_CHARS:
+            fail('HERDR_WORKSPACE_ID must be letters, digits or hyphens, because it becomes part of a portless name and a shell command.')
     checkout_name = worker + '.' + PORTLESS_BASE
 else:
     checkout_name = None
+# The main checkout's callback comes from .env. It must be the app. name, which is registered in WorkOS by hand.
+# This is a warning only: the owner may run a different URL.
+MAIN_CALLBACK = 'http://app.citations-needed.localhost:1355/callback'
+if git_dir == git_common_dir and values['WORKOS_REDIRECT_URI'] != MAIN_CALLBACK:
+    warn("The main checkout's WORKOS_REDIRECT_URI in .env must be %s, and that callback must be registered in WorkOS, or sign-in fails." % MAIN_CALLBACK)
 app_name = ('app.' + checkout_name) if checkout_name else None
 storybook_name = ('storybook.' + checkout_name) if checkout_name else None
 # A worktree's app returns to its own callback, through compose.yaml's WORKOS_REDIRECT_URI override. The main

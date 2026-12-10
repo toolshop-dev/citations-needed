@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { spawn, spawnSync } from 'node:child_process'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -141,6 +141,26 @@ test('with no name, storybook.sh skips the alias and still runs Storybook on the
     assert.match(calls, new RegExp(`^npm --prefix web run storybook -- -p ${busy.first + 1} --exact-port$`, 'm'))
   } finally {
     await busy.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('with no nc on PATH, storybook.sh exits 1 before any alias or npm call', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'storybook-test-'))
+  try {
+    const tools = fakeTools(dir)
+    // A PATH with the fake portless and npm and only the utilities the script needs (sh, dirname), and no nc.
+    const minimal = path.join(dir, 'minimal')
+    mkdirSync(minimal)
+    for (const name of ['sh', 'dirname']) {
+      const found = spawnSync('/bin/sh', ['-c', `command -v ${name}`], { encoding: 'utf8' }).stdout.trim()
+      symlinkSync(found, path.join(minimal, name))
+    }
+    const result = await runScript(['citations-needed'], { ...tools, env: { PATH: `${tools.bin}${path.delimiter}${minimal}` } })
+    assert.equal(result.status, 1, result.stderr)
+    assert.match(result.stderr, /nc/)
+    assert.equal(callsOf(tools.log), '', 'portless and npm must not be called')
+  } finally {
     rmSync(dir, { recursive: true, force: true })
   }
 })

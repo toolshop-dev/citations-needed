@@ -6,6 +6,11 @@
 # does not start the proxy (see scripts/portless-alias.sh).
 # Storybook runs with --exact-port, so it never moves to a port other than the one the alias names.
 set -eu
+# Without nc every port would look free, so stop before any alias or npm call.
+if ! command -v nc >/dev/null 2>&1; then
+  echo "storybook.sh needs nc to find a free port, and nc is not on PATH" >&2
+  exit 1
+fi
 export PORTLESS_PORT=${PORTLESS_PORT:-1355}
 cd "$(dirname "$0")/.."
 start=${STORYBOOK_START_PORT:-6006}
