@@ -1,5 +1,4 @@
 import {
-  type AnyPgColumn,
   boolean,
   check,
   index,
@@ -40,11 +39,12 @@ export const claim = pgTable(
     id: id(),
     ownerId: integer('owner_id').notNull().references(() => users.id),
     argumentId: integer('argument_id').notNull().references(() => argument.id),
-    parentId: integer('parent_id').references((): AnyPgColumn => claim.id),
     text: text('text').notNull(),
     evidence: text('evidence'),
     note: text('note'),
     recency: text('recency'),
+    // The wording of the claims this claim supports, at most 8, in stored order. They are sent as search context.
+    subClaimTexts: text('sub_claim_texts').array().notNull().default(sql`'{}'::text[]`),
     createdAt: createdAt(),
   },
   (t) => [index('claim_owner').on(t.ownerId), index('claim_argument').on(t.argumentId)],

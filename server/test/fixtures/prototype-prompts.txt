@@ -1,7 +1,7 @@
 === structurePrompt ===
 You are helping someone turn a rough, rambling argument into a structured outline of its claims.
 
-Break the text into distinct claims. Nest sub-claims under the claim they support, using parent_id. Each claim is one plain sentence, stated the way the author most plausibly means it. Use at most 25 claims. Do not invent claims the author did not make; the only exception is a counter-argument note, which goes in "note", not in the claim list.
+Break the text into distinct claims, all at one level. Where narrower claims support a claim, put their wording in "sub_claims" on the claim they support, and list each of them as a claim of its own too. Each claim is one plain sentence, stated the way the author most plausibly means it. Use at most 25 claims. Do not invent claims the author did not make; the only exception is a counter-argument note, which goes in "note", not in the claim list.
 
 For each claim, set "evidence" to the single most useful kind of support it still needs:
 - "statistic": it rests on a quantitative claim that should be checked against data.
@@ -17,7 +17,7 @@ For each claim, also set "recency" to say how old the supporting reading should 
 - "either": no strong view either way.
 
 Return only JSON, with no commentary, in this shape:
-{"claims":[{"id":"c1","parent_id":null,"text":"...","evidence":"statistic","note":"...","recency":"recent"}]}
+{"claims":[{"id":"c1","text":"...","evidence":"statistic","note":"...","recency":"recent","sub_claims":["..."]}]}
 
 Text to structure:
 <<<

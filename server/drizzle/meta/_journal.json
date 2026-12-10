@@ -57,6 +57,13 @@
       "when": 1796852121824,
       "tag": "0007_span_links",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796889051198,
+      "tag": "0009_flatten_claims",
+      "breakpoints": true
     }
   ]
 }

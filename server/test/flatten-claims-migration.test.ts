@@ -1,0 +1,66 @@
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { PGlite } from '@electric-sql/pglite'
+import { drizzle } from 'drizzle-orm/pglite'
+import { migrate } from 'drizzle-orm/pglite/migrator'
+import { afterEach, describe, expect, it } from 'vitest'
+import * as schema from '../src/db/schema.ts'
+
+const drizzleDir = path.resolve(import.meta.dirname, '../drizzle')
+const flattenFile = readdirSync(drizzleDir).find((f) => /^0009_.*\.sql$/.test(f))
+let client: PGlite | undefined
+let scratch: string | undefined
+
+afterEach(async () => {
+  await client?.close()
+  if (scratch) rmSync(scratch, { recursive: true, force: true })
+  client = undefined
+  scratch = undefined
+})
+
+describe('flatten the claim hierarchy: migration 0009 on a database with a parent-linked tree', () => {
+  it('keeps every claim with its text, drops parent_id, and stores each claim\'s first 8 children as sub_claim_texts', async () => {
+    // A copy of the migrations without 0009, so the database is at the state before this change.
+    scratch = mkdtempSync(path.join(tmpdir(), 'cn-flat-'))
+    cpSync(drizzleDir, scratch, { recursive: true })
+    const journalPath = path.join(scratch, 'meta/_journal.json')
+    const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: Array<{ tag: string }> }
+    journal.entries = journal.entries.filter((e) => !e.tag.startsWith('0009_'))
+    writeFileSync(journalPath, JSON.stringify(journal))
+
+    client = new PGlite()
+    await migrate(drizzle(client, { schema }), { migrationsFolder: scratch })
+    await client.query(`insert into users (username, password_hash) values ('alice', 'x')`)
+    await client.query(`insert into argument (owner_id, title, text) values (1, 'Coffee', 'Coffee helps.')`)
+    // Claim 1 is the root with nine children (ids 2 to 10); claim 11 is a child of claim 2; claim 12 stands alone.
+    await client.query(`insert into claim (owner_id, argument_id, text) values (1, 1, 'Coffee improves focus.')`)
+    for (let i = 1; i <= 9; i++) {
+      await client.query(`insert into claim (owner_id, argument_id, parent_id, text) values (1, 1, 1, $1)`, [`Sub ${i}.`])
+    }
+    await client.query(`insert into claim (owner_id, argument_id, parent_id, text) values (1, 1, 2, 'Grandchild.')`)
+    await client.query(`insert into claim (owner_id, argument_id, text) values (1, 1, 'Tea is calming.')`)
+    const before = await client.query<{ id: number; text: string }>(`select id, text from claim order by id`)
+
+    // Run the statements of 0009 one at a time, as drizzle does, and check the result.
+    const migration = readFileSync(path.join(drizzleDir, flattenFile!), 'utf8')
+    for (const statement of migration.split('--> statement-breakpoint')) {
+      if (statement.trim()) await client.exec(statement)
+    }
+
+    const after = await client.query<{ id: number; text: string }>(`select id, text from claim order by id`)
+    expect(after.rows).toEqual(before.rows)
+    const columns = await client.query<{ column_name: string }>(
+      `select column_name from information_schema.columns where table_schema = 'public' and table_name = 'claim'`,
+    )
+    expect(columns.rows.map((r) => r.column_name)).not.toContain('parent_id')
+
+    const subs = await client.query<{ id: number; sub_claim_texts: string[] }>(
+      `select id, sub_claim_texts from claim order by id`,
+    )
+    const byId = new Map(subs.rows.map((r) => [r.id, r.sub_claim_texts]))
+    expect(byId.get(1)).toEqual(['Sub 1.', 'Sub 2.', 'Sub 3.', 'Sub 4.', 'Sub 5.', 'Sub 6.', 'Sub 7.', 'Sub 8.'])
+    expect(byId.get(2)).toEqual(['Grandchild.'])
+    expect(byId.get(12)).toEqual([])
+  }, 60_000)
+})

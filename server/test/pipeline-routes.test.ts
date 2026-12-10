@@ -32,8 +32,8 @@ const recorded = JSON.parse(readFileSync(path.resolve(import.meta.dirname, 'fixt
 
 const STRUCTURE_REPLY = JSON.stringify({
   claims: [
-    { id: 'c1', parent_id: null, text: 'Coffee improves focus.', evidence: 'source', note: '', recency: 'either' },
-    { id: 'c2', parent_id: 'c1', text: 'Caffeine blocks adenosine.', evidence: 'statistic', note: 'check the dose', recency: 'recent' },
+    { id: 'c1', text: 'Coffee improves focus.', evidence: 'source', note: '', recency: 'either', sub_claims: ['Caffeine blocks adenosine.'] },
+    { id: 'c2', text: 'Caffeine blocks adenosine.', evidence: 'statistic', note: 'check the dose', recency: 'recent', sub_claims: [] },
   ],
 })
 const PLAN_REPLY = '{"searches":[{"query":"caffeine attention"}]}'
@@ -125,8 +125,7 @@ beforeAll(async () => {
   bobArgumentId = await createArgument(ctx.db, bob, 'Tea', 'Tea is calming.')
   // A claim with one sub-claim, so the reading route has sub-claim text to send.
   const seeded = await storeClaimTree(ctx.db, alice, argumentId, [
-    { id: 'p', parent_id: null, text: 'Caffeine improves focus.', evidence: 'source', note: '', recency: 'recent' },
-    { id: 's', parent_id: 'p', text: 'Caffeine blocks adenosine receptors.', evidence: 'none', note: '', recency: 'either' },
+    { id: 'p', text: 'Caffeine improves focus.', evidence: 'source', note: '', recency: 'recent', sub_claims: ['Caffeine blocks adenosine receptors.'] },
   ])
   claimId = seeded.get('p')!
 
@@ -164,17 +163,19 @@ describe('POST /api/arguments/:id/structure', () => {
     const res = await post(`/api/arguments/${argumentId}/structure`, ALICE)
     expect(res.status).toBe(200)
 
-    const claims = (await res.json()) as Array<{ id: string; parent_id: string | null; text: string; evidence: string; recency: string }>
+    const claims = (await res.json()) as Array<{ id: string; text: string; evidence: string; recency: string; sub_claims: string[] }>
     expect(claims.map((c) => [c.text, c.evidence, c.recency])).toEqual([
       ['Coffee improves focus.', 'source', 'either'],
       ['Caffeine blocks adenosine.', 'statistic', 'recent'],
     ])
-    expect(claims[1].parent_id).toBe(claims[0].id)
+    expect(claims[0].sub_claims).toEqual(['Caffeine blocks adenosine.'])
+    for (const c of claims) expect(c, 'the structure reply is flat').not.toHaveProperty('parent_id')
     expect(claims[0].id).toMatch(/^\d+$/)
     expect(model.doGenerateCalls.length - before).toBe(1)
 
-    const stored = await ctx.db.select({ id: claim.id, parentId: claim.parentId }).from(claim).where(eq(claim.argumentId, argumentId))
+    const stored = await ctx.db.select({ id: claim.id, subClaimTexts: claim.subClaimTexts }).from(claim).where(eq(claim.argumentId, argumentId))
     expect(stored.map((s) => String(s.id))).toEqual(expect.arrayContaining(claims.map((c) => c.id)))
+    expect(stored.find((s) => String(s.id) === claims[0].id)?.subClaimTexts).toEqual(['Caffeine blocks adenosine.'])
   })
 
   it('re-finds the argument\'s spans against its stored text when it is structured: a moved passage follows, a changed one is lost', async () => {
@@ -244,8 +245,7 @@ describe('POST /api/claims/:id/reading', () => {
     const res = await post(`/api/claims/${claimId}/reading`, ALICE)
     expect(res.status).toBe(200)
     const body = (await res.json()) as { runId: number }
-    const [child] = await ctx.db.select({ id: claim.id }).from(claim).where(eq(claim.parentId, claimId))
-    await updateClaimText(ctx.db, aliceId, child.id, 'Caffeine blocks adenosine (revised).')
+    await updateClaimText(ctx.db, aliceId, claimId, 'Caffeine improves focus (revised).')
 
     const [stored] = await ctx.db.select({ subClaimsJson: run.subClaimsJson }).from(run).where(eq(run.id, body.runId))
     expect(stored.subClaimsJson).toEqual(['Caffeine blocks adenosine receptors.'])
@@ -253,7 +253,7 @@ describe('POST /api/claims/:id/reading', () => {
 
   it('AC6: gives each selected item the texts of the other claims whose runs surfaced the same work', async () => {
     const other = await storeClaimTree(ctx.db, aliceId, argumentId, [
-      { id: 'o', parent_id: null, text: 'Caffeine helps studying.', evidence: 'none', note: '', recency: 'either' },
+      { id: 'o', text: 'Caffeine helps studying.', evidence: 'none', note: '', recency: 'either', sub_claims: [] },
     ])
     await storeReading(ctx.db, aliceId, other.get('o')!, {
       queries: ['study caffeine'],

@@ -81,15 +81,10 @@ type SavedFind = {
   selectEffort: string | null
 }
 
-// The claim's texts from the root of its argument down to the claim itself.
+// The claim's own text, as the one entry of its claim path. Claims are one level, so there is no ancestor to add.
 async function claimPathTexts(db: Database, claimId: number): Promise<string[]> {
   const rows = await queryRows<{ text: string }>(db, sql`
-    WITH RECURSIVE path AS (
-      SELECT id, parent_id, text, 0 AS depth FROM claim WHERE id = ${claimId}::integer
-      UNION ALL
-      SELECT p.id, p.parent_id, p.text, path.depth + 1 FROM claim p JOIN path ON p.id = path.parent_id
-    )
-    SELECT text FROM path ORDER BY depth DESC`)
+    SELECT text FROM claim WHERE id = ${claimId}::integer`)
   return rows.map((r) => r.text)
 }
 
