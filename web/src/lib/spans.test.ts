@@ -97,4 +97,55 @@ describe("passageRangeFromSelection", () => {
     expect(passageRangeFromSelection(root, window.getSelection())).toBeNull()
     expect(passageRangeFromSelection(root, null)).toBeNull()
   })
+
+  // The card's paragraph holds its segments, and has no data-start of its own once it renders them.
+  function segmented(): HTMLElement {
+    const root = document.createElement("p")
+    root.innerHTML = '<span data-start="0">Coffee </span><mark data-start="7">improves</mark><span data-start="15"> focus.</span>'
+    document.body.appendChild(root)
+    return root
+  }
+
+  it("reads a selection that ends on the paragraph itself, at a child index, as the offset of that segment", () => {
+    const root = segmented()
+    const range = document.createRange()
+    range.setStart(root.querySelector("span")!.firstChild!, 0)
+    range.setEnd(root, 2)
+    const selection = window.getSelection()!
+    selection.removeAllRanges()
+    selection.addRange(range)
+    expect(passageRangeFromSelection(root, selection)).toEqual({ start: 0, end: 15 })
+  })
+
+  it("returns null for a selection that lies wholly outside the paragraph", () => {
+    const root = segmented()
+    const before = document.createElement("div")
+    before.textContent = "above"
+    const after = document.createElement("div")
+    after.textContent = "below"
+    document.body.insertBefore(before, root)
+    document.body.appendChild(after)
+    selectText(before.firstChild!, 0, 3)
+    const range = document.createRange()
+    range.setStart(before.firstChild!, 1)
+    range.setEnd(after.firstChild!, 2)
+    const selection = window.getSelection()!
+    selection.removeAllRanges()
+    selection.addRange(range)
+    expect(passageRangeFromSelection(root, selection)).toBeNull()
+  })
+
+  it("clamps an end outside the paragraph to the text edge when the other end is inside", () => {
+    const root = segmented()
+    const above = document.createElement("div")
+    above.textContent = "above"
+    document.body.insertBefore(above, root)
+    const range = document.createRange()
+    range.setStart(above.firstChild!, 2)
+    range.setEnd(root.querySelector("mark")!.firstChild!, 2)
+    const selection = window.getSelection()!
+    selection.removeAllRanges()
+    selection.addRange(range)
+    expect(passageRangeFromSelection(root, selection)).toEqual({ start: 0, end: 9 })
+  })
 })
