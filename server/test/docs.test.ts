@@ -70,6 +70,12 @@ describe('environment variables', () => {
     for (const key of required) expect(example, key).toMatch(new RegExp(`^${key}=`, 'm'))
   })
 
+  it('.env.example names the portless Tilt callback, and not the old 127.0.0.1:3000 one', () => {
+    const example = readFileSync(path.join(repoRoot, '.env.example'), 'utf8')
+    expect(example).toContain('citations-needed.localhost:1355/callback')
+    expect(example).not.toContain('127.0.0.1:3000/callback')
+  })
+
   it('.env.example holds placeholders only', () => {
     const example = readFileSync(path.join(repoRoot, '.env.example'), 'utf8')
     // The WorkOS keys stay empty in the example: no real key or cookie password is ever written there.
@@ -154,6 +160,12 @@ describe('README', () => {
     expect(body).toMatch(/git checkout/)
     expect(body).toContain('docker compose -f compose.yaml -f compose.prod.yaml run --rm backup /usr/local/bin/backup.sh')
     expect(body).toContain('docker compose -f compose.yaml -f compose.prod.yaml run --rm backup /usr/local/bin/restore.sh <key>')
+  })
+
+  it('Deploying to Scaleway says an owner-row database needs each owner WorkOS user ID before the update, and not for the first deploy', () => {
+    const body = sections.get('Deploying to Scaleway') ?? ''
+    const update = body.split('\n').find((line) => line.startsWith('To update')) ?? ''
+    expect(update).toContain("A database with owner rows must have each owner's WorkOS user ID set (see the migration note under Authentication) before updating; the first deploy is unaffected.")
   })
 
   it('Deploying to Scaleway says the app and migrate containers get every key in .env, so the Scaleway keys reach them', () => {

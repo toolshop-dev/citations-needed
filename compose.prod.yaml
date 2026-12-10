@@ -7,6 +7,9 @@ services:
 
   app:
     restart: unless-stopped
+    environment:
+      # Always the public HTTPS callback, so the session cookie is Secure. .env's WORKOS_REDIRECT_URI and a PORTLESS_CALLBACK in the shell are not used here.
+      WORKOS_REDIRECT_URI: https://${SITE_ADDRESS:?set SITE_ADDRESS in .env}/callback
 
   caddy:
     image: caddy:2-alpine
@@ -31,6 +34,7 @@ services:
       db:
         condition: service_healthy
     environment:
+      POSTGRES_DB: citations_needed
       DATABASE_URL: "postgres://postgres:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/citations_needed"
       BACKUP_BUCKET: ${BACKUP_BUCKET:?set BACKUP_BUCKET in .env}
       BACKUP_REGION: ${BACKUP_REGION:?set BACKUP_REGION in .env}

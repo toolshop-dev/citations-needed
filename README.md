@@ -78,7 +78,7 @@ The first deploy, run on the host from the repo root:
 
 Caddy requests the certificate on the first HTTPS request to `SITE_ADDRESS`. `docker compose -f compose.yaml -f compose.prod.yaml ps` shows each service's state.
 
-To update, run `git pull`, then the same command.
+To update, run `git pull`, then the same command. A database with owner rows must have each owner's WorkOS user ID set (see the migration note under Authentication) before updating; the first deploy is unaffected.
 
 To roll back, run `git checkout <previous-commit>`, then the same command.
 Migrations only move forward. A rollback past a migration also needs the database restored from the dump taken before that migration.

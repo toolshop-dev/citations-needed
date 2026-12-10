@@ -307,14 +307,15 @@ test('.dockerignore also excludes nested and suffixed env files, such as web/.en
 
 // Resolves compose.yaml with the production overlay in a scratch copy and the placeholder .env.
 // The Caddyfile and the backup/ build context are copied too, so their paths resolve as on the host.
-function prodConfig() {
+// envText replaces the placeholder .env; shellEnv is added to the environment compose runs in.
+function prodConfig({ envText, shellEnv = {} } = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), 'stack-config-'))
   try {
     for (const file of ['compose.yaml', 'compose.prod.yaml', 'Dockerfile', 'Caddyfile']) copyFileSync(path.join(root, file), path.join(dir, file))
     cpSync(path.join(root, 'backup'), path.join(dir, 'backup'), { recursive: true })
-    copyFileSync(path.join(root, '.env.example'), path.join(dir, '.env'))
+    writeFileSync(path.join(dir, '.env'), envText ?? read('.env.example'))
     const args = ['-f', 'compose.yaml', '-f', 'compose.prod.yaml']
-    const result = spawnSync('docker', ['compose', ...args, 'config', '--format', 'json'], { cwd: dir, encoding: 'utf8' })
+    const result = spawnSync('docker', ['compose', ...args, 'config', '--format', 'json'], { cwd: dir, encoding: 'utf8', env: { ...process.env, ...shellEnv } })
     assert.equal(result.status, 0, result.stderr)
     return JSON.parse(result.stdout)
   } finally {
@@ -380,6 +381,21 @@ test('backup waits for a healthy db, takes the same DATABASE_URL as migrate, run
   for (const key of ['BACKUP_BUCKET', 'BACKUP_REGION', 'BACKUP_RETENTION_DAYS', 'SCW_ACCESS_KEY', 'SCW_SECRET_KEY']) {
     assert.ok(Object.hasOwn(backup.environment ?? {}, key), `backup must get ${key}`)
   }
+})
+
+test('production app gets the public https callback from SITE_ADDRESS, so the session cookie is Secure', { skip: skipNoDocker }, () => {
+  const env = service(prodConfig(), 'app').environment ?? {}
+  assert.equal(env.WORKOS_REDIRECT_URI, 'https://example.com/callback')
+})
+
+test('production ignores an http WORKOS_REDIRECT_URI in .env and a PORTLESS_CALLBACK in the shell', { skip: skipNoDocker }, () => {
+  const envText = read('.env.example').replace(/^WORKOS_REDIRECT_URI=.*$/m, 'WORKOS_REDIRECT_URI=http://citations-needed.localhost:1355/callback')
+  const cfg = prodConfig({ envText, shellEnv: { PORTLESS_CALLBACK: 'http://citations-needed.localhost:1355/callback' } })
+  assert.equal(service(cfg, 'app').environment?.WORKOS_REDIRECT_URI, 'https://example.com/callback')
+})
+
+test('backup gets POSTGRES_DB=citations_needed, so the live-name guard in restore.sh does not rely on its default', { skip: skipNoDocker }, () => {
+  assert.equal(service(prodConfig(), 'backup').environment?.POSTGRES_DB, 'citations_needed')
 })
 
 test('compose.prod.yaml has no literal password in any DATABASE_URL or POSTGRES_PASSWORD value', () => {
