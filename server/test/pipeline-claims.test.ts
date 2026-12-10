@@ -71,4 +71,24 @@ describe('normaliseClaims', () => {
     const [claim] = normaliseClaims([{ id: 'a', text: 'one', sub_claims: [{ text: 'Y' }, 7, 'Z', ' Z ', 'Z'] }])
     expect(claim.sub_claims).toEqual(['Z'])
   })
+
+  it('gives a renamed duplicate an id no other claim uses', () => {
+    const claims = normaliseClaims([
+      { id: 'a_2', text: 'one' },
+      { id: 'a', text: 'two' },
+      { id: 'a', text: 'three' },
+    ])
+    expect(new Set(claims.map((c) => c.id)).size).toBe(3)
+    expect(claims.map((c) => c.id)[0]).toBe('a_2')
+  })
+
+  it('drops empty claims before the 25 cap, so a claim after 25 empty ones is kept', () => {
+    const raw = [...Array.from({ length: 25 }, () => ({ id: 'e', text: '   ' })), { id: 'z', text: 'late' }]
+    expect(normaliseClaims(raw).map((c) => c.text)).toEqual(['late'])
+  })
+
+  it('drops a claim whose text is not a string, rather than converting it', () => {
+    const claims = normaliseClaims([{ id: 'a', text: ['p', 'q'] }, { id: 'b', text: 'kept' }])
+    expect(claims.map((c) => c.id)).toEqual(['b'])
+  })
 })

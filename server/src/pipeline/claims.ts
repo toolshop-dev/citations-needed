@@ -20,9 +20,11 @@ const MAX_SUB_CLAIMS = 8
 export function normaliseClaims(raw: unknown): Claim[] {
   if (!Array.isArray(raw)) throw new Error('the outline came back in an unexpected shape')
 
-  const list: Claim[] = raw.slice(0, MAX_CLAIMS).flatMap((item, i) => {
+  // Empty claims are dropped before the cap, so they do not use up the 25 places.
+  const list: Claim[] = raw.flatMap((item, i) => {
     const c = (item ?? {}) as Record<string, unknown>
-    const text = String(c.text ?? '').trim()
+    // Only a string is a claim text. Other values are dropped, not converted.
+    const text = typeof c.text === 'string' ? c.text.trim() : ''
     if (!text) return []
     return [{
       id: String(c.id || `c${i + 1}`),
@@ -32,12 +34,18 @@ export function normaliseClaims(raw: unknown): Claim[] {
       recency: c.recency === 'recent' || c.recency === 'foundational' ? c.recency : 'either',
       sub_claims: subClaimsFrom(c.sub_claims),
     }]
-  })
+  }).slice(0, MAX_CLAIMS)
 
-  // Rename duplicate ids, so the first occurrence keeps its id.
+  // A duplicate takes the first `<id>_<n>` that no claim in the list already has, so the first occurrence keeps its id.
+  const taken = new Set(list.map((c) => c.id))
   const seen = new Set<string>()
   list.forEach((c, i) => {
-    if (seen.has(c.id)) c.id = `${c.id}_${i}`
+    if (seen.has(c.id)) {
+      let n = i
+      while (taken.has(`${c.id}_${n}`)) n++
+      c.id = `${c.id}_${n}`
+      taken.add(c.id)
+    }
     seen.add(c.id)
   })
 
