@@ -30,7 +30,7 @@ export function SourceArgumentCard({
   // Each segment says where it starts in the text, so a selection's offsets can be read from the page.
   const starts = segments ? segmentStarts(segments.map((segment) => segment.text)) : []
 
-  // A selection that ends in the text is the passage the user chose. A selection that starts or ends elsewhere is not.
+  // A selection whose start and end both lie in the text is the passage the user chose. If either end lies outside the text, no passage is read.
   const readSelection = () => {
     if (!onPassageSelected || !textRef.current) return
     const range = passageRangeFromSelection(textRef.current, window.getSelection())

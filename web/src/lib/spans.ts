@@ -45,9 +45,8 @@ function clamp(offset: number, length: number): number {
  * The UTF-16 range the user selected in the argument text, read from the segments of root that carry data-start.
  * A point's offset is its segment's data-start plus the text before the point inside that segment, so no offset
  * comes from a position elsewhere on the page. A point on the paragraph itself, between its segments, is read from
- * the segment at its child index. An end outside the paragraph counts as the nearest text edge, but only when the
- * other end is inside it. Returns null when the selection is collapsed, when both ends lie outside the paragraph,
- * or when an end inside cannot be read.
+ * the segment at its child index. Returns null when the selection is collapsed, when either end lies outside the
+ * paragraph (the passage is the text only), or when an end inside cannot be read.
  */
 export function passageRangeFromSelection(root: HTMLElement, selection: Selection | null): PassageRange | null {
   if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return null
@@ -55,18 +54,11 @@ export function passageRangeFromSelection(root: HTMLElement, selection: Selectio
   if (!anchorNode || !focusNode) return null
   const inside = document.createRange()
   inside.selectNodeContents(root)
-  const anchorIn = inside.comparePoint(anchorNode, anchorOffset) === 0
-  const focusIn = inside.comparePoint(focusNode, focusOffset) === 0
-  if (!anchorIn && !focusIn) return null
-  const anchor = anchorIn ? pointOffset(root, anchorNode, anchorOffset) : edgeOffset(root, inside, anchorNode, anchorOffset)
-  const focus = focusIn ? pointOffset(root, focusNode, focusOffset) : edgeOffset(root, inside, focusNode, focusOffset)
+  if (inside.comparePoint(anchorNode, anchorOffset) !== 0 || inside.comparePoint(focusNode, focusOffset) !== 0) return null
+  const anchor = pointOffset(root, anchorNode, anchorOffset)
+  const focus = pointOffset(root, focusNode, focusOffset)
   if (anchor === null || focus === null || anchor === focus) return null
   return { start: Math.min(anchor, focus), end: Math.max(anchor, focus) }
-}
-
-// The text edge a point outside the paragraph stands for: the start when the point comes before it, else the end.
-function edgeOffset(root: HTMLElement, inside: Range, node: Node, offset: number): number {
-  return inside.comparePoint(node, offset) < 0 ? 0 : (root.textContent ?? "").length
 }
 
 // The offset of a point inside the paragraph. Only the paragraph's own point (a child index) differs from a point in a segment.

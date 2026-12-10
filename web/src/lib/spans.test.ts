@@ -135,7 +135,7 @@ describe("passageRangeFromSelection", () => {
     expect(passageRangeFromSelection(root, selection)).toBeNull()
   })
 
-  it("clamps an end outside the paragraph to the text edge when the other end is inside", () => {
+  it("returns null when the anchor is outside the paragraph, even if the focus is inside", () => {
     const root = segmented()
     const above = document.createElement("div")
     above.textContent = "above"
@@ -146,6 +146,20 @@ describe("passageRangeFromSelection", () => {
     const selection = window.getSelection()!
     selection.removeAllRanges()
     selection.addRange(range)
-    expect(passageRangeFromSelection(root, selection)).toEqual({ start: 0, end: 9 })
+    expect(passageRangeFromSelection(root, selection)).toBeNull()
+  })
+
+  it("returns null when the focus is outside the paragraph, even if the anchor is inside", () => {
+    const root = segmented()
+    const below = document.createElement("div")
+    below.textContent = "below"
+    document.body.appendChild(below)
+    const range = document.createRange()
+    range.setStart(root.querySelector("span")!.firstChild!, 2)
+    range.setEnd(below.firstChild!, 3)
+    const selection = window.getSelection()!
+    selection.removeAllRanges()
+    selection.addRange(range)
+    expect(passageRangeFromSelection(root, selection)).toBeNull()
   })
 })
