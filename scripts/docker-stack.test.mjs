@@ -101,7 +101,7 @@ test('the image never copies .env, and .dockerignore excludes it (guard)', () =>
 
 test('Tiltfile runs compose.yaml and orders db, migrate, app', () => {
   const tilt = read('Tiltfile')
-  assert.match(tilt, /^\s*local_resource\('portless', 'scripts\/portless-alias\.sh ' \+ portless_name, resource_deps=\['app'\], links=\[portless_url\]/m)
+  assert.match(tilt, /^\s*local_resource\('portless', 'scripts\/portless-alias\.sh ' \+ app_name, resource_deps=\['app'\], links=\[app_url\]/m)
   assert.match(tilt, /HERDR_WORKSPACE_ID/)
   assert.match(tilt, /^docker_compose\('compose\.yaml'\)/m)
   assert.match(tilt, /^dc_resource\('migrate',.*resource_deps=\['db'\]/m)
@@ -303,6 +303,128 @@ test('.dockerignore also excludes nested and suffixed env files, such as web/.en
   const ignore = read('.dockerignore')
   assert.match(ignore, /^\*\*\/\.env\.\*$/m)
   assert.match(ignore, /^\.env$/m)
+})
+
+// Runs tilt alpha tiltfile-result on a scratch main checkout, or on a git worktree of it. A worktree gets
+// HERDR_WORKSPACE_ID=worker when worker is set, and no such variable otherwise. Returns each resource's links,
+// command and the app's ServiceYAML, as Tilt would show them. The scratch directory is removed before returning.
+function tiltResult({ worktree = false, worker = '' } = {}) {
+  const run = tiltRun({ worktree, worker })
+  assert.equal(run.status, 0, run.output)
+  const manifests = JSON.parse(run.stdout).Manifests
+  return Object.fromEntries(
+    manifests.map((m) => [
+      m.Name,
+      {
+        links: (m.DeployTarget?.Links ?? []).map((link) => `${link.URL.Scheme}://${link.URL.Host}${link.URL.Path}`),
+        serviceYAML: m.DeployTarget?.ServiceYAML ?? '',
+        cmd: (m.DeployTarget?.UpdateCmdSpec?.args ?? m.DeployTarget?.ServeCmd?.Argv ?? []).join(' '),
+        triggerMode: m.TriggerMode,
+      },
+    ]),
+  )
+}
+
+// Runs tilt alpha tiltfile-result in a scratch main checkout (or a worktree of it) with exactly envText as .env.
+// verbose adds -v, which is how Tilt prints warn() lines. Returns the status, stdout, stderr, and stdout plus stderr as output.
+function tiltRun({ worktree = false, worker = '', envText = envWith({}), verbose = false } = {}) {
+  const base = mkdtempSync(path.join(tmpdir(), 'stack-tilt-'))
+  try {
+    const main = path.join(base, 'main')
+    mkdirSync(main)
+    for (const file of ['Tiltfile', 'compose.yaml', 'Dockerfile']) copyFileSync(path.join(root, file), path.join(main, file))
+    writeFileSync(path.join(main, '.env'), envText)
+    writeFileSync(path.join(main, '.gitignore'), '.env\n')
+    const git = (cwd, args) => {
+      const r = spawnSync('git', args, { cwd, encoding: 'utf8' })
+      assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`)
+    }
+    git(main, ['init', '-q'])
+    git(main, ['add', '-A'])
+    git(main, ['-c', 'user.name=test', '-c', 'user.email=test@example.com', 'commit', '-qm', 'scratch'])
+    let dir = main
+    if (worktree) {
+      dir = path.join(base, 'worker')
+      git(main, ['worktree', 'add', '-q', dir, '-b', 'scratch-worker'])
+      copyFileSync(path.join(main, '.env'), path.join(dir, '.env'))
+    }
+    const env = { ...process.env }
+    delete env.HERDR_WORKSPACE_ID
+    if (worker) env.HERDR_WORKSPACE_ID = worker
+    const args = ['alpha', 'tiltfile-result', ...(verbose ? ['-v'] : []), '-f', path.join(dir, 'Tiltfile')]
+    const result = spawnSync('tilt', args, { cwd: dir, env, encoding: 'utf8' })
+    return { status: result.status, stdout: result.stdout, stderr: result.stderr, output: `${result.stdout}${result.stderr}` }
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+}
+
+function resource(result, name) {
+  assert.ok(result[name], `the Tiltfile must define a "${name}" resource`)
+  return result[name]
+}
+
+test('main checkout: app and portless link to app.citations-needed, storybook to storybook.citations-needed, all on 1355', { skip: skipNoTilt }, () => {
+  const r = tiltResult()
+  assert.deepEqual(resource(r, 'app').links, ['http://app.citations-needed.localhost:1355'])
+  assert.deepEqual(resource(r, 'portless').links, ['http://app.citations-needed.localhost:1355'])
+  assert.deepEqual(resource(r, 'storybook').links, ['http://storybook.citations-needed.localhost:1355'])
+  assert.match(resource(r, 'portless').cmd, /scripts\/portless-alias\.sh app\.citations-needed$/)
+  assert.match(resource(r, 'storybook').cmd, /scripts\/storybook\.sh citations-needed$/)
+  for (const [name, m] of Object.entries(r)) for (const link of m.links) assert.match(link, /:1355$/, `${name} must link on port 1355`)
+})
+
+test('main checkout: storybook is auto-started, not auto_init=False', { skip: skipNoTilt }, () => {
+  const r = tiltResult()
+  assert.equal(resource(r, 'storybook').triggerMode, resource(r, 'app').triggerMode, 'storybook must start with the other resources')
+})
+
+test('worker wP: app and portless link to app.wP.citations-needed, and the app callback is its own', { skip: skipNoTilt }, () => {
+  const r = tiltResult({ worktree: true, worker: 'wP' })
+  assert.deepEqual(resource(r, 'app').links, ['http://app.wP.citations-needed.localhost:1355'])
+  assert.deepEqual(resource(r, 'portless').links, ['http://app.wP.citations-needed.localhost:1355'])
+  assert.match(resource(r, 'app').serviceYAML, /WORKOS_REDIRECT_URI: http:\/\/app\.wP\.citations-needed\.localhost:1355\/callback$/m)
+  assert.match(resource(r, 'portless').cmd, /scripts\/portless-alias\.sh app\.wP\.citations-needed$/)
+})
+
+test('worker wP: storybook links to storybook.wP.citations-needed on 1355', { skip: skipNoTilt }, () => {
+  const r = tiltResult({ worktree: true, worker: 'wP' })
+  assert.deepEqual(resource(r, 'storybook').links, ['http://storybook.wP.citations-needed.localhost:1355'])
+  assert.match(resource(r, 'storybook').cmd, /scripts\/storybook\.sh wP\.citations-needed$/)
+})
+
+test('a worktree with no HERDR_WORKSPACE_ID keeps the error portless resource and gets no app or storybook link', { skip: skipNoTilt }, () => {
+  const r = tiltResult({ worktree: true })
+  assert.match(resource(r, 'portless').cmd, /no HERDR_WORKSPACE_ID/)
+  assert.deepEqual(resource(r, 'portless').links, [])
+  assert.deepEqual(resource(r, 'app').links, [])
+  assert.deepEqual(resource(r, 'storybook').links, [])
+})
+
+const OLD_CALLBACK = 'http://citations-needed.localhost:1355/callback'
+const NEW_CALLBACK = 'http://app.citations-needed.localhost:1355/callback'
+const warningText = /WORKOS_REDIRECT_URI in \.env must be http:\/\/app\.citations-needed\.localhost:1355\/callback/
+
+test('main checkout warns when .env still has the old callback name, and the load still succeeds', { skip: skipNoTilt }, () => {
+  const run = tiltRun({ envText: envWith({ WORKOS_REDIRECT_URI: OLD_CALLBACK }), verbose: true })
+  assert.equal(run.status, 0, run.output)
+  assert.match(run.output, warningText)
+  assert.match(run.output, /registered in WorkOS/)
+  assert.equal(run.stderr.includes(OLD_CALLBACK), false, 'the warning must not print the value from .env')
+})
+
+test('main checkout gives no callback warning when .env already has the new name', { skip: skipNoTilt }, () => {
+  const run = tiltRun({ envText: envWith({ WORKOS_REDIRECT_URI: NEW_CALLBACK }), verbose: true })
+  assert.equal(run.status, 0, run.output)
+  assert.doesNotMatch(run.output, warningText)
+})
+
+test('a worker ID with $, quotes or spaces fails the load and names HERDR_WORKSPACE_ID', { skip: skipNoTilt }, () => {
+  for (const worker of ['w$P', 'w"P', "w'P", 'w P']) {
+    const run = tiltRun({ worktree: true, worker })
+    assert.equal(run.status, 5, `${worker}\n${run.output}`)
+    assert.match(run.output, /HERDR_WORKSPACE_ID must be letters, digits or hyphens/, worker)
+  }
 })
 
 // Resolves compose.yaml with the production overlay in a scratch copy and the placeholder .env.
