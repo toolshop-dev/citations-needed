@@ -16,7 +16,7 @@ afterEach(async () => {
 })
 
 async function addUser(username: string): Promise<number> {
-  const [row] = await ctx.db.insert(users).values({ username, passwordHash: 'not-used' }).returning({ id: users.id })
+  const [row] = await ctx.db.insert(users).values({ workosUserId: 'wos_' + username }).returning({ id: users.id })
   return row.id
 }
 

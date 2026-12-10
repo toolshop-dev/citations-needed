@@ -6,7 +6,7 @@ import { storeReading, withAlsoSurfacedFor, type RunModels } from '../data/candi
 import { getClaim, storeStructure } from '../data/claim.ts'
 import { NotFoundError } from '../data/errors.ts'
 import { stageConfigFor } from '../data/settings.ts'
-import { basicAuth as verifyBasicAuth } from '../data/users.ts'
+import { requireOwner } from '../auth.ts'
 import type { Database } from '../db/client.ts'
 import type { Claim, Evidence, Recency } from './claims.ts'
 import type { PipelineConfig } from './config.ts'
@@ -87,16 +87,7 @@ function modelsUsed(config: PipelineConfig): RunModels {
 export function createPipelineRouter({ db, pipeline }: { db: Database; pipeline: PipelineServices }): Router {
   const router = express.Router()
 
-  router.use(async (req, res, next) => {
-    const ownerId = await verifyBasicAuth(db, req.headers.authorization)
-    if (ownerId === undefined) {
-      res.setHeader('WWW-Authenticate', 'Basic realm="citations-needed"')
-      res.status(401).end()
-      return
-    }
-    res.locals.ownerId = ownerId
-    next()
-  })
+  router.use(requireOwner)
 
   router.post('/arguments/:id/structure', async (req, res) => {
     const argumentId = parseId(req.params.id)

@@ -23,7 +23,7 @@ describe('bookmarks', () => {
   it('keep their original text after the argument is restructured', async () => {
     const [row] = await ctx.db
       .insert(users)
-      .values({ username: 'alice', passwordHash: 'not-used' })
+      .values({ workosUserId: 'wos_alice' })
       .returning({ id: users.id })
     const alice = row.id
 
@@ -48,7 +48,7 @@ describe('bookmarks', () => {
   })
 
   it('a claim with sub-claims has a provenance claim path of its own text only', async () => {
-    const [row] = await ctx.db.insert(users).values({ username: 'alice', passwordHash: 'not-used' }).returning({ id: users.id })
+    const [row] = await ctx.db.insert(users).values({ workosUserId: 'wos_alice' }).returning({ id: users.id })
     const alice = row.id
     const arg = await createArgument(ctx.db, alice, 'Coffee', 'Coffee helps.')
     const ids = await storeClaimTree(ctx.db, alice, arg, [
@@ -68,7 +68,7 @@ describe('bookmarks', () => {
   })
 
   it('bookmarks a candidate whose OpenAlex id differs from the stored work with the same DOI, and a repeated post returns the same bookmark', async () => {
-    const [row] = await ctx.db.insert(users).values({ username: 'alice', passwordHash: 'not-used' }).returning({ id: users.id })
+    const [row] = await ctx.db.insert(users).values({ workosUserId: 'wos_alice' }).returning({ id: users.id })
     const alice = row.id
     const arg = await createArgument(ctx.db, alice, 'Coffee', 'Coffee helps.')
     const claim = await createClaim(ctx.db, alice, arg, 'Coffee improves focus.')
@@ -86,7 +86,7 @@ describe('bookmarks', () => {
   })
 
   it('a bookmark creates one work_link to its work, and a repeated post adds no second link', async () => {
-    const [row] = await ctx.db.insert(users).values({ username: 'bob', passwordHash: 'not-used' }).returning({ id: users.id })
+    const [row] = await ctx.db.insert(users).values({ workosUserId: 'wos_bob' }).returning({ id: users.id })
     const bob = row.id
     const arg = await createArgument(ctx.db, bob, 'Tea', 'Tea calms.')
     const claim = await createClaim(ctx.db, bob, arg, 'Tea calms.')
@@ -110,7 +110,7 @@ describe('bookmarks', () => {
 
 describe('bookmarks of candidates that share a DOI', () => {
   it('F2: two candidates of one run with the same DOI and different OpenAlex ids get their own bookmarks, both linked to the shared work', async () => {
-    const [row] = await ctx.db.insert(users).values({ username: 'carol', passwordHash: 'not-used' }).returning({ id: users.id })
+    const [row] = await ctx.db.insert(users).values({ workosUserId: 'wos_carol' }).returning({ id: users.id })
     const carol = row.id
     const arg = await createArgument(ctx.db, carol, 'Coffee', 'Coffee helps.')
     const claim = await createClaim(ctx.db, carol, arg, 'Coffee improves focus.')

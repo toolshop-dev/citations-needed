@@ -68,8 +68,29 @@
     {
       "idx": 9,
       "version": "7",
-      "when": 1796890123000,
-      "tag": "0009_flatten_claims",
+      "when": 1796950000000,
+      "tag": "0009_workos_sign_in",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796960000000,
+      "tag": "0010_external_owner_key",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796970000000,
+      "tag": "0011_owner_on_sign_in",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796980000000,
+      "tag": "0012_flatten_claims",
       "breakpoints": true
     }
   ]

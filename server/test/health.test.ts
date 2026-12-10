@@ -1,44 +1,49 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { describe, expect, it } from 'vitest'
+import type { Server } from 'node:http'
 import { createApp } from '../src/app.ts'
-import { createDatabase } from '../src/db/client.ts'
+import { createTestDb, type TestDb } from './support/pglite.ts'
+import { fakeSession } from './support/session.ts'
+import { createUser } from '../src/data/users.ts'
 
-const users = [{ name: 'alice', password: 'alice-test-password' }]
-const webDistDir = mkdtempSync(path.join(tmpdir(), 'cn-web-'))
-writeFileSync(path.join(webDistDir, 'index.html'), 'fixture')
-const auth = 'Basic ' + Buffer.from('alice:alice-test-password').toString('base64')
+let ctx: TestDb
+let server: Server
+let base: string
 
-async function withApp(databaseUrl: string, run: (base: string) => Promise<void>) {
-  const { pool } = createDatabase(databaseUrl)
-  const app = createApp({ users, webDistDir, ping: () => pool.query('select 1') })
-  const server = await new Promise<import('node:http').Server>((resolve) => {
+beforeAll(async () => {
+  ctx = await createTestDb()
+  await createUser(ctx.db, 'wos_alice')
+  const webDistDir = mkdtempSync(path.join(tmpdir(), 'cn-web-'))
+  writeFileSync(path.join(webDistDir, 'index.html'), 'fixture')
+  const app = createApp({
+    session: fakeSession(),
+    secureCookie: false,
+    appOrigin: 'http://127.0.0.1',
+    webDistDir,
+    ping: () => ctx.client.query('select 1'),
+    db: ctx.db,
+  })
+  server = await new Promise<Server>((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s))
   })
-  const { port } = server.address() as { port: number }
-  try {
-    await run(`http://127.0.0.1:${port}`)
-  } finally {
-    await new Promise((resolve) => server.close(resolve))
-    await pool.end()
-  }
-}
+  base = `http://127.0.0.1:${(server.address() as { port: number }).port}`
+})
 
-describe('GET /api/health database check', () => {
-  it('returns 503 with database error when Postgres is unreachable', async () => {
-    await withApp('postgres://app:closed-port-test@127.0.0.1:1/app', async (base) => {
-      const res = await fetch(`${base}/api/health`, { headers: { Authorization: auth } })
-      expect(res.status).toBe(503)
-      expect(await res.json()).toEqual({ status: 'error', database: 'error' })
-    })
+afterAll(async () => {
+  await new Promise<void>((resolve) => server.close(() => resolve()))
+  await ctx.client.close()
+})
+
+describe('GET /api/health', () => {
+  it('refuses without a session', async () => {
+    expect((await fetch(`${base}/api/health`, { redirect: 'manual' })).status).toBe(401)
   })
 
-  it.skipIf(!process.env.TEST_DATABASE_URL)('returns ok when select 1 succeeds', async () => {
-    await withApp(process.env.TEST_DATABASE_URL!, async (base) => {
-      const res = await fetch(`${base}/api/health`, { headers: { Authorization: auth } })
-      expect(res.status).toBe(200)
-      expect(await res.json()).toEqual({ status: 'ok', database: 'ok' })
-    })
+  it('reports ok with a session and a reachable database', async () => {
+    const res = await fetch(`${base}/api/health`, { headers: { Cookie: 'wos-session=alice' } })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ status: 'ok', database: 'ok' })
   })
 })

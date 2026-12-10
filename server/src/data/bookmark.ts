@@ -110,9 +110,9 @@ export function createBookmarkForCandidate(
       r.queries_json AS queries, r.sub_claims_json AS "subClaims",
       r.plan_model AS "planModel", r.plan_effort AS "planEffort", r.select_model AS "selectModel", r.select_effort AS "selectEffort"
     FROM run_candidate rc
-    JOIN run r ON r.id = rc.run_id
-    JOIN claim c ON c.id = r.claim_id
-    JOIN argument a ON a.id = c.argument_id
+    JOIN run r ON r.id = rc.run_id AND r.owner_id = rc.owner_id
+    JOIN claim c ON c.id = r.claim_id AND c.owner_id = rc.owner_id
+    JOIN argument a ON a.id = c.argument_id AND a.owner_id = rc.owner_id
     WHERE rc.run_id = ${runId}::integer AND rc.owner_id = ${ownerId}::integer
       AND rc.snapshot_json->>'openalexId' = ${openalexId}
     ORDER BY rc.id
@@ -262,8 +262,8 @@ export async function crossReferencesFor(
   const claims = await queryRows<{ claimId: number; text: string; selected: boolean }>(db, sql`
     SELECT c.id AS "claimId", c.text AS text, bool_or(rc.selected) AS selected
     FROM run_candidate rc
-    JOIN run r ON r.id = rc.run_id
-    JOIN claim c ON c.id = r.claim_id
+    JOIN run r ON r.id = rc.run_id AND r.owner_id = rc.owner_id
+    JOIN claim c ON c.id = r.claim_id AND c.owner_id = rc.owner_id
     WHERE rc.owner_id = ${ownerId}::integer AND rc.work_id = ${found.workId}::integer
     GROUP BY c.id, c.text
     ORDER BY c.id`)

@@ -10,81 +10,92 @@ async function devShellAuth(): Promise<DevShellPlugin> {
   return plugins.find((plugin) => plugin.name === 'dev-shell-auth') as unknown as DevShellPlugin
 }
 
+// A fake server answers /api/session: 200 for the valid cookie, a refreshed cookie for the expired one.
+function fakeUpstream(): Promise<{ server: Server; port: number }> {
+  return new Promise((resolve) => {
+    const server = createServer((req, res) => {
+      if (req.url !== '/api/session') return res.end()
+      const cookie = req.headers.cookie ?? ''
+      if (cookie.includes('wos-session=valid')) {
+        res.statusCode = 200
+        return res.end('{}')
+      }
+      if (cookie.includes('wos-session=expired')) {
+        res.setHeader('Set-Cookie', 'wos-session=refreshed; Path=/; HttpOnly')
+        res.statusCode = 200
+        return res.end('{}')
+      }
+      res.statusCode = 401
+      res.end()
+    })
+    server.listen(0, '127.0.0.1', () => resolve({ server, port: (server.address() as AddressInfo).port }))
+  })
+}
+
 // Runs the plugin's middleware on a real Node server; the next handler stands in for Vite.
 async function serveWithDevShell(): Promise<{ server: Server; base: string }> {
   const plugin = await devShellAuth()
   let middleware: (req: IncomingMessage, res: ServerResponse, next: () => void) => void = () => {}
-  plugin.configureServer({
-    config: { mode: 'development' },
-    middlewares: { use: (fn: typeof middleware) => (middleware = fn) },
+  plugin.configureServer({ middlewares: { use: (fn: typeof middleware) => (middleware = fn) } })
+  const server = createServer((req, res) => {
+    void Promise.resolve(middleware(req, res, () => res.end('vite')))
   })
-  const server = createServer((req, res) => middleware(req, res, () => res.end('vite')))
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const { port } = server.address() as AddressInfo
   return { server, base: `http://127.0.0.1:${port}` }
 }
 
-const basic = (user: string, password: string) =>
-  'Basic ' + Buffer.from(`${user}:${password}`).toString('base64')
+describe('dev shell session gate', () => {
+  let upstream: { server: Server; port: number }
+  let shell: Server | undefined
+  let previousPort: string | undefined
 
-const AUTH_ENV = {
-  AUTH_USER_ONE: 'alice',
-  AUTH_PASSWORD_ONE: 'alice-test-password',
-  AUTH_USER_TWO: 'bob',
-  AUTH_PASSWORD_TWO: 'bob-test-password',
-}
-
-describe('dev shell basic auth', () => {
-  let server: Server | undefined
-  let previous: Record<string, string | undefined> = {}
-
-  beforeEach(() => {
-    previous = Object.fromEntries(Object.keys(AUTH_ENV).map((name) => [name, process.env[name]]))
-    Object.assign(process.env, AUTH_ENV)
+  beforeEach(async () => {
+    upstream = await fakeUpstream()
+    previousPort = process.env.PORT
+    process.env.PORT = String(upstream.port)
   })
 
   afterEach(async () => {
-    for (const [name, value] of Object.entries(previous)) {
-      if (value === undefined) delete process.env[name]
-      else process.env[name] = value
-    }
-    await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()))
-    server = undefined
+    process.env.PORT = previousPort
+    await new Promise<void>((resolve) => (shell ? shell.close(() => resolve()) : resolve()))
+    await new Promise<void>((resolve) => upstream.server.close(() => resolve()))
+    shell = undefined
   })
 
-  async function get(authorization?: string) {
+  async function get(pathname: string, cookie?: string) {
     const started = await serveWithDevShell()
-    server = started.server
-    return fetch(`${started.base}/`, {
-      headers: authorization ? { Authorization: authorization } : {},
+    shell = started.server
+    return fetch(`${started.base}${pathname}`, {
+      redirect: 'manual',
+      headers: cookie ? { Cookie: cookie } : {},
     })
   }
 
-  it('dev shell refuses / with no credentials', async () => {
-    const res = await get()
-    expect(res.status).toBe(401)
-    expect(res.headers.get('www-authenticate')).toMatch(/^Basic/)
-    expect(await res.text()).toBe('')
+  it('sends the shell to the sign-in page without a session', async () => {
+    const res = await get('/')
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('/login')
   })
 
-  it('dev shell refuses a wrong password and an unknown user', async () => {
-    expect((await get(basic('alice', 'bob-test-password'))).status).toBe(401)
-    expect((await get(basic('carol', 'alice-test-password'))).status).toBe(401)
+  it('refuses API requests without a session with 401', async () => {
+    expect((await get('/api/arguments')).status).toBe(401)
   })
 
-  it('dev shell lets valid credentials through for both users', async () => {
-    const one = await get(basic('alice', 'alice-test-password'))
-    expect(one.status).toBe(200)
-    expect(await one.text()).toBe('vite')
-    expect((await get(basic('bob', 'bob-test-password'))).status).toBe(200)
+  it('lets the sign-in paths through to the server', async () => {
+    const res = await get('/login')
+    expect(await res.text()).toBe('vite')
   })
 
-  it('dev shell fails closed when AUTH_* is missing', async () => {
-    // An empty value shadows the repo-root .env that loadEnv reads (process.env wins) and requireEnv rejects it.
-    process.env.AUTH_PASSWORD_TWO = ''
-    const plugin = await devShellAuth()
-    expect(() =>
-      plugin.configureServer({ config: { mode: 'development' }, middlewares: { use() {} } }),
-    ).toThrow(/AUTH_PASSWORD_TWO/)
+  it('lets a valid session through to Vite', async () => {
+    const res = await get('/', 'wos-session=valid')
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe('vite')
+  })
+
+  it('passes a refreshed session cookie on to the browser', async () => {
+    const res = await get('/', 'wos-session=expired')
+    expect(res.status).toBe(200)
+    expect(res.headers.get('set-cookie')).toContain('wos-session=refreshed')
   })
 })
