@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { OpenAlexError, type JsonGet } from '../src/openalex/client.ts'
 import { openAlexConfig } from '../src/openalex/config.ts'
 import {
@@ -99,5 +99,22 @@ describe('createPipelineSearch', () => {
     }, config)
 
     await expect(search('q', 'keyword')).rejects.toBe(failure)
+  })
+})
+
+describe('createPipelineSearch: the failure line', () => {
+  it('names the query text that was sent, so the failed search can be found in the log', async () => {
+    const lines: string[] = []
+    const errors = vi.spyOn(console, 'error').mockImplementation((line: unknown) => {
+      lines.push(String(line))
+    })
+    const search = createPipelineSearch(async () => {
+      throw new OpenAlexError('status', 'OpenAlex returned HTTP 503', 503)
+    }, config)
+    await search('caffeine attention', 'keyword').catch(() => undefined)
+    errors.mockRestore()
+    const failure = lines.find((line) => line.includes('OpenAlex call failed'))
+    expect(failure).toBeDefined()
+    expect(failure).toContain('caffeine attention')
   })
 })

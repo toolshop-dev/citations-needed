@@ -42,9 +42,11 @@ export function createPipelineSearch(get: JsonGet, config: OpenAlexConfig): Sear
       logger.info('OpenAlex call completed', { service: 'openalex', operation, results: found.length })
       return found.map(toPipelineWork)
     } catch (error) {
+      // The query is the search text sent, which the log may name; the URL that carries the key is never logged.
       logger.error('OpenAlex call failed', {
         service: 'openalex',
         operation,
+        query,
         ...errorFields(error),
         ...(error instanceof OpenAlexError
           ? { kind: error.kind, serviceCode: error.serviceCode, serviceMessage: error.serviceMessage, body: error.body }
