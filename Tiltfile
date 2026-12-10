@@ -66,16 +66,19 @@ elif worker:
     checkout_name = worker + '.' + PORTLESS_BASE
 else:
     checkout_name = None
-# The main checkout's callback comes from .env. It must be the app. name, which is registered in WorkOS by hand.
-# This is a warning only: the owner may run a different URL.
+# The main checkout's callback is the app. name on port 1355. It must be registered in WorkOS by hand.
 MAIN_CALLBACK = 'http://app.citations-needed.localhost:1355/callback'
-if git_dir == git_common_dir and values['WORKOS_REDIRECT_URI'] != MAIN_CALLBACK:
-    warn("The main checkout's WORKOS_REDIRECT_URI in .env must be %s, and that callback must be registered in WorkOS, or sign-in fails." % MAIN_CALLBACK)
 app_name = ('app.' + checkout_name) if checkout_name else None
 storybook_name = ('storybook.' + checkout_name) if checkout_name else None
-# A worktree's app returns to its own callback, through compose.yaml's WORKOS_REDIRECT_URI override. The main
-# checkout leaves it empty, so the value in .env applies. Each worker must register this callback in WorkOS by hand.
-os.putenv('PORTLESS_CALLBACK', ('http://%s.localhost:%s/callback' % (app_name, PORTLESS_PORT)) if git_dir != git_common_dir and app_name else '')
+# Every checkout's app returns to its own callback, through compose.yaml's WORKOS_REDIRECT_URI override, so
+# .env's value is not used under Tilt. Each callback must be registered in WorkOS by hand.
+if git_dir == git_common_dir:
+    callback = MAIN_CALLBACK
+elif app_name:
+    callback = 'http://%s.localhost:%s/callback' % (app_name, PORTLESS_PORT)
+else:
+    callback = ''
+os.putenv('PORTLESS_CALLBACK', callback)
 
 docker_compose('compose.yaml')
 
