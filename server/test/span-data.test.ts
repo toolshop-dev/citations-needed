@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { users } from '../src/db/schema.ts'
+import { span, users } from '../src/db/schema.ts'
 import { createArgument } from '../src/data/argument.ts'
 import { createBookmark, getBookmark } from '../src/data/bookmark.ts'
 import { createClaim } from '../src/data/claim.ts'
@@ -196,3 +196,67 @@ describe('criterion 8: a bookmark of another owner cannot be linked', () => {
   })
 })
 
+
+describe('criterion A1: the database refuses a second span over one range of one argument', () => {
+  it('rejects a direct insert of a span over the same argument and range', async () => {
+    const arg = await createArgument(ctx.db, alice, 'Coffee', TEXT)
+    await createSpan(ctx.db, alice, arg, 0, 21)
+    await expect(
+      ctx.db.insert(span).values({
+        ownerId: alice,
+        argumentId: arg,
+        startOffset: 0,
+        endOffset: 21,
+        quote: sliceOf(TEXT, 0, 21),
+        status: 'found',
+      }),
+    ).rejects.toThrow()
+    expect(await listSpans(ctx.db, alice, arg)).toHaveLength(1)
+  })
+})
+
+describe('criterion A2: concurrent creates of one range make one span', () => {
+  it('resolves two concurrent createSpan calls for one range to one id and one row', async () => {
+    const arg = await createArgument(ctx.db, alice, 'Coffee', TEXT)
+    const [a, b] = await Promise.all([createSpan(ctx.db, alice, arg, 0, 21), createSpan(ctx.db, alice, arg, 0, 21)])
+    expect(a).toBe(b)
+    expect(await listSpans(ctx.db, alice, arg)).toHaveLength(1)
+  })
+})
+
+describe('criterion A4: relocation that lands two spans on one occurrence merges them', () => {
+  it('leaves one span holding the claim and the bookmark links of both, and does not throw', async () => {
+    const arg = await createArgument(ctx.db, alice, 'Coffee', TEXT)
+    const claimA = await createClaim(ctx.db, alice, arg, 'Coffee is healthy.')
+    const claimB = await createClaim(ctx.db, alice, arg, 'Coffee helps health.')
+    const first = await createSpan(ctx.db, alice, arg, 0, 18)
+    const second = await createSpan(ctx.db, alice, arg, TEXT.lastIndexOf('Coffee is healthy.'), TEXT.length)
+    await linkSpanToClaim(ctx.db, alice, first, claimA)
+    await linkSpanToClaim(ctx.db, alice, second, claimB)
+    const work = await upsertWork(ctx.db, alice, 'W1', '10.1000/w1', 'A cohort study')
+    const run = await createRun(ctx.db, alice, claimA, ['q'])
+    const bookmark = await createBookmark(ctx.db, alice, run, work, { claim: 'Coffee is healthy.' })
+    await linkSpanToBookmark(ctx.db, alice, second, bookmark)
+
+    await relocateSpans(ctx.db, alice, arg, 'Coffee is healthy. Cohorts agree on this. Tea.')
+
+    const spans = await listSpans(ctx.db, alice, arg)
+    expect(spans).toHaveLength(1)
+    expect(spans[0]).toMatchObject({ id: first, start: 0, end: 18, status: 'found' })
+    expect(spans[0].claims.map((c) => c.id).sort()).toEqual([claimA, claimB].sort())
+    expect(spans[0].bookmarks.map((b) => b.id)).toEqual([bookmark])
+  })
+
+  it('swaps two spans whose ranges trade places, without a unique-key clash', async () => {
+    const swapText = 'Alpha. Gamma.'
+    const arg = await createArgument(ctx.db, alice, 'Swap', swapText)
+    const alpha = await createSpan(ctx.db, alice, arg, 0, 5)
+    const gamma = await createSpan(ctx.db, alice, arg, 7, 12)
+    await relocateSpans(ctx.db, alice, arg, 'Gamma. Alpha.')
+    const spans = await listSpans(ctx.db, alice, arg)
+    expect(spans.map((s) => [s.id, s.start, s.end, s.status])).toEqual([
+      [gamma, 0, 5, 'found'],
+      [alpha, 7, 12, 'found'],
+    ])
+  })
+})

@@ -194,6 +194,25 @@ describe('POST /api/arguments/:id/structure', () => {
     expect(lost).toMatchObject({ start: 0, end: 26, quote: 'Caffeine blocks adenosine.', status: 'lost' })
   })
 
+  it('stores nothing when re-finding the spans fails: the claim tree and the span offsets roll back together (A3)', async () => {
+    const moved = await createArgument(ctx.db, aliceId, 'Caffeine', 'Caffeine blocks adenosine. Focus follows.')
+    const movedSpan = await createSpan(ctx.db, aliceId, moved, 0, 26)
+    await ctx.db.update(argumentTable).set({ text: 'Focus follows. Caffeine blocks adenosine.' }).where(eq(argumentTable.id, moved))
+    // A trigger on span updates forces the relocation to fail after the claim tree has been written.
+    await ctx.client.exec(`
+      CREATE FUNCTION fail_span_update() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'forced failure'; END $$;
+      CREATE TRIGGER fail_span BEFORE UPDATE ON span FOR EACH ROW EXECUTE FUNCTION fail_span_update();`)
+    try {
+      expect((await post(`/api/arguments/${moved}/structure`, ALICE)).status).toBe(502)
+    } finally {
+      await ctx.client.exec('DROP TRIGGER fail_span ON span; DROP FUNCTION fail_span_update();')
+    }
+    const claims = await ctx.db.select({ id: claim.id }).from(claim).where(eq(claim.argumentId, moved))
+    expect(claims).toHaveLength(0)
+    const [kept] = await listSpans(ctx.db, aliceId, moved)
+    expect(kept).toMatchObject({ id: movedSpan, start: 0, end: 26, status: 'found' })
+  })
+
   it('a second user gets 404 for an argument they do not hold, and no model call is made', async () => {
     const before = model.doGenerateCalls.length
     const res = await post(`/api/arguments/${argumentId}/structure`, BOB)
