@@ -32,7 +32,15 @@ export type ServerClaim = {
   hasReading?: boolean
 }
 
-export type ArgumentDetail = { id: number; title: string; text: string; claims: ServerClaim[]; spans?: ArgumentSpan[] }
+// structureSource is the stage source saved with the claim tree; null when none was recorded.
+export type ArgumentDetail = {
+  id: number
+  title: string
+  text: string
+  claims: ServerClaim[]
+  spans?: ArgumentSpan[]
+  structureSource: StageSource | null
+}
 
 export type Candidate = {
   id: string

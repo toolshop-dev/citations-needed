@@ -1,7 +1,7 @@
 // The arguments, reading and bookmarks routes. Each route checks the DB user first, so a request
 // without credentials never reaches the data layer.
 import express, { type NextFunction, type Request, type Response, type Router } from 'express'
-import { argumentTitle, createArgument, getArgument, listArgumentSummaries } from '../data/argument.ts'
+import { argumentTitle, createArgument, getArgument, listArgumentSummaries, parseStructureSource } from '../data/argument.ts'
 import {
   addBookmarkNote,
   argumentIdOfBookmark,
@@ -118,6 +118,7 @@ export function createArgumentsRouter({ db }: { db: Database }): Router {
         text: found.text,
         claims: rows.map((row) => ({ ...toClaimFields(row), hasReading: row.hasReading })),
         spans,
+        structureSource: parseStructureSource(found.structureSourceJson),
       })
     } catch (error) {
       sendFailure(res, error)

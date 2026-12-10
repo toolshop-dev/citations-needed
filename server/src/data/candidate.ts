@@ -2,7 +2,7 @@ import { and, asc, desc, eq, inArray, ne } from 'drizzle-orm'
 import type { Database } from '../db/client.ts'
 import { claim, run, runCandidate, work, workLink } from '../db/schema.ts'
 import type { Candidate, Reading, ReadingStages } from '../pipeline/find-reading.ts'
-import type { StageSource } from '../pipeline/stage.ts'
+import { isStageSource } from '../pipeline/stage.ts'
 import { NotFoundError } from './errors.ts'
 import { upsertWork } from './work.ts'
 
@@ -70,13 +70,6 @@ export function storeReading(
     }
     return created.id
   })
-}
-
-// One stage's source as the reading writes it: a boolean cached flag and the time string of the call.
-function isStageSource(value: unknown): value is StageSource {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
-  const source = value as Record<string, unknown>
-  return typeof source.cached === 'boolean' && typeof source.calledAt === 'string'
 }
 
 /**

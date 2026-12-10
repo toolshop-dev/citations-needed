@@ -28,6 +28,8 @@ export const argument = pgTable(
     ownerId: integer('owner_id').notNull().references(() => users.id),
     title: text('title').notNull(),
     text: text('text').notNull(),
+    // The structure stage source ({ cached, calledAt }) of the run that stored this argument's claim tree. Null when none was recorded.
+    structureSourceJson: jsonb('structure_source_json'),
     createdAt: createdAt(),
   },
   (t) => [index('argument_owner').on(t.ownerId)],

@@ -257,3 +257,28 @@ describe("criterion B4: a second claim on the same passage", () => {
     expect(within(list).getByText("Coffee is a drink.")).toBeTruthy()
   })
 })
+
+describe("the structure source on a loaded argument (saved with the claim tree)", () => {
+  it("shows From cache, saved <time> for an argument loaded with claims and a saved structure source", async () => {
+    const savedAt = "2026-12-08T10:00:00.000Z"
+    renderApp("#/arguments/7", {
+      "GET /api/arguments/:id": () => json({ ...ARGUMENT, structureSource: { cached: true, calledAt: savedAt } }),
+    })
+    expect(await within(await claimsRegion()).findByText(`From cache, saved ${shortDateTime(savedAt)}`)).toBeTruthy()
+  })
+
+  it("shows Fresh call at <time> for a loaded argument whose saved structure source is a fresh call", async () => {
+    renderApp("#/arguments/7", {
+      "GET /api/arguments/:id": () => json({ ...ARGUMENT, structureSource: STAGE_FRESH }),
+    })
+    expect(await within(await claimsRegion()).findByText(`Fresh call at ${shortDateTime(STAGE_FRESH.calledAt)}`)).toBeTruthy()
+  })
+
+  it("shows no source line for a loaded argument whose structureSource is null", async () => {
+    renderApp("#/arguments/7", {
+      "GET /api/arguments/:id": () => json({ ...ARGUMENT, structureSource: null }),
+    })
+    expect(await within(await claimsRegion()).findByText("Coffee improves focus.", { exact: false })).toBeTruthy()
+    expect(screen.queryByText(/From cache, saved|Fresh call at/)).toBeNull()
+  })
+})

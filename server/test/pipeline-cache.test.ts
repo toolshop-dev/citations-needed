@@ -237,3 +237,45 @@ describe('POST /api/claims/:id/reading: the model cache (A4)', () => {
     expect(got.stages).toEqual(second.stages)
   })
 })
+
+describe('the structure source on the argument (structure_source_json)', () => {
+  type Source = { cached: boolean; calledAt: string }
+  const storedSource = async (argumentId: number): Promise<unknown> =>
+    (await ctx.client.query<{ structure_source_json: unknown }>(
+      `select structure_source_json from argument where id = $1`,
+      [argumentId],
+    )).rows[0].structure_source_json
+  const getArgumentBody = async (argumentId: number) =>
+    (await (await fetch(`${base}/api/arguments/${argumentId}`, { headers: { Cookie: sessionCookie(ALICE) } })).json()) as {
+      structureSource: Source | null
+    }
+
+  it('a structure run that stores the claim tree saves its stage source, and GET returns it', async () => {
+    const argumentId = await createArgument(ctx.db, aliceId, 'Tea', 'Tea calms. A structure source test S1.')
+    const res = (await (await post(`/api/arguments/${argumentId}/structure`, ALICE)).json()) as { stage: Source }
+
+    expect(await storedSource(argumentId)).toEqual({ cached: false, calledAt: res.stage.calledAt })
+    expect((await getArgumentBody(argumentId)).structureSource).toEqual(res.stage)
+  })
+
+  it('a repeat structure request that answers with the stored claims does not overwrite the saved source', async () => {
+    const argumentId = await createArgument(ctx.db, aliceId, 'Tea', 'Tea calms. A structure source test S3.')
+    const first = (await (await post(`/api/arguments/${argumentId}/structure`, ALICE)).json()) as { stage: Source }
+    const saved = await storedSource(argumentId)
+
+    const second = (await (await post(`/api/arguments/${argumentId}/structure`, ALICE)).json()) as { stage: Source }
+
+    expect(second.stage.cached).toBe(true)
+    expect(await storedSource(argumentId)).toEqual(saved)
+    expect(saved).toEqual({ cached: false, calledAt: first.stage.calledAt })
+    expect((await getArgumentBody(argumentId)).structureSource).toEqual({ cached: false, calledAt: first.stage.calledAt })
+  })
+
+  it('GET returns structureSource null when none was recorded, and null for a stored value of the wrong shape', async () => {
+    const argumentId = await createArgument(ctx.db, aliceId, 'Tea', 'Tea calms. A structure source test S4.')
+    expect((await getArgumentBody(argumentId)).structureSource).toBeNull()
+
+    await ctx.client.query(`update argument set structure_source_json = '{"cached":"yes","calledAt":5}' where id = $1`, [argumentId])
+    expect((await getArgumentBody(argumentId)).structureSource).toBeNull()
+  })
+})

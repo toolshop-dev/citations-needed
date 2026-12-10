@@ -41,7 +41,7 @@ type View =
   | { kind: "structuring"; argument: ArgumentDetail }
   | { kind: "structure-error"; argument: ArgumentDetail }
   | { kind: "no-claims"; argument: ArgumentDetail }
-  // structureSource is where the structure reply came from, when it was made in this visit; a view loaded from saved claims has none.
+  // structureSource is where the claim tree came from: the structure call made in this visit, or the source saved with a loaded argument.
   | { kind: "ready"; argument: ArgumentDetail; claims: Claim[]; savedIds: string[]; structureSource?: StageSource }
 
 type Pane = { claimId: string; status: "searching" | "ready" | "error"; reading?: ReadingRun } | null
@@ -90,7 +90,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
       (argument) => {
         if (latest.current !== token) return
         if (argument.claims.length > 0) {
-          setView({ kind: "ready", argument, ...buildClaimList(argument.claims) })
+          setView({ kind: "ready", argument, ...buildClaimList(argument.claims), structureSource: argument.structureSource ?? undefined })
         } else if (structure) {
           // The URL flag is spent once structuring starts, so a reload does not run it again.
           history.replaceState(null, "", `#/arguments/${id}`)

@@ -1,6 +1,7 @@
 import { and, asc, eq, sql } from 'drizzle-orm'
 import { type Database, queryRows } from '../db/client.ts'
 import { argument, claim } from '../db/schema.ts'
+import type { StageSource } from '../pipeline/stage.ts'
 import { NotFoundError } from './errors.ts'
 import { relocateSpansIn } from './span.ts'
 
@@ -70,7 +71,8 @@ export function storeClaimTree(
 
 /**
  * Stores a structured tree and re-finds the argument's spans against the text the tree was built from, in one
- * transaction. If either write fails, neither is kept. Returns the stored id for each model id.
+ * transaction. With a source, the structure stage source is saved on the argument in the same transaction, so the
+ * argument view can say where the tree came from after a reload. If any write fails, none is kept. Returns the stored id for each model id.
  */
 export function storeStructure(
   db: Database,
@@ -78,10 +80,14 @@ export function storeStructure(
   argumentId: number,
   text: string,
   claims: TreeClaim[],
+  source?: StageSource,
 ): Promise<Map<string, number>> {
   return db.transaction(async (tx) => {
     const stored = await storeClaimTreeIn(tx, ownerId, argumentId, claims)
     await relocateSpansIn(tx, ownerId, argumentId, text)
+    if (source) {
+      await tx.update(argument).set({ structureSourceJson: source }).where(and(eq(argument.id, argumentId), eq(argument.ownerId, ownerId)))
+    }
     return stored
   })
 }

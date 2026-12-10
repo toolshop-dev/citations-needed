@@ -6,6 +6,13 @@ import type { PipelineConfig, Stage } from './config.ts'
 // Where a stage's reply came from. calledAt is when the model was called: for a cache hit, the time of the original call.
 export type StageSource = { cached: boolean; calledAt: string }
 
+// Checks a value is a stage source: a boolean cached flag and the time string of the call. Stored JSON is checked with it before it leaves the server.
+export function isStageSource(value: unknown): value is StageSource {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+  const source = value as Record<string, unknown>
+  return typeof source.cached === 'boolean' && typeof source.calledAt === 'string'
+}
+
 // The only function in the pipeline that calls a model. Its reply is the text and where it came from.
 export type CallResult = StageSource & { text: string }
 export type Call = (prompt: string) => Promise<CallResult>

@@ -113,8 +113,9 @@ export function createPipelineRouter({ db, pipeline }: { db: Database; pipeline:
       if (existing.length > 0) {
         return res.json({ claims: existing.map((row) => toClaim(row)), stage: source })
       }
-      // The tree and the re-found spans are stored together: a span whose passage moved is kept, one whose passage changed is marked lost.
-      const stored = await storeStructure(db, ownerId, argumentId, found.text, claims)
+      // The tree, the re-found spans and this run's stage source are stored together: a span whose passage moved is kept, one whose passage changed is marked lost.
+      // The source is saved only with a new tree, so it always describes the stored claims.
+      const stored = await storeStructure(db, ownerId, argumentId, found.text, claims, source)
       res.json({ claims: claims.map((c) => ({ ...c, id: String(stored.get(c.id)) })), stage: source })
     } catch (error) {
       sendFailure(res, 'structure', error)

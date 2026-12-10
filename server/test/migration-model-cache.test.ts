@@ -20,12 +20,13 @@ afterEach(async () => {
 
 describe('model cache: migration 0013 on a database at 0012', () => {
   it('keeps every existing row, adds model_cache, and leaves run.stage_sources_json null for the old runs', { timeout: 60_000 }, async () => {
-    // A copy of the migrations without 0013, so the database is at the state before this change.
+    // A copy of the migrations without 0013 and 0014, so the database is at the state before 0013. The migrator only applies
+    // entries newer than the last applied one, so 0014 must not be in the copy either.
     scratch = mkdtempSync(path.join(tmpdir(), 'cn-cache-'))
     cpSync(drizzleDir, scratch, { recursive: true })
     const journalPath = path.join(scratch, 'meta/_journal.json')
     const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: Array<{ tag: string }> }
-    journal.entries = journal.entries.filter((e) => !e.tag.startsWith('0013_'))
+    journal.entries = journal.entries.filter((e) => !e.tag.startsWith('0013_') && !e.tag.startsWith('0014_'))
     writeFileSync(journalPath, JSON.stringify(journal))
 
     client = new PGlite()

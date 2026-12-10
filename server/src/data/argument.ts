@@ -1,6 +1,7 @@
 import { and, asc, eq, sql } from 'drizzle-orm'
 import { type Database, queryRows } from '../db/client.ts'
 import { argument } from '../db/schema.ts'
+import { isStageSource, type StageSource } from '../pipeline/stage.ts'
 
 export const TITLE_MAX = 120
 
@@ -74,9 +75,18 @@ export async function getArgument(db: Database, ownerId: number, id: number) {
       ownerId: argument.ownerId,
       title: argument.title,
       text: argument.text,
+      structureSourceJson: argument.structureSourceJson,
       createdAt: argument.createdAt,
     })
     .from(argument)
     .where(and(eq(argument.ownerId, ownerId), eq(argument.id, id)))
   return found
+}
+
+/**
+ * The structure stage source saved with an argument's claim tree, or null when none was recorded or the stored value
+ * is not a stage source. Checked on read, so a malformed row never reaches the client.
+ */
+export function parseStructureSource(value: unknown): StageSource | null {
+  return isStageSource(value) ? { cached: value.cached, calledAt: value.calledAt } : null
 }
