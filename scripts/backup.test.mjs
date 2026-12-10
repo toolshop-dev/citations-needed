@@ -275,19 +275,20 @@ test('restore.sh refuses the live database name, POSTGRES_DB or citations_needed
   }
 })
 
-test('restore.sh refuses a DATABASE_URL whose query string sets dbname, in any letter case, and runs no tool', () => {
+test('restore.sh refuses a DATABASE_URL with any query string, including percent-encoded dbname, and runs no tool', () => {
   const urls = [
-    'postgres://postgres:zz-pg-pass@db:5432/citations_needed?dbname=citations_restore_check',
-    'postgres://postgres:zz-pg-pass@db:5432/citations_staging?DBName=citations_restore_check',
-    'postgres://postgres:zz-pg-pass@db:5432/citations_staging?sslmode=require&dbname=citations_needed',
+    'postgres://postgres:zz-pg-pass@db:5432/citations_staging?dbn%61me=citations_restore_check',
+    'postgres://postgres:zz-pg-pass@db:5432/citations_staging?dbname=citations_restore_check',
+    'postgres://postgres:zz-pg-pass@db:5432/citations_needed?DBName=citations_staging',
+    'postgres://postgres:zz-pg-pass@db:5432/citations_staging?sslmode=disable',
   ]
   for (const url of urls) {
     withFixture({}, (fx) => {
       const result = run('restore.sh', fx, { ...goodEnv(), DATABASE_URL: url }, ['backups/citations-needed-x.dump'])
       assert.notEqual(result.status, 0, url)
-      assert.match(result.stderr, /dbname/, url)
+      assert.match(result.stderr, /DATABASE_URL has a query string; restore\.sh takes only a URL with a database path/, url)
       assert.equal(logOf(fx).length, 0, `${url}: no tool may run`)
-      assert.doesNotMatch(`${result.stdout}${result.stderr}`, /zz-pg-pass/)
+      assert.doesNotMatch(`${result.stdout}${result.stderr}`, /zz-pg-pass|sslmode|citations_restore_check|dbn%61me/)
     })
   }
 })

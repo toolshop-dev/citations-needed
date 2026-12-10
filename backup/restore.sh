@@ -21,30 +21,25 @@ done
 SCRATCH_DB=citations_restore_check
 LIVE_DB=${POSTGRES_DB:-citations_needed}
 
-# DATABASE_URL is postgres://user:password@host:port/name, optionally followed by ?options.
-# Split it around the database name, so the scratch database goes on the same server.
-query=""
+# DATABASE_URL is postgres://user:password@host:port/name. Split it around the database name, so the
+# scratch database goes on the same server. A query string is refused: libpq can take a database name
+# from a query key (even percent-encoded), which the path checks below would not see.
 case "$DATABASE_URL" in
-  *\?*) query="?${DATABASE_URL#*\?}" ;;
+  *\?*) fail "DATABASE_URL has a query string; restore.sh takes only a URL with a database path" ;;
 esac
-without_query=${DATABASE_URL%%\?*}
-rest=${without_query#*://}
+rest=${DATABASE_URL#*://}
 case "$rest" in
   */*) ;;
   *) fail "DATABASE_URL has no database name" ;;
 esac
-server_url=${without_query%/*}
-name=${without_query##*/}
+server_url=${DATABASE_URL%/*}
+name=${DATABASE_URL##*/}
 [ -n "$name" ] || fail "DATABASE_URL has no database name"
-# libpq lets a dbname= query parameter override the path name, so any such parameter is refused.
-case "$query" in
-  *[Dd][Bb][Nn][Aa][Mm][Ee]=*) fail "refusing to run: DATABASE_URL sets dbname in its query string, which overrides the database name" ;;
-esac
 [ "$name" != "$LIVE_DB" ] || fail "refusing to run: DATABASE_URL names the live database $LIVE_DB"
 [ "$name" != "$SCRATCH_DB" ] || fail "refusing to run: DATABASE_URL names $SCRATCH_DB, which is the scratch database"
 
-ADMIN_URL="$server_url/postgres$query"
-SCRATCH_URL="$server_url/$SCRATCH_DB$query"
+ADMIN_URL="$server_url/postgres"
+SCRATCH_URL="$server_url/$SCRATCH_DB"
 ENDPOINT="https://s3.$BACKUP_REGION.scaleway.com"
 export AWS_ACCESS_KEY_ID="$SCW_ACCESS_KEY"
 export AWS_SECRET_ACCESS_KEY="$SCW_SECRET_KEY"
