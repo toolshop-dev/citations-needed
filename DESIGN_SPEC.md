@@ -93,9 +93,9 @@ States:
 
 ### 5.4 Claim tree
 
-Purpose: show the argument's claims, nested, with what each one needs.
+Purpose: show the argument's claims, one level, with what each one needs.
 
-Each claim is a row. A claim with sub-claims is collapsible; a leaf is not. Top-level claims start open. Nested claims start closed.
+Each claim is a row in one flat list. There is no nesting and nothing collapses.
 
 Each claim shows:
 - the claim text, in full;
