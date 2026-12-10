@@ -19,6 +19,7 @@ COPY --from=server-build /src/server/package.json ./
 COPY --from=server-build /src/server/node_modules ./node_modules
 COPY --from=server-build /src/server/dist ./dist
 COPY --from=server-build /src/server/drizzle ./drizzle
+COPY --from=server-build /src/server/seed ./seed
 COPY --from=web-build /src/web/dist /app/web/dist
 USER node
 EXPOSE 3000

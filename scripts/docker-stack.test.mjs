@@ -94,6 +94,10 @@ test('the image starts the server only; migrations run in the migrate service', 
   assert.equal(cmd, '["node", "dist/index.js"]')
 })
 
+test('the runtime image copies the owner seed that migrate reads', () => {
+  assert.match(read('Dockerfile'), /^COPY --from=server-build \/src\/server\/seed \.\/seed$/m)
+})
+
 test('the image never copies .env, and .dockerignore excludes it (guard)', () => {
   assert.doesNotMatch(read('Dockerfile'), /^COPY .*\.env\b/m)
   assert.match(read('.dockerignore'), /^\.env$/m)
