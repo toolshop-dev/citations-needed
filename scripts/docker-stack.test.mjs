@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -301,6 +301,93 @@ test('.dockerignore also excludes nested and suffixed env files, such as web/.en
   const ignore = read('.dockerignore')
   assert.match(ignore, /^\*\*\/\.env\.\*$/m)
   assert.match(ignore, /^\.env$/m)
+})
+
+// Resolves compose.yaml with the production overlay in a scratch copy and the placeholder .env.
+// The Caddyfile and the backup/ build context are copied too, so their paths resolve as on the host.
+function prodConfig() {
+  const dir = mkdtempSync(path.join(tmpdir(), 'stack-config-'))
+  try {
+    for (const file of ['compose.yaml', 'compose.prod.yaml', 'Dockerfile', 'Caddyfile']) copyFileSync(path.join(root, file), path.join(dir, file))
+    cpSync(path.join(root, 'backup'), path.join(dir, 'backup'), { recursive: true })
+    copyFileSync(path.join(root, '.env.example'), path.join(dir, '.env'))
+    const args = ['-f', 'compose.yaml', '-f', 'compose.prod.yaml']
+    const result = spawnSync('docker', ['compose', ...args, 'config', '--format', 'json'], { cwd: dir, encoding: 'utf8' })
+    assert.equal(result.status, 0, result.stderr)
+    return JSON.parse(result.stdout)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+// "host_ip:published:target" for each port; an empty host_ip means all interfaces.
+const portsOf = (svc) => (svc.ports ?? []).map((p) => `${p.host_ip ?? ''}:${p.published}:${p.target}`)
+
+test('compose.prod.yaml adds caddy and backup to db, migrate and app', { skip: skipNoDocker }, () => {
+  const cfg = prodConfig()
+  for (const name of ['db', 'migrate', 'app', 'caddy', 'backup']) service(cfg, name)
+})
+
+test('only caddy publishes on all interfaces, on 80 and 443; app stays on loopback; db, migrate and backup publish nothing', { skip: skipNoDocker }, () => {
+  const cfg = prodConfig()
+  assert.deepEqual(portsOf(service(cfg, 'caddy')), [':80:80', ':443:443'])
+  assert.deepEqual(portsOf(service(cfg, 'app')), ['127.0.0.1:3000:3000'])
+  for (const name of ['db', 'migrate', 'backup']) assert.deepEqual(portsOf(service(cfg, name)), [], name)
+})
+
+test('caddy uses caddy:2-alpine, reads SITE_ADDRESS, mounts the Caddyfile read-only, keeps data in named volumes and waits for app', { skip: skipNoDocker }, () => {
+  const cfg = prodConfig()
+  const caddy = service(cfg, 'caddy')
+  assert.equal(caddy.image, 'caddy:2-alpine')
+  assert.ok(Object.hasOwn(caddy.environment ?? {}, 'SITE_ADDRESS'), 'caddy must get SITE_ADDRESS')
+  const volumes = caddy.volumes ?? []
+  const mount = volumes.find((v) => v.target === '/etc/caddy/Caddyfile')
+  assert.ok(mount && String(mount.source).endsWith('/Caddyfile') && mount.read_only === true, 'Caddyfile must be mounted read-only')
+  assert.ok(volumes.some((v) => v.type === 'volume' && v.source === 'caddy_data' && v.target === '/data'), 'caddy_data at /data')
+  assert.ok(volumes.some((v) => v.type === 'volume' && v.source === 'caddy_config' && v.target === '/config'), 'caddy_config at /config')
+  assert.ok(Object.hasOwn(cfg.volumes ?? {}, 'caddy_data') && Object.hasOwn(cfg.volumes ?? {}, 'caddy_config'), 'top-level caddy volumes')
+  assert.ok(caddy.depends_on?.app, 'caddy must wait for app')
+})
+
+test('Caddyfile reverse-proxies the SITE_ADDRESS site to app:3000', () => {
+  assert.match(read('Caddyfile'), /^\{\$SITE_ADDRESS\} \{\n\s+reverse_proxy app:3000\n\}\n?$/)
+})
+
+test('the Caddyfile validates with caddy validate', { skip: skipNoDocker }, () => {
+  const result = spawnSync(
+    'docker',
+    ['run', '--rm', '-e', 'SITE_ADDRESS=example.com', '-v', `${path.join(root, 'Caddyfile')}:/etc/caddy/Caddyfile:ro`, 'caddy:2-alpine', 'caddy', 'validate', '--config', '/etc/caddy/Caddyfile'],
+    { encoding: 'utf8' },
+  )
+  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`)
+})
+
+test('backup waits for a healthy db, takes the same DATABASE_URL as migrate, runs nightly.sh, restarts unless stopped and publishes no port', { skip: skipNoDocker }, () => {
+  const cfg = prodConfig()
+  const backup = service(cfg, 'backup')
+  assert.equal(backup.depends_on?.db?.condition, 'service_healthy')
+  assert.equal(backup.environment?.DATABASE_URL, service(cfg, 'migrate').environment?.DATABASE_URL)
+  assert.deepEqual(backup.command, ['/usr/local/bin/nightly.sh'])
+  assert.equal(backup.restart, 'unless-stopped')
+  assert.ok(String(backup.build?.context).endsWith('/backup'), 'backup builds from ./backup')
+  assert.deepEqual(portsOf(backup), [])
+  for (const key of ['BACKUP_BUCKET', 'BACKUP_REGION', 'BACKUP_RETENTION_DAYS', 'SCW_ACCESS_KEY', 'SCW_SECRET_KEY']) {
+    assert.ok(Object.hasOwn(backup.environment ?? {}, key), `backup must get ${key}`)
+  }
+})
+
+test('compose.prod.yaml has no literal password in any DATABASE_URL or POSTGRES_PASSWORD value', () => {
+  const text = read('compose.prod.yaml')
+  assert.doesNotMatch(text, /^\s*POSTGRES_PASSWORD:\s*(?!\$\{)\S/m)
+  assert.doesNotMatch(text, /postgres:postgres/)
+  assert.doesNotMatch(text, /postgres:(?!\$\{)[^@\s"']+@/)
+})
+
+test('compose.prod.yaml reads the backup, Scaleway and site values with ${NAME:?} so a missing one stops compose', () => {
+  const text = read('compose.prod.yaml')
+  for (const name of ['SITE_ADDRESS', 'BACKUP_BUCKET', 'BACKUP_REGION', 'BACKUP_RETENTION_DAYS', 'SCW_ACCESS_KEY', 'SCW_SECRET_KEY']) {
+    assert.match(text, new RegExp(`\\$\\{${name}:\\?`), name)
+  }
 })
 
 test('the scratch directories these tests create are removed', () => {

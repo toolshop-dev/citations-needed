@@ -1,0 +1,44 @@
+# Production overlay. Use with the base file: docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+# Adds Caddy (TLS on 80 and 443) and the nightly backup service. compose.yaml is unchanged, so the Tilt stack keeps its shape.
+# Secrets come from .env (copy .env.example). Scaleway values are placeholders until the owner sets them.
+services:
+  db:
+    restart: unless-stopped
+
+  app:
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+  backup:
+    build:
+      context: ./backup
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgres://postgres:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/citations_needed"
+      BACKUP_BUCKET: ${BACKUP_BUCKET:?set BACKUP_BUCKET in .env}
+      BACKUP_REGION: ${BACKUP_REGION:?set BACKUP_REGION in .env}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:?set BACKUP_RETENTION_DAYS in .env}
+      SCW_ACCESS_KEY: ${SCW_ACCESS_KEY:?set SCW_ACCESS_KEY in .env}
+      SCW_SECRET_KEY: ${SCW_SECRET_KEY:?set SCW_SECRET_KEY in .env}
+    command: ["/usr/local/bin/nightly.sh"]
+
+volumes:
+  caddy_data:
+  caddy_config:
