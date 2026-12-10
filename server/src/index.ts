@@ -3,7 +3,7 @@ import { createApp } from './app.ts'
 import { loadConfig } from './config.ts'
 import { createDatabase } from './db/client.ts'
 import { logger } from './log.ts'
-import { setKnownSecrets } from './redact.ts'
+import { configuredSecrets, setKnownSecrets } from './redact.ts'
 import { createSessionService } from './session.ts'
 import { createJsonGet } from './openalex/client.ts'
 import { openAlexConfig } from './openalex/config.ts'
@@ -24,7 +24,7 @@ try {
 
 // Every configured secret is removed from log output, wherever it appears. The OpenAlex key is read once here.
 const openAlex = openAlexConfig(process.env)
-setKnownSecrets([config.workos.apiKey, config.workos.cookiePassword, config.anthropicApiKey, openAlex.apiKey])
+setKnownSecrets(configuredSecrets(config, openAlex))
 
 const { pool, db } = createDatabase(config.databaseUrl)
 const workos = new WorkOS(config.workos.apiKey)

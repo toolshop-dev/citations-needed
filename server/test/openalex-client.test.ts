@@ -2,6 +2,7 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo, Socket } from 'node:net'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createJsonGet, OpenAlexError, type Query } from '../src/openalex/client.ts'
+import { setKnownSecrets } from '../src/redact.ts'
 
 let server: Server
 let sockets: Socket[]
@@ -88,3 +89,18 @@ describe('OpenAlex client: a failed answer', () => {
   })
 })
 
+
+describe('OpenAlex client: a mailto echoed in prose', () => {
+  it('a 400 body that repeats the configured mailto in prose carries [redacted] in its place', async () => {
+    const MAILTO = 'pool-contact@example.test'
+    setKnownSecrets([MAILTO])
+    try {
+      const error = await failingOpenAlex(400, JSON.stringify({ error: 'bad_request', message: `mailto ${MAILTO} is not accepted` }))
+      const carried = [error.message, error.body, error.serviceMessage].join(' ')
+      expect(carried).not.toContain(MAILTO)
+      expect(error.serviceMessage).toBe('mailto [redacted] is not accepted')
+    } finally {
+      setKnownSecrets([])
+    }
+  })
+})

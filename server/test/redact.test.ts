@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { redact, setKnownSecrets } from '../src/redact.ts'
+import { configuredSecrets, redact, setKnownSecrets } from '../src/redact.ts'
 import { logger, withRequestId } from '../src/log.ts'
 
 afterEach(() => {
@@ -73,5 +73,22 @@ describe('redact', () => {
   it('leaves ordinary text unchanged', () => {
     const text = 'OpenAlex returned HTTP 400 for the claim about coffee and focus.'
     expect(redact(text)).toBe(text)
+  })
+})
+
+describe('configuredSecrets', () => {
+  const workos = { apiKey: 'WORKOS-KEY-LIST-1', cookiePassword: 'COOKIE-PASSWORD-LIST-2-xxxxxxxxxxxxxxxxxxxx' }
+
+  it('lists the OpenAlex mailto with the other configured secrets, so prose that repeats it is redacted', () => {
+    const secrets = configuredSecrets({ workos, anthropicApiKey: 'ANTHROPIC-LIST-3' }, { apiKey: 'OA-KEY-LIST-4', mailto: 'pool-contact@example.test' })
+    expect(secrets).toEqual(expect.arrayContaining(['pool-contact@example.test', 'OA-KEY-LIST-4', 'ANTHROPIC-LIST-3', workos.apiKey, workos.cookiePassword]))
+    setKnownSecrets(secrets)
+    expect(redact('mailto pool-contact@example.test is not accepted')).toBe('mailto [redacted] is not accepted')
+  })
+
+  it('leaves out unset values, so a missing mailto or key registers nothing', () => {
+    const secrets = configuredSecrets({ workos }, { apiKey: undefined, mailto: undefined })
+    expect(secrets).toEqual([workos.apiKey, workos.cookiePassword])
+    expect(secrets.every((value) => value.length > 0)).toBe(true)
   })
 })
