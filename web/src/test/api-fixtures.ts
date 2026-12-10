@@ -49,6 +49,11 @@ export function readingFixture(overrides: Record<string, unknown> = {}) {
       { item: CANDIDATE_B, why: "a later review", alsoSurfacedFor: [] },
     ],
     fallbackSearches: ["caffeine attention trial"],
+    // Where the plan and select replies came from: the plan from the cache, the select a fresh call.
+    stages: {
+      plan: { cached: true, calledAt: "2026-12-08T10:00:00.000Z" },
+      select: { cached: false, calledAt: "2026-12-09T09:30:00.000Z" },
+    },
     ...overrides,
   }
 }

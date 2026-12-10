@@ -17,6 +17,7 @@ const pane = (
     open
     onClose={fn()}
     onSearchAgain={fn()}
+    onSearchAgainWithoutCache={fn()}
     libraryHref="https://example.org/library-search"
     state={{ kind: 'ready' }}
     results={[]}

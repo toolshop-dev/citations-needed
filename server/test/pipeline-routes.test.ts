@@ -164,7 +164,12 @@ describe('POST /api/arguments/:id/structure', () => {
     const res = await post(`/api/arguments/${argumentId}/structure`, ALICE)
     expect(res.status).toBe(200)
 
-    const claims = (await res.json()) as Array<{ id: string; text: string; evidence: string; recency: string; sub_claims: string[] }>
+    const body = (await res.json()) as {
+      claims: Array<{ id: string; text: string; evidence: string; recency: string; sub_claims: string[] }>
+      stage: { cached: boolean; calledAt: string }
+    }
+    const claims = body.claims
+    expect(body.stage).toEqual({ cached: false, calledAt: expect.any(String) })
     expect(claims.map((c) => [c.text, c.evidence, c.recency])).toEqual([
       ['Coffee improves focus.', 'source', 'either'],
       ['Caffeine blocks adenosine.', 'statistic', 'recent'],
@@ -299,7 +304,8 @@ describe('pipeline routes: failures', () => {
     const failing = await startApp(servicesFor(stageModel({ fail: 'provider said secret-detail' })))
     try {
       const before = await ctx.db.select({ id: claim.id }).from(claim).where(eq(claim.argumentId, argumentId))
-      const res = await fetch(`${failing.base}/api/arguments/${argumentId}/structure`, {
+      // The argument was structured above, so its reply is cached: the bypass makes the failing model call happen.
+      const res = await fetch(`${failing.base}/api/arguments/${argumentId}/structure?bypassCache=true`, {
         method: 'POST',
         headers: { Cookie: sessionCookie(ALICE) },
       })
@@ -367,12 +373,14 @@ describe('AC8: a run uses the owner\'s saved model and effort for each stage', (
       expect(reading.status).toBe(200)
       const { runId } = (await reading.json()) as { runId: number }
       expect(requested).toContain('claude-opus-5-5')
-      expect(requested).toContain('model')
+      // The select stage's reply is cached from the earlier run, so only the plan stage calls a model.
+      expect(requested).toEqual(['claude-opus-5-5'])
       const [stored] = await ctx.db.select({ planModel: run.planModel, planEffort: run.planEffort }).from(run).where(eq(run.id, runId))
       expect(stored).toEqual({ planModel: 'anthropic:claude-opus-5-5', planEffort: 'high' })
 
       requested.length = 0
-      const bobStructure = await fetch(`${started.base}/api/arguments/${bobArgumentId}/structure`, {
+      // Bob's structure reply is cached from earlier, so the bypass makes the call that would show his model.
+      const bobStructure = await fetch(`${started.base}/api/arguments/${bobArgumentId}/structure?bypassCache=true`, {
         method: 'POST',
         headers: { Cookie: sessionCookie(BOB) },
       })

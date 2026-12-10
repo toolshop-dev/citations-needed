@@ -16,22 +16,25 @@ function fakeCall(text: string) {
   const prompts: string[] = []
   const call = async (prompt: string) => {
     prompts.push(prompt)
-    return { text }
+    return { text, ...fresh }
   }
   return { call, prompts }
 }
 
+// The source a fresh call reports, for fakes that answer as the Call type does.
+const fresh = { cached: false, calledAt: '2026-05-01T09:00:00.000Z' }
+
 describe('planSearches', () => {
   it('returns the trimmed queries, drops empty ones and sends searchPlanPrompt', async () => {
     const { call, prompts } = fakeCall('{"searches":[{"query":" alpha "},{"query":""},{"query":"beta"}]}')
-    const queries = await planSearches({ ...claim, sub_claims: ['SUBS'] }, { call })
+    const { queries } = await planSearches({ ...claim, sub_claims: ['SUBS'] }, { call })
     expect(queries).toEqual(['alpha', 'beta'])
     expect(prompts).toEqual([searchPlanPrompt(claim, 'SUBS')])
   })
 
   it('keeps at most three queries', async () => {
     const { call } = fakeCall('{"searches":[{"query":"a"},{"query":"b"},{"query":"c"},{"query":"d"}]}')
-    expect(await planSearches(claim, { call })).toEqual(['a', 'b', 'c'])
+    expect((await planSearches(claim, { call })).queries).toEqual(['a', 'b', 'c'])
   })
 
   it('throws when no search terms remain', async () => {

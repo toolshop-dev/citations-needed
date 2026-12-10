@@ -38,11 +38,11 @@ describe('find reading with the OpenAlex search bound', () => {
     const prompts: string[] = []
     const plan = async (prompt: string) => {
       prompts.push(prompt)
-      return { text: '{"searches":[{"query":"sample things"}]}' }
+      return { text: '{"searches":[{"query":"sample things"}]}', cached: false, calledAt: '2026-05-01T09:00:00.000Z' }
     }
     const select = async (prompt: string) => {
       prompts.push(prompt)
-      return { text: '{"selected":[{"candidate_id":"k2","why":"tests the second work"}],"fallback_searches":[]}' }
+      return { text: '{"selected":[{"candidate_id":"k2","why":"tests the second work"}],"fallback_searches":[]}', cached: false, calledAt: '2026-05-01T09:00:00.000Z' }
     }
 
     const reading = await findReading(claim, { plan, select, search })

@@ -49,7 +49,13 @@ export type Candidate = {
   openalexId: string
 }
 
-// The Reading shape the pipeline returns, with the run it was saved under.
+// Where a model reply came from: a cache hit, or a fresh call. calledAt is when the model was called; for a cache hit, the time of that original call.
+export type StageSource = { cached: boolean; calledAt: string }
+
+// The sources of a run's two model replies. select is null when there were no candidates to select from.
+export type ReadingStages = { plan: StageSource; select: StageSource | null }
+
+// The Reading shape the pipeline returns, with the run it was saved under. stages is null for a run saved before the sources were kept.
 export type ReadingRun = {
   runId: number
   queries: string[]
@@ -57,7 +63,14 @@ export type ReadingRun = {
   // alsoSurfacedFor: the texts of the owner's other claims whose runs surfaced the same work.
   selected: { item: Candidate; why: string; alsoSurfacedFor: string[] }[]
   fallbackSearches: string[]
+  stages: ReadingStages | null
 }
+
+// The structure route's answer: the claims, and where the structure reply came from.
+export type StructureResult = { claims: ServerClaim[]; stage: StageSource }
+
+// The query string that asks a pipeline route to skip the model cache and store a fresh reply in its place.
+const bypassQuery = (bypassCache: boolean | undefined) => (bypassCache ? "?bypassCache=true" : "")
 
 // The status values the server stores. The screens show their labels (see lib/bookmark-view.ts).
 export type ServerBookmarkStatus = "to_read" | "read" | "used" | "rejected"
@@ -126,11 +139,13 @@ export async function linkSpan(spanId: number, target: { claimId: number } | { b
   await request("POST", `/api/spans/${spanId}/links`, { body: target })
 }
 
-export const structureArgument = (id: string) =>
-  call<ServerClaim[]>("POST", `/api/arguments/${encodeURIComponent(id)}/structure`)
+// Structures the argument. bypassCache makes a fresh model call and replaces the cached reply.
+export const structureArgument = (id: string, options: { bypassCache?: boolean } = {}) =>
+  call<StructureResult>("POST", `/api/arguments/${encodeURIComponent(id)}/structure${bypassQuery(options.bypassCache)}`)
 
-export const findReading = (claimId: string, signal?: AbortSignal) =>
-  call<ReadingRun>("POST", `/api/claims/${encodeURIComponent(claimId)}/reading`, { signal })
+// Finds reading for a claim. bypassCache makes fresh model calls and replaces the cached replies.
+export const findReading = (claimId: string, signal?: AbortSignal, options: { bypassCache?: boolean } = {}) =>
+  call<ReadingRun>("POST", `/api/claims/${encodeURIComponent(claimId)}/reading${bypassQuery(options.bypassCache)}`, { signal })
 
 // The saved reading for a claim, or null when none has been found yet.
 export async function getSavedReading(claimId: string, signal?: AbortSignal): Promise<ReadingRun | null> {

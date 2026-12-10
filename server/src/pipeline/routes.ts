@@ -1,6 +1,6 @@
 // The pipeline's HTTP routes. Every request resolves its owner from the DB user first, so no model or
 // OpenAlex call is made for an argument or claim the caller does not hold.
-import express, { type Response, type Router } from 'express'
+import express, { type Request, type Response, type Router } from 'express'
 import { getArgument } from '../data/argument.ts'
 import { storeReading, withAlsoSurfacedFor, type RunModels } from '../data/candidate.ts'
 import { getClaim, storeStructure } from '../data/claim.ts'
@@ -65,9 +65,15 @@ export function toClaim(row: Parameters<typeof toClaimFields>[0] & { subClaimTex
 }
 
 // The stages' models and efforts for this run: the owner's saved choices, or the env defaults where none is saved.
-async function settingsFor(db: Database, ownerId: number, pipeline: PipelineServices): Promise<StageSettings> {
+// Every stage call goes through the owner's model cache; bypass skips the lookup and stores the fresh reply in its place.
+async function settingsFor(db: Database, ownerId: number, pipeline: PipelineServices, bypass: boolean): Promise<StageSettings> {
   const config = await stageConfigFor(db, ownerId, pipeline.config)
-  return { config, registry: pipeline.registry }
+  return { config, registry: pipeline.registry, cache: { db, ownerId, bypass } }
+}
+
+// The re-run switch: ?bypassCache=true on a pipeline route. Any other value leaves the cache in use.
+function bypassRequested(req: Request): boolean {
+  return req.query.bypassCache === 'true'
 }
 
 function modelsUsed(config: PipelineConfig): RunModels {
@@ -82,7 +88,8 @@ function modelsUsed(config: PipelineConfig): RunModels {
 /**
  * POST /arguments/:id/structure runs the structure stage on an argument and stores the claim tree.
  * POST /claims/:id/reading runs find reading for a claim and stores the run and its candidates.
- * Both answer with the pipeline's own output; the ids are the stored row ids, as strings.
+ * Both take ?bypassCache=true to re-run the model calls instead of using the cache. Structure answers
+ * { claims, stage } and reading answers the reading with its stages; the ids are the stored row ids, as strings.
  */
 export function createPipelineRouter({ db, pipeline }: { db: Database; pipeline: PipelineServices }): Router {
   const router = express.Router()
@@ -96,11 +103,11 @@ export function createPipelineRouter({ db, pipeline }: { db: Database; pipeline:
       const ownerId = ownerOf(res)
       const found = await getArgument(db, ownerId, argumentId)
       if (!found) return sendNotFound(res)
-      const settings = await settingsFor(db, ownerId, pipeline)
-      const claims = await runStructure(found.text, { call: stageCall('structure', settings) })
+      const settings = await settingsFor(db, ownerId, pipeline, bypassRequested(req))
+      const { claims, source } = await runStructure(found.text, { call: stageCall('structure', settings) })
       // The tree and the re-found spans are stored together: a span whose passage moved is kept, one whose passage changed is marked lost.
       const stored = await storeStructure(db, ownerId, argumentId, found.text, claims)
-      res.json(claims.map((c) => ({ ...c, id: String(stored.get(c.id)) })))
+      res.json({ claims: claims.map((c) => ({ ...c, id: String(stored.get(c.id)) })), stage: source })
     } catch (error) {
       sendFailure(res, 'structure', error)
     }
@@ -114,7 +121,7 @@ export function createPipelineRouter({ db, pipeline }: { db: Database; pipeline:
       const row = await getClaim(db, ownerId, claimId)
       if (!row) return sendNotFound(res)
       const claim = toClaim(row)
-      const settings = await settingsFor(db, ownerId, pipeline)
+      const settings = await settingsFor(db, ownerId, pipeline, bypassRequested(req))
       const reading = await findReading(claim, {
         plan: stageCall('plan', settings),
         select: stageCall('select', settings),

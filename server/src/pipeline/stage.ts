@@ -1,15 +1,36 @@
 import { generateText, type LanguageModel } from 'ai'
+import type { Database } from '../db/client.ts'
+import { cacheKey, findCached, storeCached } from '../data/model-cache.ts'
 import type { PipelineConfig, Stage } from './config.ts'
 
-// The only function in the pipeline that calls a model.
-export type Call = (prompt: string) => Promise<{ text: string }>
+// Where a stage's reply came from. calledAt is when the model was called: for a cache hit, the time of the original call.
+export type StageSource = { cached: boolean; calledAt: string }
+
+// The only function in the pipeline that calls a model. Its reply is the text and where it came from.
+export type CallResult = StageSource & { text: string }
+export type Call = (prompt: string) => Promise<CallResult>
 
 export type ModelRegistry = { languageModel(id: string): LanguageModel }
 
-export type StageSettings = { config: PipelineConfig; registry: ModelRegistry }
+// The model cache for one owner's calls. bypass skips the lookup and replaces the stored reply with the new one.
+export type CacheOption = { db: Database; ownerId: number; bypass: boolean }
 
-export async function callStage(stage: Stage, prompt: string, settings: StageSettings): Promise<{ text: string }> {
+export type StageSettings = { config: PipelineConfig; registry: ModelRegistry; cache?: CacheOption }
+
+/**
+ * Calls the model for one stage. With a cache option, a stored reply for the same model, effort and full prompt
+ * is returned as it was stored and no model call is made; otherwise the model is called and its reply stored.
+ * Without a cache option every call is fresh.
+ */
+export async function callStage(stage: Stage, prompt: string, settings: StageSettings): Promise<CallResult> {
   const { model, effort } = settings.config[stage]
+  const cache = settings.cache
+  const key = cacheKey(model, effort, prompt)
+  if (cache && !cache.bypass) {
+    const hit = await findCached(cache.db, cache.ownerId, key)
+    if (hit) return { text: hit.response, cached: true, calledAt: hit.createdAt.toISOString() }
+  }
+
   const provider = model.slice(0, model.indexOf(':'))
   const result = await generateText({
     model: settings.registry.languageModel(model),
@@ -17,7 +38,9 @@ export async function callStage(stage: Stage, prompt: string, settings: StageSet
     // Effort is passed under the provider's own name, so each provider reads its own options.
     providerOptions: { [provider]: { effort } },
   })
-  return { text: result.text }
+  const calledAt = new Date()
+  if (cache) await storeCached(cache.db, cache.ownerId, stage, key, result.text, calledAt)
+  return { text: result.text, cached: false, calledAt: calledAt.toISOString() }
 }
 
 // A Call for one stage, for the stage functions to take as a dependency.

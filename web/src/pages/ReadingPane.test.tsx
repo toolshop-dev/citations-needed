@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { App } from "@/App"
 import { BOOKMARK_ROWS, CANDIDATE_A, CANDIDATE_B, readingFixture } from "@/test/api-fixtures"
 import { deferred, json, stubApi, type Routes } from "@/test/fake-api"
+import { shortDateTime } from "@/lib/format"
 
 afterEach(() => {
   cleanup()
@@ -40,6 +41,38 @@ function renderApp(routes: Routes, bookmarks: unknown[] = BOOKMARK_ROWS) {
 const paneOf = () => screen.findByRole("complementary", { name: "Reading" })
 const rowOf = (text: string) => screen.getByText(text).closest("[data-slot='claim-row']") as HTMLElement
 const findReadingOn = (text: string) => within(rowOf(text)).getByRole("button", { name: "Find reading" })
+
+describe("B3: the reading pane's sources and the bypass", () => {
+  it("shows where the plan and select replies came from, with the time of each", async () => {
+    renderApp({ "GET /api/claims/:id/reading": () => json(readingFixture({ runId: 40 })) })
+    await screen.findByText("Dose matters.")
+    fireEvent.click(findReadingOn("Dose matters."))
+    const pane = await paneOf()
+    const stages = readingFixture().stages!
+    expect(await within(pane).findByText(`Plan: From cache, saved ${shortDateTime(stages.plan.calledAt)}`)).toBeTruthy()
+    expect(within(pane).getByText(`Select: Fresh call at ${shortDateTime(stages.select!.calledAt)}`)).toBeTruthy()
+  })
+
+  it("shows Source not recorded for a run saved before the sources were kept", async () => {
+    renderApp({ "GET /api/claims/:id/reading": () => json(readingFixture({ runId: 40, stages: null })) })
+    await screen.findByText("Dose matters.")
+    fireEvent.click(findReadingOn("Dose matters."))
+    const pane = await paneOf()
+    expect(await within(pane).findByText("Source not recorded")).toBeTruthy()
+  })
+
+  it("Search again without cache posts the reading route with ?bypassCache=true", async () => {
+    const fetchMock = renderApp({ "POST /api/claims/:id/reading": () => json(readingFixture()) })
+    await screen.findByText("Tea is calming.")
+    fireEvent.click(findReadingOn("Tea is calming."))
+    const pane = await paneOf()
+    await within(pane).findByRole("link", { name: "Caffeine and attention" })
+    fireEvent.click(within(pane).getByRole("button", { name: "Search again without cache" }))
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([url, init]) => String(url) === "/api/claims/5/reading?bypassCache=true" && (init as RequestInit)?.method === "POST")).toBe(true),
+    )
+  })
+})
 
 describe("criterion 13: reading pane", () => {
   it("opens at once on a saved reading, without a search", async () => {

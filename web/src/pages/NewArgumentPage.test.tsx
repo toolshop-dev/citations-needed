@@ -32,7 +32,7 @@ describe("criterion 10: New argument", () => {
     const fetchMock = stubApi({
       "POST /api/arguments": () => json({ id: 9 }, 201),
       "GET /api/arguments/:id": () => json({ id: 9, title: "Rough thought", text: "Rough thought about coffee", claims: [] }),
-      "POST /api/arguments/:id/structure": () => structure.promise.then(() => json([])),
+      "POST /api/arguments/:id/structure": () => structure.promise.then(() => json({ claims: [], stage: { cached: false, calledAt: "2026-12-09T09:30:00.000Z" } })),
       "GET /api/bookmarks": () => json(BOOKMARK_ROWS),
       "GET /api/arguments": () => json([]),
     })

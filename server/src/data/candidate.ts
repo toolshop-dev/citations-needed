@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, ne } from 'drizzle-orm'
 import type { Database } from '../db/client.ts'
 import { claim, run, runCandidate, work, workLink } from '../db/schema.ts'
-import type { Candidate, Reading } from '../pipeline/find-reading.ts'
+import type { Candidate, Reading, ReadingStages } from '../pipeline/find-reading.ts'
 import { NotFoundError } from './errors.ts'
 import { upsertWork } from './work.ts'
 
@@ -18,12 +18,13 @@ export type RunModels = {
  * row for each candidate with its selection and reason, and a work_link from the claim to each work.
  * All in one transaction. Throws NotFoundError when the claim is not this
  * owner's. Returns the run id. subClaims are the sub-claim texts the run sent as context, stored as they were sent.
+ * stages, when given, is where each model reply came from (cached or fresh), stored with the run.
  */
 export function storeReading(
   db: Database,
   ownerId: number,
   claimId: number,
-  reading: Reading,
+  reading: Reading & { stages?: ReadingStages },
   models: RunModels,
   subClaims: string[] = [],
 ): Promise<number> {
@@ -46,6 +47,7 @@ export function storeReading(
         queriesJson: reading.queries,
         fallbackJson: reading.fallbackSearches,
         subClaimsJson: subClaims,
+        stageSourcesJson: reading.stages ?? null,
       })
       .returning({ id: run.id })
 
@@ -69,7 +71,8 @@ export function storeReading(
   })
 }
 
-export type SavedReading = Omit<Reading, 'selected'> & { runId: number; selected: SelectedWithOrigins[] }
+// The stages are null for a run saved before they were recorded.
+export type SavedReading = Omit<Reading, 'selected'> & { runId: number; selected: SelectedWithOrigins[]; stages: ReadingStages | null }
 
 /**
  * The latest run saved for a claim the owner holds, rebuilt into the Reading shape: candidates in the
@@ -77,7 +80,7 @@ export type SavedReading = Omit<Reading, 'selected'> & { runId: number; selected
  */
 export async function latestReadingForClaim(db: Database, ownerId: number, claimId: number): Promise<SavedReading | undefined> {
   const [latest] = await db
-    .select({ id: run.id, queries: run.queriesJson, fallback: run.fallbackJson })
+    .select({ id: run.id, queries: run.queriesJson, fallback: run.fallbackJson, stages: run.stageSourcesJson })
     .from(run)
     .where(and(eq(run.claimId, claimId), eq(run.ownerId, ownerId)))
     .orderBy(desc(run.id))
@@ -97,6 +100,7 @@ export async function latestReadingForClaim(db: Database, ownerId: number, claim
     candidates: rows.map((r) => r.snapshot as Candidate),
     selected: await withAlsoSurfacedFor(db, ownerId, claimId, selected),
     fallbackSearches: (latest.fallback ?? []) as string[],
+    stages: (latest.stages ?? null) as ReadingStages | null,
   }
 }
 

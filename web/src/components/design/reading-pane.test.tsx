@@ -33,6 +33,7 @@ function makeProps(overrides: Partial<ReadingPaneProps> = {}): ReadingPaneProps 
     open: true,
     onClose: vi.fn(),
     onSearchAgain: vi.fn(),
+    onSearchAgainWithoutCache: vi.fn(),
     libraryHref: 'https://example.org/library',
     state: { kind: 'ready' },
     results: [],
