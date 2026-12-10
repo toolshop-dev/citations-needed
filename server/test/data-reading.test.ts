@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { storeReading } from '../src/data/candidate.ts'
+import { latestReadingForClaim, storeReading } from '../src/data/candidate.ts'
 import { createArgument } from '../src/data/argument.ts'
 import { createClaim } from '../src/data/claim.ts'
 import { NotFoundError } from '../src/data/errors.ts'
@@ -196,5 +196,42 @@ describe('storeReading', () => {
     await expect(storeReading(ctx.db, alice, claimId, reading, models)).rejects.toThrow()
     expect(await ctx.db.select({ id: run.id }).from(run)).toEqual([])
     expect(await ctx.db.select({ id: work.id }).from(work)).toEqual([])
+  })
+})
+
+describe('latestReadingForClaim stage sources (N-2)', () => {
+  const validStages = {
+    plan: { cached: true, calledAt: '2026-01-01T00:00:00.000Z' },
+    select: { cached: false, calledAt: '2026-01-02T00:00:00.000Z' },
+  }
+
+  async function storedRun(stages: unknown) {
+    const alice = await addUser('alice')
+    const arg = await createArgument(ctx.db, alice, 'Coffee', 'Coffee helps.')
+    const claimId = await createClaim(ctx.db, alice, arg, 'Coffee improves focus.')
+    const runId = await storeReading(ctx.db, alice, claimId, {
+      queries: ['coffee focus'],
+      candidates: [candidate('k1', 'W1', '10.1/one')],
+      selected: [],
+      fallbackSearches: [],
+    }, models)
+    await ctx.db.update(run).set({ stageSourcesJson: stages }).where(eq(run.id, runId))
+    return { alice, claimId }
+  }
+
+  it('returns the stages when the stored shape is valid', async () => {
+    const { alice, claimId } = await storedRun(validStages)
+    expect((await latestReadingForClaim(ctx.db, alice, claimId))?.stages).toEqual(validStages)
+  })
+
+  it.each([
+    ['plan.cached is not a boolean', { plan: { cached: 'yes', calledAt: '2026-01-01T00:00:00.000Z' }, select: null }],
+    ['plan has no calledAt', { plan: { cached: true }, select: null }],
+    ['select is a string', { plan: { cached: false, calledAt: '2026-01-01T00:00:00.000Z' }, select: 'nope' }],
+    ['plan is missing', { select: null }],
+    ['the value is an array', [1, 2]],
+  ])('returns null stages when %s', async (_label, bad) => {
+    const { alice, claimId } = await storedRun(bad)
+    expect((await latestReadingForClaim(ctx.db, alice, claimId))?.stages).toBeNull()
   })
 })

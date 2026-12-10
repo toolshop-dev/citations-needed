@@ -3,7 +3,7 @@
 import express, { type Request, type Response, type Router } from 'express'
 import { getArgument } from '../data/argument.ts'
 import { storeReading, withAlsoSurfacedFor, type RunModels } from '../data/candidate.ts'
-import { getClaim, storeStructure } from '../data/claim.ts'
+import { getClaim, listClaimsWithSubClaims, storeStructure } from '../data/claim.ts'
 import { NotFoundError } from '../data/errors.ts'
 import { stageConfigFor } from '../data/settings.ts'
 import { requireOwner } from '../auth.ts'
@@ -103,8 +103,16 @@ export function createPipelineRouter({ db, pipeline }: { db: Database; pipeline:
       const ownerId = ownerOf(res)
       const found = await getArgument(db, ownerId, argumentId)
       if (!found) return sendNotFound(res)
-      const settings = await settingsFor(db, ownerId, pipeline, bypassRequested(req))
+      const bypass = bypassRequested(req)
+      // An argument keeps one claim tree. A bypass would store a second one, so it is refused before any model call.
+      const existing = await listClaimsWithSubClaims(db, ownerId, argumentId)
+      if (bypass && existing.length > 0) return res.status(409).json({ error: 'argument already has claims' })
+      const settings = await settingsFor(db, ownerId, pipeline, bypass)
       const { claims, source } = await runStructure(found.text, { call: stageCall('structure', settings) })
+      // A repeat answers with the stored tree and stores nothing: the model reply is used only through the cache.
+      if (existing.length > 0) {
+        return res.json({ claims: existing.map((row) => toClaim(row)), stage: source })
+      }
       // The tree and the re-found spans are stored together: a span whose passage moved is kept, one whose passage changed is marked lost.
       const stored = await storeStructure(db, ownerId, argumentId, found.text, claims)
       res.json({ claims: claims.map((c) => ({ ...c, id: String(stored.get(c.id)) })), stage: source })

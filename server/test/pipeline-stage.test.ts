@@ -100,5 +100,19 @@ describe('callStage', () => {
       expect(first.cached).toBe(false)
       expect(second.cached).toBe(false)
     })
+
+    it('N-1: a reply with a NUL byte still succeeds, returns the reply without the NUL, and stores no NUL', async () => {
+      const model = mockModel('before\u0000after')
+      const registry = createProviderRegistry({ fake: providerFor(model) })
+      const settings = { config, registry, cache: { db: ctx.db, ownerId, bypass: false } }
+
+      const result = await callStage('plan', 'Prompt with a NUL reply N1.', settings)
+
+      expect(result.text).toBe('beforeafter')
+      const { rows } = await ctx.client.query<{ response: string }>(`select response from model_cache where owner_id = $1 and response like $2`, [ownerId, '%before%after%'])
+      expect(rows).toHaveLength(1)
+      expect(rows[0].response).toBe('beforeafter')
+      expect(rows[0].response.includes('\u0000')).toBe(false)
+    })
   })
 })

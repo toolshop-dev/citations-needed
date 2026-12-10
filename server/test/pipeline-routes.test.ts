@@ -90,6 +90,7 @@ let argumentId: number
 let claimId: number
 let aliceId: number
 let bobArgumentId: number
+let bobId: number
 
 async function startApp(services: PipelineServices) {
   const app = createApp({
@@ -121,6 +122,7 @@ beforeAll(async () => {
   const alice = (await ctx.db.query.users.findFirst({ where: (u, { eq }) => eq(u.workosUserId, 'wos_alice') }))!.id
   aliceId = alice
   const bob = (await ctx.db.query.users.findFirst({ where: (u, { eq }) => eq(u.workosUserId, 'wos_bob') }))!.id
+  bobId = bob
 
   argumentId = await createArgument(ctx.db, alice, 'Coffee', 'Coffee improves focus because caffeine blocks adenosine.')
   bobArgumentId = await createArgument(ctx.db, bob, 'Tea', 'Tea is calming.')
@@ -160,8 +162,10 @@ describe('pipeline routes: authentication', () => {
 
 describe('POST /api/arguments/:id/structure', () => {
   it('runs structure for the argument, stores the tree, and answers in the pipeline shape with stored ids', async () => {
+    // A fresh argument: the shared one already has a claim from the fixture, and a repeat stores nothing.
+    const fresh = await createArgument(ctx.db, aliceId, 'Coffee', 'Coffee improves focus, a route test argument for the tree shape.')
     const before = model.doGenerateCalls.length
-    const res = await post(`/api/arguments/${argumentId}/structure`, ALICE)
+    const res = await post(`/api/arguments/${fresh}/structure`, ALICE)
     expect(res.status).toBe(200)
 
     const body = (await res.json()) as {
@@ -179,7 +183,7 @@ describe('POST /api/arguments/:id/structure', () => {
     expect(claims[0].id).toMatch(/^\d+$/)
     expect(model.doGenerateCalls.length - before).toBe(1)
 
-    const stored = await ctx.db.select({ id: claim.id, subClaimTexts: claim.subClaimTexts }).from(claim).where(eq(claim.argumentId, argumentId))
+    const stored = await ctx.db.select({ id: claim.id, subClaimTexts: claim.subClaimTexts }).from(claim).where(eq(claim.argumentId, fresh))
     expect(stored.map((s) => String(s.id))).toEqual(expect.arrayContaining(claims.map((c) => c.id)))
     expect(stored.find((s) => String(s.id) === claims[0].id)?.subClaimTexts).toEqual(['Caffeine blocks adenosine.'])
   })
@@ -303,9 +307,10 @@ describe('pipeline routes: failures', () => {
   it('answers 502 with a fixed message when the model fails, and stores nothing', async () => {
     const failing = await startApp(servicesFor(stageModel({ fail: 'provider said secret-detail' })))
     try {
-      const before = await ctx.db.select({ id: claim.id }).from(claim).where(eq(claim.argumentId, argumentId))
-      // The argument was structured above, so its reply is cached: the bypass makes the failing model call happen.
-      const res = await fetch(`${failing.base}/api/arguments/${argumentId}/structure?bypassCache=true`, {
+      // A fresh argument with no claims: a bypass is allowed, and its text has no cached reply, so the model is called and fails.
+      const fresh = await createArgument(ctx.db, aliceId, 'Coffee', 'Coffee failure route test argument.')
+      const before = await ctx.db.select({ id: claim.id }).from(claim).where(eq(claim.argumentId, fresh))
+      const res = await fetch(`${failing.base}/api/arguments/${fresh}/structure?bypassCache=true`, {
         method: 'POST',
         headers: { Cookie: sessionCookie(ALICE) },
       })
@@ -313,7 +318,7 @@ describe('pipeline routes: failures', () => {
       expect(res.status).toBe(502)
       expect(JSON.parse(text)).toEqual({ error: 'the structure stage failed' })
       expect(text).not.toContain('secret-detail')
-      const after = await ctx.db.select({ id: claim.id }).from(claim).where(eq(claim.argumentId, argumentId))
+      const after = await ctx.db.select({ id: claim.id }).from(claim).where(eq(claim.argumentId, fresh))
       expect(after.length).toBe(before.length)
     } finally {
       await new Promise<void>((resolve) => failing.server.close(() => resolve()))
@@ -378,9 +383,20 @@ describe('AC8: a run uses the owner\'s saved model and effort for each stage', (
       const [stored] = await ctx.db.select({ planModel: run.planModel, planEffort: run.planEffort }).from(run).where(eq(run.id, runId))
       expect(stored).toEqual({ planModel: 'anthropic:claude-opus-5-5', planEffort: 'high' })
 
+      // A bypass makes both stages call their models: plan with the saved model, select with the env default.
       requested.length = 0
-      // Bob's structure reply is cached from earlier, so the bypass makes the call that would show his model.
-      const bobStructure = await fetch(`${started.base}/api/arguments/${bobArgumentId}/structure?bypassCache=true`, {
+      const fresh = await fetch(`${started.base}/api/claims/${claimId}/reading?bypassCache=true`, {
+        method: 'POST',
+        headers: { Cookie: sessionCookie(ALICE) },
+      })
+      expect(fresh.status).toBe(200)
+      expect(requested).toEqual(['claude-opus-5-5', 'model'])
+
+      requested.length = 0
+      // Bob's argument needs a fresh text: his earlier tree would make a bypass a 409, and a cached text makes no call.
+      requested.length = 0
+      const bobFresh = await createArgument(ctx.db, bobId, 'Tea', 'Tea is calming, a model check for Bob.')
+      const bobStructure = await fetch(`${started.base}/api/arguments/${bobFresh}/structure`, {
         method: 'POST',
         headers: { Cookie: sessionCookie(BOB) },
       })

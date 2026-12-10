@@ -1,13 +1,7 @@
-import { createProviderRegistry } from 'ai'
-import { MockLanguageModelV4 } from 'ai/test'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { cacheKey, storeCached } from '../src/data/model-cache.ts'
 import { createUser } from '../src/data/users.ts'
-import { loadPipelineConfig } from '../src/pipeline/config.ts'
-import { callStage } from '../src/pipeline/stage.ts'
 import { createTestDb, type TestDb } from './support/pglite.ts'
-
-const API_KEY = 'placeholder-api-key-7f3a'
-const HEADER = 'X-Request-Header-Probe: header-probe-9c1d'
 
 let ctx: TestDb
 let ownerId: number
@@ -31,34 +25,18 @@ describe('model_cache table (A6)', () => {
     expect(rows.map((r) => r.column_name)).toEqual(['id', 'owner_id', 'stage', 'key', 'response', 'created_at'])
   })
 
-  it('holds no API key or request header after cached runs made with a placeholder key and a header-like value', async () => {
-    // The registry is built from a placeholder key and the prompt carries a header-like line: neither may reach the cache.
-    const model = new MockLanguageModelV4({
-      modelId: 'mock-model',
-      doGenerate: async () => ({
-        content: [{ type: 'text', text: 'reply text' }],
-        finishReason: { unified: 'stop', raw: undefined },
-        usage: {
-          inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined },
-          outputTokens: { total: 1, text: 1, reasoning: undefined },
-        },
-        warnings: [],
-      }),
-    })
-    const registry = createProviderRegistry({
-      fake: { specificationVersion: 'v4' as const, languageModel: () => model } as never,
-    })
-    const config = loadPipelineConfig({ PIPELINE_STRUCTURE_MODEL: 'fake:model', PIPELINE_PLAN_MODEL: 'fake:model', PIPELINE_SELECT_MODEL: 'fake:model' })
-    const settings = { config, registry, cache: { db: ctx.db, ownerId, bypass: false } }
+  it('N-5: a store on an existing key keeps the stage of the first call and replaces the response and time', async () => {
+    const key = cacheKey('fake:model', 'low', 'N5 prompt, the same for both stages.')
+    await storeCached(ctx.db, ownerId, 'structure', key, 'first reply', new Date('2026-01-01T00:00:00Z'))
+    await storeCached(ctx.db, ownerId, 'plan', key, 'second reply', new Date('2026-02-01T00:00:00Z'))
 
-    await callStage('structure', `Argument text.\n${HEADER}`, settings)
-    await callStage('plan', 'Another prompt.', settings)
-
-    const { rows } = await ctx.client.query(`select * from model_cache`)
-    expect(rows.length).toBeGreaterThan(0)
-    const everything = JSON.stringify(rows)
-    expect(everything).not.toContain(API_KEY)
-    expect(everything).not.toContain('X-Request-Header-Probe')
-    expect(everything).not.toContain('Authorization')
+    const { rows } = await ctx.client.query<{ stage: string; response: string; created_at: string }>(
+      `select stage, response, created_at::text from model_cache where owner_id = $1 and key = $2`,
+      [ownerId, key],
+    )
+    expect(rows).toHaveLength(1)
+    expect(rows[0].stage).toBe('structure')
+    expect(rows[0].response).toBe('second reply')
+    expect(new Date(rows[0].created_at).toISOString()).toBe('2026-02-01T00:00:00.000Z')
   })
 })

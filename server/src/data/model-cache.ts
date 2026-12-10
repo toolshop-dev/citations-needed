@@ -26,7 +26,8 @@ export async function findCached(
 
 /**
  * Stores a reply under this owner's key. A row already there (a bypass re-run, or a racing first call) is
- * replaced in place, with the new response, stage and time, so the key keeps one row.
+ * replaced in place, with the new response and time, so the key keeps one row. The stage is set only on insert:
+ * the key does not include the stage, so the label stays with the call that first stored the reply.
  */
 export async function storeCached(
   db: Database,
@@ -41,6 +42,6 @@ export async function storeCached(
     .values({ ownerId, stage, key, response, createdAt: calledAt })
     .onConflictDoUpdate({
       target: [modelCache.ownerId, modelCache.key],
-      set: { stage, response, createdAt: calledAt },
+      set: { response, createdAt: calledAt },
     })
 }

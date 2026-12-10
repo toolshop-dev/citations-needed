@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray, ne } from 'drizzle-orm'
 import type { Database } from '../db/client.ts'
 import { claim, run, runCandidate, work, workLink } from '../db/schema.ts'
 import type { Candidate, Reading, ReadingStages } from '../pipeline/find-reading.ts'
+import type { StageSource } from '../pipeline/stage.ts'
 import { NotFoundError } from './errors.ts'
 import { upsertWork } from './work.ts'
 
@@ -71,6 +72,25 @@ export function storeReading(
   })
 }
 
+// One stage's source as the reading writes it: a boolean cached flag and the time string of the call.
+function isStageSource(value: unknown): value is StageSource {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+  const source = value as Record<string, unknown>
+  return typeof source.cached === 'boolean' && typeof source.calledAt === 'string'
+}
+
+/**
+ * Checks the stored stage sources before they leave the server: plan must be a source, select a source or null
+ * (no candidates). Anything else, including a run saved before stages were recorded, reads as null.
+ */
+export function parseStages(value: unknown): ReadingStages | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
+  const stages = value as Record<string, unknown>
+  if (!isStageSource(stages.plan)) return null
+  if (stages.select !== null && !isStageSource(stages.select)) return null
+  return { plan: stages.plan, select: stages.select }
+}
+
 // The stages are null for a run saved before they were recorded.
 export type SavedReading = Omit<Reading, 'selected'> & { runId: number; selected: SelectedWithOrigins[]; stages: ReadingStages | null }
 
@@ -100,7 +120,7 @@ export async function latestReadingForClaim(db: Database, ownerId: number, claim
     candidates: rows.map((r) => r.snapshot as Candidate),
     selected: await withAlsoSurfacedFor(db, ownerId, claimId, selected),
     fallbackSearches: (latest.fallback ?? []) as string[],
-    stages: (latest.stages ?? null) as ReadingStages | null,
+    stages: parseStages(latest.stages),
   }
 }
 

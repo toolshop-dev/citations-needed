@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm'
+import { and, asc, eq, sql } from 'drizzle-orm'
 import { type Database, queryRows } from '../db/client.ts'
 import { argument, claim } from '../db/schema.ts'
 import { NotFoundError } from './errors.ts'
@@ -133,6 +133,25 @@ export async function getClaim(db: Database, ownerId: number, claimId: number) {
     .from(claim)
     .where(and(eq(claim.id, claimId), eq(claim.ownerId, ownerId)))
   return found
+}
+
+/**
+ * The claims of an argument the owner holds, with their stored sub-claim texts, in stored order. Empty when the
+ * argument has no claims or is not this owner's. The structure route reads it to answer a repeat with the stored tree.
+ */
+export function listClaimsWithSubClaims(db: Database, ownerId: number, argumentId: number) {
+  return db
+    .select({
+      id: claim.id,
+      text: claim.text,
+      evidence: claim.evidence,
+      note: claim.note,
+      recency: claim.recency,
+      subClaimTexts: claim.subClaimTexts,
+    })
+    .from(claim)
+    .where(and(eq(claim.ownerId, ownerId), eq(claim.argumentId, argumentId)))
+    .orderBy(asc(claim.id))
 }
 
 export type ClaimRow = {

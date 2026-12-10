@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.ts'
 import { createArgument } from '../src/data/argument.ts'
 import { createUser } from '../src/data/users.ts'
-import { storeClaimTree } from '../src/data/claim.ts'
+import { listClaims, storeClaimTree } from '../src/data/claim.ts'
 import { loadPipelineConfig } from '../src/pipeline/config.ts'
 import type { PipelineServices } from '../src/pipeline/routes.ts'
 import { createPipelineSearch } from '../src/openalex/pipeline-search.ts'
@@ -128,33 +128,34 @@ describe('POST /api/arguments/:id/structure: the model cache (A1, A3, A5)', () =
   })
 
   it('A3: a bypass re-run makes a new model call and replaces the one cache row for the key with the new response and time', async () => {
+    // A reply that does not parse is cached but stores no claims, so the argument still has none and a bypass is allowed.
     const argumentId = await createArgument(ctx.db, aliceId, 'Tea', 'Tea calms. A cache test argument A3.')
     const rowsFor = async () =>
       (await ctx.client.query<{ response: string; created_at: string }>(
         `select response, created_at::text from model_cache where owner_id = $1 and stage = 'structure' and response like $2`,
         [aliceId, '%A3-marker%'],
       )).rows
-    structureReply = JSON.stringify({ claims: [{ id: 'c1', text: 'A3-marker first.', evidence: 'none', note: '', recency: 'either', sub_claims: [] }] })
-    await post(`/api/arguments/${argumentId}/structure`, ALICE)
-    const [stored] = await rowsFor()
-    expect(stored.response).toContain('A3-marker first.')
+    try {
+      structureReply = 'A3-marker not json'
+      expect((await post(`/api/arguments/${argumentId}/structure`, ALICE)).status).toBe(502)
+      const [stored] = await rowsFor()
+      expect(stored.response).toContain('A3-marker not json')
 
-    structureReply = JSON.stringify({ claims: [{ id: 'c1', text: 'A3-marker second.', evidence: 'none', note: '', recency: 'either', sub_claims: [] }] })
-    const before = await structureCalls()
-    const res = await post(`/api/arguments/${argumentId}/structure?bypassCache=true`, ALICE)
-    expect(res.status).toBe(200)
+      structureReply = JSON.stringify({ claims: [{ id: 'c1', text: 'A3-marker second.', evidence: 'none', note: '', recency: 'either', sub_claims: [] }] })
+      const before = await structureCalls()
+      const res = await post(`/api/arguments/${argumentId}/structure?bypassCache=true`, ALICE)
+      expect(res.status).toBe(200)
 
-    expect(await structureCalls() - before).toBe(1)
-    const after = await ctx.client.query<{ response: string; created_at: string }>(
-      `select response, created_at::text from model_cache where owner_id = $1 and stage = 'structure' and response like $2`,
-      [aliceId, '%A3-marker%'],
-    )
-    expect(after.rows).toHaveLength(1)
-    expect(after.rows[0].response).toContain('A3-marker second.')
-    expect(after.rows[0].created_at).not.toBe(stored.created_at)
-    structureReply = JSON.stringify({
-      claims: [{ id: 'c1', text: 'Tea calms.', evidence: 'none', note: '', recency: 'either', sub_claims: [] }],
-    })
+      expect(await structureCalls() - before).toBe(1)
+      const after = await rowsFor()
+      expect(after).toHaveLength(1)
+      expect(after[0].response).toContain('A3-marker second.')
+      expect(after[0].created_at).not.toBe(stored.created_at)
+    } finally {
+      structureReply = JSON.stringify({
+        claims: [{ id: 'c1', text: 'Tea calms.', evidence: 'none', note: '', recency: 'either', sub_claims: [] }],
+      })
+    }
   })
 
   it('A5: another owner with the identical argument text makes their own model call', async () => {
@@ -167,6 +168,47 @@ describe('POST /api/arguments/:id/structure: the model cache (A1, A3, A5)', () =
     const res = (await (await post(`/api/arguments/${bob}/structure`, BOB)).json()) as { stage: { cached: boolean } }
     expect(await structureCalls() - before).toBe(1)
     expect(res.stage.cached).toBe(false)
+  })
+})
+
+describe('POST /api/arguments/:id/structure: an argument that already has claims (B-1)', () => {
+  it('a plain repeat structure request on a cache hit must not store a second claim tree', async () => {
+    const argumentId = await createArgument(ctx.db, aliceId, 'Tea', 'Tea calms. A cache test argument B1.')
+    const first = (await (await post(`/api/arguments/${argumentId}/structure`, ALICE)).json()) as {
+      claims: Array<{ id: string }>
+    }
+    const second = (await (await post(`/api/arguments/${argumentId}/structure`, ALICE)).json()) as {
+      claims: Array<{ id: string; text: string; evidence: string; note: string; recency: string; sub_claims: string[] }>
+      stage: { cached: boolean }
+    }
+
+    expect((await listClaims(ctx.db, aliceId, argumentId))).toHaveLength(1)
+    expect(second.stage.cached).toBe(true)
+    expect(second.claims.map((c) => c.id)).toEqual(first.claims.map((c) => c.id))
+    expect(second.claims[0]).toEqual({ id: first.claims[0].id, text: 'Tea calms.', evidence: 'none', note: '', recency: 'either', sub_claims: [] })
+  })
+
+  it('a bypass request on an argument that already has claims answers 409 before any model call, and stores nothing', async () => {
+    const argumentId = await createArgument(ctx.db, aliceId, 'Tea', 'Tea calms. A cache test argument B1 bypass.')
+    await post(`/api/arguments/${argumentId}/structure`, ALICE)
+    const before = await structureCalls()
+
+    const res = await post(`/api/arguments/${argumentId}/structure?bypassCache=true`, ALICE)
+
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: 'argument already has claims' })
+    expect(await structureCalls() - before).toBe(0)
+    expect(await listClaims(ctx.db, aliceId, argumentId)).toHaveLength(1)
+  })
+
+  it('a structure request on an argument with no claims still stores a tree', async () => {
+    const argumentId = await createArgument(ctx.db, aliceId, 'Tea', 'Tea calms. A cache test argument B1 fresh.')
+    expect(await listClaims(ctx.db, aliceId, argumentId)).toHaveLength(0)
+
+    const res = await post(`/api/arguments/${argumentId}/structure`, ALICE)
+
+    expect(res.status).toBe(200)
+    expect(await listClaims(ctx.db, aliceId, argumentId)).toHaveLength(1)
   })
 })
 

@@ -39,8 +39,11 @@ export async function callStage(stage: Stage, prompt: string, settings: StageSet
     providerOptions: { [provider]: { effort } },
   })
   const calledAt = new Date()
-  if (cache) await storeCached(cache.db, cache.ownerId, stage, key, result.text, calledAt)
-  return { text: result.text, cached: false, calledAt: calledAt.toISOString() }
+  // Postgres text cannot hold a NUL byte, so one in a reply would fail the store after a good call. It is removed
+  // from the reply itself, so a fresh call and a later cache hit return the same text.
+  const text = result.text.replaceAll('\u0000', '')
+  if (cache) await storeCached(cache.db, cache.ownerId, stage, key, text, calledAt)
+  return { text, cached: false, calledAt: calledAt.toISOString() }
 }
 
 // A Call for one stage, for the stage functions to take as a dependency.
