@@ -3,9 +3,8 @@
 import express, { type Response, type Router } from 'express'
 import { getArgument } from '../data/argument.ts'
 import { storeReading, withAlsoSurfacedFor, type RunModels } from '../data/candidate.ts'
-import { getClaim, listChildClaimTexts, storeClaimTree } from '../data/claim.ts'
+import { getClaim, listChildClaimTexts, storeStructure } from '../data/claim.ts'
 import { NotFoundError } from '../data/errors.ts'
-import { relocateSpans } from '../data/span.ts'
 import { stageConfigFor } from '../data/settings.ts'
 import { requireOwner } from '../auth.ts'
 import type { Database } from '../db/client.ts'
@@ -95,9 +94,8 @@ export function createPipelineRouter({ db, pipeline }: { db: Database; pipeline:
       if (!found) return sendNotFound(res)
       const settings = await settingsFor(db, ownerId, pipeline)
       const claims = await runStructure(found.text, { call: stageCall('structure', settings) })
-      const stored = await storeClaimTree(db, ownerId, argumentId, claims)
-      // Spans are re-found against the text the tree was built from, so a span whose passage moved is kept and one whose passage changed is marked lost.
-      await relocateSpans(db, ownerId, argumentId, found.text)
+      // The tree and the re-found spans are stored together: a span whose passage moved is kept, one whose passage changed is marked lost.
+      const stored = await storeStructure(db, ownerId, argumentId, found.text, claims)
       res.json(
         claims.map((c) => ({
           ...c,

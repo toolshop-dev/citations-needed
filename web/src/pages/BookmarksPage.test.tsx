@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { BookmarksPage } from "@/pages/BookmarksPage"
 import { BOOKMARK_ROWS } from "@/test/api-fixtures"
 import { json, stubApi } from "@/test/fake-api"
@@ -278,5 +278,66 @@ describe("AC13: the work a bookmark belongs to", () => {
     render(<BookmarksPage id={first.id} bookmarks={[first]} status="ready" onChanged={() => {}} />)
     const detail = screen.getByRole("article")
     expect(within(detail).queryByText("Used in")).toBeNull()
+  })
+})
+
+// The bookmark is linked to passage 9 ("Coffee") of argument 7. Passage 10 ("Caffeine") is found and not yet linked;
+// passage 11 is lost, so it is not offered.
+const ARGUMENT_WITH_SPANS = {
+  id: 7,
+  title: "Coffee improves focus",
+  text: "Coffee improves focus. Caffeine blocks adenosine.",
+  claims: [],
+  spans: [
+    { id: 9, start: 0, end: 6, quote: "Coffee", status: "found", claims: [], bookmarks: [{ id: 2, title: "Caffeine and attention" }] },
+    { id: 10, start: 23, end: 31, quote: "Caffeine", status: "found", claims: [], bookmarks: [] },
+    { id: 11, start: 40, end: 44, quote: "Gone", status: "lost", claims: [], bookmarks: [] },
+  ],
+}
+
+const DETAIL_WITH_PASSAGE = {
+  ...DETAIL,
+  argumentId: 7,
+  passages: [{ id: 9, start: 0, end: 6, quote: "Coffee", status: "found" }],
+}
+
+describe("criterion B5 and B6: passages of a bookmark", () => {
+  it("loads the argument of a bookmark that has one, and offers its found passages not yet linked", async () => {
+    const fetchMock = stubApi({
+      "GET /api/bookmarks/:id": () => json(DETAIL_WITH_PASSAGE),
+      "GET /api/arguments/:id": () => json(ARGUMENT_WITH_SPANS),
+    })
+    render(<BookmarksPage id="2" bookmarks={BOOKMARK_ROWS.map(toItem)} status="ready" onChanged={() => {}} />)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/arguments/7", expect.anything()))
+    const select = await screen.findByRole("combobox", { name: "Passage to link" })
+    const options = within(select).getAllByRole("option").map((o) => o.textContent)
+    expect(options).toEqual(["Choose a passage", "Caffeine"])
+  })
+
+  it("lists the passages of the bookmark by their quotes", async () => {
+    stubApi({
+      "GET /api/bookmarks/:id": () => json(DETAIL_WITH_PASSAGE),
+      "GET /api/arguments/:id": () => json(ARGUMENT_WITH_SPANS),
+    })
+    render(<BookmarksPage id="2" bookmarks={BOOKMARK_ROWS.map(toItem)} status="ready" onChanged={() => {}} />)
+    const list = await screen.findByRole("list", { name: "Passages" })
+    expect(within(list).getByText("Coffee")).toBeTruthy()
+  })
+
+  it("links the chosen passage to this bookmark with a POST to the span's links, then shows the reloaded detail", async () => {
+    const fetchMock = stubApi({
+      "GET /api/bookmarks/:id": () => json(DETAIL_WITH_PASSAGE),
+      "GET /api/arguments/:id": () => json(ARGUMENT_WITH_SPANS),
+      "POST /api/spans/:id/links": () => new Response(null, { status: 204 }),
+    })
+    render(<BookmarksPage id="2" bookmarks={BOOKMARK_ROWS.map(toItem)} status="ready" onChanged={() => {}} />)
+    fireEvent.change(await screen.findByRole("combobox", { name: "Passage to link" }), { target: { value: "10" } })
+    fireEvent.click(screen.getByRole("button", { name: "Link passage" }))
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/spans/10/links",
+        expect.objectContaining({ method: "POST", body: JSON.stringify({ bookmarkId: 2 }) }),
+      ),
+    )
   })
 })

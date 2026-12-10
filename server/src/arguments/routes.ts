@@ -4,6 +4,7 @@ import express, { type NextFunction, type Request, type Response, type Router } 
 import { argumentTitle, createArgument, getArgument, listArgumentSummaries } from '../data/argument.ts'
 import {
   addBookmarkNote,
+  argumentIdOfBookmark,
   createBookmarkForCandidate,
   crossReferencesFor,
   deleteBookmark,
@@ -20,7 +21,7 @@ import { latestReadingForClaim } from '../data/candidate.ts'
 import { listClaims } from '../data/claim.ts'
 import { NotFoundError } from '../data/errors.ts'
 import { getWorkUses } from '../data/work.ts'
-import { createSpan, linkSpanToBookmark, linkSpanToClaim, listSpans } from '../data/span.ts'
+import { createSpan, linkSpanToBookmark, linkSpanToClaim, listSpans, passagesFor } from '../data/span.ts'
 import { requireOwner } from '../auth.ts'
 import type { Database } from '../db/client.ts'
 import { toClaim } from '../pipeline/routes.ts'
@@ -226,10 +227,14 @@ export function createArgumentsRouter({ db }: { db: Database }): Router {
       if (!found) return sendNotFound(res)
       const notes = await listBookmarkNotes(db, ownerId, id)
       const crossReferences = await crossReferencesFor(db, ownerId, found)
+      const argumentId = await argumentIdOfBookmark(db, ownerId, id)
+      const passages = await passagesFor(db, ownerId, id)
       res.json({
         ...bookmarkBody(found),
         notes: notes.map((n) => ({ id: n.id, text: n.text, savedAt: isoDate(n.savedAt) })),
         crossReferences,
+        argumentId,
+        passages,
       })
     } catch (error) {
       sendFailure(res, error)

@@ -32,6 +32,8 @@ export function toBookmark(row: BookmarkRecord, detail?: BookmarkDetailRecord): 
     savedAt: row.createdAt,
     evidenceType: row.provenance?.evidence ?? null,
     status: STATUS_LABEL[row.status],
+    argumentId: detail?.argumentId ?? null,
+    passages: detail?.passages ?? [],
     notes: detail?.notes ?? [],
     provenance: row.provenance,
     crossReferences: detail?.crossReferences ?? null,
