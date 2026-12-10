@@ -33,18 +33,11 @@ const SAMPLE_CLAIMS: Claim[] = [
     evidence: "statistic",
     note: "Give the vacancy rate for the last decade.",
     recency: "recent",
-    subclaims: [
-      { id: "zoning", text: "Zoning limits how many homes get built", evidence: "source", subclaims: [] },
-      {
-        id: "demand",
-        text: "Demand is growing faster than supply",
-        evidence: "counter",
-        subclaims: [{ id: "jobs", text: "Jobs are concentrated in a few districts", evidence: "assumption", subclaims: [] }],
-      },
-    ],
   },
-  { id: "emissions", text: "Building near transit cuts emissions", evidence: "logic-gap", subclaims: [] },
-  { id: "character", text: "New buildings change the character of older streets", evidence: "holds", subclaims: [] },
+  { id: "zoning", text: "Zoning limits how many homes get built", evidence: "source" },
+  { id: "demand", text: "Demand is growing faster than supply", evidence: "counter" },
+  { id: "emissions", text: "Building near transit cuts emissions", evidence: "logic-gap" },
+  { id: "character", text: "New buildings change the character of older streets", evidence: "holds" },
 ]
 
 const SAMPLE_ARGUMENT =
@@ -144,21 +137,15 @@ export function DesignSystemPage() {
       <Section title="05 / Claim tree">
         <div className="flex w-full flex-col gap-4">
           <div className="grid w-full grid-cols-2 gap-2">
-            {CLAIM_ROW_STATES.map((state) => {
-              const hasSubclaims = state === "parent" || state === "nested-counter"
-              return (
-                <ClaimRow
-                  key={state}
-                  state={state}
-                  text="Rents rise when supply is short"
-                  evidence={state === "unflagged" ? "holds" : "statistic"}
-                  subclaimCount={hasSubclaims ? 2 : 0}
-                  readingSaved={state === "nested-counter"}
-                >
-                  {hasSubclaims ? <ClaimRow text="A sub-claim" evidence="source" state="nested" /> : null}
-                </ClaimRow>
-              )
-            })}
+            {CLAIM_ROW_STATES.map((state) => (
+              <ClaimRow
+                key={state}
+                state={state}
+                text="Rents rise when supply is short"
+                evidence={state === "unflagged" ? "holds" : "statistic"}
+                readingSaved={state === "flagged"}
+              />
+            ))}
           </div>
           <div className="flex flex-wrap gap-2">
             <EvidenceBadge evidence="statistic" />

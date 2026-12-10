@@ -3,7 +3,7 @@ import { ClaimTree } from "@/components/design/claim-tree"
 import { ReadingPane, ReadingWorkspace, type ReadingPaneState } from "@/components/design/reading-pane"
 import { SourceArgumentCard } from "@/components/design/source-argument-card"
 import { Button } from "@/components/ui/button"
-import { buildClaimTree, findClaim } from "@/lib/claim-tree"
+import { buildClaimList, findClaim } from "@/lib/claim-tree"
 import {
   type ArgumentDetail,
   type BookmarkRecord,
@@ -35,7 +35,7 @@ type View =
   | { kind: "structuring"; argument: ArgumentDetail }
   | { kind: "structure-error"; argument: ArgumentDetail }
   | { kind: "no-claims"; argument: ArgumentDetail }
-  | { kind: "ready"; argument: ArgumentDetail; tree: Claim[]; savedIds: string[] }
+  | { kind: "ready"; argument: ArgumentDetail; claims: Claim[]; savedIds: string[] }
 
 type Pane = { claimId: string; status: "searching" | "ready" | "error"; reading?: ReadingRun } | null
 
@@ -63,7 +63,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
         if (latest.current !== token) return
         // Zero claims from the structure call is a real answer; it is not a failure to retry.
         if (claims.length === 0) setView({ kind: "no-claims", argument })
-        else setView({ kind: "ready", argument, ...buildClaimTree(claims) })
+        else setView({ kind: "ready", argument, ...buildClaimList(claims) })
       },
       () => {
         if (latest.current === token) setView({ kind: "structure-error", argument })
@@ -79,7 +79,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
       (argument) => {
         if (latest.current !== token) return
         if (argument.claims.length > 0) {
-          setView({ kind: "ready", argument, ...buildClaimTree(argument.claims) })
+          setView({ kind: "ready", argument, ...buildClaimList(argument.claims) })
         } else if (structure) {
           // The URL flag is spent once structuring starts, so a reload does not run it again.
           history.replaceState(null, "", `#/arguments/${id}`)
@@ -99,7 +99,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, attempt])
 
-  // The claim named by the link is scrolled into view once the tree is shown. Its ancestors are opened by ClaimTree.
+  // The claim named by the link is scrolled into view once the list is shown.
   useEffect(() => {
     if (!claimId || view.kind !== "ready") return
     const row = [...document.querySelectorAll<HTMLElement>("[data-claim-id]")].find((el) => el.dataset.claimId === claimId)
@@ -113,9 +113,9 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
 
   const argument = view.argument
   const savedIds = view.kind === "ready" ? view.savedIds : []
-  const tree = view.kind === "ready" ? view.tree : []
+  const claims = view.kind === "ready" ? view.claims : []
   const savedSet = new Set([...savedIds, ...readingIds])
-  const claim = pane ? findClaim(tree, pane.claimId) : undefined
+  const claim = pane ? findClaim(claims, pane.claimId) : undefined
 
   const startSearch = (claimId: string, load: (signal: AbortSignal) => Promise<ReadingRun>) => {
     inFlight.current?.abort()
@@ -178,10 +178,9 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
   const reading = pane?.reading
   const treeNode = view.kind === "ready" ? (
     <ClaimTree
-      claims={tree}
+      claims={claims}
       selectedClaimId={pane?.claimId ?? null}
       searchingClaimId={pane?.status === "searching" ? pane.claimId : null}
-      focusClaimId={claimId ?? null}
       savedClaimIds={[...savedSet]}
       onFindReading={openReading}
     />
@@ -205,7 +204,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
         ) : null}
         {view.kind === "ready" ? (
           <>
-            <p className="text-[13px] text-parchment-muted-ink">{claimCountLine(countClaims(tree))}</p>
+            <p className="text-[13px] text-parchment-muted-ink">{claimCountLine(claims.length)}</p>
             {bookmarkError ? (
               <p role="alert" className="text-[13px] text-parchment-destructive-ink">{bookmarkError}</p>
             ) : null}
@@ -247,8 +246,4 @@ function Failure({ message, onRetry }: { message: string; onRetry: () => void })
       <Button variant="outline" onClick={onRetry}>Try again</Button>
     </div>
   )
-}
-
-function countClaims(tree: Claim[]): number {
-  return tree.reduce((n, c) => n + 1 + countClaims(c.subclaims), 0)
 }

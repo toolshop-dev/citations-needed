@@ -16,9 +16,9 @@ const ARGUMENT = {
   title: "Coffee improves focus",
   text: "Coffee improves focus and needs a source.",
   claims: [
-    { id: "1", parent_id: null, text: "Coffee improves focus.", evidence: "source", note: "", recency: "either", hasReading: false },
-    { id: "4", parent_id: null, text: "Dose matters.", evidence: "logic_gap", note: "", recency: "either", hasReading: true },
-    { id: "5", parent_id: null, text: "Tea is calming.", evidence: "statistic", note: "", recency: "either", hasReading: false },
+    { id: "1", text: "Coffee improves focus.", evidence: "source", note: "", recency: "either", hasReading: false },
+    { id: "4", text: "Dose matters.", evidence: "logic_gap", note: "", recency: "either", hasReading: true },
+    { id: "5", text: "Tea is calming.", evidence: "statistic", note: "", recency: "either", hasReading: false },
   ],
 }
 

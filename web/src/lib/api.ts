@@ -25,7 +25,6 @@ export type ServerEvidence = "statistic" | "source" | "counterargument" | "assum
 
 export type ServerClaim = {
   id: string
-  parent_id: string | null
   text: string
   evidence: ServerEvidence
   note: string
