@@ -1,14 +1,23 @@
-// The server's JSON, typed as the screens use it. Errors carry the status only, never the body.
+// The server's JSON, typed as the screens use it. A failed request throws ApiError with the server's safe message and request ID.
 import type { Recency } from "@/lib/claims"
 import type { ArgumentSpan } from "@/lib/spans"
 import type { CrossReference, Note, Passage, ProvenanceRecord } from "@/types/bookmarks"
 
+// The most of a failed answer's body that is logged. The server's own message and request ID are logged in full.
+const BODY_LOG_CHARS = 200
+
 export class ApiError extends Error {
   readonly status: number
-  constructor(status: number) {
+  // The server's safe message (the error field of its JSON answer), when it sent one.
+  readonly serverMessage?: string
+  // The request ID the server answered with: the requestId of its JSON answer, else the X-Request-Id header.
+  readonly requestId?: string
+  constructor(status: number, detail: { serverMessage?: string; requestId?: string } = {}) {
     super(`request failed with HTTP ${status}`)
     this.name = "ApiError"
     this.status = status
+    this.serverMessage = detail.serverMessage
+    this.requestId = detail.requestId
   }
 }
 
@@ -117,14 +126,47 @@ export type BookmarkDetailRecord = BookmarkRecord & {
 type Options = { body?: unknown; signal?: AbortSignal }
 
 async function request(method: string, path: string, options: Options = {}): Promise<Response> {
-  const res = await fetch(path, {
-    method,
-    headers: options.body === undefined ? undefined : { "Content-Type": "application/json" },
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
-    signal: options.signal,
-  })
-  if (!res.ok) throw new ApiError(res.status)
+  let res: Response
+  try {
+    res = await fetch(path, {
+      method,
+      headers: options.body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: options.signal,
+    })
+  } catch (error) {
+    // No status or body arrived, so the path and the error name are all there is to log.
+    if (!isAbort(error)) console.error(`request failed: ${method} ${path} (${error instanceof Error ? error.name : "non-error"})`)
+    throw error
+  }
+  if (!res.ok) {
+    const text = await res.text().catch(() => "")
+    const detail = failureDetail(text, res.headers.get("X-Request-Id"))
+    console.error(
+      `request failed: ${method} ${path} HTTP ${res.status}; server message: ${detail.serverMessage ?? "none"}; request ID: ${detail.requestId ?? "none"}; body: ${text.slice(0, BODY_LOG_CHARS)}`,
+    )
+    throw new ApiError(res.status, detail)
+  }
   return res
+}
+
+// An aborted request is the screen moving on, not a failure to log.
+function isAbort(error: unknown): boolean {
+  return error instanceof Error && error.name === "AbortError"
+}
+
+// The server's message and request ID from a failed answer. The body is the server's JSON; any other body has neither.
+function failureDetail(text: string, headerId: string | null): { serverMessage?: string; requestId?: string } {
+  let parsed: unknown = null
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    // Not JSON: fall through to the header.
+  }
+  const body = typeof parsed === "object" && parsed !== null ? (parsed as { error?: unknown; requestId?: unknown }) : {}
+  const serverMessage = typeof body.error === "string" ? body.error : undefined
+  const requestId = typeof body.requestId === "string" ? body.requestId : (headerId ?? undefined)
+  return { serverMessage, requestId }
 }
 
 async function call<T>(method: string, path: string, options?: Options): Promise<T> {

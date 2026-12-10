@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { structureArgument } from "@/lib/api"
+import { ApiError, findReading, structureArgument } from "@/lib/api"
 import { json, stubApi } from "@/test/fake-api"
 
 afterEach(() => vi.unstubAllGlobals())
@@ -27,5 +27,73 @@ describe("structureArgument (B1)", () => {
     await structureArgument("7")
 
     expect(String(fetchMock.mock.calls[0][0])).toBe("/api/arguments/7/structure")
+  })
+})
+
+describe("a failed request (criterion 10)", () => {
+  it("throws ApiError with the status, the server's message and the requestId from the body", async () => {
+    stubApi({ "POST /api/claims/:id/reading": () => json({ error: "the reading stage failed", requestId: "req-9" }, 502) })
+    vi.spyOn(console, "error").mockImplementation(() => {})
+
+    const error = await findReading("3").catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect((error as ApiError).status).toBe(502)
+    expect((error as ApiError).serverMessage).toBe("the reading stage failed")
+    expect((error as ApiError).requestId).toBe("req-9")
+  })
+
+  it("takes the requestId from the X-Request-Id header when the body has none", async () => {
+    stubApi({
+      "POST /api/claims/:id/reading": () =>
+        new Response("<html>gateway</html>", { status: 503, headers: { "X-Request-Id": "hdr-7" } }),
+    })
+    vi.spyOn(console, "error").mockImplementation(() => {})
+
+    const error = (await findReading("3").catch((e: unknown) => e)) as ApiError
+
+    expect(error.requestId).toBe("hdr-7")
+    expect(error.serverMessage).toBeUndefined()
+  })
+
+  it("logs once, with the path, the status, the server's message and the request ID", async () => {
+    stubApi({ "POST /api/claims/:id/reading": () => json({ error: "the reading stage failed", requestId: "req-9" }, 502) })
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
+
+    await findReading("3").catch(() => undefined)
+
+    expect(spy).toHaveBeenCalledTimes(1)
+    const line = String(spy.mock.calls[0][0])
+    expect(line).toContain("/api/claims/3/reading")
+    expect(line).toContain("502")
+    expect(line).toContain("the reading stage failed")
+    expect(line).toContain("req-9")
+  })
+
+  it("logs at most 200 characters of a body", async () => {
+    stubApi({ "POST /api/claims/:id/reading": () => new Response("y".repeat(500), { status: 500 }) })
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
+
+    await findReading("3").catch(() => undefined)
+
+    const line = String(spy.mock.calls[0][0])
+    expect(line).toContain("y".repeat(200))
+    expect(line).not.toContain("y".repeat(201))
+  })
+
+  it("a network failure logs the path and the error name only", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      throw new TypeError("Failed to fetch secret-host.example")
+    }))
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
+
+    const error = await findReading("3").catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(TypeError)
+    expect(spy).toHaveBeenCalledTimes(1)
+    const line = String(spy.mock.calls[0][0])
+    expect(line).toContain("/api/claims/3/reading")
+    expect(line).toContain("TypeError")
+    expect(line).not.toContain("secret-host")
   })
 })

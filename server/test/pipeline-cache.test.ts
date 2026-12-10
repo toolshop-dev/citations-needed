@@ -196,7 +196,7 @@ describe('POST /api/arguments/:id/structure: an argument that already has claims
     const res = await post(`/api/arguments/${argumentId}/structure?bypassCache=true`, ALICE)
 
     expect(res.status).toBe(409)
-    expect(await res.json()).toEqual({ error: 'argument already has claims' })
+    expect(await res.json()).toEqual({ error: 'argument already has claims', requestId: res.headers.get('x-request-id') })
     expect(await structureCalls() - before).toBe(0)
     expect(await listClaims(ctx.db, aliceId, argumentId)).toHaveLength(1)
   })

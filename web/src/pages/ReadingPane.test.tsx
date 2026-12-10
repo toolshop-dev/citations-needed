@@ -74,6 +74,21 @@ describe("B3: the reading pane's sources and the bypass", () => {
   })
 })
 
+describe("criterion 11: a failed reading shows the server message and the request ID", () => {
+  it("the pane's error text names the server's message and the request ID", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    renderApp({
+      "POST /api/claims/:id/reading": () => json({ error: "the reading stage failed", requestId: "req-42" }, 502),
+    })
+    await screen.findByText("Tea is calming.")
+    fireEvent.click(findReadingOn("Tea is calming."))
+    const pane = await paneOf()
+    const alert = await within(pane).findByRole("alert")
+    expect(alert.textContent).toContain("the reading stage failed")
+    expect(alert.textContent).toContain("req-42")
+  })
+})
+
 describe("criterion 13: reading pane", () => {
   it("opens at once on a saved reading, without a search", async () => {
     const fetchMock = renderApp({
