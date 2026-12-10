@@ -50,3 +50,46 @@ Run the migrations, then the server, against the local database, for example:
 `docker run --rm -p 3000:3000 --env-file .env -e DATABASE_URL=postgres://postgres:change-me@host.docker.internal:5432/citations_needed citations-needed`
 
 Replace `change-me` with the `POSTGRES_PASSWORD` in your `.env`. `host.docker.internal` resolves on Docker Desktop; on Linux Docker Engine add `--add-host=host.docker.internal:host-gateway` to each `docker run`.
+
+## Deploying to Scaleway
+
+The host needs Docker with the `docker compose` plugin, and this repo checked out.
+The production stack is `compose.yaml` plus `compose.prod.yaml`.
+Caddy serves HTTPS on ports 80 and 443. `app` publishes only on 127.0.0.1, on a random host port, so it is not reachable from outside the host. Postgres runs on the same host with no published port.
+Any other process on the host can reach that loopback port; that is accepted.
+
+Put these in `.env` on the host. Copy `.env.example` to `.env` and replace every placeholder:
+
+- `SITE_ADDRESS`: the public host name Caddy serves and gets a certificate for. Point its DNS at the host before the first start.
+- `POSTGRES_PASSWORD`: the database password, letters, digits and - . _ ~ only, as in the local setup.
+- `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `WORKOS_COOKIE_PASSWORD`: the WorkOS AuthKit sign-in values, as in the local setup.
+- `WORKOS_REDIRECT_URI`: the public callback for this host, `https://<SITE_ADDRESS>/callback`. It must be registered in WorkOS.
+- `BACKUP_BUCKET`: the Object Storage bucket for nightly dumps. `BACKUP_REGION`: its region code, for example `fr-par`.
+- `BACKUP_RETENTION_DAYS`: how many days of dumps under `backups/` to keep. Older dumps are deleted after each backup.
+- `SCW_ACCESS_KEY`, `SCW_SECRET_KEY`: the Scaleway keys the backup uses to write to the bucket.
+
+`migrate` and `app` receive every key in `.env`, so the Scaleway keys reach them too.
+The app process can read them, so keep this host for this app only.
+The backup service gets just the database URL, the bucket values and the Scaleway keys.
+
+The first deploy, run on the host from the repo root:
+
+    docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+
+Caddy requests the certificate on the first HTTPS request to `SITE_ADDRESS`. `docker compose -f compose.yaml -f compose.prod.yaml ps` shows each service's state.
+
+To update, run `git pull`, then the same command. A database with owner rows must have each owner's WorkOS user ID set (see the migration note under Authentication) before updating; the first deploy is unaffected.
+
+To roll back, run `git checkout <previous-commit>`, then the same command.
+Migrations only move forward. A rollback past a migration also needs the database restored from the dump taken before that migration.
+`restore.sh` only checks a dump in a scratch database, so restoring the live database is a manual `pg_restore`.
+
+A manual backup, which uploads a dump now and applies the retention rule:
+
+    docker compose -f compose.yaml -f compose.prod.yaml run --rm backup /usr/local/bin/backup.sh
+
+The restore check, which restores a dump into a scratch database, checks it, and drops that database. `<key>` is an object key printed by backup.sh, such as `backups/citations-needed-<UTC timestamp>.dump`:
+
+    docker compose -f compose.yaml -f compose.prod.yaml run --rm backup /usr/local/bin/restore.sh <key>
+
+The Scaleway product, region and price are recorded in the issue, not here.

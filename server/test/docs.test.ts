@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -29,10 +29,8 @@ describe('environment variables', () => {
         read.add(match[1] ?? match[2])
       }
     }
-    for (const file of ['compose.yaml', 'compose.dev.yaml']) {
-      const composePath = path.join(repoRoot, file)
-      if (!existsSync(composePath)) continue
-      for (const match of readFileSync(composePath, 'utf8').matchAll(/\$\{([A-Z][A-Z0-9_]*)/g)) {
+    for (const file of ['compose.yaml', 'compose.dev.yaml', 'compose.prod.yaml']) {
+      for (const match of readFileSync(path.join(repoRoot, file), 'utf8').matchAll(/\$\{([A-Z][A-Z0-9_]*)/g)) {
         read.add(match[1])
       }
     }
@@ -44,6 +42,15 @@ describe('environment variables', () => {
         .filter((name): name is string => Boolean(name)),
     )
     expect([...listed].sort()).toEqual([...read].sort())
+  })
+
+  it('.env.example lists every ${VAR} that compose.prod.yaml reads, and the six production keys', () => {
+    const example = readFileSync(path.join(repoRoot, '.env.example'), 'utf8')
+    const prod = readFileSync(path.join(repoRoot, 'compose.prod.yaml'), 'utf8')
+    for (const match of prod.matchAll(/\$\{([A-Z][A-Z0-9_]*)/g)) expect(example, match[1]).toMatch(new RegExp(`^${match[1]}=`, 'm'))
+    for (const key of ['SITE_ADDRESS', 'BACKUP_BUCKET', 'BACKUP_REGION', 'BACKUP_RETENTION_DAYS', 'SCW_ACCESS_KEY', 'SCW_SECRET_KEY']) {
+      expect(example, key).toMatch(new RegExp(`^${key}=`, 'm'))
+    }
   })
 
   it('.env.example lists POSTGRES_PASSWORD, which Compose reads for the database', () => {
@@ -61,6 +68,12 @@ describe('environment variables', () => {
     )
     const example = readFileSync(path.join(repoRoot, '.env.example'), 'utf8')
     for (const key of required) expect(example, key).toMatch(new RegExp(`^${key}=`, 'm'))
+  })
+
+  it('.env.example names the portless Tilt callback, and not the old 127.0.0.1:3000 one', () => {
+    const example = readFileSync(path.join(repoRoot, '.env.example'), 'utf8')
+    expect(example).toContain('citations-needed.localhost:1355/callback')
+    expect(example).not.toContain('127.0.0.1:3000/callback')
   })
 
   it('.env.example holds placeholders only', () => {
@@ -133,6 +146,48 @@ describe('README', () => {
       expect(body, name).toMatch(/built from `POSTGRES_PASSWORD`/)
       expect(body, name).toMatch(/after pulling a change to `\.env\.example`/)
       expect(body, name).toMatch(/re-check `\.env` against `\.env\.example`/)
+    }
+  })
+
+  it('has a Deploying to Scaleway section that names every variable, the deploy, update, rollback and backup commands', () => {
+    const body = sections.get('Deploying to Scaleway') ?? ''
+    expect(body).not.toBe('')
+    for (const name of ['SITE_ADDRESS', 'POSTGRES_PASSWORD', 'WORKOS_CLIENT_ID', 'WORKOS_API_KEY', 'WORKOS_REDIRECT_URI', 'WORKOS_COOKIE_PASSWORD', 'BACKUP_BUCKET', 'BACKUP_REGION', 'BACKUP_RETENTION_DAYS', 'SCW_ACCESS_KEY', 'SCW_SECRET_KEY']) {
+      expect(body, name).toContain(name)
+    }
+    expect(body).toContain('docker compose -f compose.yaml -f compose.prod.yaml up -d --build')
+    expect(body).toMatch(/git pull/)
+    expect(body).toMatch(/git checkout/)
+    expect(body).toContain('docker compose -f compose.yaml -f compose.prod.yaml run --rm backup /usr/local/bin/backup.sh')
+    expect(body).toContain('docker compose -f compose.yaml -f compose.prod.yaml run --rm backup /usr/local/bin/restore.sh <key>')
+  })
+
+  it('Deploying to Scaleway says an owner-row database needs each owner WorkOS user ID before the update, and not for the first deploy', () => {
+    const body = sections.get('Deploying to Scaleway') ?? ''
+    const update = body.split('\n').find((line) => line.startsWith('To update')) ?? ''
+    expect(update).toContain("A database with owner rows must have each owner's WorkOS user ID set (see the migration note under Authentication) before updating; the first deploy is unaffected.")
+  })
+
+  it('Deploying to Scaleway says the app and migrate containers get every key in .env, so the Scaleway keys reach them', () => {
+    const body = sections.get('Deploying to Scaleway') ?? ''
+    expect(body).toMatch(/every key in `\.env`/)
+    expect(body).toMatch(/SCW_ACCESS_KEY/)
+  })
+
+  it('Deploying to Scaleway says a rollback past a migration needs the backup restored, and that product, region and price are in the issue', () => {
+    const body = sections.get('Deploying to Scaleway') ?? ''
+    expect(body).toMatch(/migration/)
+    expect(body).toMatch(/restor/)
+    expect(body).toMatch(/issue/)
+    expect(body).toMatch(/product, region and price/)
+  })
+
+  it('Deploying to Scaleway is plain lines: each under 220 characters, and no table', () => {
+    const body = sections.get('Deploying to Scaleway') ?? ''
+    expect(body).not.toBe('')
+    for (const line of body.split('\n')) {
+      expect(line.length, line).toBeLessThan(220)
+      expect(line, line).not.toMatch(/^\|/)
     }
   })
 
