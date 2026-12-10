@@ -63,4 +63,34 @@ describe('flatten the claim hierarchy: migration 0009 on a database with a paren
     expect(byId.get(2)).toEqual(['Grandchild.'])
     expect(byId.get(12)).toEqual([])
   }, 60_000)
+
+  it('de-duplicates repeated child texts, and leaves out a claim that names itself as its parent', async () => {
+    scratch = mkdtempSync(path.join(tmpdir(), 'cn-flat-'))
+    cpSync(drizzleDir, scratch, { recursive: true })
+    const journalPath = path.join(scratch, 'meta/_journal.json')
+    const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: Array<{ tag: string }> }
+    journal.entries = journal.entries.filter((e) => !e.tag.startsWith('0009_'))
+    writeFileSync(journalPath, JSON.stringify(journal))
+
+    client = new PGlite()
+    await migrate(drizzle(client, { schema }), { migrationsFolder: scratch })
+    await client.query(`insert into users (username, password_hash) values ('alice', 'x')`)
+    await client.query(`insert into argument (owner_id, title, text) values (1, 'Coffee', 'Coffee helps.')`)
+    // Claim 1 has two children with the same text (ids 2 and 3); claim 4 names itself as its parent.
+    await client.query(`insert into claim (owner_id, argument_id, text) values (1, 1, 'Parent.')`)
+    await client.query(`insert into claim (owner_id, argument_id, parent_id, text) values (1, 1, 1, 'Same.')`)
+    await client.query(`insert into claim (owner_id, argument_id, parent_id, text) values (1, 1, 1, 'Same.')`)
+    await client.query(`insert into claim (owner_id, argument_id, parent_id, text) values (1, 1, 4, 'Self.')`)
+    await client.query(`update claim set parent_id = 4 where id = 4`)
+
+    const migration = readFileSync(path.join(drizzleDir, flattenFile!), 'utf8')
+    for (const statement of migration.split('--> statement-breakpoint')) {
+      if (statement.trim()) await client.exec(statement)
+    }
+
+    const subs = await client.query<{ id: number; sub_claim_texts: string[] }>(`select id, sub_claim_texts from claim order by id`)
+    const byId = new Map(subs.rows.map((r) => [r.id, r.sub_claim_texts]))
+    expect(byId.get(1)).toEqual(['Same.'])
+    expect(byId.get(4)).toEqual([])
+  }, 60_000)
 })

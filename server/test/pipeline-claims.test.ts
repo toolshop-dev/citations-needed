@@ -67,4 +67,8 @@ describe('normaliseClaims', () => {
     expect(withSubs.sub_claims).toEqual(['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'])
     expect(bare.sub_claims).toEqual([])
   })
+  it('keeps only string sub-claims, trimmed, non-empty and de-duplicated, never coercing other values', () => {
+    const [claim] = normaliseClaims([{ id: 'a', text: 'one', sub_claims: [{ text: 'Y' }, 7, 'Z', ' Z ', 'Z'] }])
+    expect(claim.sub_claims).toEqual(['Z'])
+  })
 })
