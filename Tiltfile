@@ -44,10 +44,6 @@ for ch in password.elems():
     if ch not in SAFE_PASSWORD_CHARS:
         fail('POSTGRES_PASSWORD in .env may only contain letters, digits and - . _ ~ because it goes into DATABASE_URL.')
 
-docker_compose('compose.yaml')
-
-dc_resource('db', labels=['data'])
-dc_resource('migrate', resource_deps=['db'], labels=['data'])
 # The portless name for this checkout. The main checkout binds the bare name. A worker's worktree binds its
 # worker ID (HERDR_WORKSPACE_ID), so each worker gets http://<worker>.citations-needed.localhost:1355.
 PORTLESS_BASE = 'citations-needed'
@@ -62,7 +58,14 @@ elif worker:
     portless_name = worker + '.' + PORTLESS_BASE
 else:
     portless_name = None
+# A worktree's app returns to its own callback, through compose.yaml's WORKOS_REDIRECT_URI override.
+# The main checkout leaves it empty, so the value in .env applies.
+os.putenv('PORTLESS_CALLBACK', ('http://%s.localhost:%s/callback' % (portless_name, PORTLESS_PORT)) if git_dir != git_common_dir and portless_name else '')
 
+docker_compose('compose.yaml')
+
+dc_resource('db', labels=['data'])
+dc_resource('migrate', resource_deps=['db'], labels=['data'])
 if portless_name:
     portless_url = 'http://%s.localhost:%s' % (portless_name, PORTLESS_PORT)
     dc_resource('app', resource_deps=['migrate'], links=[portless_url], labels=['app'])
