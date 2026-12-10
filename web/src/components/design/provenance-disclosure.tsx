@@ -44,8 +44,7 @@ export function ProvenanceDisclosure({ provenance: p, crossReferences, onOpenBoo
         </Row>
         <Row label="Gap note">{text(p?.gapNote)}</Row>
         <Row label="Sub-claims sent as context">
-          {p?.subClaims ? <ul>{p.subClaims.map((s, i) => <li key={`${i}-${s}`}>{s}</li>)}</ul> : NOT_RECORDED}
-          {p?.subClaims?.length === 0 ? "None" : null}
+          {p?.subClaims ? (p.subClaims.length === 0 ? "None" : <ul>{p.subClaims.map((s, i) => <li key={`${i}-${s}`}>{s}</li>)}</ul>) : NOT_RECORDED}
         </Row>
         <Row label="Search queries">
           {p ? <ul>{p.queries.map((q) => <li key={q}>{q}</li>)}</ul> : NOT_RECORDED}

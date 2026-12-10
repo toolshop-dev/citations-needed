@@ -542,3 +542,22 @@ describe('ProvenanceDisclosure: repeated sub-claim texts', () => {
     }
   })
 })
+
+describe('ProvenanceDisclosure: no sub-claims sent', () => {
+  it('shows None alone, with no empty list', () => {
+    const p = BOOKMARK_FIXTURE.provenance as ProvenanceRecord
+    render(
+      <ProvenanceDisclosure
+        provenance={{ ...p, subClaims: [] }}
+        crossReferences={BOOKMARK_FIXTURE.crossReferences as CrossReference}
+        onOpenBookmark={vi.fn()}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'How this was found' }))
+    const label = screen.getByText('Sub-claims sent as context')
+    const value = label.nextElementSibling as HTMLElement
+    expect(value.textContent).toBe('None')
+    expect(value.querySelector('ul')).toBeNull()
+  })
+})
+
