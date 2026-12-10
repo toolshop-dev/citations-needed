@@ -49,6 +49,27 @@ describe('redact', () => {
     expect(lines[0]).not.toContain('REGISTERED-KEY-7')
   })
 
+  it('keeps each configured provider secret out of a failure line, however the failure repeats it', () => {
+    const secrets = {
+      openalex: 'OA-KEY-PLANTED-1',
+      anthropic: 'ANTHROPIC-PLANTED-2',
+      workosKey: 'WORKOS-KEY-PLANTED-3',
+      cookiePassword: 'COOKIE-PASSWORD-PLANTED-4-xxxxxxxxxxxxxxxx',
+    }
+    setKnownSecrets(Object.values(secrets))
+    const lines: string[] = []
+    vi.spyOn(console, 'error').mockImplementation((line: unknown) => lines.push(String(line)))
+    // Each provider's failure repeats its secret in the message and the body, as a real error can.
+    const failure = Object.values(secrets).join(' | ')
+    withRequestId('req-2', () => {
+      logger.error('OpenAlex call failed', { service: 'openalex', reason: failure, body: failure })
+      logger.error('model call failed', { service: 'model', providerMessage: failure })
+      logger.error('sign-in failed', { service: 'workos', reason: failure })
+    })
+    expect(lines).toHaveLength(3)
+    for (const value of Object.values(secrets)) expect(lines.join('\n')).not.toContain(value)
+  })
+
   it('leaves ordinary text unchanged', () => {
     const text = 'OpenAlex returned HTTP 400 for the claim about coffee and focus.'
     expect(redact(text)).toBe(text)
