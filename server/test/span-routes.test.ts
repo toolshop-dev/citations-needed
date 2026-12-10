@@ -1,5 +1,5 @@
 import { mkdtempSync, writeFileSync } from 'node:fs'
-import { emailOf, fakeSession, sessionCookie } from './support/session.ts'
+import { fakeSession, sessionCookie } from './support/session.ts'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { Server } from 'node:http'
@@ -52,8 +52,8 @@ async function send(method: string, pathname: string, body?: unknown, user?: { n
 
 beforeAll(async () => {
   ctx = await createTestDb()
-  aliceId = await createUser(ctx.db, emailOf(ALICE.name))
-  bobId = await createUser(ctx.db, emailOf(BOB.name))
+  aliceId = await createUser(ctx.db, ALICE.name)
+  bobId = await createUser(ctx.db, BOB.name)
 
   argumentId = await createArgument(ctx.db, aliceId, 'Coffee', TEXT)
   const tree = await storeClaimTree(ctx.db, aliceId, argumentId, [

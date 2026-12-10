@@ -1,5 +1,5 @@
 import type { Server } from 'node:http'
-import { emailOf, fakeSession, sessionCookie } from './support/session.ts'
+import { fakeSession, sessionCookie } from './support/session.ts'
 import { createProviderRegistry } from 'ai'
 import { MockLanguageModelV4 } from 'ai/test'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -41,8 +41,8 @@ async function send(method: string, pathname: string, body?: unknown, user?: { n
 
 beforeAll(async () => {
   ctx = await createTestDb()
-  await createUser(ctx.db, emailOf(ALICE.name))
-  await createUser(ctx.db, emailOf(BOB.name))
+  await createUser(ctx.db, ALICE.name)
+  await createUser(ctx.db, BOB.name)
   const model = new MockLanguageModelV4({ modelId: 'unused' })
   const app = createApp({
     session: fakeSession(),

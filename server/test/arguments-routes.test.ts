@@ -1,5 +1,5 @@
 import { mkdtempSync, writeFileSync } from 'node:fs'
-import { emailOf, fakeSession, sessionCookie } from './support/session.ts'
+import { fakeSession, sessionCookie } from './support/session.ts'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { Server } from 'node:http'
@@ -74,8 +74,8 @@ async function send(method: string, pathname: string, body?: unknown, user?: { n
 
 beforeAll(async () => {
   ctx = await createTestDb()
-  alice = await createUser(ctx.db, emailOf(ALICE.name))
-  bob = await createUser(ctx.db, emailOf(BOB.name))
+  alice = await createUser(ctx.db, ALICE.name)
+  bob = await createUser(ctx.db, BOB.name)
 
   // Alice: two arguments, the first with three claims (two flagged) and a bookmarked reading.
   argumentId = await createArgument(ctx.db, alice, 'Coffee improves focus', 'Coffee improves focus.\nCaffeine blocks adenosine.')

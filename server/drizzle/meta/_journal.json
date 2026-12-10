@@ -71,6 +71,13 @@
       "when": 1796950000000,
       "tag": "0009_workos_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796960000000,
+      "tag": "0010_external_owner_key",
+      "breakpoints": true
     }
   ]
 }

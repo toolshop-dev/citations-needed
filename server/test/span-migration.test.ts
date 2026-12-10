@@ -26,13 +26,13 @@ describe('criterion 10: migration 0007 on a database with existing rows', () => 
     const journalPath = path.join(scratch, 'meta/_journal.json')
     const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: Array<{ tag: string }> }
     // Drops 0007 and every later migration, so the database is at the state before span links.
-    journal.entries = journal.entries.filter((e) => !/^000[78]_/.test(e.tag))
+    journal.entries = journal.entries.filter((e) => !/^00(0[7-9]|10)_/.test(e.tag))
     writeFileSync(journalPath, JSON.stringify(journal))
 
     client = new PGlite()
     const db = drizzle(client, { schema })
     await migrate(db, { migrationsFolder: scratch })
-    await client.query(`insert into users (username) values ('alice')`)
+    await client.query(`insert into users (username, password_hash) values ('alice', 'not-used')`)
     await client.query(`insert into argument (owner_id, title, text) values (1, 'Coffee', 'Coffee is healthy.')`)
     await client.query(`insert into claim (owner_id, argument_id, text) values (1, 1, 'Coffee is healthy.')`)
 
@@ -61,8 +61,8 @@ describe('criterion A5: migration 0008 merges duplicate spans, then adds the uni
     cpSync(drizzleDir, scratch, { recursive: true })
     const journalPath = path.join(scratch, 'meta/_journal.json')
     const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: Array<{ tag: string }> }
-    // Stop before 0008 (and 0009, which drops password_hash, a column this test still inserts into).
-    journal.entries = journal.entries.filter((e) => !e.tag.startsWith('0008_') && !e.tag.startsWith('0009_'))
+    // Stop before 0008. Later migrations change users (0009 drops password_hash, 0010 drops username), which this test inserts into.
+    journal.entries = journal.entries.filter((e) => !['0008_', '0009_', '0010_'].some((p) => e.tag.startsWith(p)))
     writeFileSync(journalPath, JSON.stringify(journal))
 
     client = new PGlite()

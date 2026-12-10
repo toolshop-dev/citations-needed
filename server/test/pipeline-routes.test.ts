@@ -1,5 +1,5 @@
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { emailOf, fakeSession, sessionCookie } from './support/session.ts'
+import { fakeSession, sessionCookie } from './support/session.ts'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { Server } from 'node:http'
@@ -116,11 +116,11 @@ const servicesFor = (m: MockLanguageModelV4, get: JsonGet = openAlexRecording())
 
 beforeAll(async () => {
   ctx = await createTestDb()
-  await createUser(ctx.db, emailOf(ALICE.name))
-  await createUser(ctx.db, emailOf(BOB.name))
-  const alice = (await ctx.db.query.users.findFirst({ where: (u, { eq }) => eq(u.username, emailOf('alice')) }))!.id
+  await createUser(ctx.db, ALICE.name)
+  await createUser(ctx.db, BOB.name)
+  const alice = (await ctx.db.query.users.findFirst({ where: (u, { eq }) => eq(u.externalKey, 'alice') }))!.id
   aliceId = alice
-  const bob = (await ctx.db.query.users.findFirst({ where: (u, { eq }) => eq(u.username, emailOf('bob')) }))!.id
+  const bob = (await ctx.db.query.users.findFirst({ where: (u, { eq }) => eq(u.externalKey, 'bob') }))!.id
 
   argumentId = await createArgument(ctx.db, alice, 'Coffee', 'Coffee improves focus because caffeine blocks adenosine.')
   bobArgumentId = await createArgument(ctx.db, bob, 'Tea', 'Tea is calming.')

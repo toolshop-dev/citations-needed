@@ -21,7 +21,7 @@ afterEach(async () => {
 async function addUser(username: string): Promise<number> {
   const [row] = await ctx.db
     .insert(users)
-    .values({ username })
+    .values({ externalKey: username })
     .returning({ id: users.id })
   return row.id
 }

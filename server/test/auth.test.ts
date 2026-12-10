@@ -10,7 +10,7 @@ import { createTestDb, type TestDb } from './support/pglite.ts'
 
 // The real session service, over a fake SDK: no network call to WorkOS.
 function fakeUserManagement(): UserManagement {
-  const user = { id: 'wos_alice', email: 'Alice@Example.Test', emailVerified: true }
+  const user = { id: 'wos_alice', externalId: 'alice' }
   const fake = {
     getAuthorizationUrl: (o: { provider: string; redirectUri: string; clientId: string }) =>
       `https://auth.example.test/authorize?provider=${o.provider}&client_id=${o.clientId}&redirect_uri=${encodeURIComponent(o.redirectUri)}`,
@@ -24,7 +24,7 @@ function fakeUserManagement(): UserManagement {
           ? { authenticated: true, user }
           : // Another WorkOS user with the same email as the linked owner: it cannot be linked.
             sessionData === 'unlinked'
-            ? { authenticated: true, user: { id: 'wos_other', email: 'Alice@Example.Test', emailVerified: true } }
+            ? { authenticated: true, user: { id: 'wos_other', externalId: 'alice' } }
             : { authenticated: false, reason: 'invalid_session_cookie' },
       refresh: async () =>
         sessionData === 'expired'
@@ -46,6 +46,7 @@ let base: string
 
 beforeAll(async () => {
   ctx = await createTestDb()
+  await createUser(ctx.db, 'alice')
   const session = createSessionService({
     userManagement: fakeUserManagement(),
     clientId: 'client_test',
@@ -100,8 +101,8 @@ describe('the session gate', () => {
   })
 
   it('answers 403 with a message, not a sign-in redirect, when a valid session has no linkable owner', async () => {
-    // The owner row is already linked to wos_alice, so wos_other with the same email cannot take it.
-    await createUser(ctx.db, 'alice@example.test', 'wos_alice')
+    // The owner key is linked to wos_alice on the first valid request, so wos_other with the same key is refused.
+    await go('/api/session', { cookie: 'wos-session=valid' })
     const res = await go('/api/session', { cookie: 'wos-session=unlinked' })
     expect(res.status).toBe(403)
     expect(res.headers.get('location')).toBeNull()

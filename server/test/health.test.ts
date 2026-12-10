@@ -6,6 +6,7 @@ import type { Server } from 'node:http'
 import { createApp } from '../src/app.ts'
 import { createTestDb, type TestDb } from './support/pglite.ts'
 import { fakeSession } from './support/session.ts'
+import { createUser } from '../src/data/users.ts'
 
 let ctx: TestDb
 let server: Server
@@ -13,6 +14,7 @@ let base: string
 
 beforeAll(async () => {
   ctx = await createTestDb()
+  await createUser(ctx.db, 'alice')
   const webDistDir = mkdtempSync(path.join(tmpdir(), 'cn-web-'))
   writeFileSync(path.join(webDistDir, 'index.html'), 'fixture')
   const app = createApp({

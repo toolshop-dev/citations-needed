@@ -15,17 +15,15 @@ import { sql } from 'drizzle-orm'
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 const id = () => integer('id').primaryKey().generatedByDefaultAsIdentity()
 
-// One row per owner. username holds the account's email, lower-cased. workos_user_id is the WorkOS
-// user ID, set on the first sign-in; an account the owner creates by hand is matched by email then.
-export const users = pgTable(
-  'users',
-  {
-    id: id(),
-    username: text('username').notNull().unique(),
-    workosUserId: text('workos_user_id').unique(),
-    createdAt: createdAt(),
-  },
-)
+// One row per owner. external_key is the owner's key from server/seed/owners.json; the WorkOS user
+// carries the same key as its externalId, so sign-in finds the row without any email matching.
+// workos_user_id is the WorkOS user ID, saved on the first sign-in.
+export const users = pgTable('users', {
+  id: id(),
+  externalKey: text('external_key').notNull().unique(),
+  workosUserId: text('workos_user_id').unique(),
+  createdAt: createdAt(),
+})
 
 export const argument = pgTable(
   'argument',
