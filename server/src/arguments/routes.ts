@@ -22,7 +22,7 @@ import { listClaims } from '../data/claim.ts'
 import { NotFoundError } from '../data/errors.ts'
 import { getWorkUses } from '../data/work.ts'
 import { createSpan, linkSpanToBookmark, linkSpanToClaim, listSpans, passagesFor } from '../data/span.ts'
-import { basicAuth as verifyBasicAuth } from '../data/users.ts'
+import { requireOwner } from '../auth.ts'
 import type { Database } from '../db/client.ts'
 import { toClaim } from '../pipeline/routes.ts'
 
@@ -72,18 +72,8 @@ function bookmarkBody(row: { id: number; runId: number | null; workId: number; s
 export function createArgumentsRouter({ db }: { db: Database }): Router {
   const router = express.Router()
 
-  function owner(req: Request, res: Response, next: NextFunction) {
-    verifyBasicAuth(db, req.headers.authorization)
-      .then((ownerId) => {
-        if (ownerId === undefined) {
-          res.setHeader('WWW-Authenticate', 'Basic realm="citations-needed"')
-          res.status(401).end()
-          return
-        }
-        res.locals.ownerId = ownerId
-        next()
-      }, next)
-  }
+  // The gate in app.ts resolves the owner once per request; this checks that it was set.
+  const owner = requireOwner
 
   router.get('/arguments', owner, async (_req, res) => {
     try {

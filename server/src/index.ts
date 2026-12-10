@@ -1,6 +1,8 @@
+import { WorkOS } from '@workos-inc/node'
 import { createApp } from './app.ts'
 import { loadConfig } from './config.ts'
 import { createDatabase } from './db/client.ts'
+import { createSessionService } from './session.ts'
 import { createJsonGet } from './openalex/client.ts'
 import { openAlexConfig } from './openalex/config.ts'
 import { createPipelineSearch } from './openalex/pipeline-search.ts'
@@ -18,9 +20,18 @@ try {
 }
 
 const { pool, db } = createDatabase(config.databaseUrl)
+const workos = new WorkOS(config.workos.apiKey)
+const secureCookie = /^https:/i.test(config.workos.redirectUri)
 
 const app = createApp({
-  users: config.users,
+  session: createSessionService({
+    userManagement: workos.userManagement,
+    clientId: config.workos.clientId,
+    redirectUri: config.workos.redirectUri,
+    cookiePassword: config.workos.cookiePassword,
+  }),
+  secureCookie,
+  appOrigin: new URL(config.workos.redirectUri).origin,
   webDistDir: config.webDistDir,
   ping: () => pool.query('select 1'),
   db,

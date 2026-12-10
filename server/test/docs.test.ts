@@ -57,7 +57,7 @@ describe('environment variables', () => {
     expect(constant, 'Tiltfile must define REQUIRED_KEYS').toBeDefined()
     const required = [...(constant ?? '').matchAll(/'([A-Z][A-Z0-9_]*)'/g)].map((m) => m[1])
     expect([...required].sort()).toEqual(
-      ['AUTH_PASSWORD_ONE', 'AUTH_PASSWORD_TWO', 'AUTH_USER_ONE', 'AUTH_USER_TWO', 'POSTGRES_PASSWORD'],
+      ['POSTGRES_PASSWORD', 'WORKOS_API_KEY', 'WORKOS_CLIENT_ID', 'WORKOS_COOKIE_PASSWORD', 'WORKOS_REDIRECT_URI'],
     )
     const example = readFileSync(path.join(repoRoot, '.env.example'), 'utf8')
     for (const key of required) expect(example, key).toMatch(new RegExp(`^${key}=`, 'm'))
@@ -65,7 +65,8 @@ describe('environment variables', () => {
 
   it('.env.example holds placeholders only', () => {
     const example = readFileSync(path.join(repoRoot, '.env.example'), 'utf8')
-    expect(example).not.toMatch(/AUTH_PASSWORD_\w+=(?!change-me)/)
+    // The WorkOS keys stay empty in the example: no real key or cookie password is ever written there.
+    expect(example).not.toMatch(/^WORKOS_(API_KEY|COOKIE_PASSWORD)=.+$/m)
   })
 })
 
@@ -80,12 +81,19 @@ describe('README', () => {
     expect(body).toMatch(/docker compose/)
   })
 
-  it('has an Authentication section that says interim, accounts and OAuth', () => {
+  it('has an Authentication section that says WorkOS AuthKit, sign-up is off, and accounts are created by hand', () => {
     const body = sections.get('Authentication')
     expect(body).toBeDefined()
-    expect(body).toMatch(/interim/)
-    expect(body).toMatch(/accounts/)
-    expect(body).toMatch(/OAuth/)
+    expect(body).toMatch(/WorkOS AuthKit/)
+    expect(body).toMatch(/sign-up is off/i)
+    expect(body).toMatch(/Creating an account by hand/)
+    expect(body).toMatch(/WORKOS_REDIRECT_URI/)
+  })
+
+  it('no README section still describes basic auth or the AUTH_* variables', () => {
+    const readme = readFileSync(path.join(repoRoot, 'README.md'), 'utf8')
+    expect(readme).not.toMatch(/basic[- ]auth/i)
+    expect(readme).not.toMatch(/AUTH_(USER|PASSWORD)_/)
   })
 
   it('has a Building the image section that mentions docker build', () => {

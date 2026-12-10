@@ -15,10 +15,10 @@ import { sql } from 'drizzle-orm'
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 const id = () => integer('id').primaryKey().generatedByDefaultAsIdentity()
 
+// One row per owner (a tenant). It is created on the WorkOS user's first sign-in; workos_user_id is that user's ID.
 export const users = pgTable('users', {
   id: id(),
-  username: text('username').notNull().unique(),
-  passwordHash: text('password_hash').notNull(),
+  workosUserId: text('workos_user_id').notNull().unique(),
   createdAt: createdAt(),
 })
 

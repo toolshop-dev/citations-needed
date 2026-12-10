@@ -64,6 +64,27 @@
       "when": 1796886115930,
       "tag": "0008_wonderful_newton_destine",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796950000000,
+      "tag": "0009_workos_sign_in",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796960000000,
+      "tag": "0010_external_owner_key",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796970000000,
+      "tag": "0011_owner_on_sign_in",
+      "breakpoints": true
     }
   ]
 }
