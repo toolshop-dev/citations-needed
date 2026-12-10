@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { ClaimTree } from "@/components/design/claim-tree"
 import { ReadingPane, ReadingWorkspace, type ReadingPaneState } from "@/components/design/reading-pane"
+import { PassageLinker } from "@/components/design/passage-linker"
 import { SourceArgumentCard } from "@/components/design/source-argument-card"
 import { Button } from "@/components/ui/button"
 import { buildClaimTree, findClaim } from "@/lib/claim-tree"
@@ -9,15 +10,18 @@ import {
   type BookmarkRecord,
   type Candidate,
   createBookmark,
+  createSpan,
   deleteBookmark,
   findReading,
   getArgument,
   getSavedReading,
+  linkSpan,
   type ReadingRun,
   structureArgument,
 } from "@/lib/api"
 import { EVIDENCE_LABELS, RECENCY_LABELS, type Claim } from "@/lib/claims"
 import { libraryHref, resultsFrom } from "@/lib/reading"
+import type { PassageRange } from "@/lib/spans"
 import { usePhone } from "@/lib/use-media-query"
 
 type Props = {
@@ -51,6 +55,10 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
   const presentation = usePhone() ? "dialog" : "inline"
   const [readingIds, setReadingIds] = useState<string[]>([])
   const [bookmarkError, setBookmarkError] = useState<string | null>(null)
+  // The passage the user selected and has not yet linked, with the state of its link request.
+  const [passage, setPassage] = useState<(PassageRange & { quote: string }) | null>(null)
+  const [linking, setLinking] = useState(false)
+  const [linkError, setLinkError] = useState<string | null>(null)
   const latest = useRef(0)
   const inFlight = useRef<AbortController | null>(null)
 
@@ -152,6 +160,26 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
   const isSaved = (reading: ReadingRun) => (candidate: Candidate) =>
     bookmarks.some((b) => b.runId === reading.runId && b.openalexId === candidate.openalexId)
 
+  // Two requests: the span over the range (the server returns the existing span when there is one), then the link.
+  // If the second fails, the span stays with no link; the user can link it again.
+  const linkPassage = async (claimId: string) => {
+    if (!passage) return
+    setLinking(true)
+    setLinkError(null)
+    try {
+      const { id: spanId } = await createSpan(id, passage.start, passage.end)
+      await linkSpan(spanId, { claimId: Number(claimId) })
+      // The spans are read again without leaving the page: the highlight and the lists follow the stored links.
+      const fresh = await getArgument(id)
+      setView((v) => (v.kind === "ready" ? { ...v, argument: { ...v.argument, spans: fresh.spans ?? [] } } : v))
+      setPassage(null)
+    } catch {
+      setLinkError("Could not link this passage. Try again.")
+    } finally {
+      setLinking(false)
+    }
+  }
+
   const toggleBookmark = async (candidateId: string) => {
     const reading = pane?.reading
     const candidate = reading?.selected.find((s) => s.item.id === candidateId)?.item
@@ -190,7 +218,25 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
   return (
     <article className="flex flex-col gap-6">
       <h1 className="font-heading text-2xl text-parchment-ink">{argument.title}</h1>
-      <SourceArgumentCard text={argument.text} spans={argument.spans} structuring={view.kind === "structuring"} />
+      <SourceArgumentCard
+        text={argument.text}
+        spans={argument.spans}
+        structuring={view.kind === "structuring"}
+        onPassageSelected={view.kind === "ready" ? (selected) => { setPassage(selected); setLinkError(null) } : undefined}
+      />
+      {view.kind === "ready" && passage ? (
+        <PassageLinker
+          quote={passage.quote}
+          claims={flatten(tree).map((c) => ({ id: c.id, text: c.text }))}
+          busy={linking}
+          error={linkError}
+          onLink={linkPassage}
+          onClear={() => {
+            setPassage(null)
+            setLinkError(null)
+          }}
+        />
+      ) : null}
 
       <section aria-label="Claims" className="flex flex-col gap-3">
         <h2 className="text-[12px] font-semibold uppercase tracking-wide text-parchment-muted-ink">Claims</h2>
@@ -247,6 +293,11 @@ function Failure({ message, onRetry }: { message: string; onRetry: () => void })
       <Button variant="outline" onClick={onRetry}>Try again</Button>
     </div>
   )
+}
+
+// The claims of the tree in order, parents before their sub-claims.
+function flatten(tree: Claim[]): Claim[] {
+  return tree.flatMap((c) => [c, ...flatten(c.subclaims)])
 }
 
 function countClaims(tree: Claim[]): number {
