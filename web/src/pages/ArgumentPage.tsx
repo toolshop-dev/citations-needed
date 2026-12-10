@@ -6,6 +6,7 @@ import { SourceArgumentCard } from "@/components/design/source-argument-card"
 import { Button } from "@/components/ui/button"
 import { buildClaimList, findClaim } from "@/lib/claim-tree"
 import {
+  ApiError,
   type ArgumentDetail,
   type BookmarkRecord,
   type Candidate,
@@ -44,7 +45,17 @@ type View =
   // structureSource is where the claim tree came from: the structure call made in this visit, or the source saved with a loaded argument.
   | { kind: "ready"; argument: ArgumentDetail; claims: Claim[]; savedIds: string[]; structureSource?: StageSource }
 
-type Pane = { claimId: string; status: "searching" | "ready" | "error"; reading?: ReadingRun } | null
+// detail is what a failed reading says about itself: the server's message and the request ID. Empty when there is none.
+type Pane = { claimId: string; status: "searching" | "ready" | "error"; reading?: ReadingRun; detail?: string } | null
+
+// The server's message and request ID from a failed call, as the pane shows them. Other failures have neither.
+function failureDetail(error: unknown): string {
+  if (!(error instanceof ApiError)) return ""
+  const parts: string[] = []
+  if (error.serverMessage) parts.push(`Server message: ${error.serverMessage}.`)
+  if (error.requestId) parts.push(`Request ID: ${error.requestId}.`)
+  return parts.join(" ")
+}
 
 function claimCountLine(n: number): string {
   return `${n} ${n === 1 ? "claim" : "claims"}. Open a claim to see its detail, then Find reading on a flagged one.`
@@ -140,8 +151,8 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
         setPane({ claimId, status: "ready", reading })
         setReadingIds((ids) => (ids.includes(claimId) ? ids : [...ids, claimId]))
       },
-      () => {
-        if (latest.current === token) setPane({ claimId, status: "error" })
+      (error: unknown) => {
+        if (latest.current === token) setPane({ claimId, status: "error", detail: failureDetail(error) })
       },
     )
   }
@@ -203,7 +214,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
     : pane.status === "searching"
       ? { kind: "searching", step: "Searching OpenAlex…" }
       : pane.status === "error"
-        ? { kind: "error", message: "Could not find reading for this claim.", onRetry: () => claim && openReading(claim.id) }
+        ? { kind: "error", message: [ "Could not find reading for this claim.", pane.detail ].filter(Boolean).join(" "), onRetry: () => claim && openReading(claim.id) }
         : { kind: "ready" }
 
   const reading = pane?.reading
