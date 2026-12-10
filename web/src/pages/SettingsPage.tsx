@@ -4,10 +4,10 @@ import type { SelectOption } from "@/components/design/select-field"
 import { getSettings, saveStageChoice, type SettingsResponse, type Stage, type StageChoice } from "@/lib/api"
 import { usePhone } from "@/lib/use-media-query"
 
-const STAGE_ROWS: Array<{ stage: Stage; label: string }> = [
-  { stage: "structure", label: "Structuring" },
-  { stage: "plan", label: "Search planning" },
-  { stage: "select", label: "Selection (reads abstracts)" },
+const STAGE_ROWS: Array<{ stage: Stage; number: string; label: string }> = [
+  { stage: "structure", number: "01", label: "Structuring" },
+  { stage: "plan", number: "02", label: "Search planning" },
+  { stage: "select", number: "03", label: "Selection (reads abstracts)" },
 ]
 
 // Model names appear only on this screen (DESIGN_SPEC section 7), without the provider prefix.
@@ -60,12 +60,13 @@ export function SettingsPage() {
         <p role="alert" className="text-sm text-parchment-destructive-ink">Could not load your settings. Try again.</p>
       ) : null}
       {data
-        ? STAGE_ROWS.map(({ stage, label }) => {
+        ? STAGE_ROWS.map(({ stage, number, label }) => {
             const choice = data.stages[stage]
             return (
               <SettingsStageRow
                 key={stage}
                 variant={variant}
+                number={number}
                 stage={label}
                 model={choice.model}
                 modelOptions={data.models.map(modelOption)}

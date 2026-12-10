@@ -54,3 +54,12 @@ describe('phone presentation: no side column', () => {
     expect(screen.getByTestId('tree')).toBe(tree)
   })
 })
+
+describe('criterion 10: desktop pane width', () => {
+  it('reserves 448 px for the inline pane, capped at 45% of the row', () => {
+    render(<ReadingWorkspace tree={<div>tree</div>} pane={<div>pane</div>} paneOpen presentation="inline" />)
+    const column = screen.getByText('pane').parentElement as HTMLElement
+    expect(column.className).toContain('w-[448px]')
+    expect(column.className).toContain('max-w-[45%]')
+  })
+})

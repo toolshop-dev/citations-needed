@@ -39,10 +39,12 @@ export function ArgumentListRow({
       )}
     >
       <span className="truncate text-[15px] font-semibold text-parchment-ink">{title}</span>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-parchment-muted-ink">
-        {counts.map((c) => (
-          <span key={c}>{c}</span>
-        ))}
+      <div className="flex flex-col gap-1.5 text-xs text-parchment-muted-ink sm:flex-row sm:items-center sm:gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {counts.map((c) => (
+            <span key={c}>{c}</span>
+          ))}
+        </div>
         <span>{lastChanged}</span>
       </div>
     </div>

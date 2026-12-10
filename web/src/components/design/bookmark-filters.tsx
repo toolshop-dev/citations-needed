@@ -30,8 +30,8 @@ type BookmarkFiltersProps = {
   onClear: () => void
 }
 
-const toOptions = (values: string[]): SelectOption[] => [
-  { value: "all", label: "All" },
+const toOptions = (values: string[], allLabel: string): SelectOption[] => [
+  { value: "all", label: allLabel },
   ...values.map((v) => ({ value: v, label: v })),
 ]
 
@@ -42,10 +42,10 @@ export function BookmarkFilters({ value, options, onChange, onClear }: BookmarkF
   return (
     <div className="flex flex-col gap-2">
       <div className="grid grid-cols-2 gap-2">
-        <SelectField label="Argument" value={value.argument} onValueChange={set("argument")} options={toOptions(options.arguments)} />
-        <SelectField label="Claim" value={value.claim} onValueChange={set("claim")} options={toOptions(options.claims)} />
-        <SelectField label="Evidence type" value={value.evidenceType} onValueChange={set("evidenceType")} options={toOptions(options.evidenceTypes)} />
-        <SelectField label="Saved" value={value.savedDate} onValueChange={set("savedDate")} options={SAVED_DATE_OPTIONS} />
+        <SelectField label="Argument" value={value.argument} onValueChange={set("argument")} options={toOptions(options.arguments, "All arguments")} />
+        <SelectField label="Claim" value={value.claim} onValueChange={set("claim")} options={toOptions(options.claims, "All claims")} />
+        <SelectField label="Evidence type" value={value.evidenceType} onValueChange={set("evidenceType")} options={toOptions(options.evidenceTypes, "All types")} />
+        <SelectField label="Date saved" value={value.savedDate} onValueChange={set("savedDate")} options={SAVED_DATE_OPTIONS} />
       </div>
       {isSet && (
         <Button variant="ghost" className="self-start" onClick={onClear}>

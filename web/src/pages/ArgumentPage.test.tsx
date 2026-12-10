@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { App } from "@/App"
@@ -7,7 +7,16 @@ import { shortDateTime } from "@/lib/format"
 import { deferred, json, stubApi, type Routes } from "@/test/fake-api"
 import { clearSelection, selectText } from "@/test/selection"
 
+// The source lines are debug aids, shown only with VITE_DEBUG_SOURCES=true (lib/debug.ts).
+const debug = vi.hoisted(() => ({ on: false }))
+vi.mock("@/lib/debug", () => ({
+  get SHOW_DEBUG_SOURCES() {
+    return debug.on
+  },
+}))
+
 afterEach(() => {
+  debug.on = false
   cleanup()
   vi.unstubAllGlobals()
   window.location.hash = ""
@@ -108,6 +117,19 @@ describe("criterion 11: argument view while structuring and once ready", () => {
 })
 
 describe("B2: the structure stage's source on the argument view", () => {
+  beforeEach(() => {
+    debug.on = true
+  })
+
+  it("hides the source line by default", async () => {
+    debug.on = false
+    renderApp("#/arguments/7", {
+      "GET /api/arguments/:id": () => json({ ...ARGUMENT, structureSource: STAGE_FRESH }),
+    })
+    expect(await within(await claimsRegion()).findByText("Coffee improves focus.", { exact: false })).toBeTruthy()
+    expect(screen.queryByText(/From cache, saved|Fresh call at/)).toBeNull()
+  })
+
   it("shows From cache, saved <time> when the structure reply came from the cache", async () => {
     const savedAt = "2026-12-08T10:00:00.000Z"
     renderApp("#/arguments/7?structure=1", {
@@ -130,10 +152,10 @@ describe("criterion 12: claim tree", () => {
   it("shows Find reading only on flagged claims, and Reading saved where a reading exists", async () => {
     renderApp("#/arguments/7", { "GET /api/arguments/:id": () => json(ARGUMENT) })
     await within(await claimsRegion()).findByText("Coffee improves focus.")
-    const findButtons = screen.getAllByRole("button", { name: "Find reading" })
+    const findButtons = screen.getAllByRole("button", { name: "Find reading →" })
     expect(findButtons.length).toBe(3)
     const holds = screen.getByText("Coffee is a drink.").closest("[data-slot='claim-row']")!
-    expect(within(holds as HTMLElement).queryByRole("button", { name: "Find reading" })).toBeNull()
+    expect(within(holds as HTMLElement).queryByRole("button", { name: "Find reading →" })).toBeNull()
     const saved = screen.getByText("Dose matters.").closest("[data-slot='claim-row']") as HTMLElement
     expect(within(saved).getByText("Reading saved")).toBeTruthy()
   })
@@ -155,7 +177,7 @@ describe("criterion 12: claim tree", () => {
     })
     await within(await claimsRegion()).findByText("Coffee improves focus.")
     const first = screen.getByText("Coffee improves focus.").closest("[data-slot='claim-row']") as HTMLElement
-    fireEvent.click(within(first).getByRole("button", { name: "Find reading" }))
+    fireEvent.click(within(first).getByRole("button", { name: "Find reading →" }))
     expect(await screen.findByRole("complementary", { name: "Reading" })).toBeTruthy()
     fireEvent.keyDown(document, { key: "Escape" })
     await waitFor(() => expect(screen.queryByRole("complementary", { name: "Reading" })).toBeNull())
@@ -260,6 +282,7 @@ describe("criterion B4: a second claim on the same passage", () => {
 
 describe("the structure source on a loaded argument (saved with the claim tree)", () => {
   it("shows From cache, saved <time> for an argument loaded with claims and a saved structure source", async () => {
+    debug.on = true
     const savedAt = "2026-12-08T10:00:00.000Z"
     renderApp("#/arguments/7", {
       "GET /api/arguments/:id": () => json({ ...ARGUMENT, structureSource: { cached: true, calledAt: savedAt } }),
@@ -268,6 +291,7 @@ describe("the structure source on a loaded argument (saved with the claim tree)"
   })
 
   it("shows Fresh call at <time> for a loaded argument whose saved structure source is a fresh call", async () => {
+    debug.on = true
     renderApp("#/arguments/7", {
       "GET /api/arguments/:id": () => json({ ...ARGUMENT, structureSource: STAGE_FRESH }),
     })

@@ -24,6 +24,7 @@ import {
 import { EVIDENCE_LABELS, RECENCY_LABELS, type Claim } from "@/lib/claims"
 import { libraryHref, resultsFrom } from "@/lib/reading"
 import { sourceText } from "@/lib/format"
+import { SHOW_DEBUG_SOURCES } from "@/lib/debug"
 import type { PassageRange } from "@/lib/spans"
 import { usePhone } from "@/lib/use-media-query"
 
@@ -214,7 +215,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
     : pane.status === "searching"
       ? { kind: "searching", step: "Searching OpenAlex…" }
       : pane.status === "error"
-        ? { kind: "error", message: [ "Could not find reading for this claim.", pane.detail ].filter(Boolean).join(" "), onRetry: () => claim && openReading(claim.id) }
+        ? { kind: "error", message: [ "Could not find reading: the catalogue did not respond.", pane.detail ].filter(Boolean).join(" "), onRetry: () => claim && openReading(claim.id) }
         : { kind: "ready" }
 
   const reading = pane?.reading
@@ -266,7 +267,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
         {view.kind === "ready" ? (
           <>
             <p className="text-[13px] text-parchment-muted-ink">{claimCountLine(claims.length)}</p>
-            {view.structureSource ? <p className="text-[12px] text-parchment-muted-ink">{sourceText(view.structureSource)}</p> : null}
+            {SHOW_DEBUG_SOURCES && view.structureSource ? <p className="text-[12px] text-parchment-muted-ink">{sourceText(view.structureSource)}</p> : null}
             {bookmarkError ? (
               <p role="alert" className="text-[13px] text-parchment-destructive-ink">{bookmarkError}</p>
             ) : null}

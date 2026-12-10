@@ -1,5 +1,4 @@
 import { useState } from "react"
-import { Trash2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import type { Note } from "@/types/bookmarks"
@@ -36,13 +35,8 @@ export function BookmarkNotes({ notes, onAddNote, onDeleteNote }: BookmarkNotesP
                 <span className="text-xs text-parchment-muted-ink">{note.savedAt.slice(0, 10)}</span>
                 <span className="break-words">{note.text}</span>
               </span>
-              <Button
-                variant="ghost"
-                className="size-8 p-0"
-                aria-label="Delete note"
-                onClick={() => onDeleteNote(note.id)}
-              >
-                <Trash2Icon className="size-4" />
+              <Button variant="ghost" className="text-parchment-accent" onClick={() => onDeleteNote(note.id)}>
+                Delete note
               </Button>
             </li>
           ))}

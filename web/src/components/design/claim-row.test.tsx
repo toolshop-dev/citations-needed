@@ -21,6 +21,20 @@ describe("ClaimRow", () => {
     })
   }
 
+  it("sets the claim text in 14 px semibold with 1.46 line height, not 15 px", () => {
+    render(<ClaimRow {...base} />)
+    const text = screen.getByText(base.text)
+    expect(text.className).toContain("text-sm")
+    expect(text.className).toContain("font-semibold")
+    expect(text.className).toContain("leading-[1.46]")
+    expect(text.className).not.toContain("text-[15px]")
+  })
+
+  it("labels the action Find reading with an arrow", () => {
+    render(<ClaimRow {...base} />)
+    expect(screen.getByRole("button", { name: "Find reading →" }).textContent).toBe("Find reading →")
+  })
+
   it("shows the evidence label as text", () => {
     render(<ClaimRow {...base} evidence="statistic" />)
     expect(screen.getByText("Statistic needed")).toBeTruthy()
@@ -29,7 +43,7 @@ describe("ClaimRow", () => {
   it("shows Find reading for every state except searching and unflagged", () => {
     for (const state of CLAIM_ROW_STATES) {
       const { unmount } = render(<ClaimRow {...base} state={state} />)
-      const found = screen.queryByRole("button", { name: "Find reading" })
+      const found = screen.queryByRole("button", { name: "Find reading →" })
       expect(found !== null, state).toBe(state !== "searching" && state !== "unflagged")
       unmount()
     }
@@ -38,19 +52,19 @@ describe("ClaimRow", () => {
   it("calls onFindReading from the Find reading action", () => {
     const onFindReading = vi.fn()
     render(<ClaimRow {...base} onFindReading={onFindReading} />)
-    fireEvent.click(screen.getByRole("button", { name: "Find reading" }))
+    fireEvent.click(screen.getByRole("button", { name: "Find reading →" }))
     expect(onFindReading).toHaveBeenCalledOnce()
   })
 
   it("shows Searching… in place of the action while searching", () => {
     render(<ClaimRow {...base} state="searching" />)
     expect(screen.getByText("Searching…")).toBeTruthy()
-    expect(screen.queryByRole("button", { name: "Find reading" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Find reading →" })).toBeNull()
   })
 
   it("shows no action when unflagged", () => {
     render(<ClaimRow {...base} state="unflagged" evidence="holds" />)
-    expect(screen.queryByRole("button", { name: "Find reading" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Find reading →" })).toBeNull()
     expect(screen.queryByText("Searching…")).toBeNull()
   })
 
@@ -67,7 +81,7 @@ describe("ClaimRow", () => {
   it("never shows Find reading for holds-as-stated, whatever the state", () => {
     for (const state of CLAIM_ROW_STATES) {
       const { unmount } = render(<ClaimRow {...base} state={state} evidence="holds" />)
-      expect(screen.queryByRole("button", { name: "Find reading" }), state).toBeNull()
+      expect(screen.queryByRole("button", { name: "Find reading →" }), state).toBeNull()
       unmount()
     }
   })

@@ -48,7 +48,7 @@ export function SourceArgumentCard({
         onMouseUp={readSelection}
         onKeyUp={readSelection}
         className={cn(
-          "text-[15px] leading-relaxed whitespace-pre-wrap text-parchment-ink",
+          "font-heading text-[15px] leading-[1.36] whitespace-pre-wrap text-parchment-ink",
           !expanded && "line-clamp-7",
         )}
       >

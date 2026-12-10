@@ -3,7 +3,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { SubmitButton } from "@/components/design/submit-button"
 import { cn } from "@/lib/utils"
 
-export const COMPOSER_PLACEHOLDER = "Paste or describe an argument. Ramble if you like."
+export const COMPOSER_PLACEHOLDER = "Write your argument…"
+const HELPER_TEXT = "Paste or describe an argument. Rough is fine."
 const EMPTY_MESSAGE = "Write something first."
 
 export type ArgumentComposerProps = {
@@ -53,6 +54,7 @@ export function ArgumentComposer({ onSubmit, className }: ArgumentComposerProps)
         />
         <SubmitButton disabled={isEmpty} onClick={submit} />
       </div>
+      <p className="text-[14px] text-parchment-muted-ink">{HELPER_TEXT}</p>
       {error && (
         <p id={errorId} role="alert" className="text-xs text-parchment-destructive-ink">
           {error}

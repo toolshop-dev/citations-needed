@@ -11,6 +11,8 @@ export const EFFORT_OPTIONS: SelectOption[] = [
 
 type SettingsStageRowProps = {
   variant: "desktop" | "phone"
+  // The stage's place in the settings, shown before its name ("01 Structuring").
+  number: string
   stage: string
   model: string
   modelOptions: SelectOption[]
@@ -22,6 +24,7 @@ type SettingsStageRowProps = {
 // Changes apply at once. There is no submit or save control.
 export function SettingsStageRow({
   variant,
+  number,
   stage,
   model,
   modelOptions,
@@ -38,9 +41,9 @@ export function SettingsStageRow({
       )}
     >
       <h3 className={cn("text-sm font-semibold text-parchment-accent", variant === "desktop" && "min-w-40 self-center")}>
-        {stage}
+        {number} {stage}
       </h3>
-      <div className={cn("flex gap-3", variant === "desktop" ? "flex-1" : "flex-col")}>
+      <div className={cn("gap-3", variant === "desktop" ? "flex flex-1" : "grid grid-cols-2")}>
         <SelectField label="Model" value={model} onValueChange={onModelChange} options={modelOptions} />
         <SelectField
           label="Effort"

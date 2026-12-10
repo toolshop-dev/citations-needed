@@ -7,6 +7,7 @@ const meta = {
   component: SettingsStageRow,
   args: {
     variant: 'desktop',
+    number: '03',
     stage: 'Selection (reads abstracts)',
     model: 'model-b',
     modelOptions: [

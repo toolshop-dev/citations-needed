@@ -4,6 +4,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ReadingPane, type ReadingPaneProps } from '@/components/design/reading-pane'
 import type { ReadingResult } from '@/components/design/reading-result'
 
+const debug = vi.hoisted(() => ({ on: false }))
+vi.mock('@/lib/debug', () => ({
+  get SHOW_DEBUG_SOURCES() {
+    return debug.on
+  },
+}))
+
 afterEach(() => cleanup())
 
 function makeResult(overrides: Partial<ReadingResult> = {}): ReadingResult {
@@ -56,7 +63,7 @@ describe('criterion 2: phone presentation', () => {
     render(<ReadingPane {...makeProps({ presentation: 'dialog' })} />)
     const dialog = screen.getByRole('dialog')
     expect(dialog.getAttribute('aria-modal')).toBe('true')
-    expect(dialog.contains(screen.getByRole('button', { name: 'Close reading' }))).toBe(true)
+    expect(dialog.contains(screen.getByRole('button', { name: '← Back to claims' }))).toBe(true)
   })
 })
 
@@ -96,8 +103,9 @@ describe('criterion 4: focus on open and close', () => {
       opener.focus()
       fireEvent.click(opener)
       // The dialog portal mounts after the click, so focus lands on the next tick.
-      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close reading' })))
-      fireEvent.click(screen.getByRole('button', { name: 'Close reading' }))
+      const closeName = presentation === 'dialog' ? '← Back to claims' : 'Close reading'
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: closeName })))
+      fireEvent.click(screen.getByRole('button', { name: closeName }))
       await waitFor(() => expect(document.activeElement).toBe(opener))
     })
   }
@@ -221,5 +229,42 @@ describe('phone pane is a full-screen surface', () => {
     expect(dialog.classList.contains('bg-parchment-sheet') || dialog.classList.contains('bg-parchment-paper')).toBe(true)
     expect(dialog.getAttribute('aria-modal')).toBe('true')
     expect(dialog.getAttribute('aria-label')).toBe('Reading')
+  })
+})
+
+describe('criterion 10: reading pane copy and phone header', () => {
+  afterEach(() => {
+    debug.on = false
+  })
+
+  const stages = { plan: { cached: false, calledAt: '2026-12-10T18:33:00Z' }, select: null }
+
+  it('the toolbar has no Search again without cache button by default', () => {
+    render(<ReadingPane {...makeProps()} />)
+    expect(screen.queryByRole('button', { name: 'Search again without cache' })).toBeNull()
+  })
+
+  it('shows no Fresh call line unless the debug flag is on', () => {
+    const { unmount } = render(<ReadingPane {...makeProps({ stages })} />)
+    expect(screen.queryByText(/Fresh call at/)).toBeNull()
+    unmount()
+    debug.on = true
+    render(<ReadingPane {...makeProps({ stages })} />)
+    expect(screen.getByText(/^Plan: Fresh call at/)).toBeTruthy()
+  })
+
+  it('the phone header shows the back action, not the close icon', () => {
+    render(<ReadingPane {...makeProps({ presentation: 'dialog' })} />)
+    expect(screen.getByRole('button', { name: '← Back to claims' })).toBeTruthy()
+  })
+
+  it('the phone heading is Newsreader 30 px, the desktop heading 18 px', () => {
+    const { unmount } = render(<ReadingPane {...makeProps({ presentation: 'dialog' })} />)
+    const phone = screen.getByRole('heading', { name: 'Ferries cut emissions' })
+    expect(phone.className).toContain('font-heading')
+    expect(phone.className).toContain('text-[30px]')
+    unmount()
+    render(<ReadingPane {...makeProps({ presentation: 'inline' })} />)
+    expect(screen.getByRole('heading', { name: 'Ferries cut emissions' }).className).toContain('text-[18px]')
   })
 })

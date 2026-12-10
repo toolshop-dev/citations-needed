@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { App } from "@/App"
@@ -6,10 +6,18 @@ import { BOOKMARK_ROWS, CANDIDATE_A, CANDIDATE_B, readingFixture } from "@/test/
 import { deferred, json, stubApi, type Routes } from "@/test/fake-api"
 import { shortDateTime } from "@/lib/format"
 
+const debug = vi.hoisted(() => ({ on: false }))
+vi.mock("@/lib/debug", () => ({
+  get SHOW_DEBUG_SOURCES() {
+    return debug.on
+  },
+}))
+
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
   window.location.hash = ""
+  debug.on = false
 })
 
 const ARGUMENT = {
@@ -40,9 +48,25 @@ function renderApp(routes: Routes, bookmarks: unknown[] = BOOKMARK_ROWS) {
 
 const paneOf = () => screen.findByRole("complementary", { name: "Reading" })
 const rowOf = (text: string) => screen.getByText(text).closest("[data-slot='claim-row']") as HTMLElement
-const findReadingOn = (text: string) => within(rowOf(text)).getByRole("button", { name: "Find reading" })
+const findReadingOn = (text: string) => within(rowOf(text)).getByRole("button", { name: "Find reading →" })
 
 describe("B3: the reading pane's sources and the bypass", () => {
+  // The source lines and the bypass button are debug aids, shown only with VITE_DEBUG_SOURCES=true.
+  beforeEach(() => {
+    debug.on = true
+  })
+
+  it("hides the source lines and the bypass button by default", async () => {
+    debug.on = false
+    renderApp({ "GET /api/claims/:id/reading": () => json(readingFixture({ runId: 40 })) })
+    await screen.findByText("Dose matters.")
+    fireEvent.click(findReadingOn("Dose matters."))
+    const pane = await paneOf()
+    await within(pane).findByRole("link", { name: "Caffeine and attention" })
+    expect(within(pane).queryByText(/Fresh call at|From cache, saved|Source not recorded/)).toBeNull()
+    expect(within(pane).queryByRole("button", { name: "Search again without cache" })).toBeNull()
+  })
+
   it("shows where the plan and select replies came from, with the time of each", async () => {
     renderApp({ "GET /api/claims/:id/reading": () => json(readingFixture({ runId: 40 })) })
     await screen.findByText("Dose matters.")
@@ -86,6 +110,15 @@ describe("criterion 11: a failed reading shows the server message and the reques
     const alert = await within(pane).findByRole("alert")
     expect(alert.textContent).toContain("the reading stage failed")
     expect(alert.textContent).toContain("req-42")
+  })
+
+  it("says the catalogue did not respond, and keeps the server detail", async () => {
+    renderApp({ "POST /api/claims/:id/reading": () => json({ error: "catalogue down" }, 500) })
+    await screen.findByText("Tea is calming.")
+    fireEvent.click(findReadingOn("Tea is calming."))
+    const pane = await paneOf()
+    expect(await within(pane).findByText(/Could not find reading: the catalogue did not respond\./)).toBeTruthy()
+    expect(within(pane).queryByText("Could not find reading for this claim.")).toBeNull()
   })
 })
 
@@ -220,7 +253,7 @@ describe("AC17: reading pane at phone width", () => {
     delete (window as { matchMedia?: unknown }).matchMedia
   })
 
-  it("opens full screen, and closes from its Close reading action", async () => {
+  it("opens full screen, and closes from its Back to claims action", async () => {
     window.matchMedia = ((query: string) => ({
       matches: /max-width:\s*767px/.test(query),
       media: query,
@@ -236,7 +269,7 @@ describe("AC17: reading pane at phone width", () => {
     fireEvent.click(findReadingOn("Dose matters."))
     const dialog = await screen.findByRole("dialog")
     expect(dialog.className).toContain("inset-0")
-    fireEvent.click(within(dialog).getByRole("button", { name: "Close reading" }))
+    fireEvent.click(within(dialog).getByRole("button", { name: "← Back to claims" }))
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   })
 })

@@ -102,3 +102,21 @@ describe('criterion 16: bookmark action', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 })
+
+describe('criterion 4: pen title and open-access line', () => {
+  it('sets the title in Inter 16 px semibold accent, not Newsreader', () => {
+    renderCard(makeResult())
+    const heading = screen.getByRole('heading', { name: 'Ferry emissions study' })
+    expect(heading.className).toContain('font-sans')
+    expect(heading.className).toContain('text-base')
+    expect(heading.className).toContain('font-semibold')
+    expect(heading.className).toContain('text-parchment-accent')
+    expect(heading.className).not.toContain('font-heading')
+  })
+
+  it('sets the open-access line at regular weight', () => {
+    renderCard(makeResult({ openAccess: true }))
+    const line = screen.getByText('Open access (follow the link to the free copy)')
+    expect(line.className).not.toContain('font-semibold')
+  })
+})
