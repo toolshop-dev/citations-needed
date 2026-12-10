@@ -58,6 +58,21 @@ Migration 0011 needs every existing owner row to have a WorkOS user ID. It refus
 
 The session cookie is HttpOnly and SameSite=Lax, and Secure when `WORKOS_REDIRECT_URI` is https. Sign-out is a POST, so a link cannot end a session.
 
+## Reading the logs
+
+The server writes one line per event. In production (`NODE_ENV=production`, which the Dockerfile sets) each line is a JSON object with `level`, `time`, `msg` and `requestId`. Any other environment writes readable text with the same fields.
+
+Every response carries an `X-Request-Id` header. An error response's JSON carries the same value as `requestId`. To find a request's logs, take that ID and search the server's log for it, for example `docker compose logs app | grep <request-id>`. Every line written while the request ran carries the ID. A caller may send its own `X-Request-Id` of up to 64 letters, digits, `_` or `-`; any other value is replaced.
+
+The levels:
+
+- `debug`: development only. A detailed trace of each request. Not written in production.
+- `info`: each request completed, and a summary of each successful model or search call.
+- `warn`: a call that failed while the request carried on, for example one OpenAlex search of three.
+- `error`: a request or stage that failed and returned an error to the client. Where the service gave one, the line names it (`openalex`, `model` or `workos`) with its status and message.
+
+Secrets (API keys, the cookie password, session cookies, the sign-in code) are removed from every line. The provider's and OpenAlex's bodies are cut to 300 characters.
+
 ## Building the image
 
 `docker build -t citations-needed .` builds the front end and the server into one image.
