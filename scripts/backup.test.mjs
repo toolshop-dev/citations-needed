@@ -82,6 +82,9 @@ const goodEnv = () => ({
   SCW_SECRET_KEY,
 })
 
+// restore.sh refuses the live database, so its tests point DATABASE_URL at a non-live name on the same server.
+const restoreEnv = () => ({ ...goodEnv(), DATABASE_URL: 'postgres://postgres:zz-pg-pass@db:5432/citations_staging' })
+
 // Runs a script with only the fakes and the given variables; PATH puts the fakes first.
 function run(script, fx, env = goodEnv(), args = []) {
   return spawnSync('/bin/sh', [path.join(root, 'backup', script), ...args], {
@@ -217,7 +220,7 @@ test('restore.sh downloads the key, restores with --no-owner into citations_rest
     const seed = path.join(fx.bucketDir, BUCKET, key)
     mkdirSync(path.dirname(seed), { recursive: true })
     writeFileSync(seed, 'FAKE-DUMP\n')
-    const result = run('restore.sh', fx, goodEnv(), [key])
+    const result = run('restore.sh', fx, restoreEnv(), [key])
     assert.equal(result.status, 0, result.stderr)
     const log = logOf(fx)
     const download = log.find((c) => c.tool === 'aws')
@@ -239,7 +242,7 @@ test('restore.sh drops the scratch database and exits non-zero when the table ch
     const key = 'backups/citations-needed-x.dump'
     mkdirSync(path.join(fx.bucketDir, BUCKET, 'backups'), { recursive: true })
     writeFileSync(path.join(fx.bucketDir, BUCKET, key), 'FAKE-DUMP\n')
-    const result = run('restore.sh', fx, goodEnv(), [key])
+    const result = run('restore.sh', fx, restoreEnv(), [key])
     assert.notEqual(result.status, 0)
     assert.match(result.stderr, /no tables/)
     const psql = callsOf(fx, 'psql')
@@ -255,6 +258,49 @@ test('restore.sh refuses to run when DATABASE_URL names citations_restore_check,
     assert.match(result.stderr, /citations_restore_check/)
     assert.equal(logOf(fx).length, 0, 'no tool may run')
   })
+})
+
+test('restore.sh refuses the live database name, POSTGRES_DB or citations_needed when unset, and runs no tool', () => {
+  const cases = [
+    { name: 'citations_needed', env: { DATABASE_URL: 'postgres://postgres:zz-pg-pass@db:5432/citations_needed' } },
+    { name: 'orders', env: { DATABASE_URL: 'postgres://postgres:zz-pg-pass@db:5432/orders', POSTGRES_DB: 'orders' } },
+  ]
+  for (const { name, env } of cases) {
+    withFixture({}, (fx) => {
+      const result = run('restore.sh', fx, { ...goodEnv(), ...env }, ['backups/citations-needed-x.dump'])
+      assert.notEqual(result.status, 0, name)
+      assert.match(result.stderr, new RegExp(`live database ${name}`), name)
+      assert.equal(logOf(fx).length, 0, `${name}: no tool may run`)
+    })
+  }
+})
+
+test('restore.sh refuses a DATABASE_URL whose query string sets dbname, in any letter case, and runs no tool', () => {
+  const urls = [
+    'postgres://postgres:zz-pg-pass@db:5432/citations_needed?dbname=citations_restore_check',
+    'postgres://postgres:zz-pg-pass@db:5432/citations_staging?DBName=citations_restore_check',
+    'postgres://postgres:zz-pg-pass@db:5432/citations_staging?sslmode=require&dbname=citations_needed',
+  ]
+  for (const url of urls) {
+    withFixture({}, (fx) => {
+      const result = run('restore.sh', fx, { ...goodEnv(), DATABASE_URL: url }, ['backups/citations-needed-x.dump'])
+      assert.notEqual(result.status, 0, url)
+      assert.match(result.stderr, /dbname/, url)
+      assert.equal(logOf(fx).length, 0, `${url}: no tool may run`)
+      assert.doesNotMatch(`${result.stdout}${result.stderr}`, /zz-pg-pass/)
+    })
+  }
+})
+
+test('restore.sh refuses a DATABASE_URL with no database name, with or without a trailing slash, and runs no tool', () => {
+  for (const url of ['postgres://postgres:zz-pg-pass@db:5432/', 'postgres://postgres:zz-pg-pass@db:5432']) {
+    withFixture({}, (fx) => {
+      const result = run('restore.sh', fx, { ...goodEnv(), DATABASE_URL: url }, ['backups/citations-needed-x.dump'])
+      assert.notEqual(result.status, 0, url)
+      assert.match(result.stderr, /has no database name/, url)
+      assert.equal(logOf(fx).length, 0, `${url}: no tool may run`)
+    })
+  }
 })
 
 test('restore.sh requires exactly one key argument', () => {
