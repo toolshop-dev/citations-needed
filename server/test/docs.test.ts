@@ -136,6 +136,21 @@ describe('README', () => {
     }
   })
 
+  it('Running with Tilt gives the app. and storybook. URL pattern for the main checkout and a worker, and says a worker callback is a manual WorkOS redirect', () => {
+    const body = sections.get('Running with Tilt') ?? ''
+    for (const url of [
+      'http://app.citations-needed.localhost:1355',
+      'http://storybook.citations-needed.localhost:1355',
+      'http://app.wP.citations-needed.localhost:1355',
+      'http://storybook.wP.citations-needed.localhost:1355',
+    ]) {
+      expect(body, url).toContain(url)
+    }
+    expect(body).toMatch(/manual/i)
+    expect(body).toMatch(/WorkOS/)
+    expect(body).toMatch(/app\.wP\.citations-needed\.localhost:1355\/callback/)
+  })
+
   it('Local setup mentions npm run stack:config', () => {
     expect(sections.get('Local setup') ?? '').toMatch(/npm run stack:config/)
   })

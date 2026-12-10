@@ -4,7 +4,7 @@
 # The app publishes a random 127.0.0.1 port (see compose.yaml). Tilt runs this once the app is up, but it does
 # not rerun when the app is recreated on a new port: run it again by hand (or trigger the portless resource).
 # Start the proxy once with `PORTLESS_PORT=1355 portless proxy start --no-tls`; this script does not start it.
-# A worker sets PORTLESS_NAME (for example wP.citations-needed) to get its own http://<name>.localhost.
+# A worker sets PORTLESS_NAME (for example app.wP.citations-needed) to get its own http://<name>.localhost.
 set -eu
 # The proxy listens on a fixed, unprivileged port, so no sudo is needed.
 export PORTLESS_PORT=${PORTLESS_PORT:-1355}
