@@ -16,6 +16,7 @@ export function ArgumentComposer({ onSubmit, className }: ArgumentComposerProps)
   const [text, setText] = useState("")
   const [error, setError] = useState<string | null>(null)
   const errorId = useId()
+  const helperId = useId()
   const textRef = useRef<HTMLTextAreaElement>(null)
   const isEmpty = text.trim().length === 0
 
@@ -63,7 +64,7 @@ export function ArgumentComposer({ onSubmit, className }: ArgumentComposerProps)
           ref={textRef}
           value={text}
           placeholder={COMPOSER_PLACEHOLDER}
-          aria-describedby={error ? errorId : undefined}
+          aria-describedby={error ? `${helperId} ${errorId}` : helperId}
           aria-invalid={error ? true : undefined}
           onChange={(e) => {
             setText(e.target.value)
@@ -76,7 +77,7 @@ export function ArgumentComposer({ onSubmit, className }: ArgumentComposerProps)
           <SubmitButton disabled={isEmpty} onClick={submit} />
         </div>
       </div>
-      <p className="text-[13px] text-parchment-muted-ink">Paste or describe an argument. Rough is fine.</p>
+      <p id={helperId} className="text-[13px] text-parchment-muted-ink">Paste or describe an argument. Rough is fine.</p>
       {error && (
         <p id={errorId} role="alert" className="text-[13px] text-parchment-destructive-ink">
           {error}

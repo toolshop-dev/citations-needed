@@ -21,4 +21,12 @@ describe('pen: argument composer copy', () => {
     expect(helper.className).toContain('text-[13px]')
     expect(helper.className).toContain('text-parchment-muted-ink')
   })
+
+  it('the textarea is described by the helper, so screen readers hear it', () => {
+    render(<ArgumentComposer onSubmit={vi.fn()} />)
+    const textarea = screen.getByPlaceholderText('Write your argument…')
+    const helper = screen.getByText('Paste or describe an argument. Rough is fine.')
+    expect(helper.id).not.toBe('')
+    expect(textarea.getAttribute('aria-describedby')?.split(' ')).toContain(helper.id)
+  })
 })
