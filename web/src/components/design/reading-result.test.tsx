@@ -42,12 +42,10 @@ describe('criterion 12: result title', () => {
     expect(screen.queryByText('Ferry emissions study')).not.toBeNull()
   })
 
-  // Deliberate deviation from the pen: a link must not rely on colour alone (WCAG 1.4.1), so the underline is static.
-  it('underlines the title link statically', () => {
+  it('does not underline the title link (pen: Work title has no underline)', () => {
     renderCard(makeResult())
     const link = screen.getByRole('link', { name: 'Ferry emissions study' })
-    expect(link.classList).toContain('underline')
-    expect(link.classList).toContain('underline-offset-2')
+    expect(link.classList).not.toContain('underline')
   })
 })
 
