@@ -419,19 +419,18 @@ test('main checkout gives no callback warning when .env already has the new name
   assert.doesNotMatch(run.output, warningText)
 })
 
-test('a worker ID with $, quotes or spaces fails the load and names HERDR_WORKSPACE_ID', { skip: skipNoTilt }, () => {
-  for (const worker of ['w$P', 'w"P', "w'P", 'w P']) {
+test('a worker ID that is not a lowercase w then uppercase letters or digits fails the load and names HERDR_WORKSPACE_ID', { skip: skipNoTilt }, () => {
+  for (const worker of ['123', 'WP', 'wp', 'a-b', 'w-x', '-x', 'w$P', 'w P', 'w"P', "w'P"]) {
     const run = tiltRun({ worktree: true, worker })
     assert.equal(run.status, 5, `${worker}\n${run.output}`)
-    assert.match(run.output, /HERDR_WORKSPACE_ID must be letters, digits or hyphens/, worker)
+    assert.match(run.output, /HERDR_WORKSPACE_ID must start with a lowercase w, then uppercase letters or digits/, worker)
   }
 })
 
-test('a worker ID that starts with a hyphen fails the load and names HERDR_WORKSPACE_ID, because portless reads it as a flag', { skip: skipNoTilt }, () => {
-  for (const worker of ['-x', '-', '-foo']) {
+test('worker IDs wP, w1 and wW load', { skip: skipNoTilt }, () => {
+  for (const worker of ['wP', 'w1', 'wW']) {
     const run = tiltRun({ worktree: true, worker })
-    assert.equal(run.status, 5, `${worker}\n${run.output}`)
-    assert.match(run.output, /HERDR_WORKSPACE_ID must be letters, digits or hyphens/, worker)
+    assert.equal(run.status, 0, `${worker}\n${run.output}`)
   }
 })
 

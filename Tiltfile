@@ -50,10 +50,12 @@ for ch in password.elems():
 #   worker: <worker>.app.citations-needed and <worker>.storybook.citations-needed (both on port 1355)
 PORTLESS_BASE = 'citations-needed'
 PORTLESS_PORT = '1355'
-# A worker ID becomes part of a Portless name and of a shell command (Tilt runs serve_cmd through sh -c),
-# so only these characters are allowed. A leading hyphen is refused too: portless reads an argument that starts
-# with '-' as a flag, so the alias would fail and Storybook would be stopped after it started.
-WORKER_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-'
+# A worker ID becomes part of a Portless name and of a shell command (Tilt runs serve_cmd through sh -c), so it
+# must start with a lowercase w, then uppercase letters or digits. Every live herdr ID has this form (w0, w1, wW,
+# wX, ...). Lowercase after the w is refused because Portless lowercases names, so 'wp' and 'wP' would collide.
+# Hyphens and every other character are refused too.
+WORKER_FIRST = 'w'
+WORKER_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
 # Outside a git checkout both are empty, which counts as the main checkout.
 git_dir = str(local('git rev-parse --git-dir 2>/dev/null || true', quiet=True)).strip()
 git_common_dir = str(local('git rev-parse --git-common-dir 2>/dev/null || true', quiet=True)).strip()
@@ -61,11 +63,11 @@ worker = os.getenv('HERDR_WORKSPACE_ID', '')
 if git_dir == git_common_dir:
     name_prefix = ''
 elif worker:
-    if worker.startswith('-'):
-        fail('HERDR_WORKSPACE_ID must be letters, digits or hyphens, because it becomes part of a portless name and a shell command.')
-    for ch in worker.elems():
+    if worker[0] != WORKER_FIRST:
+        fail('HERDR_WORKSPACE_ID must start with a lowercase w, then uppercase letters or digits, because it becomes part of a portless name and a shell command.')
+    for ch in worker[1:].elems():
         if ch not in WORKER_CHARS:
-            fail('HERDR_WORKSPACE_ID must be letters, digits or hyphens, because it becomes part of a portless name and a shell command.')
+            fail('HERDR_WORKSPACE_ID must start with a lowercase w, then uppercase letters or digits, because it becomes part of a portless name and a shell command.')
     name_prefix = worker + '.'
 else:
     name_prefix = None
