@@ -132,6 +132,11 @@ fs.writeSync(1, 'TILT-STARTED\\n')
 if (process.env.FAKE_TILT_LISTEN) {
   require('node:net').createServer().listen(Number(process.argv[process.argv.indexOf('--port') + 1]), '127.0.0.1')
 }
+// FAKE_TILT_LISTEN_AFTER does the same after that many seconds, so the Tilt is started but not yet bound for a while.
+if (process.env.FAKE_TILT_LISTEN_AFTER) {
+  const port = Number(process.argv[process.argv.indexOf('--port') + 1])
+  setTimeout(() => require('node:net').createServer().listen(port, '127.0.0.1'), 1000 * Number(process.env.FAKE_TILT_LISTEN_AFTER))
+}
 setTimeout(() => process.exit(Number(process.env.FAKE_TILT_STATUS || 0)), 1000 * Number(process.env.FAKE_TILT_HOLD || 0))
 `,
     nc: `#!/bin/sh\nprintf 'nc %s\\n' "$*" >> "$CALLS_LOG"\nexec '${realNc}' "$@"\n`,
@@ -148,7 +153,7 @@ setTimeout(() => process.exit(Number(process.env.FAKE_TILT_STATUS || 0)), 1000 *
 // env is layered over the test environment, so it can override PATH or any TILT_ variable.
 function startScript({ tools, log = tools.log, args = [], env = {}, scriptPath = script }) {
   const childEnv = { ...process.env, PATH: `${tools.bin}${path.delimiter}${process.env.PATH}`, CALLS_LOG: log, TILT_PORT_LOCK_DIR: tools.lockDir }
-  for (const key of ['TILT_PORT', 'TILT_START_PORT', 'FAKE_TILT_HOLD', 'FAKE_TILT_STATUS']) delete childEnv[key]
+  for (const key of ['TILT_PORT', 'TILT_START_PORT', 'FAKE_TILT_HOLD', 'FAKE_TILT_STATUS', 'FAKE_TILT_LISTEN', 'FAKE_TILT_LISTEN_AFTER']) delete childEnv[key]
   Object.assign(childEnv, env)
   const child = spawn(scriptPath, args, { cwd: root, env: childEnv })
   let stdout = ''
@@ -294,6 +299,32 @@ test('after the script is SIGKILLed while its tilt still listens, a second run d
     assert.notEqual(portOf(logAgain), start, 'the second run must not take the port of the Tilt still listening on it')
     const explicit = await runScript({ tools, log: path.join(tools.dir, 'explicit.log'), env: { TILT_PORT: String(start) } })
     assert.notEqual(explicit.status, 0, 'an explicit TILT_PORT on that port must be refused')
+  } finally {
+    // Only the fake tilt this test started, by its pid.
+    if (isAlive(tilt)) process.kill(tilt, 'SIGKILL')
+    await waitFor(() => !isAlive(tilt), 10000, 'the killed tilt to exit')
+  }
+})
+
+// Documented behaviour, not a fix. The lock goes with the killed script and the probe sees nothing until the Tilt binds, so
+// this passes at HEAD and no red-first step exists for it.
+test('a script killed before its Tilt listens does not keep its port: the window is documented', async () => {
+  const tools = fakeTools()
+  const start = await freePort()
+  // The fake tilt starts, stays silent for 6 seconds, and is still alive when the second run starts.
+  const run = startScript({ tools, env: { TILT_START_PORT: String(start), FAKE_TILT_HOLD: '30', FAKE_TILT_LISTEN_AFTER: '6' } })
+  await waitFor(() => /^tilt up/m.test(callsOf(tools.log)), 10000, 'the tilt up call')
+  const [tilt] = childPids(run.child.pid)
+  assert.ok(tilt, 'the script must have started tilt')
+  try {
+    run.child.kill('SIGKILL')
+    await run.done
+    assert.equal(isAlive(tilt), true, 'tilt must still be running after the script is killed')
+    assert.equal(await isFree(start), true, 'tilt must not listen yet, which is the window')
+    const logAgain = path.join(tools.dir, 'again.log')
+    const again = await runScript({ tools, log: logAgain, env: { TILT_START_PORT: String(start) } })
+    assert.equal(again.status, 0, again.stderr)
+    assert.equal(portOf(logAgain), start, 'in the window the second run takes the port, as documented')
   } finally {
     // Only the fake tilt this test started, by its pid.
     if (isAlive(tilt)) process.kill(tilt, 'SIGKILL')
@@ -495,6 +526,48 @@ test('an unwritable TILT_PORT_LOCK_DIR is refused once, with one clear message, 
     assert.equal(callsOf(tools.log), '', 'no probe and no tilt call')
   } finally {
     chmodSync(tools.lockDir, 0o755)
+  }
+})
+
+// A writable lock directory holding a read-only lock file for port: the directory check passes, but the file cannot be opened.
+function readOnlyLockFile(tools, port) {
+  mkdirSync(tools.lockDir)
+  const file = path.join(tools.lockDir, String(port))
+  writeFileSync(file, '')
+  chmodSync(file, 0o444)
+  return file
+}
+
+test('a TILT_PORT whose lock file is unwritable is refused with a message naming the file, not as a held port, and tilt is not called', { skip: process.getuid?.() === 0 ? 'root can write to a read-only file' : false }, async () => {
+  const tools = fakeTools()
+  const port = await freePort()
+  const file = readOnlyLockFile(tools, port)
+  try {
+    const result = await runScript({ tools, env: { TILT_PORT: String(port) } })
+    assert.equal(result.status, 1, result.stderr)
+    assert.ok(result.stderr.includes(`cannot write the lock file ${file}`), `the message must name the lock file ${file}, got: ${result.stderr}`)
+    assert.equal(result.stderr.trim().split('\n').length, 1, `one line of output, got: ${result.stderr}`)
+    assert.doesNotMatch(result.stderr, /holds that port/, 'an unwritable lock file is not a held port')
+    assert.doesNotMatch(result.stderr, /Permission denied/)
+    assert.doesNotMatch(callsOf(tools.log), /^tilt /m, 'no tilt call')
+  } finally {
+    chmodSync(file, 0o644)
+  }
+})
+
+test('a search that reaches an unwritable lock file stops with a message naming the file, and does not skip to the next port', { skip: process.getuid?.() === 0 ? 'root can write to a read-only file' : false }, async () => {
+  const tools = fakeTools()
+  const start = await freePort()
+  const file = readOnlyLockFile(tools, start)
+  try {
+    const result = await runScript({ tools, env: { TILT_START_PORT: String(start) } })
+    assert.equal(result.status, 1, `an unwritable lock file is a hard error, not a skip, got status ${result.status}: ${result.stdout}`)
+    assert.ok(result.stderr.includes(`cannot write the lock file ${file}`), `the message must name the lock file ${file}, got: ${result.stderr}`)
+    assert.equal(result.stderr.trim().split('\n').length, 1, `one line of output, got: ${result.stderr}`)
+    assert.doesNotMatch(result.stderr, /Permission denied/)
+    assert.doesNotMatch(callsOf(tools.log), /^tilt /m, 'no tilt call, on this port or the next')
+  } finally {
+    chmodSync(file, 0o644)
   }
 })
 

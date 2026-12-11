@@ -13,11 +13,16 @@
 # started with fd 9 closed (9>&-), so only the script holds the lock, and no child that tilt starts (for example a Storybook
 # started by serve_cmd) can keep the port locked after tilt has gone. A script killed while its tilt is still running releases
 # the lock, and a Tilt still listening on the port is then refused by the probe, which is the guarantee that matters.
-# Why the probe plus the lock is enough: a Tilt that this script started holds its port's lock from before it starts until
-# it exits. A later run therefore either finds the port listening on the probe, or finds the lock taken. The probe is still
-# needed for a Tilt that this script did not start. The window that remains is a Tilt started without this script (for
-# example a bare `tilt up` on 10350) that has not yet bound its port when the probe runs: the probe sees nothing, and no lock
-# exists for it. A Tilt that binds only ::1 is not seen by the probe either. A second Tilt on the same port then fails to bind.
+# Why the probe plus the lock is enough: the script holds a port's lock from before it starts its Tilt until the script
+# exits, and the script exits after its Tilt has. A later run therefore either finds the port listening on the probe, or
+# finds the lock taken. The probe is still needed for a Tilt that this script did not start. The window that remains is a
+# Tilt started without this script (for example a bare `tilt up` on 10350) that has not yet bound its port when the probe
+# runs: the probe sees nothing, and no lock exists for it. A Tilt that binds only ::1 is not seen by the probe either. A
+# second Tilt on the same port then fails to bind.
+# A second window the lock cannot close: the script is killed after its Tilt starts but before the Tilt binds its port. The
+# lock goes with the script and the probe sees nothing yet, so a second run can start a second Tilt on that port. This is
+# accepted by design, and the test "a script killed before its Tilt listens does not keep its port: the window is
+# documented" pins that behaviour.
 # Tilt runs as a background child in this script's own process group, with no job control (set -m), so Tilt can read
 # the terminal. With job control Tilt would be in a group of its own, which the terminal treats as background: a read
 # from the terminal stops it with SIGTTIN. Tilt's stdin is this script's (<&0), because a background job of a
@@ -109,7 +114,13 @@ is_listening() {
 
 # Takes the lock for port $1 on fd 9, without waiting. Returns 1 when another open file holds it, and then closes fd 9. On
 # success fd 9 stays open until this script exits. The tilt it starts is given no fd 9, so the lock is this script's alone.
+# A lock file that cannot be opened for writing is an error, not a held port: the script exits, so the search does not move
+# on to another port and hide a broken lock directory. The probe runs in a subshell, so a failed open prints nothing itself.
 take_port() {
+  if ! (: >>"$lock_root/$1") 2>/dev/null; then
+    echo "tilt-up.sh cannot write the lock file $lock_root/$1: set TILT_PORT_LOCK_DIR to a writable directory or fix the file's mode" >&2
+    exit 1
+  fi
   exec 9>"$lock_root/$1"
   if [ "$lock_tool" = lockf ]; then
     if lockf -s -t 0 9; then
