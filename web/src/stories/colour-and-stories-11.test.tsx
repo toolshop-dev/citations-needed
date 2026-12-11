@@ -13,7 +13,7 @@ const EXPECTED: Record<string, string[]> = {
   'components/design/app-header.stories.tsx': ['Desktop', 'Phone', 'PhoneMenuOpen'],
   'components/design/collapsible-section.stories.tsx': ['Closed', 'Open', 'Phone'],
   'components/design/abstract-disclosure.stories.tsx': ['Collapsed', 'Expanded', 'NoAbstract', 'Phone'],
-  'components/design/bookmark-notes.stories.tsx': ['WithNotes', 'Empty', 'Phone'],
+  'components/design/bookmark-notes.stories.tsx': ['WithNotes', 'Empty', 'Phone', 'Hover', 'FocusVisible', 'Pressed'],
   'components/design/bookmark-filters.stories.tsx': ['Default', 'Filtered', 'Phone'],
   'components/design/bookmark-row.stories.tsx': ['Default', 'Selected', 'Phone'],
   'components/design/provenance-disclosure.stories.tsx': ['Closed', 'Open', 'Phone'],

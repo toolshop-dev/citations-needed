@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { ReadingPane, ReadingWorkspace } from '@/components/design/reading-pane'
 import { fn } from 'storybook/test'
-import { phoneWidth } from '@/stories/phone-width'
+import { phoneWidth, phonePreview } from '@/stories/phone-width'
 
 const tree = (
   <div className="rounded-[var(--radius)] border border-border bg-card p-4 text-[13px] text-parchment-muted-ink">
@@ -42,4 +42,4 @@ export const Closed: Story = { args: { paneOpen: false } }
 export const Open: Story = { args: { paneOpen: true } }
 
 // Phone width (390 px): the same story in the narrow layout.
-export const Phone: Story = { decorators: [phoneWidth] }
+export const Phone: Story = { decorators: [phoneWidth], parameters: phonePreview }

@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react'
 import { BookmarksView } from '@/components/design/bookmarks-view'
 import { NO_FILTERS } from '@/components/design/bookmark-filters'
 import { BOOKMARK_FIXTURE, BOOKMARK_LIST } from '@/test/bookmark-fixture'
-import { phoneWidth } from '@/stories/phone-width'
+import { phoneWidth, phonePreview } from '@/stories/phone-width'
 
 const meta = {
   title: 'Design/BookmarksView',
@@ -36,4 +36,4 @@ export const NoMatches: Story = {
 }
 
 // Phone width (390 px): the same story in the narrow layout.
-export const Phone: Story = { decorators: [phoneWidth] }
+export const Phone: Story = { decorators: [phoneWidth], parameters: phonePreview }

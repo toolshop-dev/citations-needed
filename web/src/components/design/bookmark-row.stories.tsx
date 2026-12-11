@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react'
 import { fn } from 'storybook/test'
 import { BookmarkRow } from '@/components/design/bookmark-row'
 import { BOOKMARK_FIXTURE } from '@/test/bookmark-fixture'
-import { phoneWidth } from '@/stories/phone-width'
+import { phoneWidth, phonePreview } from '@/stories/phone-width'
 
 const meta = {
   title: 'Design/BookmarkRow',
@@ -17,4 +17,4 @@ export const Default: Story = {}
 export const Selected: Story = { args: { selected: true } }
 
 // Phone width (390 px): the same story in the narrow layout.
-export const Phone: Story = { decorators: [phoneWidth] }
+export const Phone: Story = { decorators: [phoneWidth], parameters: phonePreview }

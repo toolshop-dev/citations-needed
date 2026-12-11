@@ -32,14 +32,21 @@ describe('pen: criterion 1, parchment tokens match the pen', () => {
 })
 
 describe('pen: criterion 2, claims are not numbered', () => {
-  it('no claim-list component prefixes claim text with a number', () => {
-    const files = ['components/design/claim-tree.tsx', 'components/design/claim-row.tsx', 'pages/ArgumentPage.tsx']
-    for (const f of files) {
+  const files = [
+    'components/design/claim-tree.tsx',
+    'components/design/claim-row.tsx',
+    'components/design/argument-list-row.tsx',
+    'pages/ArgumentsPage.tsx',
+    'pages/ArgumentPage.tsx',
+  ]
+  for (const f of files) {
+    it(`${f} has no claim or row numbering`, () => {
       const s = readFileSync(`${process.cwd()}/src/${f}`, 'utf8')
-      expect(s, f).not.toMatch(/\$\{\s*(index|i|idx)\s*\+\s*1\s*\}\.?\s/)
-      expect(s, f).not.toMatch(/\{\s*(index|i|idx)\s*\+\s*1\s*\}\./)
-    }
-  })
+      expect(s, f).not.toMatch(/\b(index|i|idx|claimIndex|number)\s*\+\s*1\b/)
+      expect(s, f).not.toMatch(/\.number\b/)
+      expect(s, f).not.toMatch(/\bclaimNumber\b/)
+    })
+  }
 })
 
 describe('pen: criterion 5, argument row title is 15 px, weight 600', () => {

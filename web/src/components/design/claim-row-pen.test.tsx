@@ -6,13 +6,11 @@ afterEach(() => cleanup())
 
 const base = { text: 'Tea is calming.', evidence: 'source' as const, state: 'flagged' as const }
 
-describe('pen: saved reading marker', () => {
-  it('shows "Reading saved" at 12 px in muted ink, as the pen does', () => {
-    render(<ClaimRow {...base} readingSaved />)
-    const marker = screen.getByText('Reading saved')
-    expect(marker.className).toContain('text-xs')
-    expect(marker.className).toContain('text-parchment-muted-ink')
-    expect(marker.className).not.toContain('text-parchment-positive-ink')
+describe('pen: claim row shows Find reading, not the saved marker', () => {
+  it('a claim row with a saved reading still offers Find reading and no Reading saved', () => {
+    render(<ClaimRow {...base} />)
+    expect(screen.getByRole('button', { name: 'Find reading →' })).toBeTruthy()
+    expect(screen.queryByText('Reading saved')).toBeNull()
   })
 })
 

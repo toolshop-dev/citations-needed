@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { phoneWidth } from '@/stories/phone-width'
+import { phoneWidth, phonePreview } from '@/stories/phone-width'
 
 type CollapsibleDemoProps = {
   label: string
@@ -38,4 +38,4 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 
 // Phone width (390 px): the same story in the narrow layout.
-export const Phone: Story = { decorators: [phoneWidth] }
+export const Phone: Story = { decorators: [phoneWidth], parameters: phonePreview }

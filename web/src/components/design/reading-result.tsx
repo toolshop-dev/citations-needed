@@ -60,6 +60,7 @@ export function ReadingResultCard(props: ReadingResultCardProps) {
       {alsoSurfacedFor.length > 0 ? (
         <p className="text-[12px] text-parchment-muted-ink">{alsoSurfacedLine(alsoSurfacedFor)}</p>
       ) : null}
+      {saved ? <p className="text-xs text-parchment-muted-ink">Reading saved</p> : null}
       <div>
         <BookmarkToggle saved={saved} onSavedChange={() => onToggleBookmark(id)} label={title} />
       </div>

@@ -1,6 +1,7 @@
 import { fn } from 'storybook/test'
 import type { Meta, StoryObj } from '@storybook/react'
 import { SettingsStageRow } from '@/components/design/settings-stage-row'
+import { phonePreview } from '@/stories/phone-width'
 
 const meta = {
   title: 'Design/SettingsStageRow',
@@ -26,4 +27,4 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Desktop: Story = {}
-export const Phone: Story = { args: { variant: 'phone' } }
+export const Phone: Story = { args: { variant: 'phone' }, parameters: phonePreview }

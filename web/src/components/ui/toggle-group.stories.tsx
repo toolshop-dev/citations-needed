@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { phoneWidth } from '@/stories/phone-width'
+import { phoneWidth, phonePreview } from '@/stories/phone-width'
 
 const ITEMS = ['bold', 'italic', 'underline']
 
@@ -34,4 +34,4 @@ export const Default: Story = {}
 export const Pressed: Story = { args: { defaultValue: ['italic'] } }
 
 // Phone width (390 px): the same story in the narrow layout.
-export const Phone: Story = { decorators: [phoneWidth] }
+export const Phone: Story = { decorators: [phoneWidth], parameters: phonePreview }

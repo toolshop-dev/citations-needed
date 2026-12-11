@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { ArgumentSkeletonRow } from '@/components/design/argument-skeleton-row'
-import { phoneWidth } from '@/stories/phone-width'
+import { phoneWidth, phonePreview } from '@/stories/phone-width'
 
 const meta = {
   title: 'Design/ArgumentSkeletonRow',
@@ -14,4 +14,4 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = { args: { className: 'max-w-md' } }
 
 // Phone width (390 px): the same story in the narrow layout.
-export const Phone: Story = { decorators: [phoneWidth] }
+export const Phone: Story = { decorators: [phoneWidth], parameters: phonePreview }

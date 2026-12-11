@@ -224,7 +224,6 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
       claims={claims}
       selectedClaimId={pane?.claimId ?? null}
       searchingClaimId={pane?.status === "searching" ? pane.claimId : null}
-      savedClaimIds={[...savedSet]}
       onFindReading={openReading}
     />
   ) : null

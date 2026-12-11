@@ -29,7 +29,15 @@ function suppressFavicon() {
 loadFonts()
 suppressFavicon()
 
+// The phone390 viewport: a Phone story runs at 390 px, so Tailwind's md: rules give the phone layout.
 const preview: Preview = {
+  parameters: {
+    viewport: {
+      options: {
+        phone390: { name: 'Phone 390', styles: { width: '390px', height: '844px' }, type: 'mobile' },
+      },
+    },
+  },
   decorators: [
     (Story) => (
       <TooltipProvider>

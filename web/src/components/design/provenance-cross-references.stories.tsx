@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react'
 import { ProvenanceCrossReferences } from '@/components/design/provenance-cross-references'
 import { BOOKMARK_FIXTURE } from '@/test/bookmark-fixture'
 import type { CrossReference } from '@/types/bookmarks'
-import { phoneWidth } from '@/stories/phone-width'
+import { phoneWidth, phonePreview } from '@/stories/phone-width'
 
 const refs = BOOKMARK_FIXTURE.crossReferences as CrossReference
 
@@ -25,4 +25,4 @@ export const NoOtherBookmarks: Story = {
 }
 
 // Phone width (390 px): the same story in the narrow layout.
-export const Phone: Story = { decorators: [phoneWidth] }
+export const Phone: Story = { decorators: [phoneWidth], parameters: phonePreview }

@@ -2,7 +2,7 @@ import { fn } from 'storybook/test'
 import type { Meta, StoryObj } from '@storybook/react'
 import { ClaimTree } from '@/components/design/claim-tree'
 import type { Claim } from '@/lib/claims'
-import { phoneWidth } from '@/stories/phone-width'
+import { phoneWidth, phonePreview } from '@/stories/phone-width'
 
 const CLAIMS: Claim[] = [
   {
@@ -25,7 +25,6 @@ const meta = {
     claims: CLAIMS,
     selectedClaimId: null,
     searchingClaimId: null,
-    savedClaimIds: [],
     onFindReading: fn(),
   },
   argTypes: {
@@ -40,4 +39,4 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 
 // Phone width (390 px): the same story in the narrow layout.
-export const Phone: Story = { decorators: [phoneWidth] }
+export const Phone: Story = { decorators: [phoneWidth], parameters: phonePreview }

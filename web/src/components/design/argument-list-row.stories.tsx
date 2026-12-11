@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { ArgumentListRow } from '@/components/design/argument-list-row'
+import { phonePreview } from '@/stories/phone-width'
 
 const meta = {
   title: 'Design/ArgumentListRow',
@@ -24,4 +25,4 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Desktop: Story = {}
-export const Phone: Story = { args: { variant: 'phone' } }
+export const Phone: Story = { args: { variant: 'phone' }, parameters: phonePreview }

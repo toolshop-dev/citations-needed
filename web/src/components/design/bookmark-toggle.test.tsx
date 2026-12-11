@@ -22,6 +22,14 @@ describe('pen: bookmark toggle', () => {
     expect(screen.getByRole('button', { name: 'Remove bookmark: Caffeine' }).querySelector('svg')!.getAttribute('fill')).toBe('currentColor')
   })
 
+  it('a saved toggle keeps the sheet background, with a filled accent icon (pen)', () => {
+    render(<BookmarkToggle saved onSavedChange={vi.fn()} label="Caffeine" />)
+    const button = screen.getByRole('button', { name: 'Remove bookmark: Caffeine' })
+    expect(button.className).not.toContain('data-[pressed]:bg-parchment-accent')
+    expect(button.className).not.toContain('data-[pressed]:text-parchment-sheet')
+    expect(button.className).toContain('bg-card')
+  })
+
   it('reports the new state when pressed', () => {
     const onSavedChange = vi.fn()
     render(<BookmarkToggle saved={false} onSavedChange={onSavedChange} label="Caffeine" />)

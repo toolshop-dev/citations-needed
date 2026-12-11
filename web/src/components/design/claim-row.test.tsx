@@ -86,11 +86,8 @@ describe("ClaimRow", () => {
     }
   })
 
-  it("shows Reading saved when readingSaved is true", () => {
-    const { unmount } = render(<ClaimRow {...base} readingSaved />)
-    expect(screen.getByText("Reading saved")).toBeTruthy()
-    unmount()
-    render(<ClaimRow {...base} readingSaved={false} />)
+  it("never shows Reading saved: the saved marker belongs to the saved result", () => {
+    render(<ClaimRow {...base} />)
     expect(screen.queryByText("Reading saved")).toBeNull()
   })
 })

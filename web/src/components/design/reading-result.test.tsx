@@ -117,6 +117,20 @@ describe('criterion 16: bookmark action', () => {
   })
 })
 
+describe('pen: Reading saved on a saved result', () => {
+  it('a saved result shows Reading saved at 12 px in muted ink', () => {
+    renderCard(makeResult({ saved: true }))
+    const marker = screen.getByText('Reading saved')
+    expect(marker.className).toContain('text-xs')
+    expect(marker.className).toContain('text-parchment-muted-ink')
+  })
+
+  it('an unsaved result does not show Reading saved', () => {
+    renderCard(makeResult({ saved: false }))
+    expect(screen.queryByText('Reading saved')).toBeNull()
+  })
+})
+
 describe('criterion 4: pen title and open-access line', () => {
   it('sets the title in Inter 16 px semibold accent, not Newsreader', () => {
     renderCard(makeResult())

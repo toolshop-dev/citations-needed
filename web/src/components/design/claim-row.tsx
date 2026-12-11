@@ -12,7 +12,6 @@ export type ClaimRowProps = {
   state: ClaimRowState
   note?: string
   recency?: Recency
-  readingSaved?: boolean
   onFindReading?: () => void
   className?: string
 }
@@ -24,7 +23,6 @@ export function ClaimRow({
   state,
   note,
   recency,
-  readingSaved = false,
   onFindReading,
   className,
 }: ClaimRowProps) {
@@ -58,7 +56,6 @@ export function ClaimRow({
             </Button>
           )
         )}
-        {readingSaved && <span className="text-xs text-parchment-muted-ink">Reading saved</span>}
       </div>
     </div>
   )

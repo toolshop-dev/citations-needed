@@ -18,7 +18,7 @@ export function BookmarkToggle({ saved, onSavedChange, label = "Bookmark", class
       onPressedChange={onSavedChange}
       aria-label={saved ? `Remove bookmark: ${label}` : `Bookmark: ${label}`}
       className={cn(
-        "h-[34px] w-11 min-w-11 rounded-[var(--radius)] border border-border bg-card p-0 text-parchment-accent hover:bg-accent data-[pressed]:bg-parchment-accent data-[pressed]:text-parchment-sheet",
+        "h-[34px] w-11 min-w-11 rounded-[var(--radius)] border border-border bg-card p-0 text-parchment-accent hover:bg-accent",
         className,
       )}
     >

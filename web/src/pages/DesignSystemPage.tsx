@@ -143,7 +143,6 @@ export function DesignSystemPage() {
                 state={state}
                 text="Rents rise when supply is short"
                 evidence={state === "unflagged" ? "holds" : "statistic"}
-                readingSaved={state === "flagged"}
               />
             ))}
           </div>

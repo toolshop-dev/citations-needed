@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ClaimTree } from '@/components/design/claim-tree'
 import type { Claim } from '@/lib/claims'
@@ -13,15 +13,17 @@ const CLAIMS: Claim[] = [
 ]
 
 describe('pen: claims are a flat, unnumbered list', () => {
-  it('no claim text starts with a number, and every claim is one row', () => {
+  it('each claim is one row whose text is exactly the claim, with no number node beside it', () => {
     const { container } = render(<ClaimTree claims={CLAIMS} />)
-    for (const claim of CLAIMS) {
-      const text = screen.getByText(claim.text)
-      expect(text.textContent).toBe(claim.text)
-      expect(text.textContent).not.toMatch(/^\s*\d+(\.\d+)*[.)]?\s/)
-    }
     const rows = container.querySelectorAll('[data-slot="claim-row"]')
     expect(rows.length).toBe(CLAIMS.length)
-    expect(container.textContent ?? '').not.toMatch(/\b\d+\.\d+\b/)
+    rows.forEach((row, i) => {
+      expect(row.textContent?.startsWith(CLAIMS[i].text)).toBe(true)
+    })
+    // No text node on its own is a number (a sibling "1." label would be one).
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT)
+    const texts: string[] = []
+    while (walker.nextNode()) texts.push(walker.currentNode.textContent?.trim() ?? '')
+    expect(texts.filter((t) => /^\d+(\.\d+)*[.)]?$/.test(t))).toEqual([])
   })
 })

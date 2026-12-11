@@ -27,14 +27,14 @@ const EXPECTED: Record<string, string[]> = {
   'components/ui/toggle.stories.tsx': ['Default', 'Pressed', 'Phone'],
   'components/design/reading-pane.stories.tsx': ['Searching', 'Results', 'FewMatches', 'NoMatches', 'NoRecords', 'Error', 'Phone'],
   'components/design/reading-workspace.stories.tsx': ['Closed', 'Open', 'Phone'],
-  'components/design/reading-toolbar.stories.tsx': ['Default', 'Phone'],
+  'components/design/reading-toolbar.stories.tsx': ['Default', 'Phone', 'Hover', 'FocusVisible', 'Pressed'],
   'components/design/catalogue-hint.stories.tsx': ['Default', 'Phone'],
   'components/design/reading-result.stories.tsx': ['Saved', 'Unsaved', 'Phone'],
   'components/design/fallback-search-list.stories.tsx': ['Default', 'Phone'],
   'components/design/argument-list-row.stories.tsx': ['Desktop', 'Phone'],
   'components/design/argument-composer.stories.tsx': ['Default', 'Empty', 'Phone'],
   'components/design/source-argument-card.stories.tsx': ['Collapsed', 'Expanded', 'Structuring', 'Phone'],
-  'components/design/claim-row.stories.tsx': ['Selected', 'Searching', 'Unflagged', 'Saved', 'Flagged', 'Phone'],
+  'components/design/claim-row.stories.tsx': ['Selected', 'Searching', 'Unflagged', 'Flagged', 'Phone', 'Hover', 'FocusVisible', 'Pressed'],
   'components/design/claim-tree.stories.tsx': ['Default', 'Phone'],
   'components/design/passage-linker.stories.tsx': ['Default', 'Error', 'Phone'],
   'components/ui/collapsible.stories.tsx': ['Default', 'Phone'],
@@ -50,7 +50,7 @@ const moduleFor = (rel: string) => {
 afterEach(() => cleanup())
 
 // A composed story is a component that also carries its resolved args.
-type ComposedStory = FC & { args: Record<string, unknown> }
+type ComposedStory = FC & { args: Record<string, unknown>; parameters?: { viewport?: { defaultViewport?: string } } }
 
 function storyFor(rel: string, name: string): ComposedStory {
   const composed = composeStories(moduleFor(rel) as Parameters<typeof composeStories>[0]) as unknown as Record<string, ComposedStory>
@@ -62,6 +62,15 @@ describe('criterion 3: stories exist for every primitive state', () => {
     it(`${rel} exports ${names.join(', ')}`, () => {
       const exported = Object.keys(moduleFor(rel)).filter((k) => k !== 'default').sort()
       expect(exported).toEqual([...names].sort())
+    })
+  }
+})
+
+describe('phone variants: a Phone story runs at the 390 px viewport', () => {
+  for (const [rel, names] of Object.entries(EXPECTED)) {
+    if (!names.includes('Phone')) continue
+    it(`${rel} > Phone sets the phone390 viewport`, () => {
+      expect(storyFor(rel, 'Phone').parameters?.viewport?.defaultViewport).toBe('phone390')
     })
   }
 })
