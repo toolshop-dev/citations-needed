@@ -261,7 +261,7 @@ describe('criterion 8: BookmarkFilters', () => {
 
   it('shows a select for argument, claim, evidence type and saved date', () => {
     render(<BookmarkFilters value={NO_FILTERS} options={options} onChange={vi.fn()} onClear={vi.fn()} />)
-    for (const label of ['Argument', 'Claim', 'Evidence type', 'Saved']) {
+    for (const label of ['Argument', 'Claim', 'Evidence type', 'Date saved']) {
       expect(screen.getByRole('combobox', { name: label })).toBeTruthy()
     }
   })
@@ -363,7 +363,7 @@ describe('criterion 10: ProvenanceDisclosure', () => {
   it('keeps the argument text collapsed inside the section, behind its own toggle', () => {
     renderOpen()
     expect(screen.queryByText(p.argumentText)).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Argument text as it was' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Argument text at time of saving' }))
     expect(screen.getByText(p.argumentText)).toBeTruthy()
   })
 
@@ -539,6 +539,7 @@ describe('criterion 14: SettingsStageRow', () => {
   ]
   const props = () => ({
     variant: 'desktop' as const,
+    number: '01',
     stage: 'Structuring',
     model: 'model-a',
     modelOptions,
@@ -583,7 +584,7 @@ describe('fix round 1: long text breaks', () => {
     render(<ProvenanceDisclosure provenance={p} crossReferences={null} onOpenBookmark={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: 'How this was found' }))
     expect(screen.getByText(p.why).className).toContain('break-words')
-    fireEvent.click(screen.getByRole('button', { name: 'Argument text as it was' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Argument text at time of saving' }))
     expect(screen.getByText(p.argumentText).className).toContain('break-words')
   })
 

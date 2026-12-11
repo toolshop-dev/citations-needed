@@ -103,3 +103,13 @@ describe("criterion B2: a selected passage is reported", () => {
     expect(onPassageSelected).not.toHaveBeenCalled()
   })
 })
+
+describe("criterion 13: source argument body", () => {
+  it("sets the body in Newsreader 15 px at 1.36 line height", () => {
+    const { container } = render(<SourceArgumentCard text={TEXT} />)
+    const body = container.querySelector('[data-slot="source-argument-card"] p') as HTMLElement
+    expect(body.className).toContain("font-heading")
+    expect(body.className).toContain("text-[15px]")
+    expect(body.className).toContain("leading-[1.36]")
+  })
+})

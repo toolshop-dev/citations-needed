@@ -42,7 +42,7 @@ describe("ClaimTree: one level", () => {
   it("calls onFindReading with the claim id, and does not change the selection itself", () => {
     const onFindReading = vi.fn()
     render(<ClaimTree claims={claims} onFindReading={onFindReading} />)
-    fireEvent.click(within(rowFor("Claim B")).getByRole("button", { name: "Find reading" }))
+    fireEvent.click(within(rowFor("Claim B")).getByRole("button", { name: "Find reading →" }))
     expect(onFindReading).toHaveBeenCalledWith("b")
   })
 })
@@ -67,7 +67,7 @@ describe("ClaimTree: the tree stays mounted when the reading pane opens", () => 
     const { container } = render(<Host />)
     const tree = container.querySelector('[data-slot="claim-tree"]')
 
-    fireEvent.click(within(rowFor("Claim B")).getByRole("button", { name: "Find reading" }))
+    fireEvent.click(within(rowFor("Claim B")).getByRole("button", { name: "Find reading →" }))
     expect(screen.getByText("Reading pane for b")).toBeTruthy()
     expect(container.querySelector('[data-slot="claim-tree"]')).toBe(tree)
     expect(screen.getByText("Claim A1")).toBeTruthy()

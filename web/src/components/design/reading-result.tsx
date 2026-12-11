@@ -43,9 +43,9 @@ export function ReadingResultCard(props: ReadingResultCardProps) {
   const { id, title, href, reason, openAccess, alsoSurfacedFor, saved, onToggleBookmark } = props
   return (
     <article className="flex flex-col gap-1.5 rounded-[var(--radius)] border border-border bg-card p-3">
-      <h3 className="font-heading text-[15px] leading-snug text-parchment-ink">
+      <h3 className="font-sans text-base font-semibold text-parchment-accent">
         {href ? (
-          <a className="text-parchment-accent underline underline-offset-2" href={href} target="_blank" rel="noopener noreferrer">
+          <a className="underline underline-offset-2" href={href} target="_blank" rel="noopener noreferrer">
             {title}
           </a>
         ) : (
@@ -54,7 +54,7 @@ export function ReadingResultCard(props: ReadingResultCardProps) {
       </h3>
       <p className="text-[12px] text-parchment-muted-ink">{metadataLine(props)}</p>
       <p className="text-[13px] text-parchment-ink">{reason}</p>
-      <p className={openAccess ? "text-[12px] font-semibold text-parchment-positive-ink" : "text-[12px] text-parchment-muted-ink"}>
+      <p className={openAccess ? "text-[12px] text-parchment-positive-ink" : "text-[12px] text-parchment-muted-ink"}>
         {openAccess ? "Open access (follow the link to the free copy)" : "Publisher page (check your access)"}
       </p>
       {alsoSurfacedFor.length > 0 ? (

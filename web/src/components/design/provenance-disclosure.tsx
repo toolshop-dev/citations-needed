@@ -16,7 +16,7 @@ export const NOT_RECORDED = "Not recorded for this bookmark"
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <dt className="text-xs text-parchment-muted-ink">{label}</dt>
+      <dt className="text-[11px] uppercase tracking-wider text-parchment-muted-ink">{label}</dt>
       <dd className="break-words text-sm text-parchment-accent">{children}</dd>
     </div>
   )
@@ -35,7 +35,11 @@ export function ProvenanceDisclosure({ provenance: p, crossReferences, onOpenBoo
   const text = (value: string | null | undefined) => (value ? value : NOT_RECORDED)
 
   return (
-    <CollapsibleSection title="How this was found" defaultOpen={defaultOpen}>
+    <CollapsibleSection
+      title="How this was found"
+      defaultOpen={defaultOpen}
+      className="rounded-[var(--radius)] bg-parchment-active-wash p-3"
+    >
       <dl className="flex flex-col gap-3">
         <Row label="Why recommended">{text(p?.why)}</Row>
         <Row label="Claim path">{p && p.claimPath.length > 0 ? p.claimPath.join(" > ") : NOT_RECORDED}</Row>
@@ -47,26 +51,30 @@ export function ProvenanceDisclosure({ provenance: p, crossReferences, onOpenBoo
           {p?.subClaims ? (p.subClaims.length === 0 ? "None" : <ul>{p.subClaims.map((s, i) => <li key={`${i}-${s}`}>{s}</li>)}</ul>) : NOT_RECORDED}
         </Row>
         <Row label="Search queries">
-          {p ? <ul>{p.queries.map((q) => <li key={q}>{q}</li>)}</ul> : NOT_RECORDED}
+          {p ? (p.queries.length === 0 ? "None" : <ul>{p.queries.map((q) => <li key={q}>{q}</li>)}</ul>) : NOT_RECORDED}
         </Row>
         <Row label="Candidates">
           {p ? (
-            <ul className="flex flex-col gap-1">
-              {p.candidates.map((c) => (
-                <li key={c.id}>
-                  {c.title}
-                  {c.chosen && <span className="ml-2 text-xs font-semibold">Chosen</span>}
-                </li>
-              ))}
-            </ul>
+            p.candidates.length === 0 ? (
+              "None"
+            ) : (
+              <ul className="flex flex-col gap-1">
+                {p.candidates.map((c) => (
+                  <li key={c.id}>
+                    {c.title}
+                    {c.chosen && <span className="ml-2 text-xs font-semibold">Chosen</span>}
+                  </li>
+                ))}
+              </ul>
+            )
           ) : (
             NOT_RECORDED
           )}
         </Row>
-        <Row label="Models and effort">{p ? modelsText(p.models) : NOT_RECORDED}</Row>
+        <Row label="Run choices">{p ? modelsText(p.models) : NOT_RECORDED}</Row>
         <Row label="Saved">{p ? `Saved ${p.savedAt.slice(0, 10)}` : NOT_RECORDED}</Row>
       </dl>
-      <CollapsibleSection title="Argument text as it was">
+      <CollapsibleSection title="Argument text at time of saving">
         <p className="break-words">{text(p?.argumentText)}</p>
       </CollapsibleSection>
       {crossReferences ? <ProvenanceCrossReferences crossReferences={crossReferences} onOpenBookmark={onOpenBookmark} /> : null}

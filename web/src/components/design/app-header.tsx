@@ -1,4 +1,4 @@
-import { BookOpenIcon, ChevronDownIcon } from "lucide-react"
+import { BookOpenIcon, MenuIcon } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -80,10 +80,9 @@ export function AppHeader({ variant, bookmarkCount, current, onNavigate, toHref 
         <DropdownMenu defaultOpen={defaultMenuOpen}>
           <DropdownMenuTrigger
             aria-label="Menu"
-            className="flex items-center gap-1 rounded-[var(--radius)] border border-border bg-card px-2.5 py-1.5 text-sm text-parchment-accent"
+            className="flex items-center rounded-[var(--radius)] border border-border bg-card p-2 text-parchment-accent"
           >
-            Menu
-            <ChevronDownIcon className="size-4" />
+            <MenuIcon className="size-5" aria-hidden="true" />
           </DropdownMenuTrigger>
           <DropdownMenuContent>
             {NAV_DESTINATIONS.map((d) => (

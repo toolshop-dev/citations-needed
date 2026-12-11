@@ -7,6 +7,7 @@ import { FallbackSearchList } from "@/components/design/fallback-search-list"
 import { CatalogueHint } from "@/components/design/catalogue-hint"
 import type { ReadingStages } from "@/lib/api"
 import { sourceText } from "@/lib/format"
+import { SHOW_DEBUG_SOURCES } from "@/lib/debug"
 
 export type ReadingPaneState =
   | { kind: "searching"; step: string }
@@ -59,6 +60,7 @@ function thinResultNote(results: ReadingResult[], noRecords: boolean | undefined
 
 // The plan and select replies' sources for the shown run: from the cache or a fresh call, and when.
 function StageSources({ stages }: { stages: ReadingStages | null }) {
+  if (!SHOW_DEBUG_SOURCES) return null
   if (stages === null) return <p className="text-[12px] text-parchment-muted-ink">Source not recorded</p>
   return (
     <div className="flex flex-col gap-1 text-[12px] text-parchment-muted-ink">
@@ -72,6 +74,7 @@ function PaneBody({
   claimText,
   evidence,
   recency,
+  presentation,
   libraryHref,
   state,
   results,
@@ -89,9 +92,22 @@ function PaneBody({
       <header className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-2">
           <p className="text-[12px] font-semibold uppercase tracking-wide text-parchment-muted-ink">Reading</p>
-          <ReadingToolbar onSearchAgain={onSearchAgain} onSearchAgainWithoutCache={onSearchAgainWithoutCache} onClose={onClose} />
+          <ReadingToolbar
+            onSearchAgain={onSearchAgain}
+            onSearchAgainWithoutCache={onSearchAgainWithoutCache}
+            onClose={onClose}
+            presentation={presentation}
+          />
         </div>
-        <h2 className="font-heading text-[18px] leading-snug text-parchment-ink">{claimText}</h2>
+        <h2
+          className={
+            presentation === "dialog"
+              ? "font-heading text-[30px] leading-[1.08] text-parchment-ink"
+              : "font-heading text-[18px] leading-snug text-parchment-ink"
+          }
+        >
+          {claimText}
+        </h2>
         <p className="text-[13px] text-parchment-muted-ink">{[evidence, recency].filter(Boolean).join(" · ")}</p>
       </header>
       {state.kind === "searching" ? (
@@ -121,7 +137,7 @@ function PaneBody({
 }
 
 function closeControl(root: HTMLElement | null) {
-  return root?.querySelector<HTMLElement>('[aria-label="Close reading"]') ?? null
+  return root?.querySelector<HTMLElement>("[data-close-reading]") ?? null
 }
 
 export function ReadingPane(props: ReadingPaneProps) {
@@ -180,7 +196,7 @@ export function ReadingWorkspace({ tree, pane, paneOpen, presentation = "inline"
     <div className="flex items-stretch">
       <div className="min-w-0 flex-1">{tree}</div>
       {paneOpen && inline ? (
-        <div className="w-[min(420px,45%)] shrink-0 border-l border-parchment-rule">{pane}</div>
+        <div className="w-[448px] max-w-[45%] shrink-0 border-l border-parchment-rule">{pane}</div>
       ) : null}
       {paneOpen && !inline ? pane : null}
     </div>

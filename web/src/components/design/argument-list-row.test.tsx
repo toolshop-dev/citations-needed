@@ -12,6 +12,15 @@ const base = {
   lastChanged: "8 Dec 2026",
 }
 
+describe("criterion 14: the date on phone", () => {
+  it("renders the date on its own line, outside the counts line", () => {
+    render(<ArgumentListRow {...base} variant="phone" />)
+    const date = screen.getByText("8 Dec 2026")
+    const counts = screen.getByText("9 claims")
+    expect(counts.parentElement?.contains(date)).toBe(false)
+  })
+})
+
 describe("criterion 2: ArgumentListRow shows title, counts and date", () => {
   it("shows the title, plural counts with nouns, and the last-changed date", () => {
     render(<ArgumentListRow {...base} />)

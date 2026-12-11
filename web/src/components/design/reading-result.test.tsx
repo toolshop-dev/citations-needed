@@ -41,6 +41,14 @@ describe('criterion 12: result title', () => {
     expect(screen.queryByRole('link', { name: 'Ferry emissions study' })).toBeNull()
     expect(screen.queryByText('Ferry emissions study')).not.toBeNull()
   })
+
+  // Deliberate deviation from the pen: a link must not rely on colour alone (WCAG 1.4.1), so the underline is static.
+  it('underlines the title link statically', () => {
+    renderCard(makeResult())
+    const link = screen.getByRole('link', { name: 'Ferry emissions study' })
+    expect(link.classList).toContain('underline')
+    expect(link.classList).toContain('underline-offset-2')
+  })
 })
 
 describe('criterion 13: metadata line', () => {
@@ -100,5 +108,23 @@ describe('criterion 16: bookmark action', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bookmarked (remove)' }))
     expect(onToggleBookmark).toHaveBeenCalledWith('w1')
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('criterion 4: pen title and open-access line', () => {
+  it('sets the title in Inter 16 px semibold accent, not Newsreader', () => {
+    renderCard(makeResult())
+    const heading = screen.getByRole('heading', { name: 'Ferry emissions study' })
+    expect(heading.className).toContain('font-sans')
+    expect(heading.className).toContain('text-base')
+    expect(heading.className).toContain('font-semibold')
+    expect(heading.className).toContain('text-parchment-accent')
+    expect(heading.className).not.toContain('font-heading')
+  })
+
+  it('sets the open-access line at regular weight', () => {
+    renderCard(makeResult({ openAccess: true }))
+    const line = screen.getByText('Open access (follow the link to the free copy)')
+    expect(line.className).not.toContain('font-semibold')
   })
 })

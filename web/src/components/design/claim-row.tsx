@@ -42,7 +42,7 @@ export function ClaimRow({
         className,
       )}
     >
-      <p className="text-[15px] leading-relaxed text-parchment-ink">{text}</p>
+      <p className="text-sm font-semibold leading-[1.46] text-parchment-ink">{text}</p>
       <EvidenceBadge evidence={evidence} />
       {note && <p className="text-[13px] text-parchment-muted-ink">{note}</p>}
       {recency && <p className="text-xs text-parchment-muted-ink">{RECENCY_LABELS[recency]}</p>}
@@ -54,7 +54,7 @@ export function ClaimRow({
         ) : (
           showFindReading && (
             <Button variant="ghost" onClick={onFindReading} className="text-parchment-accent">
-              Find reading
+              Find reading →
             </Button>
           )
         )}

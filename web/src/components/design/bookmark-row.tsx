@@ -23,7 +23,7 @@ export function BookmarkRow({ bookmark, selected, onSelect }: BookmarkRowProps) 
       <span className="text-xs text-parchment-muted-ink">
         {[bookmark.authors, bookmark.year].filter(Boolean).join(" · ")}
       </span>
-      <span className="truncate text-xs text-parchment-accent">{`For: ${bookmark.claimText}`}</span>
+      <span className="truncate text-[11px] text-parchment-claim-preview">{`For: ${bookmark.claimText}`}</span>
     </button>
   )
 }
