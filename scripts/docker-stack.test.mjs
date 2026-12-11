@@ -370,7 +370,7 @@ test('main checkout: app and portless link to app.citations-needed, storybook to
   assert.deepEqual(resource(r, 'portless').links, ['http://app.citations-needed.localhost:1355'])
   assert.deepEqual(resource(r, 'storybook').links, ['http://storybook.citations-needed.localhost:1355'])
   assert.match(resource(r, 'portless').cmd, /scripts\/portless-alias\.sh app\.citations-needed$/)
-  assert.match(resource(r, 'storybook').cmd, /scripts\/storybook\.sh citations-needed$/)
+  assert.match(resource(r, 'storybook').cmd, /scripts\/storybook\.sh storybook\.citations-needed$/)
   for (const [name, m] of Object.entries(r)) for (const link of m.links) assert.match(link, /:1355$/, `${name} must link on port 1355`)
 })
 
@@ -379,18 +379,18 @@ test('main checkout: storybook is auto-started, not auto_init=False', { skip: sk
   assert.equal(resource(r, 'storybook').triggerMode, resource(r, 'app').triggerMode, 'storybook must start with the other resources')
 })
 
-test('worker wP: app and portless link to app.wP.citations-needed, and the app callback is its own', { skip: skipNoTilt }, () => {
+test('worker wP: app and portless link to wP.app.citations-needed, and the app callback is its own', { skip: skipNoTilt }, () => {
   const r = tiltResult({ worktree: true, worker: 'wP' })
-  assert.deepEqual(resource(r, 'app').links, ['http://app.wP.citations-needed.localhost:1355'])
-  assert.deepEqual(resource(r, 'portless').links, ['http://app.wP.citations-needed.localhost:1355'])
-  assert.match(resource(r, 'app').serviceYAML, /WORKOS_REDIRECT_URI: http:\/\/app\.wP\.citations-needed\.localhost:1355\/callback$/m)
-  assert.match(resource(r, 'portless').cmd, /scripts\/portless-alias\.sh app\.wP\.citations-needed$/)
+  assert.deepEqual(resource(r, 'app').links, ['http://wP.app.citations-needed.localhost:1355'])
+  assert.deepEqual(resource(r, 'portless').links, ['http://wP.app.citations-needed.localhost:1355'])
+  assert.match(resource(r, 'app').serviceYAML, /WORKOS_REDIRECT_URI: http:\/\/wP\.app\.citations-needed\.localhost:1355\/callback$/m)
+  assert.match(resource(r, 'portless').cmd, /scripts\/portless-alias\.sh wP\.app\.citations-needed$/)
 })
 
-test('worker wP: storybook links to storybook.wP.citations-needed on 1355', { skip: skipNoTilt }, () => {
+test('worker wP: storybook links to wP.storybook.citations-needed on 1355', { skip: skipNoTilt }, () => {
   const r = tiltResult({ worktree: true, worker: 'wP' })
-  assert.deepEqual(resource(r, 'storybook').links, ['http://storybook.wP.citations-needed.localhost:1355'])
-  assert.match(resource(r, 'storybook').cmd, /scripts\/storybook\.sh wP\.citations-needed$/)
+  assert.deepEqual(resource(r, 'storybook').links, ['http://wP.storybook.citations-needed.localhost:1355'])
+  assert.match(resource(r, 'storybook').cmd, /scripts\/storybook\.sh wP\.storybook\.citations-needed$/)
 })
 
 test('a worktree with no HERDR_WORKSPACE_ID keeps the error portless resource and gets no app or storybook link', { skip: skipNoTilt }, () => {

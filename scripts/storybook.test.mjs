@@ -152,16 +152,30 @@ test('storybook.sh is an executable POSIX shell script with set -eu', () => {
   assert.notEqual(statSync(script).mode & 0o111, 0, "storybook.sh must be executable")
 })
 
-test('with a name, storybook.sh registers storybook.<name> at the first free port past a busy one', async () => {
+test('with a name, storybook.sh registers that name as the alias at the first free port past a busy one', async () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'storybook-test-'))
   const busy = await holdConsecutive(2)
   try {
     const port = busy.first + 2
     const tools = fakeTools(dir, { npmBody: listenBody({ listenJs: path.join(dir, 'listen.cjs') }, port) })
-    await runUntilAliased(['citations-needed'], { ...tools, env: { STORYBOOK_START_PORT: String(busy.first) } })
+    await runUntilAliased(['storybook.citations-needed'], { ...tools, env: { STORYBOOK_START_PORT: String(busy.first) } })
     assert.match(callsOf(tools.log), new RegExp(`^portless alias storybook\\.citations-needed ${port}$`, 'm'))
   } finally {
     await busy.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('with a worker name, storybook.sh registers wP.storybook.citations-needed at the port it runs on', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'storybook-test-'))
+  const port = await freePort()
+  try {
+    const tools = fakeTools(dir, { npmBody: listenBody({ listenJs: path.join(dir, 'listen.cjs') }, port, 1000) })
+    await runUntilAliased(['wP.storybook.citations-needed'], { ...tools, env: { STORYBOOK_START_PORT: String(port) } })
+    const calls = callsOf(tools.log)
+    assert.match(calls, new RegExp(`^portless alias wP\\.storybook\\.citations-needed ${port}$`, 'm'))
+    assert.doesNotMatch(calls, /storybook\.wP/)
+  } finally {
     rmSync(dir, { recursive: true, force: true })
   }
 })
@@ -170,8 +184,8 @@ test('without STORYBOOK_START_PORT, storybook.sh starts at 6006 when 6006 is fre
   const dir = mkdtempSync(path.join(tmpdir(), 'storybook-test-'))
   try {
     const tools = fakeTools(dir, { npmBody: listenBody({ listenJs: path.join(dir, 'listen.cjs') }, 6006) })
-    await runUntilAliased(['wP.citations-needed'], tools)
-    assert.match(callsOf(tools.log), /^portless alias storybook\.wP\.citations-needed 6006$/m)
+    await runUntilAliased(['wP.storybook.citations-needed'], tools)
+    assert.match(callsOf(tools.log), /^portless alias wP\.storybook\.citations-needed 6006$/m)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
@@ -183,7 +197,7 @@ test('storybook.sh runs Storybook with -p <port> --exact-port on the port it reg
   try {
     const port = busy.first + 1
     const tools = fakeTools(dir, { npmBody: listenBody({ listenJs: path.join(dir, 'listen.cjs') }, port) })
-    await runUntilAliased(['citations-needed'], { ...tools, env: { STORYBOOK_START_PORT: String(busy.first) } })
+    await runUntilAliased(['storybook.citations-needed'], { ...tools, env: { STORYBOOK_START_PORT: String(busy.first) } })
     const calls = callsOf(tools.log)
     assert.match(calls, new RegExp(`^portless alias storybook\\.citations-needed ${port}$`, 'm'))
     assert.match(calls, new RegExp(`^npm --prefix web run storybook -- -p ${port} --exact-port$`, 'm'))
@@ -220,7 +234,7 @@ test('with no nc on PATH, storybook.sh exits 1 before any alias or npm call', as
       const found = spawnSync('/bin/sh', ['-c', `command -v ${name}`], { encoding: 'utf8' }).stdout.trim()
       symlinkSync(found, path.join(minimal, name))
     }
-    const result = await runScript(['citations-needed'], { ...tools, env: { PATH: `${tools.bin}${path.delimiter}${minimal}` } })
+    const result = await runScript(['storybook.citations-needed'], { ...tools, env: { PATH: `${tools.bin}${path.delimiter}${minimal}` } })
     assert.equal(result.status, 1, result.stderr)
     assert.match(result.stderr, /nc/)
     assert.equal(callsOf(tools.log), '', 'portless and npm must not be called')
@@ -234,7 +248,7 @@ test('the alias is registered only after the Storybook child is listening on the
   const port = await freePort()
   try {
     const tools = fakeTools(dir, { npmBody: listenBody({ listenJs: path.join(dir, 'listen.cjs') }, port, 1000) })
-    await runUntilAliased(['citations-needed'], { ...tools, env: { STORYBOOK_START_PORT: String(port) } })
+    await runUntilAliased(['storybook.citations-needed'], { ...tools, env: { STORYBOOK_START_PORT: String(port) } })
     const lines = callsOf(tools.log).split('\n')
     const listening = lines.indexOf('listening')
     const alias = lines.findIndex((line) => line.startsWith('portless alias storybook.citations-needed'))
@@ -256,7 +270,7 @@ test('a port taken by another process at pick time is not aliased, and the scrip
     const other = spawn(process.execPath, [tools.listenJs, String(port), '0'], { stdio: ['ignore', 'pipe', 'ignore'] })
     try {
       await new Promise((resolve) => other.stdout.once('data', resolve))
-      const result = await runScript(['citations-needed'], { ...tools, env: { STORYBOOK_START_PORT: String(port) } })
+      const result = await runScript(['storybook.citations-needed'], { ...tools, env: { STORYBOOK_START_PORT: String(port) } })
       assert.notEqual(result.status, 0, 'the script must exit non-zero')
       assert.doesNotMatch(callsOf(tools.log), /^portless /m, 'no alias may be registered')
     } finally {
@@ -273,7 +287,7 @@ test("another checkout's listener on the port while this Storybook is starting d
   try {
     // The child sleeps, then exits without listening. Meanwhile a listener from this test process holds the port.
     const tools = fakeTools(dir, { npmBody: 'sleep 2' })
-    const run = startScript(['citations-needed'], { ...tools, env: { STORYBOOK_START_PORT: String(port) } })
+    const run = startScript(['storybook.citations-needed'], { ...tools, env: { STORYBOOK_START_PORT: String(port) } })
     await new Promise((resolve) => setTimeout(resolve, 300))
     const other = await listen(port)
     try {
@@ -293,7 +307,7 @@ test('if Storybook does not listen within STORYBOOK_READY_TIMEOUT, the script st
   const port = await freePort()
   try {
     const tools = fakeTools(dir, { npmBody: 'sleep 5' })
-    const result = await runScript(['citations-needed'], { ...tools, env: { STORYBOOK_START_PORT: String(port), STORYBOOK_READY_TIMEOUT: '2' } })
+    const result = await runScript(['storybook.citations-needed'], { ...tools, env: { STORYBOOK_START_PORT: String(port), STORYBOOK_READY_TIMEOUT: '2' } })
     assert.notEqual(result.status, 0, 'the script must exit non-zero')
     assert.doesNotMatch(callsOf(tools.log), /^portless /m, 'no alias may be registered')
     const pid = Number(readFileSync(tools.pidFile, 'utf8'))
@@ -308,7 +322,7 @@ test('if the alias call fails, the script stops Storybook and exits non-zero', a
   const port = await freePort()
   try {
     const tools = fakeTools(dir, { npmBody: listenBody({ listenJs: path.join(dir, 'listen.cjs') }, port), portlessStatus: 1 })
-    const result = await runScript(['citations-needed'], { ...tools, env: { STORYBOOK_START_PORT: String(port) } })
+    const result = await runScript(['storybook.citations-needed'], { ...tools, env: { STORYBOOK_START_PORT: String(port) } })
     assert.notEqual(result.status, 0, 'the script must exit non-zero')
     const pid = Number(readFileSync(tools.pidFile, 'utf8'))
     assert.equal(isAlive(pid), false, 'the Storybook child must not be left running')

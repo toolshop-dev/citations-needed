@@ -76,6 +76,11 @@ describe('environment variables', () => {
     expect(example).not.toContain('127.0.0.1:3000/callback')
   })
 
+  it('.env.example says a worker callback is http://<worker>.app.citations-needed.localhost:1355/callback', () => {
+    const example = readFileSync(path.join(repoRoot, '.env.example'), 'utf8')
+    expect(example).toContain('http://<worker>.app.citations-needed.localhost:1355/callback')
+  })
+
   it('.env.example holds placeholders only', () => {
     const example = readFileSync(path.join(repoRoot, '.env.example'), 'utf8')
     // The WorkOS keys stay empty in the example: no real key or cookie password is ever written there.
@@ -149,19 +154,40 @@ describe('README', () => {
     }
   })
 
-  it('Running with Tilt gives the app. and storybook. URL pattern for the main checkout and a worker, and says a worker callback is a manual WorkOS redirect', () => {
+  it('Running with Tilt gives the wP.app. and wP.storybook. URL pattern for a worker and app. and storybook. for the main checkout, and says a worker callback is a manual WorkOS redirect', () => {
     const body = sections.get('Running with Tilt') ?? ''
     for (const url of [
       'http://app.citations-needed.localhost:1355',
       'http://storybook.citations-needed.localhost:1355',
-      'http://app.wP.citations-needed.localhost:1355',
-      'http://storybook.wP.citations-needed.localhost:1355',
+      'http://wP.app.citations-needed.localhost:1355',
+      'http://wP.storybook.citations-needed.localhost:1355',
     ]) {
       expect(body, url).toContain(url)
     }
     expect(body).toMatch(/manual/i)
     expect(body).toMatch(/WorkOS/)
-    expect(body).toMatch(/app\.wP\.citations-needed\.localhost:1355\/callback/)
+    expect(body).toMatch(/wP\.app\.citations-needed\.localhost:1355\/callback/)
+  })
+
+  it('Authentication gives the WorkOS wildcard redirect pattern for workers, and the main callback separately', () => {
+    const body = sections.get('Authentication') ?? ''
+    expect(body).toContain('http://*.app.citations-needed.localhost:1355/callback')
+    expect(body).toContain('http://app.citations-needed.localhost:1355/callback')
+  })
+
+  it('no README, .env.example, Tiltfile or scripts file has the old app.<worker> or storybook.<worker> name order', () => {
+    const files = [
+      path.join(repoRoot, 'README.md'),
+      path.join(repoRoot, '.env.example'),
+      path.join(repoRoot, 'Tiltfile'),
+      ...readdirSync(path.join(repoRoot, 'scripts')).map((name) => path.join(repoRoot, 'scripts', name)),
+    ]
+    for (const file of files) {
+      const text = readFileSync(file, 'utf8')
+      for (const old of ['app.wP', 'storybook.wP', 'app.<worker>']) {
+        expect(text, `${path.relative(repoRoot, file)} must not contain ${old}`).not.toContain(old)
+      }
+    }
   })
 
   it('has a Deploying to Scaleway section that names every variable, the deploy, update, rollback and backup commands', () => {

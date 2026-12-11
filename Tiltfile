@@ -44,10 +44,10 @@ for ch in password.elems():
     if ch not in SAFE_PASSWORD_CHARS:
         fail('POSTGRES_PASSWORD in .env may only contain letters, digits and - . _ ~ because it goes into DATABASE_URL.')
 
-# The Portless name for this checkout, without the app. or storybook. prefix. The main checkout uses the bare
-# name. A worker's worktree uses its worker ID (HERDR_WORKSPACE_ID), so each worker gets its own names:
+# The Portless names for this checkout. A worker's worktree uses its worker ID (HERDR_WORKSPACE_ID) as the first
+# label, so each worker gets its own names. The worker goes first so the WorkOS wildcard can be the furthest subdomain:
 #   main:   app.citations-needed and storybook.citations-needed
-#   worker: app.<worker>.citations-needed and storybook.<worker>.citations-needed (both on port 1355)
+#   worker: <worker>.app.citations-needed and <worker>.storybook.citations-needed (both on port 1355)
 PORTLESS_BASE = 'citations-needed'
 PORTLESS_PORT = '1355'
 # A worker ID becomes part of a Portless name and of a shell command (Tilt runs serve_cmd through sh -c),
@@ -58,18 +58,18 @@ git_dir = str(local('git rev-parse --git-dir 2>/dev/null || true', quiet=True)).
 git_common_dir = str(local('git rev-parse --git-common-dir 2>/dev/null || true', quiet=True)).strip()
 worker = os.getenv('HERDR_WORKSPACE_ID', '')
 if git_dir == git_common_dir:
-    checkout_name = PORTLESS_BASE
+    name_prefix = ''
 elif worker:
     for ch in worker.elems():
         if ch not in WORKER_CHARS:
             fail('HERDR_WORKSPACE_ID must be letters, digits or hyphens, because it becomes part of a portless name and a shell command.')
-    checkout_name = worker + '.' + PORTLESS_BASE
+    name_prefix = worker + '.'
 else:
-    checkout_name = None
+    name_prefix = None
 # The main checkout's callback is the app. name on port 1355. It must be registered in WorkOS by hand.
 MAIN_CALLBACK = 'http://app.citations-needed.localhost:1355/callback'
-app_name = ('app.' + checkout_name) if checkout_name else None
-storybook_name = ('storybook.' + checkout_name) if checkout_name else None
+app_name = (name_prefix + 'app.' + PORTLESS_BASE) if name_prefix != None else None
+storybook_name = (name_prefix + 'storybook.' + PORTLESS_BASE) if name_prefix != None else None
 # Every checkout's app returns to its own callback, through compose.yaml's WORKOS_REDIRECT_URI override, so
 # .env's value is not used under Tilt. Each callback must be registered in WorkOS by hand.
 if git_dir == git_common_dir:
@@ -89,9 +89,9 @@ if app_name:
     storybook_url = 'http://%s.localhost:%s' % (storybook_name, PORTLESS_PORT)
     dc_resource('app', resource_deps=['migrate'], links=[app_url], labels=['app'])
     local_resource('portless', 'scripts/portless-alias.sh ' + app_name, resource_deps=['app'], links=[app_url], labels=['app'])
-    # storybook.sh picks the first free port from 6006 and registers storybook.<name> at that port, so a restart
-    # that moves Storybook also moves its alias. It takes the checkout name, not the storybook. prefix.
-    local_resource('storybook', serve_cmd='scripts/storybook.sh ' + checkout_name, links=[storybook_url], labels=['app'])
+    # storybook.sh picks the first free port from 6006 and registers storybook_name at that port, so a restart
+    # that moves Storybook also moves its alias. It takes the full name, so the alias is exactly that name.
+    local_resource('storybook', serve_cmd='scripts/storybook.sh ' + storybook_name, links=[storybook_url], labels=['app'])
 else:
     dc_resource('app', resource_deps=['migrate'], labels=['app'])
     local_resource('portless', 'echo "This worktree has no HERDR_WORKSPACE_ID, so it has no portless name." >&2; exit 1', resource_deps=['app'], labels=['app'])
