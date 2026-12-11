@@ -22,11 +22,12 @@ function walk(dir: string): string[] {
 }
 
 // Files in scope: everything under .storybook/, every *.stories.tsx under src/,
-// and every .tsx file under src/components/design/.
+// every .tsx file under src/components/design/, and every .tsx file under src/components/auth/.
 const scannedFiles = () => [
   ...walk(`${WEB}.storybook`),
   ...walk(`${WEB}src`).filter((f) => f.endsWith('.stories.tsx')),
   ...walk(`${WEB}src/components/design`).filter((f) => f.endsWith('.tsx')),
+  ...walk(`${WEB}src/components/auth`).filter((f) => f.endsWith('.tsx')),
 ].map((f) => path.relative(WEB, f))
 
 describe('colour literal detector', () => {
@@ -56,6 +57,21 @@ describe('criterion 6: no hard-coded colours in stories or .storybook', () => {
     const violations = scannedFiles().flatMap((rel) =>
       findColourLiterals(readFileSync(`${WEB}${rel}`, 'utf8')).map((v) => `${rel} ${v}`),
     )
+    expect(violations).toEqual([])
+  })
+})
+
+describe('criterion 7: auth components and stories use theme tokens only', () => {
+  it('scans every .tsx file under src/components/auth/', () => {
+    const files = scannedFiles()
+    expect(files).toContain('src/components/auth/auth-shell.tsx')
+    expect(files).toContain('src/components/auth/sign-in.stories.tsx')
+  })
+
+  it('finds no colour literals in src/components/auth/', () => {
+    const violations = scannedFiles()
+      .filter((rel) => rel.startsWith('src/components/auth/'))
+      .flatMap((rel) => findColourLiterals(readFileSync(`${WEB}${rel}`, 'utf8')).map((v) => `${rel} ${v}`))
     expect(violations).toEqual([])
   })
 })

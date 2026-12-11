@@ -1,0 +1,516 @@
+[
+  {
+    "flow": "Sign in",
+    "state": "Empty",
+    "heading": "Sign in",
+    "texts": [
+      "Email",
+      "Password",
+      "Forgot password?"
+    ]
+  },
+  {
+    "flow": "Sign in",
+    "state": "Email focused",
+    "heading": "Sign in",
+    "texts": [
+      "Email",
+      "Password",
+      "Forgot password?"
+    ]
+  },
+  {
+    "flow": "Sign in",
+    "state": "Ready",
+    "heading": "Sign in",
+    "texts": [
+      "Email",
+      "Password",
+      "Forgot password?"
+    ]
+  },
+  {
+    "flow": "Sign in",
+    "state": "Password focused",
+    "heading": "Sign in",
+    "texts": [
+      "Email",
+      "Password",
+      "Forgot password?"
+    ]
+  },
+  {
+    "flow": "Sign in",
+    "state": "Forgot password link focused",
+    "heading": "Sign in",
+    "texts": [
+      "Email",
+      "Password",
+      "Forgot password?"
+    ]
+  },
+  {
+    "flow": "Sign in",
+    "state": "Sign in button focused",
+    "heading": "Sign in",
+    "texts": [
+      "Email",
+      "Password",
+      "Forgot password?"
+    ]
+  },
+  {
+    "flow": "Sign in",
+    "state": "Empty email",
+    "heading": "Sign in",
+    "texts": [
+      "Email",
+      "Enter your email address.",
+      "Password",
+      "Forgot password?"
+    ]
+  },
+  {
+    "flow": "Sign in",
+    "state": "Empty password",
+    "heading": "Sign in",
+    "texts": [
+      "Email",
+      "Password",
+      "Enter your password.",
+      "Forgot password?"
+    ]
+  },
+  {
+    "flow": "Sign in",
+    "state": "Both fields empty",
+    "heading": "Sign in",
+    "texts": [
+      "Email",
+      "Enter your email address.",
+      "Password",
+      "Enter your password.",
+      "Forgot password?"
+    ]
+  },
+  {
+    "flow": "Sign in",
+    "state": "Bad email format",
+    "heading": "Sign in",
+    "texts": [
+      "Email",
+      "Enter an email address in the right format.",
+      "Password",
+      "Forgot password?"
+    ]
+  },
+  {
+    "flow": "Sign in",
+    "state": "Wrong email or password",
+    "heading": "Sign in",
+    "texts": [
+      "Email or password is not right",
+      "Email",
+      "Password",
+      "Forgot password?"
+    ]
+  },
+  {
+    "flow": "Sign in",
+    "state": "Too many attempts",
+    "heading": "Sign in",
+    "texts": [
+      "Too many attempts. Try again in a few minutes.",
+      "Email",
+      "Password",
+      "Try again in 02:14",
+      "Forgot password?"
+    ]
+  },
+  {
+    "flow": "Sign in",
+    "state": "Submitting",
+    "heading": "Sign in",
+    "texts": [
+      "Email",
+      "Password",
+      "Forgot password?"
+    ]
+  },
+  {
+    "flow": "Sign in",
+    "state": "Network or service error",
+    "heading": "Sign in",
+    "texts": [
+      "Could not sign in. Check your connection and try again.",
+      "Email",
+      "Password",
+      "Forgot password?"
+    ]
+  },
+  {
+    "flow": "Forgot password",
+    "state": "Empty",
+    "heading": "Forgot password",
+    "texts": [
+      "Enter the email address you use to sign in.",
+      "Email",
+      "Back to sign in"
+    ]
+  },
+  {
+    "flow": "Forgot password",
+    "state": "Ready",
+    "heading": "Forgot password",
+    "texts": [
+      "Enter the email address you use to sign in.",
+      "Email",
+      "Back to sign in"
+    ]
+  },
+  {
+    "flow": "Forgot password",
+    "state": "Empty email",
+    "heading": "Forgot password",
+    "texts": [
+      "Enter the email address you use to sign in.",
+      "Email",
+      "Enter your email address.",
+      "Back to sign in"
+    ]
+  },
+  {
+    "flow": "Forgot password",
+    "state": "Bad email format",
+    "heading": "Forgot password",
+    "texts": [
+      "Enter the email address you use to sign in.",
+      "Email",
+      "Enter an email address in the right format.",
+      "Back to sign in"
+    ]
+  },
+  {
+    "flow": "Forgot password",
+    "state": "Too many requests",
+    "heading": "Forgot password",
+    "texts": [
+      "Enter the email address you use to sign in.",
+      "Too many requests. Try again in a few minutes.",
+      "Email",
+      "Back to sign in"
+    ]
+  },
+  {
+    "flow": "Forgot password",
+    "state": "Submitting",
+    "heading": "Forgot password",
+    "texts": [
+      "Enter the email address you use to sign in.",
+      "Email",
+      "Back to sign in"
+    ]
+  },
+  {
+    "flow": "Forgot password",
+    "state": "Network or service error",
+    "heading": "Forgot password",
+    "texts": [
+      "Enter the email address you use to sign in.",
+      "Could not send the reset link. Check your connection and try again.",
+      "Email",
+      "Back to sign in"
+    ]
+  },
+  {
+    "flow": "Check your email",
+    "state": "Reset link requested",
+    "heading": "Check your email",
+    "texts": [
+      "If an account exists for that email address, we’ve sent a password reset link.",
+      "Back to sign in"
+    ]
+  },
+  {
+    "flow": "Set a new password",
+    "state": "Empty",
+    "heading": "Set a new password",
+    "texts": [
+      "New password",
+      "At least 10 characters",
+      "Confirm password"
+    ]
+  },
+  {
+    "flow": "Set a new password",
+    "state": "Password under 10 characters",
+    "heading": "Set a new password",
+    "texts": [
+      "New password",
+      "At least 10 characters · not met",
+      "Password strength",
+      "Too weak",
+      "Choose a stronger password. Avoid common words and patterns.",
+      "Confirm password"
+    ]
+  },
+  {
+    "flow": "Set a new password",
+    "state": "Too weak",
+    "heading": "Set a new password",
+    "texts": [
+      "New password",
+      "At least 10 characters · met",
+      "Password strength",
+      "Too weak",
+      "Choose a stronger password. Avoid common words and patterns.",
+      "Confirm password"
+    ]
+  },
+  {
+    "flow": "Set a new password",
+    "state": "Weak",
+    "heading": "Set a new password",
+    "texts": [
+      "New password",
+      "At least 10 characters · met",
+      "Password strength",
+      "Weak",
+      "Choose a stronger password. Avoid common words and patterns.",
+      "Confirm password"
+    ]
+  },
+  {
+    "flow": "Set a new password",
+    "state": "Fair",
+    "heading": "Set a new password",
+    "texts": [
+      "New password",
+      "At least 10 characters · met",
+      "Password strength",
+      "Fair",
+      "Choose a stronger password. Avoid common words and patterns.",
+      "Confirm password"
+    ]
+  },
+  {
+    "flow": "Set a new password",
+    "state": "Strong",
+    "heading": "Set a new password",
+    "texts": [
+      "New password",
+      "At least 10 characters · met",
+      "Password strength",
+      "Strong",
+      "Confirm password"
+    ]
+  },
+  {
+    "flow": "Set a new password",
+    "state": "Very strong",
+    "heading": "Set a new password",
+    "texts": [
+      "New password",
+      "At least 10 characters · met",
+      "Password strength",
+      "Very strong",
+      "Confirm password"
+    ]
+  },
+  {
+    "flow": "Set a new password",
+    "state": "Confirm password does not match",
+    "heading": "Set a new password",
+    "texts": [
+      "New password",
+      "At least 10 characters · met",
+      "Password strength",
+      "Strong",
+      "Confirm password",
+      "Passwords do not match."
+    ]
+  },
+  {
+    "flow": "Set a new password",
+    "state": "Submitting",
+    "heading": "Set a new password",
+    "texts": [
+      "New password",
+      "At least 10 characters · met",
+      "Password strength",
+      "Strong",
+      "Confirm password"
+    ]
+  },
+  {
+    "flow": "Set a new password",
+    "state": "Network or service error",
+    "heading": "Set a new password",
+    "texts": [
+      "Could not set the password. Check your connection and try again.",
+      "New password",
+      "At least 10 characters · met",
+      "Password strength",
+      "Strong",
+      "Confirm password"
+    ]
+  },
+  {
+    "flow": "Set a new password",
+    "state": "Expired or used link",
+    "heading": "Set a new password",
+    "texts": [
+      "This link has expired. Request a new one.",
+      "Forgot password"
+    ]
+  },
+  {
+    "flow": "Password set",
+    "state": "Password accepted",
+    "heading": "Password set",
+    "texts": [
+      "Password set. Sign in.",
+      "Sign in"
+    ]
+  },
+  {
+    "flow": "Email verification code",
+    "state": "Empty",
+    "heading": "Email verification code",
+    "texts": [
+      "Enter the six-digit code we sent to your email address.",
+      "Verification code",
+      "Resend code"
+    ]
+  },
+  {
+    "flow": "Email verification code",
+    "state": "Code focused",
+    "heading": "Email verification code",
+    "texts": [
+      "Enter the six-digit code we sent to your email address.",
+      "Verification code",
+      "Resend code"
+    ]
+  },
+  {
+    "flow": "Email verification code",
+    "state": "Ready",
+    "heading": "Email verification code",
+    "texts": [
+      "Enter the six-digit code we sent to your email address.",
+      "Verification code",
+      "Resend code"
+    ]
+  },
+  {
+    "flow": "Email verification code",
+    "state": "Wrong code",
+    "heading": "Email verification code",
+    "texts": [
+      "Enter the six-digit code we sent to your email address.",
+      "Verification code",
+      "That code is not right. Check the email and try again.",
+      "Resend code"
+    ]
+  },
+  {
+    "flow": "Email verification code",
+    "state": "Expired code",
+    "heading": "Email verification code",
+    "texts": [
+      "Enter the six-digit code we sent to your email address.",
+      "Verification code",
+      "This code has expired. Resend it.",
+      "Resend code"
+    ]
+  },
+  {
+    "flow": "Email verification code",
+    "state": "Resend too soon",
+    "heading": "Email verification code",
+    "texts": [
+      "Enter the six-digit code we sent to your email address.",
+      "Verification code",
+      "Resend code",
+      "Resend available in 00:24"
+    ]
+  },
+  {
+    "flow": "Email verification code",
+    "state": "Resend sent",
+    "heading": "Email verification code",
+    "texts": [
+      "Enter the six-digit code we sent to your email address.",
+      "A new code has been sent.",
+      "Verification code",
+      "Resend code",
+      "Resend available in 00:24"
+    ]
+  },
+  {
+    "flow": "Email verification code",
+    "state": "Submitting",
+    "heading": "Email verification code",
+    "texts": [
+      "Enter the six-digit code we sent to your email address.",
+      "Verification code",
+      "Resend code"
+    ]
+  },
+  {
+    "flow": "Email verification code",
+    "state": "Resending",
+    "heading": "Email verification code",
+    "texts": [
+      "Enter the six-digit code we sent to your email address.",
+      "Verification code",
+      "Resending…"
+    ]
+  },
+  {
+    "flow": "Email verification code",
+    "state": "Network or service error",
+    "heading": "Email verification code",
+    "texts": [
+      "Enter the six-digit code we sent to your email address.",
+      "Verification code",
+      "Could not verify the code. Check your connection and try again.",
+      "Resend code"
+    ]
+  },
+  {
+    "flow": "Signed out",
+    "state": "After sign-out",
+    "heading": "Signed out",
+    "texts": [
+      "You’ve signed out of Citations Needed.",
+      "Sign in again"
+    ]
+  },
+  {
+    "flow": "Signed out",
+    "state": "Session expired",
+    "heading": "Signed out",
+    "texts": [
+      "Your session has expired. Sign in again to continue.",
+      "Sign in again"
+    ]
+  },
+  {
+    "flow": "Account not available",
+    "state": "Account not permitted",
+    "heading": "Account not available",
+    "texts": [
+      "This account can’t use Citations Needed."
+    ]
+  },
+  {
+    "flow": "Service unavailable",
+    "state": "Sign-in service unreachable",
+    "heading": "Service unavailable",
+    "texts": [
+      "We couldn’t reach the sign-in service. Try again in a moment."
+    ]
+  }
+]

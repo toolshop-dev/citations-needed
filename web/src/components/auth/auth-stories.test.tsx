@@ -1,0 +1,153 @@
+import type { FC } from 'react'
+import { cleanup, render, screen } from '@testing-library/react'
+import { composeStories, setProjectAnnotations } from '@storybook/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import * as previewModule from '../../../.storybook/preview'
+import penStates from './pen-states.json'
+
+setProjectAnnotations([previewModule.default])
+
+type PenState = { flow: string; state: string; heading: string; texts: string[] }
+
+// Export name for a pen state: "Forgot password link focused" -> "ForgotPasswordLinkFocused".
+export const exportName = (state: string) =>
+  state
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean)
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join('')
+
+// The story file that owns each pen flow. "Password set" is the success frame of "Set a new password".
+const FLOW_FILE: Record<string, string> = {
+  'Sign in': 'sign-in',
+  'Forgot password': 'forgot-password',
+  'Check your email': 'check-your-email',
+  'Set a new password': 'set-new-password',
+  'Password set': 'set-new-password',
+  'Email verification code': 'email-verification-code',
+  'Signed out': 'signed-out',
+  'Account not available': 'account-not-available',
+  'Service unavailable': 'service-unavailable',
+}
+
+const pen = penStates as PenState[]
+
+const EXPECTED: Record<string, string[]> = {}
+for (const row of pen) {
+  const rel = `${FLOW_FILE[row.flow]}.stories.tsx`
+  ;(EXPECTED[rel] ??= []).push(exportName(row.state))
+}
+
+const modules = import.meta.glob<Record<string, unknown>>('./*.stories.tsx', { eager: true })
+const moduleFor = (rel: string) => {
+  const key = Object.keys(modules).find((k) => k.endsWith(`/${rel}`))
+  if (!key) throw new Error(`missing story file ${rel}`)
+  return modules[key]
+}
+
+afterEach(() => cleanup())
+
+type ComposedStory = FC & { args: Record<string, unknown>; parameters?: { viewport?: { defaultViewport?: string } } }
+
+function storyFor(rel: string, name: string): ComposedStory {
+  const composed = composeStories(moduleFor(rel) as Parameters<typeof composeStories>[0]) as unknown as Record<string, ComposedStory>
+  return composed[name]
+}
+
+describe('criterion 1: eight flow story files export the 48 pen states, each with a Phone export', () => {
+  it('has the eight flow story files', () => {
+    expect(Object.keys(EXPECTED).sort()).toHaveLength(8)
+    const files = Object.keys(modules).map((k) => k.split('/').pop())
+    for (const rel of Object.keys(EXPECTED)) expect(files).toContain(rel)
+  })
+
+  it('covers all 48 pen states', () => {
+    expect(pen).toHaveLength(48)
+    expect(Object.values(EXPECTED).flat()).toHaveLength(48)
+  })
+
+  for (const [rel, names] of Object.entries(EXPECTED)) {
+    it(`${rel} exports each state and its Phone variant`, () => {
+      const exported = Object.keys(moduleFor(rel)).filter((k) => k !== 'default').sort()
+      expect(exported).toEqual(names.flatMap((n) => [n, `${n}Phone`]).sort())
+    })
+  }
+})
+
+describe('criterion 2: each Phone export runs at the 390 px viewport', () => {
+  for (const [rel, names] of Object.entries(EXPECTED)) {
+    for (const name of names) {
+      it(`${rel} > ${name}Phone sets phone390`, () => {
+        expect(storyFor(rel, `${name}Phone`).parameters?.viewport?.defaultViewport).toBe('phone390')
+      })
+    }
+  }
+})
+
+describe('criterion 3: every story mounts without throwing or console errors', () => {
+  for (const [rel, names] of Object.entries(EXPECTED)) {
+    for (const name of names.flatMap((n) => [n, `${n}Phone`])) {
+      it(`${rel} > ${name}`, () => {
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+        try {
+          const Story = storyFor(rel, name)
+          expect(() => render(<Story />)).not.toThrow()
+          expect(errorSpy).not.toHaveBeenCalled()
+        } finally {
+          errorSpy.mockRestore()
+        }
+      })
+    }
+  }
+})
+
+describe('criterion 4: each state renders the pen heading and body copy', () => {
+  for (const row of pen) {
+    it(`${row.flow} > ${row.state}`, () => {
+      const rel = `${FLOW_FILE[row.flow]}.stories.tsx`
+      const Story = storyFor(rel, exportName(row.state))
+      const { container } = render(<Story />)
+      const heading = screen.getByRole('heading', { level: 1 })
+      expect(heading.textContent).toBe(row.heading)
+      const text = container.textContent ?? ''
+      for (const t of row.texts) expect(text, t).toContain(t)
+    })
+  }
+})
+
+describe('criterion 6: interaction states', () => {
+  it('SignInButtonPressed and SignInButtonDisabled exist and render the sign-in button', () => {
+    const rel = 'auth-controls.stories.tsx'
+    for (const name of ['SignInButtonPressed', 'SignInButtonDisabled']) {
+      const Story = storyFor(rel, name)
+      const { unmount } = render(<Story />)
+      expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy()
+      unmount()
+    }
+    expect(storyFor(rel, 'SignInButtonDisabled').args.disabled).toBe(true)
+  })
+
+  it('enabled controls carry the focus-visible ring class', () => {
+    const Story = storyFor('sign-in.stories.tsx', 'Empty')
+    const { container } = render(<Story />)
+    const controls = [...container.querySelectorAll('input, button, a')].filter((el) => !el.hasAttribute('disabled'))
+    expect(controls.length).toBeGreaterThan(0)
+    for (const el of controls) expect(el.className, el.outerHTML).toContain('focus-visible:')
+  })
+
+  const SUBMITTING = [
+    ['sign-in.stories.tsx', 'Submitting'],
+    ['forgot-password.stories.tsx', 'Submitting'],
+    ['set-new-password.stories.tsx', 'Submitting'],
+    ['email-verification-code.stories.tsx', 'Submitting'],
+  ] as const
+  for (const [rel, name] of SUBMITTING) {
+    it(`${rel} > ${name} disables the submit control and sets aria-busy`, () => {
+      const Story = storyFor(rel, name)
+      const { container } = render(<Story />)
+      const submit = container.querySelector('button[type="submit"]')
+      expect(submit?.hasAttribute('disabled')).toBe(true)
+      expect(container.querySelector('[aria-busy="true"]')).not.toBeNull()
+    })
+  }
+})
