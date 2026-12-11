@@ -26,15 +26,19 @@
 # accepted by design, and the test "a script killed before its Tilt listens: in that window a second run takes the port"
 # pins that behaviour.
 # Tilt runs as a background child in this script's own process group, without job control (no set -m), so Tilt can read
-# the terminal. With job control Tilt would be in a group of its own, which the terminal treats as background: a read
-# from the terminal stops it with SIGTTIN. Tilt's stdin is this script's (<&0), because a background job of a
-# non-interactive sh otherwise gets /dev/null. TERM and HUP sent to this script are forwarded to Tilt and its descendants
-# by pid. INT is forwarded the same way, but only when this script is not in the terminal's foreground process group
+# the terminal, but only while this script is a foreground job. Run `npm run up` in the foreground, not with `&` from an
+# interactive shell: a script backgrounded from such a shell is in a background group, and a terminal read or terminal mode
+# change stops it (SIGTTIN or SIGTTOU), so the script stops with it. With job control Tilt would be in a group of its own,
+# which the terminal treats as background: a read from the terminal stops it with SIGTTIN. Tilt's stdin is this script's
+# (<&0), because a background job of a non-interactive sh otherwise gets /dev/null. TERM and HUP sent to this script are
+# forwarded to Tilt and its descendants by pid (not under nohup, which ignores HUP).
+# INT is forwarded the same way, but only when this script is not in the terminal's foreground process group
 # (its pgid differs from the terminal's tpgid, as read by ps). In that group the terminal sends Ctrl-C to Tilt and to this
 # script together, so forwarding would give Tilt a second INT. The consequence: an INT sent to this script alone while it
 # is the foreground job is not forwarded, so use TERM for that. A background job of a non-interactive shell starts with
 # INT ignored, and a shell cannot trap an ignored signal, so such a script never sees INT. The script waits for Tilt and
-# exits with its status.
+# exits with its status. A TERM, INT or HUP that arrives after tilt is started in the background but before `child=$!`
+# records its pid makes forward() exit 1 with Tilt still running and the port lock released; this window is not closed.
 # An empty TILT_PORT, TILT_START_PORT or TILT_PORT_LOCK_DIR counts as unset. A non-empty TILT_PORT is used instead of the
 # search. It is refused if it is not a port number, if something already listens on it, if another run holds it, or if
 # its lock file cannot be written. A non-empty TILT_START_PORT is validated as a port
@@ -52,7 +56,7 @@ for arg in "$@"; do
       ;;
     ''|*[!0-9]*) ;;
     *)
-      echo "tilt-up.sh: the argument '$arg' is a port, and a port goes in TILT_PORT: TILT_PORT=$arg npm run up. npm run up takes arguments after --, for example npm run up -- --stream=false" >&2
+      echo "tilt-up.sh: a bare number '$arg' is refused. If it is a port, set TILT_PORT: TILT_PORT=$arg npm run up. If it is the value of a tilt flag, write the flag with its value joined, for example --webdev-port=$arg, after --: npm run up -- --webdev-port=$arg. npm run up takes arguments after --, for example npm run up -- --stream=false" >&2
       exit 1
       ;;
   esac

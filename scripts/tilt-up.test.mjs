@@ -640,10 +640,21 @@ test('a bare all-digit argument, which npm run up passes on when --port is typed
   const tools = fakeTools()
   const result = await runScript({ tools, args: ['9999'] })
   assert.notEqual(result.status, 0, 'the script must exit non-zero')
-  assert.match(result.stderr, /TILT_PORT/, 'the message must say a port goes in TILT_PORT')
+  assert.match(result.stderr, /TILT_PORT=9999 npm run up/, 'the message must name the port fix: TILT_PORT')
+  assert.match(result.stderr, /value of a tilt flag/, 'the message must name the tilt flag fix')
+  assert.match(result.stderr, /--webdev-port=9999/, 'the message must show a flag with its value joined')
   assert.match(result.stderr, /npm run up -- /, 'the message must say npm run up takes arguments after --')
   assert.equal(callsOf(tools.log), '', 'no probe and no tilt call')
   assert.equal(existsSync(tools.lockDir), false, 'no lock directory')
+})
+
+test('a tilt flag with its value joined, --webdev-port=46764, reaches tilt up unchanged', async () => {
+  const tools = fakeTools()
+  const start = await freePort()
+  const result = await runScript({ tools, args: ['--webdev-port=46764'], env: { TILT_START_PORT: String(start) } })
+  assert.equal(result.status, 0, result.stderr)
+  const argv = callsOf(tools.log).split('\n')
+  assert.ok(argv.includes(`argv ${JSON.stringify(['up', '--port', String(start), '--webdev-port=46764'])}`), `tilt must get --webdev-port=46764 unchanged, got: ${argv}`)
 })
 
 test('arguments after -- reach tilt up unchanged, including one with a space', async () => {
@@ -998,6 +1009,22 @@ test('empty TILT_PORT, TILT_START_PORT and TILT_PORT_LOCK_DIR count as unset: th
   assert.equal(emptyLock.status, 0, emptyLock.stderr)
   assert.equal(existsSync(path.join(tmp, 'citations-needed-tilt-ports', String(lockStart))), true, 'the default lock directory under TMPDIR must hold the lock')
   assert.equal(existsSync(lockEmpty.lockDir), false, 'the empty value must not be used as a directory')
+})
+
+test('README "Running with Tilt" says to run npm run up in the foreground, not backgrounded with &, and not that Tilt reads the terminal unconditionally', () => {
+  const text = readFileSync(readme, 'utf8')
+  const start = text.indexOf('\n## Running with Tilt\n')
+  const next = text.indexOf('\n## ', start + 1)
+  const section = text.slice(start, next === -1 ? undefined : next)
+  assert.match(section, /Run `npm run up` in the foreground, not with `&` from an interactive shell/, 'the section must say to run it in the foreground')
+  assert.match(section, /may be stopped by the terminal/, 'the section must say a backgrounded run may be stopped by the terminal')
+  assert.doesNotMatch(section, /can read the terminal/, 'the section must not say Tilt can read the terminal without the foreground condition')
+})
+
+test('the README and the script header note that TERM and HUP are forwarded, not under nohup', () => {
+  const note = '(not under nohup, which ignores HUP)'
+  assert.ok(readFileSync(readme, 'utf8').includes(note), 'the README must carry the nohup note')
+  assert.ok(readFileSync(script, 'utf8').includes(note), 'the script header must carry the nohup note')
 })
 
 test('npm run up is the script, and the README tells readers to use it', () => {
