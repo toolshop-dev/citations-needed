@@ -37,9 +37,11 @@ export function createAuthRouter({ session, secureCookie, appOrigin }: { session
   // The request body is never logged. A refusal is answered with one error word, so the caller cannot tell
   // a wrong email from a wrong password. The SDK's message text is not logged either.
   router.post('/api/sign-in', (req, res, next) => {
+    // express.json passes a parse error with a status: 413 when the body is over its limit, 400 when it is malformed.
     jsonBody(req, res, (parseError?: unknown) => {
-      if (parseError) res.status(400).json({ error: 'invalid_request' })
-      else next()
+      if (!parseError) next()
+      else if ((parseError as { status?: unknown }).status === 413) res.status(413).json({ error: 'payload_too_large' })
+      else res.status(400).json({ error: 'invalid_request' })
     })
   }, async (req, res) => {
     const credentials = readCredentials(req.body)

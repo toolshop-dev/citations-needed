@@ -15,6 +15,9 @@ export type SignInFailure =
 // AuthenticationException.code (or rawData), per the SDK's error shapes.
 const NOT_PERMITTED = new Set(['organization_authentication_methods_required', 'sso_required'])
 
+// OAuth codes that mean the client itself is refused (bad client ID or API key), not the user.
+const MISCONFIGURED = new Set(['invalid_client', 'unauthorized_client'])
+
 export type Credentials = { email: string; password: string }
 
 /** The email and password from a parsed JSON body, or undefined when either is missing, empty, or not a string. */
@@ -24,6 +27,12 @@ export function readCredentials(body: unknown): Credentials | undefined {
   if (typeof email !== 'string' || email.trim() === '') return undefined
   if (typeof password !== 'string' || password === '') return undefined
   return { email: email.trim(), password }
+}
+
+// The seconds to send in Retry-After. A NaN (an HTTP-date header), a negative, a fractional or an infinite value
+// is dropped to null rather than rounded: the caller then gets no wait time at all.
+function saneRetryAfter(seconds: number | null | undefined): number | null {
+  return typeof seconds === 'number' && Number.isInteger(seconds) && seconds >= 0 ? seconds : null
 }
 
 function numberField(value: unknown, field: string): number | undefined {
@@ -52,9 +61,12 @@ export function classifySignInError(error: unknown): SignInFailure {
   if (reason === 'email_verification_required') return { error: 'email_verification_required' }
   if (error instanceof AuthenticationException) return { error: 'not_permitted' }
   if (reason !== undefined && NOT_PERMITTED.has(reason)) return { error: 'not_permitted' }
-  if (error instanceof RateLimitExceededException) return { error: 'rate_limited', retryAfter: error.retryAfter }
+  if (error instanceof RateLimitExceededException) return { error: 'rate_limited', retryAfter: saneRetryAfter(error.retryAfter) }
   const status = numberField(error, 'status')
   if (status === 429) return { error: 'rate_limited', retryAfter: null }
-  if (status === 400 || status === 401) return { error: 'invalid_credentials' }
+  // A 401 or a client-level code means the app is misconfigured (API key or client ID), not that the password
+  // was wrong. These map to unavailable so the owner is not told the credentials are bad.
+  if (status === 401 || (reason !== undefined && MISCONFIGURED.has(reason))) return { error: 'unavailable' }
+  if (status === 400) return { error: 'invalid_credentials' }
   return { error: 'unavailable' }
 }

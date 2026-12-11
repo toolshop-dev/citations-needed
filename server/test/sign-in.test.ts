@@ -148,6 +148,14 @@ describe('POST /api/sign-in (criteria 1-9)', () => {
     expect(calls).toHaveLength(0)
   })
 
+  it('answers a JSON body over 100kb with 413 payload_too_large, without calling WorkOS', async () => {
+    const oversized = JSON.stringify({ email: 'owner@example.test', password: 'x'.repeat(200 * 1024) })
+    const res = await signIn(undefined, { raw: oversized })
+    expect(res.status).toBe(413)
+    expect(await res.json()).toMatchObject({ error: 'payload_too_large' })
+    expect(calls).toHaveLength(0)
+  })
+
   // Criterion 3
   it('answers wrong credentials with 401 invalid_credentials that does not say which of email or password was wrong', async () => {
     behaviour = async () => {
@@ -161,13 +169,28 @@ describe('POST /api/sign-in (criteria 1-9)', () => {
     expect(res.headers.get('set-cookie')).toBeNull()
   })
 
-  it('also maps the SDK 401 (UnauthorizedException) to 401 invalid_credentials', async () => {
-    behaviour = async () => {
-      throw new UnauthorizedException('req_401')
+  // A 401 is a misconfigured client (bad API key or client ID), not wrong credentials. It must not tell the
+  // caller the password was wrong, and it must be logged as an error so the owner sees the misconfiguration.
+  it('answers a misconfigured client (SDK 401, invalid_client, unauthorized_client) with 503 unavailable and logs at error', async () => {
+    const cases: Array<[string, () => unknown]> = [
+      ['UnauthorizedException', () => new UnauthorizedException('req_401')],
+      ['OauthException invalid_client', () => new OauthException(401, 'req_oauth', 'invalid_client', 'SDK message text', {})],
+      ['OauthException unauthorized_client', () => new OauthException(401, 'req_oauth', 'unauthorized_client', 'SDK message text', {})],
+    ]
+    for (const [name, make] of cases) {
+      const logs = captureLogs()
+      try {
+        behaviour = async () => {
+          throw make()
+        }
+        const res = await signIn({ email: 'owner@example.test', password: 'wrong' })
+        expect(res.status, name).toBe(503)
+        expect(await res.json(), name).toMatchObject({ error: 'unavailable' })
+        expect(logs.lines.find((line) => line.includes('sign-in refused')), name).toContain('"level":"error"')
+      } finally {
+        logs.restore()
+      }
     }
-    const res = await signIn({ email: 'owner@example.test', password: 'wrong' })
-    expect(res.status).toBe(401)
-    expect(await res.json()).toMatchObject({ error: 'invalid_credentials' })
   })
 
   // Criterion 4
@@ -289,6 +312,29 @@ describe('classifySignInError (pure mapping, no network)', () => {
     expect(classifySignInError(new BadRequestException({ requestID: 'req_400', message: 'bad' }))).toEqual({
       error: 'invalid_credentials',
     })
+  })
+
+  // Retry-After must be sane: the SDK passes the header through, and an HTTP-date gives NaN, a bad value can be
+  // negative or fractional. Only a finite whole number of seconds (0 or more) is kept; anything else is null.
+  it('keeps retryAfter only when it is a finite whole number of seconds at least 0', () => {
+    const limited = (retryAfter: number) =>
+      classifySignInError(new RateLimitExceededException('Too many attempts', 'req_429', retryAfter))
+    expect(limited(NaN)).toEqual({ error: 'rate_limited', retryAfter: null })
+    expect(limited(-5)).toEqual({ error: 'rate_limited', retryAfter: null })
+    expect(limited(1.5)).toEqual({ error: 'rate_limited', retryAfter: null })
+    expect(limited(Infinity)).toEqual({ error: 'rate_limited', retryAfter: null })
+    expect(limited(0)).toEqual({ error: 'rate_limited', retryAfter: 0 })
+    expect(limited(30)).toEqual({ error: 'rate_limited', retryAfter: 30 })
+  })
+
+  it('sends no Retry-After header when the SDK gives a NaN retryAfter', async () => {
+    behaviour = async () => {
+      throw new RateLimitExceededException('Too many attempts', 'req_429', NaN)
+    }
+    const res = await signIn({ email: 'owner@example.test', password: 'wrong' })
+    expect(res.status).toBe(429)
+    expect(await res.json()).toMatchObject({ error: 'rate_limited', retryAfter: null })
+    expect(res.headers.get('retry-after')).toBeNull()
   })
 
   it('maps a 429 generic error with no retryAfter to rate_limited with null', () => {
