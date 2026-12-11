@@ -71,7 +71,7 @@ export function ArgumentComposer({ onSubmit, className }: ArgumentComposerProps)
             if (error) setError(null)
           }}
           onKeyDown={onKeyDown}
-          className="field-sizing-content max-h-48 min-h-11 w-full resize-none overflow-y-auto border-0 bg-transparent p-0 text-base leading-[1.46] text-parchment-ink placeholder:text-parchment-muted-ink focus-visible:border-0 focus-visible:ring-0 aria-invalid:border-0 aria-invalid:ring-0 md:text-base dark:bg-transparent"
+          className="field-sizing-content max-h-48 min-h-11 w-full resize-none overflow-y-auto border-0 bg-transparent p-0 text-base leading-[1.46] text-parchment-ink placeholder:text-parchment-muted-ink focus-visible:border-0 focus-visible:ring-0 aria-invalid:border-0 aria-invalid:ring-0 md:text-base dark:bg-transparent disabled:bg-transparent dark:disabled:bg-transparent"
         />
         <div data-slot="composer-actions" className="flex items-center justify-end gap-2">
           <SubmitButton disabled={isEmpty} onClick={submit} />

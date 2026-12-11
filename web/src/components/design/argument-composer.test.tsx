@@ -122,6 +122,12 @@ describe("pen parity 4: textarea matches the pen text style", () => {
     expect(textareaClass()).not.toContain("focus-visible:ring-3")
     expect(textareaClass()).not.toContain("md:text-sm")
   })
+
+  it("has no input fill from the shared textarea, in any variant", () => {
+    render(<ArgumentComposer onSubmit={vi.fn()} />)
+    const fills = textareaClass().filter((t) => /(^|:)bg-input/.test(t))
+    expect(fills, `input fill still present: ${fills.join(" ")}`).toEqual([])
+  })
 })
 
 describe("pen parity 5: textarea grows with its text", () => {
