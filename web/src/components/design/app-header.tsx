@@ -1,4 +1,4 @@
-import { ChevronDownIcon } from "lucide-react"
+import { BookOpenIcon, ChevronDownIcon } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,28 +26,36 @@ type AppHeaderProps = {
   defaultMenuOpen?: boolean
 }
 
+// Pen (App header / desktop): the current destination is bold in the accent ink; the others are
+// medium weight in the muted ink, Settings included. No underline.
+// Pen (Navigation interaction states): a 40px link box with a 13px label. Hover adds the active
+// wash and accent ink; the focus ring is drawn inside the link so nothing moves.
 const linkClass =
-  "rounded-[var(--radius)] px-2 py-1 text-sm text-parchment-accent hover:bg-accent aria-[current=page]:font-semibold aria-[current=page]:underline"
-
-// Settings is a secondary control (DESIGN_SPEC section 4): quieter ink, lighter weight, no count.
-const secondaryLinkClass =
-  "rounded-[var(--radius)] px-2 py-1 text-sm font-normal text-parchment-muted-ink hover:bg-accent aria-[current=page]:font-semibold aria-[current=page]:underline"
+  "group flex h-10 items-center gap-[7px] rounded-[6px] px-[9px] text-[13px] hover:bg-parchment-active-wash hover:text-parchment-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-parchment-accent"
+const currentLinkClass = "font-bold text-parchment-accent"
+const otherLinkClass = "font-medium text-parchment-muted-ink"
 
 export function AppHeader({ variant, bookmarkCount, current, onNavigate, toHref = (href) => href, defaultMenuOpen }: AppHeaderProps) {
   const countFor = (id: NavDestinationId) => (id === "bookmarks" ? bookmarkCount : null)
 
   return (
-    <header className="flex h-[60px] items-center justify-between gap-4 border-b border-border bg-card px-4 text-parchment-accent">
+    <header
+      className={cn(
+        "flex h-[60px] items-center justify-between gap-3 border-b border-border bg-card text-parchment-accent",
+        variant === "desktop" ? "px-10" : "px-5",
+      )}
+    >
       <a
         href={toHref("/arguments")}
         onClick={() => onNavigate?.("/arguments")}
-        className="font-serif text-base font-semibold text-parchment-ink"
+        className="flex items-center gap-[9px]"
       >
-        Citations Needed
+        <BookOpenIcon aria-hidden="true" className="size-[18px] text-parchment-accent" />
+        <span className="font-heading text-[24px] font-semibold leading-none text-parchment-ink">Citations Needed</span>
       </a>
 
       {variant === "desktop" ? (
-        <nav aria-label="Main" className="flex items-center gap-1">
+        <nav aria-label="Main" className="flex items-center gap-6">
           {NAV_DESTINATIONS.map((d) => {
             const count = countFor(d.id)
             return (
@@ -56,10 +64,14 @@ export function AppHeader({ variant, bookmarkCount, current, onNavigate, toHref 
                 href={toHref(d.href)}
                 aria-current={current === d.id ? "page" : undefined}
                 onClick={() => onNavigate?.(d.href)}
-                className={cn(d.id === "settings" ? secondaryLinkClass : linkClass)}
+                className={cn(linkClass, current === d.id ? currentLinkClass : otherLinkClass)}
               >
                 {d.label}
-                {count !== null && <span className="ml-1 text-parchment-muted-ink">{count}</span>}
+                {count !== null && (
+                  <span className="rounded-[4px] bg-parchment-count-wash px-1.5 py-[3px] text-[11px] font-semibold text-parchment-accent group-hover:bg-parchment-selected-wash">
+                    {count}
+                  </span>
+                )}
               </a>
             )
           })}
