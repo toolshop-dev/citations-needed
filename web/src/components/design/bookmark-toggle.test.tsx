@@ -28,6 +28,9 @@ describe('pen: bookmark toggle', () => {
     expect(button.className).not.toContain('data-[pressed]:bg-parchment-accent')
     expect(button.className).not.toContain('data-[pressed]:text-parchment-sheet')
     expect(button.className).toContain('bg-card')
+    // The base Toggle sets bg-muted on aria-pressed and data-[state=on]; the saved toggle must override both.
+    expect(button.className).toContain('aria-pressed:bg-card')
+    expect(button.className).toContain('data-[state=on]:bg-card')
   })
 
   it('reports the new state when pressed', () => {
