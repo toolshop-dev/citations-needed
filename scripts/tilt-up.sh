@@ -1,13 +1,34 @@
 #!/bin/sh
 # Starts Tilt on a free TCP port, so two checkouts can run Tilt at once, and prints the Tilt UI URL.
 # The port is the first one from TILT_START_PORT (default 10350) with nothing listening on 127.0.0.1 and no other
-# tilt-up run holding it. The hold is a lock directory per port under TILT_PORT_LOCK_DIR (default
-# ${TMPDIR:-/tmp}/citations-needed-tilt-ports), with the pid of its run in it. The probe alone is not enough: two runs
-# started together would both see the port free before either Tilt listens. Tilt runs as a child, not exec, so the
-# lock is removed after tilt exits, on INT and TERM too. A lock whose pid is dead is reclaimed.
-# TILT_PORT, when set, is used instead, and refused if it is not a port number or something already listens on it.
+# tilt-up run holding it. A hold is a lock directory per port under TILT_PORT_LOCK_DIR (default
+# ${TMPDIR:-/tmp}/citations-needed-tilt-ports), holding the pid of the run that took it. The probe alone is not enough:
+# two runs started together would both see the port free before either Tilt listens.
+# Every change to a lock directory (taking a port, reclaiming a stale one) is made under the reclaim lock, the file
+# TILT_PORT_LOCK_DIR/.reclaim, which holds the pid of its holder. It is made with ln from a file that already holds the
+# pid, so it is never seen empty. Under it a lock directory is never seen without its pid. A lock whose pid is empty,
+# not a number, 0 or dead is stale: it is reclaimed under the reclaim lock, after the pid is read again there. A reclaim
+# lock whose holder is dead is cleared. A run killed while it holds the reclaim lock leaves it behind until its pid is
+# seen dead, so a stuck reclaim lock blocks other runs for that long only.
+# Tilt runs as a background child with job control on, as storybook.sh does. TERM, INT and HUP sent to this script are
+# forwarded to Tilt, and the script waits for Tilt and exits with its status. The EXIT trap removes this run's lock once
+# Tilt has exited.
+# TILT_PORT, when set, is used instead of the search. It is refused if it is not a port number, if something already
+# listens on it, or if another run holds it. TILT_START_PORT is checked the same way. No port above 65535 is probed.
+# A --port argument is refused: tilt takes the last --port it is given, so it would replace the port the script locked.
 # Other arguments go to tilt up unchanged.
+# Test hook only: TILT_UP_TEST_RECLAIM_PAUSE=<seconds> makes a run that has read a dead pid sleep before it reclaims,
+# while it holds the reclaim lock, so a test can hold that window open. Nothing else sets it.
 set -eu
+# Tilt takes the last --port it is given, so a --port here would replace the port the script checked and locked.
+for arg in "$@"; do
+  case $arg in
+    --port|--port=*)
+      echo "tilt-up.sh: pass a port with TILT_PORT, not --port" >&2
+      exit 1
+      ;;
+  esac
+done
 # Without nc every port would look free, and without tilt there is nothing to start, so stop before any probe or lock.
 if ! command -v nc >/dev/null 2>&1; then
   echo "tilt-up.sh needs nc to find a free port, and nc is not on PATH" >&2
@@ -19,30 +40,50 @@ if ! command -v tilt >/dev/null 2>&1; then
 fi
 cd "$(dirname "$0")/.."
 
-explicit=${TILT_PORT:-}
-if [ -n "$explicit" ]; then
-  # Digits only, at most five of them, and in range. The length check keeps the arithmetic test from overflowing.
-  case $explicit in
-    ''|*[!0-9]*) echo "TILT_PORT must be a port number from 1 to 65535, got '$explicit'" >&2; exit 1 ;;
+# Exits 1 unless $2 is a port number: digits only, no leading zero, from 1 to 65535. $1 names the variable in the message.
+check_port() {
+  case $2 in
+    ''|0*|*[!0-9]*) ;;
+    *)
+      # The length check comes first, so the numeric test cannot overflow.
+      if [ "${#2}" -le 5 ] && [ "$2" -le 65535 ]; then
+        return 0
+      fi
+      ;;
   esac
-  if [ "${#explicit}" -gt 5 ] || [ "$explicit" -lt 1 ] || [ "$explicit" -gt 65535 ]; then
-    echo "TILT_PORT must be a port number from 1 to 65535, got '$explicit'" >&2
-    exit 1
-  fi
-fi
+  echo "$1 must be a port number from 1 to 65535, got '$2'" >&2
+  exit 1
+}
 
 start=${TILT_START_PORT:-10350}
+check_port TILT_START_PORT "$start"
+explicit=${TILT_PORT:-}
+if [ -n "$explicit" ]; then
+  check_port TILT_PORT "$explicit"
+fi
+# The search gives up after 100 ports, as storybook.sh does, and never goes past 65535.
+last=$((start + 99))
+if [ "$last" -gt 65535 ]; then
+  last=65535
+fi
+
 lock_root=${TILT_PORT_LOCK_DIR:-${TMPDIR:-/tmp}/citations-needed-tilt-ports}
+mutex=$lock_root/.reclaim
 lock_dir=
-# Removes this run's lock. Set by the EXIT trap, so it runs when tilt exits or the script is stopped.
+mutex_held=
+# Removes this run's lock, and the reclaim lock if this run holds it. Set by the EXIT trap.
 release() {
   if [ -n "$lock_dir" ]; then
     rm -rf "$lock_dir"
+  fi
+  if [ -n "$mutex_held" ]; then
+    rm -f "$mutex"
   fi
 }
 trap release EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+trap 'exit 129' HUP
 mkdir -p "$lock_root"
 
 # A port is taken when something accepts a connection on 127.0.0.1.
@@ -50,25 +91,68 @@ is_listening() {
   nc -z 127.0.0.1 "$1" >/dev/null 2>&1
 }
 
-# Takes the lock for port $1 if no live run holds it. Returns 1 when another live run does.
+# True when $1 is the pid of a live process. Empty, non-numeric, 0 and dead pids are not live.
+live_pid() {
+  case $1 in
+    ''|0*|*[!0-9]*) return 1 ;;
+  esac
+  kill -0 "$1" 2>/dev/null
+}
+
+# Takes the reclaim lock. It is a file made by ln from a temp file that already holds this run's pid, and ln fails when
+# the file exists. A holder that is no longer live is cleared. Gives up after 10 seconds.
+take_mutex() {
+  tmp=$lock_root/.reclaim-new.$$
+  echo $$ > "$tmp"
+  tries=0
+  until ln "$tmp" "$mutex" 2>/dev/null; do
+    owner=$(cat "$mutex" 2>/dev/null) || owner=
+    if [ -n "$owner" ] && ! live_pid "$owner"; then
+      rm -f "$mutex"
+    fi
+    tries=$((tries + 1))
+    if [ "$tries" -gt 200 ]; then
+      rm -f "$tmp"
+      echo "could not take the Tilt port lock within 10 seconds, so tilt was not started" >&2
+      exit 1
+    fi
+    sleep 0.05
+  done
+  rm -f "$tmp"
+  mutex_held=1
+}
+
+# Releases the reclaim lock this run holds.
+drop_mutex() {
+  rm -f "$mutex"
+  mutex_held=
+}
+
+# Takes the lock for port $1 for this run. Returns 1 when a live run holds it. All of it runs under the reclaim lock.
 take_lock() {
-  dir="$lock_root/$1"
+  dir=$lock_root/$1
+  take_mutex
   if mkdir "$dir" 2>/dev/null; then
-    echo $$ > "$dir/pid"
     lock_dir=$dir
+    echo $$ > "$dir/pid"
+    drop_mutex
     return 0
   fi
-  owner=$(cat "$dir/pid" 2>/dev/null || true)
-  # An empty pid file is a run still writing it, so the lock is live. A dead pid is a lock left behind.
-  if [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null; then
-    rm -rf "$dir"
-    if mkdir "$dir" 2>/dev/null; then
-      echo $$ > "$dir/pid"
-      lock_dir=$dir
-      return 0
-    fi
+  owner=$(cat "$dir/pid" 2>/dev/null) || owner=
+  if live_pid "$owner"; then
+    drop_mutex
+    return 1
   fi
-  return 1
+  # Stale: the pid is empty, not a number, 0, or dead. The test hook sleeps here, inside the window the reclaim lock closes.
+  if [ -n "${TILT_UP_TEST_RECLAIM_PAUSE:-}" ]; then
+    sleep "$TILT_UP_TEST_RECLAIM_PAUSE"
+  fi
+  rm -rf "$dir"
+  mkdir "$dir"
+  lock_dir=$dir
+  echo $$ > "$dir/pid"
+  drop_mutex
+  return 0
 }
 
 if [ -n "$explicit" ]; then
@@ -82,16 +166,54 @@ if [ -n "$explicit" ]; then
     exit 1
   fi
 else
-  # Give up after 100 ports, as storybook.sh does.
   port=$start
   until ! is_listening "$port" && take_lock "$port"; do
     port=$((port + 1))
-    if [ "$port" -ge $((start + 100)) ]; then
-      echo "no free port from $start to $((port - 1)) for Tilt" >&2
+    if [ "$port" -gt "$last" ]; then
+      echo "no free port from $start to $last for Tilt" >&2
       exit 1
     fi
   done
 fi
 
+# Prints the pid $1 and every process below it, one per line.
+process_tree() {
+  echo "$1"
+  for kid in $(pgrep -P "$1" 2>/dev/null || true); do
+    process_tree "$kid"
+  done
+}
+
+# Sends signal $2 to the process $1 and every process below it.
+signal_tree() {
+  for pid in $(process_tree "$1"); do
+    kill -"$2" "$pid" 2>/dev/null || true
+  done
+}
+
+child=
+# Passes signal $1 on to Tilt. Before Tilt has started there is nothing to pass it to, so the script stops.
+forward() {
+  if [ -z "$child" ]; then
+    exit 1
+  fi
+  signal_tree "$child" "$1"
+}
+
 echo "Tilt UI: http://localhost:$port"
-tilt up --port "$port" "$@"
+trap 'forward TERM' TERM
+trap 'forward INT' INT
+trap 'forward HUP' HUP
+# Job control gives the background job default signal handling (a plain background job ignores INT), so INT reaches it.
+set -m
+tilt up --port "$port" "$@" &
+child=$!
+# A trapped signal ends a wait early, while Tilt is still up, so keep waiting until Tilt has really exited.
+while :; do
+  status=0
+  wait "$child" 2>/dev/null || status=$?
+  if ! kill -0 "$child" 2>/dev/null; then
+    break
+  fi
+done
+exit "$status"

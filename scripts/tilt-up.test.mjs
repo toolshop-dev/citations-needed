@@ -89,15 +89,23 @@ function isAlive(pid) {
 }
 
 // A bin directory with a fake tilt and an nc wrapper, and a lock directory for the script.
-// The fake tilt appends its arguments to CALLS_LOG, echoes TILT-STARTED to stdout, sleeps FAKE_TILT_HOLD seconds
-// (default 0), and exits with FAKE_TILT_STATUS (default 0). The fake nc appends each probe to CALLS_LOG, then runs
-// the real nc, so a test can see when the script probes.
+// The fake tilt traps TERM, INT and HUP, and on each one appends "signal <NAME>" to CALLS_LOG and exits. It then appends
+// its arguments to CALLS_LOG, echoes TILT-STARTED to stdout, sleeps FAKE_TILT_HOLD seconds (default 0), and exits with
+// FAKE_TILT_STATUS (default 0). The fake nc appends each probe to CALLS_LOG, then runs the real nc, so a test can see
+// when the script probes.
 function fakeTools() {
   const dir = scratch()
   const bin = path.join(dir, 'bin')
   mkdirSync(bin)
   const bodies = {
-    tilt: 'printf \'tilt %s\\n\' "$*" >> "$CALLS_LOG"\necho TILT-STARTED\nsleep "${FAKE_TILT_HOLD:-0}"\nexit "${FAKE_TILT_STATUS:-0}"\n',
+    tilt: `trap 'printf "signal TERM\\n" >> "$CALLS_LOG"; exit 143' TERM
+trap 'printf "signal INT\\n" >> "$CALLS_LOG"; exit 130' INT
+trap 'printf "signal HUP\\n" >> "$CALLS_LOG"; exit 129' HUP
+printf 'tilt %s\\n' "$*" >> "$CALLS_LOG"
+echo TILT-STARTED
+sleep "\${FAKE_TILT_HOLD:-0}"
+exit "\${FAKE_TILT_STATUS:-0}"
+`,
     nc: `printf 'nc %s\\n' "$*" >> "$CALLS_LOG"\nexec '${realNc}' "$@"\n`,
   }
   for (const [name, body] of Object.entries(bodies)) {
@@ -321,4 +329,99 @@ test('README "Running with Tilt" names tilt-up.sh and TILT_PORT, says how to fin
   assert.match(section, /--port/)
   assert.match(section, /TILT_PORT=\S+ tilt /, 'the section must show a tilt CLI command run with TILT_PORT set')
   for (const pattern of [/tilt up/, /tilt down/, /docker compose down -v/, /migrate/]) assert.match(section, pattern)
+})
+
+test('README "Running with Tilt" does not say a bare tilt up always uses 10350', () => {
+  const text = readFileSync(readme, 'utf8')
+  const start = text.indexOf('\n## Running with Tilt\n')
+  const next = text.indexOf('\n## ', start + 1)
+  const section = text.slice(start, next === -1 ? undefined : next)
+  assert.doesNotMatch(section, /bare `tilt up` always/)
+  assert.doesNotMatch(section, /no `--port`[^\n]*10350/)
+  assert.match(section, /TILT_PORT[^\n]*environment/, 'the section must say a Tilt without --port takes TILT_PORT from its environment')
+})
+
+test('--port in the arguments is refused, and the message says to pass a port with TILT_PORT, before any probe, lock or tilt call', async () => {
+  for (const args of [['--port', '9999'], ['--port=9999']]) {
+    const tools = fakeTools()
+    const result = await runScript({ tools, args })
+    assert.notEqual(result.status, 0, `${args.join(' ')}: the script must exit non-zero`)
+    assert.match(result.stderr, /TILT_PORT/, `${args.join(' ')}: the message must name TILT_PORT`)
+    assert.equal(callsOf(tools.log), '', `${args.join(' ')}: no probe and no tilt call`)
+    assert.equal(existsSync(tools.lockDir), false, `${args.join(' ')}: no lock directory`)
+  }
+})
+
+test('TERM, INT and HUP sent to the script reach tilt, and the lock is released once tilt has exited', async () => {
+  for (const [signal, name] of [['SIGTERM', 'TERM'], ['SIGINT', 'INT'], ['SIGHUP', 'HUP']]) {
+    const tools = fakeTools()
+    const start = await freePort()
+    const lock = path.join(tools.lockDir, String(start))
+    const run = startScript({ tools, env: { TILT_START_PORT: String(start), FAKE_TILT_HOLD: '5' } })
+    await waitFor(() => /^tilt up/m.test(callsOf(tools.log)), 10000, 'the tilt up call')
+    run.child.kill(signal)
+    await run.done
+    assert.match(callsOf(tools.log), new RegExp(`^signal ${name}$`, 'm'), `tilt must receive ${name}`)
+    assert.equal(existsSync(lock), false, `the lock must be released after ${name}`)
+  }
+})
+
+test('two runs reclaiming one dead lock: the second waits for the first and takes another port', async () => {
+  const tools = fakeTools()
+  const start = await freePort()
+  const lock = path.join(tools.lockDir, String(start))
+  mkdirSync(lock, { recursive: true })
+  writeFileSync(path.join(lock, 'pid'), `${await deadPid()}\n`)
+  const logA = path.join(tools.dir, 'a.log')
+  const logB = path.join(tools.dir, 'b.log')
+  const env = { TILT_START_PORT: String(start), FAKE_TILT_HOLD: '3' }
+  // The first run holds the reclaim lock and sleeps after reading the dead pid, so the second run starts inside that window.
+  const a = startScript({ tools, log: logA, env: { ...env, TILT_UP_TEST_RECLAIM_PAUSE: '1' } })
+  await waitFor(() => existsSync(path.join(tools.lockDir, '.reclaim')), 10000, 'the first run to take the reclaim lock')
+  const b = startScript({ tools, log: logB, env })
+  const [resultA, resultB] = await Promise.all([a.done, b.done])
+  assert.equal(resultA.status, 0, resultA.stderr)
+  assert.equal(resultB.status, 0, resultB.stderr)
+  const portOf = (log) => Number(/^tilt up --port (\d+)$/m.exec(callsOf(log))[1])
+  assert.equal(portOf(logA), start, 'the first run takes the reclaimed port')
+  assert.notEqual(portOf(logB), start, 'the second run must not take the port the first run holds')
+})
+
+test('a lock whose pid is empty, not a number, 0, or missing is stale: its port is reclaimed and used', async () => {
+  for (const pidText of ['', 'abc\n', '0\n', null]) {
+    const tools = fakeTools()
+    const start = await freePort()
+    const lock = path.join(tools.lockDir, String(start))
+    mkdirSync(lock, { recursive: true })
+    if (pidText !== null) writeFileSync(path.join(lock, 'pid'), pidText)
+    const label = JSON.stringify(pidText)
+    const result = await runScript({ tools, env: { TILT_START_PORT: String(start) } })
+    assert.equal(result.status, 0, `pid ${label}: ${result.stderr}`)
+    assert.match(callsOf(tools.log), new RegExp(`^tilt up --port ${start}$`, 'm'), `pid ${label}: the stale port must be used`)
+  }
+})
+
+test('TILT_START_PORT that is not a port number is refused before anything is probed or locked', async () => {
+  for (const bad of ['abc', '0', '010', '65536', '12x', '-1']) {
+    const tools = fakeTools()
+    const result = await runScript({ tools, env: { TILT_START_PORT: bad } })
+    assert.notEqual(result.status, 0, `TILT_START_PORT=${bad} must exit non-zero`)
+    assert.match(result.stderr, new RegExp(bad.replace('-', '\\-')), `TILT_START_PORT=${bad}: the message must name the value`)
+    assert.equal(callsOf(tools.log), '', `TILT_START_PORT=${bad}: no probe and no tilt call`)
+    assert.equal(existsSync(tools.lockDir), false, `TILT_START_PORT=${bad}: no lock directory`)
+  }
+})
+
+test('the search never probes or hands out a port above 65535', async () => {
+  const busy = await listen(65535)
+  const tools = fakeTools()
+  try {
+    const result = await runScript({ tools, env: { TILT_START_PORT: '65535' } })
+    assert.notEqual(result.status, 0, 'the search must give up')
+    assert.match(result.stderr, /no free port from 65535 to 65535/)
+    assert.doesNotMatch(callsOf(tools.log), /^tilt /m, 'tilt must not be started')
+    assert.doesNotMatch(callsOf(tools.log), /65536/, 'no port above 65535 may be probed')
+  } finally {
+    await busy.close()
+  }
 })
