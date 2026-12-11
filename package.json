@@ -5,6 +5,7 @@
   "scripts": {
     "setup": "npm ci --prefix web && npm ci --prefix server",
     "dev": "node scripts/dev.mjs",
+    "up": "scripts/tilt-up.sh",
     "build": "npm --prefix web run build && npm --prefix server run build",
     "test": "npm --prefix server test && npm --prefix web test && node --test \"scripts/*.test.mjs\"",
     "lint": "npm --prefix web run lint && npm --prefix server run lint",

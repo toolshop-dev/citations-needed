@@ -535,3 +535,9 @@ printf 'tilt-stat-after %s\\n' "$(ps -o stat= -p $$)" >> "$CALLS_LOG"
   assert.ok(state, `tilt must write its state after reading stdin. Log: ${log}`)
   assert.doesNotMatch(state[1], /T/, `tilt must not be stopped, its state was "${state[1]}"`)
 })
+
+test('npm run up is the script, and the README tells readers to use it', () => {
+  const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'))
+  assert.equal(pkg.scripts.up, 'scripts/tilt-up.sh')
+  assert.match(readFileSync(readme, 'utf8'), /`npm run up`/)
+})
