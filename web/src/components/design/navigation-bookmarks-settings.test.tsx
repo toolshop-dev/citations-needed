@@ -637,18 +637,20 @@ describe('ProvenanceDisclosure: no sub-claims sent', () => {
 
 // round 2 interaction states: navigation (pen node 10 / Navigation interaction states)
 describe('R2-1 nav links: size, padding, radius, gap and label size', () => {
-  it('each destination is a 40px flex row with 9px side padding, 6px radius, 7px gap and a 13px label', () => {
+  it('each destination is a 40px flex row with 9px side padding, 6px radius, 7px gap and a 14px label', () => {
     render(<AppHeader variant="desktop" bookmarkCount={4} current="bookmarks" />)
     for (const name of ['Arguments', 'Bookmarks', 'Settings']) {
-      expectTokens(screen.getByRole('link', { name: new RegExp(name) }), [
+      const link = screen.getByRole('link', { name: new RegExp(name) })
+      expectTokens(link, [
         'flex',
         'items-center',
         'h-10',
         'px-[9px]',
         'rounded-[6px]',
         'gap-[7px]',
-        'text-[13px]',
+        'text-[14px]',
       ])
+      expect(classTokens(link)).not.toContain('text-[13px]')
     }
   })
 })
