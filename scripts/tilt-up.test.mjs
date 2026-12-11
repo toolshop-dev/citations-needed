@@ -557,6 +557,14 @@ test('README "Running with Tilt" finds a running Tilt\'s port with the lsof reci
   // On macOS -e means all processes, so `ps -ewwp <pid>` prints the whole process table, not one process.
   assert.doesNotMatch(section, /ps -ewwp/, 'the section must not give ps -ewwp, which lists every process on macOS')
   assert.doesNotMatch(section, /ps eww -p <pid>/, 'the section must not give a ps environment recipe that was not shown to work')
+  // The lsof paragraph claims only what was checked: the port the Tilt listens on. It names no bind address (real Tilt may bind IPv6) and says nothing about what ps shows for a process's environment.
+  assert.match(section, /To find the port of a Tilt/, 'the section must keep the lsof paragraph')
+  const lsofParagraph = section.slice(section.indexOf('To find the port of a Tilt'))
+  const lsofText = lsofParagraph.slice(0, lsofParagraph.indexOf('\n\n'))
+  assert.match(lsofText, /shows the port it listens on/, 'the lsof paragraph must say the lsof line shows the port the Tilt listens on')
+  assert.doesNotMatch(lsofText, /127\.0\.0\.1/, 'the lsof paragraph must not name a bind address')
+  assert.doesNotMatch(lsofText, /did not show/, 'the lsof paragraph must not make a claim about what ps showed')
+  assert.doesNotMatch(lsofText, /ps[^.\n]*environment/, 'the lsof paragraph must not say what ps shows for the environment, either way')
 })
 
 test('--port in the arguments is refused, and the message says to pass a port with TILT_PORT, before any probe, lock or tilt call', async () => {
@@ -652,7 +660,8 @@ test('a bare all-digit argument, which npm run up passes on when --port is typed
   const tools = fakeTools()
   const result = await runScript({ tools, args: ['9999'] })
   assert.notEqual(result.status, 0, 'the script must exit non-zero')
-  assert.match(result.stderr, /TILT_PORT=9999 npm run up/, 'the message must name the port fix: TILT_PORT')
+  assert.match(result.stderr, /a bare number is refused/, 'the message must say a bare number is refused, with that exact phrase')
+  assert.match(result.stderr, /if it is a port, run TILT_PORT=9999 npm run up/, 'the port fix must be offered only as "if it is a port"')
   assert.match(result.stderr, /value of a tilt flag/, 'the message must name the tilt flag fix')
   assert.match(result.stderr, /join the flag and its value with =, for example --flag=N, where --flag is the flag you meant/, 'the message must say to join the flag and its value with = and show --flag=N for the flag the user meant')
   assert.doesNotMatch(result.stderr, /--webdev-port/, 'the message must not hardcode a flag that was not typed')

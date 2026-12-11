@@ -56,7 +56,7 @@ for arg in "$@"; do
       ;;
     ''|*[!0-9]*) ;;
     *)
-      echo "tilt-up.sh: a bare number '$arg' is refused. If it is a port, set TILT_PORT: TILT_PORT=$arg npm run up. If it is the value of a tilt flag, join the flag and its value with =, for example --flag=N, where --flag is the flag you meant, after --: npm run up -- --flag=N. npm run up takes arguments after --, for example npm run up -- --stream=false" >&2
+      echo "tilt-up.sh: a bare number is refused ('$arg'); if it is a port, run TILT_PORT=$arg npm run up; if it is the value of a tilt flag, join the flag and its value with =, for example --flag=N, where --flag is the flag you meant, after --: npm run up -- --flag=N. npm run up takes arguments after --, for example npm run up -- --stream=false" >&2
       exit 1
       ;;
   esac
