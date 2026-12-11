@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type FormEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
@@ -55,7 +55,7 @@ export function AuthField({ id, label, hint, error, invalid, describedBy, ...inp
         id={id}
         aria-invalid={isInvalid ? true : undefined}
         aria-describedby={ids || undefined}
-        className="h-10 border-parchment-rule bg-parchment-sheet px-3 text-[15px] text-parchment-ink"
+        className="h-10 border-parchment-rule bg-parchment-sheet px-3 text-[15px] text-parchment-ink focus-visible:ring-2 focus-visible:ring-ring/50"
         {...input}
       />
       {hint ? (
@@ -72,34 +72,56 @@ export function AuthField({ id, label, hint, error, invalid, describedBy, ...inp
   )
 }
 
-// A form. aria-busy marks the form while a request is in flight.
-export function AuthForm({ busy, children }: { busy?: boolean; children: ReactNode }) {
+// A form. aria-busy marks the form while a request is in flight, and a busy form ignores submit.
+export function AuthForm({
+  busy,
+  onSubmit,
+  children,
+}: {
+  busy?: boolean
+  onSubmit?: (event: FormEvent<HTMLFormElement>) => void
+  children: ReactNode
+}) {
   return (
     <form
       noValidate
       aria-busy={busy ? true : undefined}
       className="flex flex-col gap-4"
-      onSubmit={(event) => event.preventDefault()}
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (!busy) onSubmit?.(event)
+      }}
     >
       {children}
     </form>
   )
 }
 
+// The submit control. Its pressed style is set here, not in the shared Button, so other screens are unchanged.
 export function AuthSubmit({ children, disabled, autoFocus }: { children: ReactNode; disabled?: boolean; autoFocus?: boolean }) {
   return (
-    <Button type="submit" className="h-10 w-full text-[14px]" disabled={disabled} autoFocus={autoFocus}>
+    <Button
+      type="submit"
+      className="h-10 w-full text-[14px] focus-visible:ring-2 focus-visible:ring-ring/50 active:bg-primary/80"
+      disabled={disabled}
+      autoFocus={autoFocus}
+    >
       {children}
     </Button>
   )
 }
 
 // A text action (link-style) with the focus-visible ring the handoff asks for.
+// React does not focus an <a> for autoFocus, so the link is focused in an effect.
 export function AuthLink({ children, href = '#', autoFocus }: { children: ReactNode; href?: string; autoFocus?: boolean }) {
+  const ref = useRef<HTMLAnchorElement>(null)
+  useEffect(() => {
+    if (autoFocus) ref.current?.focus()
+  }, [autoFocus])
   return (
     <a
+      ref={ref}
       href={href}
-      autoFocus={autoFocus}
       className="self-start rounded-sm text-[13px] font-medium text-parchment-accent underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
     >
       {children}

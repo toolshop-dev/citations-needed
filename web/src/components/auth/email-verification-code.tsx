@@ -51,7 +51,7 @@ export function EmailVerificationCodeScreen({ state }: { state: EmailVerificatio
             ) : null}
             <Button
               variant="ghost"
-              className="self-start"
+              className="self-start focus-visible:ring-2 focus-visible:ring-ring/50"
               disabled={state === 'ResendTooSoon'}
               aria-describedby={resendTooSoon ? COUNTDOWN_ID : undefined}
             >

@@ -151,3 +151,38 @@ describe('criterion 6: interaction states', () => {
     })
   }
 })
+
+describe('round 1 finding 1: autoFocus reaches the focusable element', () => {
+  it('ForgotPasswordLinkFocused focuses the "Forgot password?" link', () => {
+    const Story = storyFor('sign-in.stories.tsx', 'ForgotPasswordLinkFocused')
+    render(<Story />)
+    const link = screen.getByRole('link', { name: 'Forgot password?' })
+    expect(document.activeElement).toBe(link)
+  })
+})
+
+describe('round 1 finding 3: the submit control has a pressed (active:) style without play()', () => {
+  it('SignInButtonPressed carries an active: style on the button', () => {
+    const Story = storyFor('auth-controls.stories.tsx', 'SignInButtonPressed')
+    render(<Story />)
+    const button = screen.getByRole('button', { name: 'Sign in' })
+    expect(button.className).toMatch(/(^|\s)active:/)
+  })
+})
+
+describe('round 1 finding 4: every enabled control uses a 2 px focus-visible ring', () => {
+  const ALL: [string, string][] = []
+  for (const [rel, names] of Object.entries(EXPECTED)) for (const n of names) ALL.push([rel, n])
+  for (const [rel, name] of ALL) {
+    it(`${rel} > ${name}`, () => {
+      const Story = storyFor(rel, name)
+      const { container, unmount } = render(<Story />)
+      const controls = [...container.querySelectorAll('input, button, a')].filter((el) => !el.hasAttribute('disabled'))
+      for (const el of controls) {
+        expect(el.className, el.outerHTML).toContain('focus-visible:ring-2')
+        expect(el.className, el.outerHTML).not.toContain('focus-visible:ring-3')
+      }
+      unmount()
+    })
+  }
+})
