@@ -28,7 +28,10 @@ type AppHeaderProps = {
 
 // Pen (App header / desktop): the current destination is bold in the accent ink; the others are
 // medium weight in the muted ink, Settings included. No underline.
-const linkClass = "rounded-[var(--radius)] px-2 py-1 text-sm hover:bg-accent"
+// Pen (Navigation interaction states): a 40px link box with a 13px label. Hover adds the active
+// wash and accent ink; the focus ring is drawn inside the link so nothing moves.
+const linkClass =
+  "group flex h-10 items-center gap-[7px] rounded-[6px] px-[9px] text-[13px] hover:bg-parchment-active-wash hover:text-parchment-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-parchment-accent"
 const currentLinkClass = "font-bold text-parchment-accent"
 const otherLinkClass = "font-medium text-parchment-muted-ink"
 
@@ -65,7 +68,7 @@ export function AppHeader({ variant, bookmarkCount, current, onNavigate, toHref 
               >
                 {d.label}
                 {count !== null && (
-                  <span className="ml-[7px] rounded-[4px] bg-parchment-count-wash px-1.5 py-[3px] text-[11px] text-parchment-accent">
+                  <span className="rounded-[4px] bg-parchment-count-wash px-1.5 py-[3px] text-[11px] font-semibold text-parchment-accent group-hover:bg-parchment-selected-wash">
                     {count}
                   </span>
                 )}

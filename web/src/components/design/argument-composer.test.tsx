@@ -133,3 +133,58 @@ describe("pen parity 5: textarea grows with its text", () => {
     expect(cls).toContain("max-h-48")
   })
 })
+
+const expectTokens = (el: Element, tokens: string[]) => {
+  for (const t of tokens) expect(classTokens(el), `missing ${t}`).toContain(t)
+}
+
+// round 2 interaction states: composer (pen node 11 / Composer interaction states)
+describe("R2-6 composer focus: the input container takes the ring, not the textarea", () => {
+  it("draws an accent ring inside the container on focus-within", () => {
+    render(<ArgumentComposer onSubmit={vi.fn()} />)
+    expectTokens(composerContainer(), [
+      "focus-within:border-parchment-accent",
+      "focus-within:ring-1",
+      "focus-within:ring-inset",
+      "focus-within:ring-parchment-accent",
+    ])
+  })
+})
+
+describe("R2-7 composer error: the container border turns destructive", () => {
+  it("sets data-invalid on the container only while an error shows", () => {
+    render(<ArgumentComposer onSubmit={vi.fn()} />)
+    expect(composerContainer().getAttribute("data-invalid")).toBeNull()
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" })
+    expect(composerContainer().getAttribute("data-invalid")).toBe("true")
+    expectTokens(composerContainer(), ["data-[invalid=true]:border-parchment-destructive-ink"])
+  })
+
+  it("clears data-invalid once the text changes", () => {
+    render(<ArgumentComposer onSubmit={vi.fn()} />)
+    const box = screen.getByRole("textbox")
+    fireEvent.keyDown(box, { key: "Enter" })
+    fireEvent.change(box, { target: { value: "x" } })
+    expect(composerContainer().getAttribute("data-invalid")).toBeNull()
+  })
+
+  it("shows the message at 13px in the destructive ink, outside the container", () => {
+    render(<ArgumentComposer onSubmit={vi.fn()} />)
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" })
+    const message = screen.getByRole("alert")
+    expectTokens(message, ["text-[13px]", "text-parchment-destructive-ink"])
+    expect(classTokens(message)).not.toContain("text-xs")
+    expect(composerContainer().contains(message)).toBe(false)
+  })
+})
+
+describe("R2-8 textarea draws no ring of its own", () => {
+  it("overrides the shared aria-invalid border and ring, and keeps the focus ring off", () => {
+    render(<ArgumentComposer onSubmit={vi.fn()} />)
+    const cls = classTokens(screen.getByRole("textbox"))
+    for (const token of ["aria-invalid:ring-0", "aria-invalid:border-0", "focus-visible:ring-0"]) {
+      expect(cls, `missing ${token}`).toContain(token)
+    }
+    expect(cls).not.toContain("aria-invalid:ring-3")
+  })
+})

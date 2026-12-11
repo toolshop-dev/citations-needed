@@ -633,3 +633,66 @@ describe('ProvenanceDisclosure: no sub-claims sent', () => {
   })
 })
 
+
+// round 2 interaction states: navigation (pen node 10 / Navigation interaction states)
+describe('R2-1 nav links: size, padding, radius, gap and label size', () => {
+  it('each destination is a 40px flex row with 9px side padding, 6px radius, 7px gap and a 13px label', () => {
+    render(<AppHeader variant="desktop" bookmarkCount={4} current="bookmarks" />)
+    for (const name of ['Arguments', 'Bookmarks', 'Settings']) {
+      expectTokens(screen.getByRole('link', { name: new RegExp(name) }), [
+        'flex',
+        'items-center',
+        'h-10',
+        'px-[9px]',
+        'rounded-[6px]',
+        'gap-[7px]',
+        'text-[13px]',
+      ])
+    }
+  })
+})
+
+describe('R2-2 nav rest and hover', () => {
+  it('rest: medium weight in the muted ink with no fill', () => {
+    render(<AppHeader variant="desktop" bookmarkCount={4} current="bookmarks" />)
+    const rest = screen.getByRole('link', { name: 'Arguments' })
+    expectTokens(rest, ['font-medium', 'text-parchment-muted-ink'])
+    expect(classTokens(rest).filter((t) => /^bg-/.test(t))).toEqual([])
+  })
+
+  it('hover: the active wash behind and the accent ink', () => {
+    render(<AppHeader variant="desktop" bookmarkCount={4} current="bookmarks" />)
+    expectTokens(screen.getByRole('link', { name: 'Arguments' }), ['hover:bg-parchment-active-wash', 'hover:text-parchment-accent'])
+  })
+})
+
+describe('R2-3 current destination', () => {
+  it('is bold in the accent ink, with no underline on the link', () => {
+    render(<AppHeader variant="desktop" bookmarkCount={4} current="bookmarks" />)
+    const current = screen.getByRole('link', { name: /Bookmarks/ })
+    expectTokens(current, ['font-bold', 'text-parchment-accent'])
+    expect(classTokens(current).filter((t) => /(^|:)underline$/.test(t))).toEqual([])
+  })
+})
+
+describe('R2-4 keyboard focus ring', () => {
+  it('shows a 2px accent ring drawn inside the link on focus-visible, with no outline', () => {
+    render(<AppHeader variant="desktop" bookmarkCount={4} current="bookmarks" />)
+    expectTokens(screen.getByRole('link', { name: 'Arguments' }), [
+      'focus-visible:ring-2',
+      'focus-visible:ring-inset',
+      'focus-visible:ring-parchment-accent',
+      'focus-visible:outline-none',
+    ])
+  })
+})
+
+describe('R2-5 count chip states', () => {
+  it('is semibold on the count wash, and the link group hover switches it to the selected wash', () => {
+    render(<AppHeader variant="desktop" bookmarkCount={4} current="arguments" />)
+    const bookmarks = screen.getByRole('link', { name: /Bookmarks/ })
+    expectTokens(bookmarks, ['group'])
+    const chip = bookmarks.querySelector('span') as HTMLElement
+    expectTokens(chip, ['font-semibold', 'bg-parchment-count-wash', 'group-hover:bg-parchment-selected-wash'])
+  })
+})

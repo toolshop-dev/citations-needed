@@ -40,7 +40,8 @@ export function ArgumentComposer({ onSubmit, className }: ArgumentComposerProps)
     <div className={cn("flex w-full flex-col gap-1.5", className)}>
       <div
         data-slot="argument-composer"
-        className="flex flex-col gap-3 rounded-[7px] border border-parchment-rule bg-parchment-sheet px-4 pt-4 pb-3"
+        data-invalid={error ? "true" : undefined}
+        className="flex flex-col gap-3 rounded-[7px] border border-parchment-rule bg-parchment-sheet px-4 pt-4 pb-3 focus-within:border-parchment-accent focus-within:ring-1 focus-within:ring-inset focus-within:ring-parchment-accent data-[invalid=true]:border-parchment-destructive-ink"
       >
         <Textarea
           value={text}
@@ -52,14 +53,14 @@ export function ArgumentComposer({ onSubmit, className }: ArgumentComposerProps)
             if (error) setError(null)
           }}
           onKeyDown={onKeyDown}
-          className="field-sizing-content max-h-48 min-h-11 w-full resize-none overflow-y-auto border-0 bg-transparent p-0 text-base leading-[1.46] text-parchment-ink placeholder:text-parchment-muted-ink focus-visible:border-0 focus-visible:ring-0 md:text-base dark:bg-transparent"
+          className="field-sizing-content max-h-48 min-h-11 w-full resize-none overflow-y-auto border-0 bg-transparent p-0 text-base leading-[1.46] text-parchment-ink placeholder:text-parchment-muted-ink focus-visible:border-0 focus-visible:ring-0 aria-invalid:border-0 aria-invalid:ring-0 md:text-base dark:bg-transparent"
         />
         <div data-slot="composer-actions" className="flex items-center justify-end gap-2">
           <SubmitButton disabled={isEmpty} onClick={submit} />
         </div>
       </div>
       {error && (
-        <p id={errorId} role="alert" className="text-xs text-parchment-destructive-ink">
+        <p id={errorId} role="alert" className="text-[13px] text-parchment-destructive-ink">
           {error}
         </p>
       )}
