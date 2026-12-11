@@ -6,7 +6,9 @@
 # ${TMPDIR:-/tmp}/citations-needed-tilt-ports). The tool is lockf(1), which macOS has; flock(1), which Linux usually has,
 # is used only where lockf is absent. The script opens the port's file on fd 9 and asks for the lock without waiting. If
 # another open file holds it, the port is taken and the search moves on. Nothing is written into the file: it holds no pid
-# and no state, so there is nothing to clean up by hand.
+# and no state, so there is nothing to clean up by hand. Lock files must not be deleted or replaced while a run holds them: the
+# lock is on the path TILT_PORT_LOCK_DIR/<port>, so if that file is unlinked or replaced, a second run can take the same port
+# until the first run's Tilt binds, and the probe covers that Tilt once it listens.
 # The kernel releases the lock when the process holding it exits or is killed, with any signal, SIGKILL included. A killed
 # run leaves an empty file per port, which holds no lock, and the next run can take that port at once. The script holds the
 # lock for as long as its tilt runs, and the lock is released when the script exits, which is after tilt has exited. Tilt is
@@ -18,7 +20,8 @@
 # finds the lock taken. The probe is still needed for a Tilt that this script did not start. The window that remains for a
 # Tilt this script did not start is a Tilt started without this script (for example a bare `tilt up` on 10350) that has not yet bound its port when the probe
 # runs: the probe sees nothing, and no lock exists for it. A Tilt that binds only ::1 is not seen by the probe either. A
-# second Tilt on the same port then fails to bind.
+# second Tilt on the same port then fails to bind when both Tilts bind the same address: a Tilt bound to ::1 can coexist with
+# one on 127.0.0.1.
 # A second window the lock cannot close: the script is killed after its Tilt starts but before the Tilt binds its port. The
 # lock goes with the script and the probe sees nothing yet, so a second run can start a second Tilt on that port. This is
 # accepted by design, and the test "a script killed before its Tilt listens does not keep its port: the window is
@@ -26,12 +29,13 @@
 # Tilt runs as a background child in this script's own process group, with no job control (set -m), so Tilt can read
 # the terminal. With job control Tilt would be in a group of its own, which the terminal treats as background: a read
 # from the terminal stops it with SIGTTIN. Tilt's stdin is this script's (<&0), because a background job of a
-# non-interactive sh otherwise gets /dev/null. Ctrl-C reaches Tilt through the terminal's foreground group. TERM, INT and
-# HUP sent to this script alone are forwarded to Tilt by pid. A non-interactive sh starts a background job with INT
-# ignored, and a shell cannot re-enable it, so forwarded INT reaches only a Tilt that installs an INT handler, as Tilt
-# does. The script waits for Tilt and exits with its status.
+# non-interactive sh otherwise gets /dev/null. Ctrl-C reaches Tilt through the terminal's foreground group. TERM and HUP
+# sent to this script alone are forwarded: the signal is sent to Tilt and its descendants by pid. INT sent to this script
+# alone is ignored when the script runs as a background job of a non-interactive shell, because a background job starts
+# with INT ignored and a shell cannot re-enable it. The script waits for Tilt and exits with its status.
 # TILT_PORT, when set, is used instead of the search. It is refused if it is not a port number, if something already
-# listens on it, if another run holds it, or if its lock file cannot be written. TILT_START_PORT is checked the same way. No port above 65535 is probed.
+# listens on it, if another run holds it, or if its lock file cannot be written. TILT_START_PORT is validated as a port
+# number, and the search skips busy ports rather than refusing them. No port above 65535 is probed.
 # A --port argument is refused: tilt takes the last --port it is given, so it would replace the port the script locked.
 # A bare argument that is all digits is refused too: `npm run up --port 9999` makes npm take --port and pass on 9999.
 # Other arguments go to tilt up unchanged, so npm arguments must come after `--`.
@@ -68,6 +72,11 @@ else
   echo "tilt-up.sh needs lockf or flock to hold a port, and neither is on PATH" >&2
   exit 1
 fi
+# A relative TILT_PORT_LOCK_DIR is the caller's, so make it absolute before the cd below moves the script to the repository root.
+case ${TILT_PORT_LOCK_DIR:-} in
+  ''|/*) ;;
+  *) TILT_PORT_LOCK_DIR=$PWD/$TILT_PORT_LOCK_DIR ;;
+esac
 cd "$(dirname "$0")/.."
 
 # Exits 1 unless $2 is a port number: digits only, no leading zero, from 1 to 65535. $1 names the variable in the message.

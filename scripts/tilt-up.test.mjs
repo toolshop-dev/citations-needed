@@ -151,11 +151,11 @@ setTimeout(() => process.exit(Number(process.env.FAKE_TILT_STATUS || 0)), 1000 *
 
 // Starts tilt-up.sh with args and resolves its result when it exits. The child handle lets a test send signals.
 // env is layered over the test environment, so it can override PATH or any TILT_ variable.
-function startScript({ tools, log = tools.log, args = [], env = {}, scriptPath = script }) {
+function startScript({ tools, log = tools.log, args = [], env = {}, scriptPath = script, cwd = root }) {
   const childEnv = { ...process.env, PATH: `${tools.bin}${path.delimiter}${process.env.PATH}`, CALLS_LOG: log, TILT_PORT_LOCK_DIR: tools.lockDir }
   for (const key of ['TILT_PORT', 'TILT_START_PORT', 'FAKE_TILT_HOLD', 'FAKE_TILT_STATUS', 'FAKE_TILT_LISTEN', 'FAKE_TILT_LISTEN_AFTER']) delete childEnv[key]
   Object.assign(childEnv, env)
-  const child = spawn(scriptPath, args, { cwd: root, env: childEnv })
+  const child = spawn(scriptPath, args, { cwd, env: childEnv })
   let stdout = ''
   let stderr = ''
   child.stdout.on('data', (chunk) => (stdout += chunk))
@@ -571,6 +571,25 @@ test('a search that reaches an unwritable lock file stops with a message naming 
   }
 })
 
+test('a relative TILT_PORT_LOCK_DIR is resolved from the caller\'s directory, not the repository root', async () => {
+  const tools = fakeTools()
+  const start = await freePort()
+  const caller = path.join(tools.dir, 'caller')
+  mkdirSync(caller)
+  // The script must not write under the repository root. If the root already has this directory, the test leaves it alone.
+  const stray = path.join(root, 'relative-locks')
+  const strayExisted = existsSync(stray)
+  try {
+    const result = await runScript({ tools, cwd: caller, env: { TILT_START_PORT: String(start), TILT_PORT_LOCK_DIR: 'relative-locks', PWD: caller } })
+    assert.equal(result.status, 0, result.stderr)
+    assert.equal(existsSync(path.join(caller, 'relative-locks', String(start))), true, 'the lock file must be under the caller\'s directory')
+    assert.equal(existsSync(path.join(stray, String(start))), false, 'the lock file must not be under the repository root')
+  } finally {
+    // Only the directory this test created in the repository root, if any.
+    if (!strayExisted) rmSync(stray, { recursive: true, force: true })
+  }
+})
+
 test('a bare all-digit argument, which npm run up passes on when --port is typed without --, is refused before any probe, lock or tilt call', async () => {
   const tools = fakeTools()
   const result = await runScript({ tools, args: ['9999'] })
@@ -646,6 +665,26 @@ printf 'tilt-stat-after %s\\n' "$(ps -o stat= -p $$)" >> "$CALLS_LOG"
   const state = /^tilt-stat-after (.*)$/m.exec(log)
   assert.ok(state, `tilt must write its state after reading stdin. Log: ${log}`)
   assert.doesNotMatch(state[1], /T/, `tilt must not be stopped, its state was "${state[1]}"`)
+})
+
+test('README "Running with Tilt" passes a port through npm with TILT_PORT, not --port', () => {
+  const text = readFileSync(readme, 'utf8')
+  const start = text.indexOf('\n## Running with Tilt\n')
+  const next = text.indexOf('\n## ', start + 1)
+  const section = text.slice(start, next === -1 ? undefined : next)
+  assert.match(section, /TILT_PORT=\S+ npm run up/, 'the section must show a port passed with TILT_PORT through npm run up')
+  // Within one sentence only: the step is one long line, and "the script refuses --port" may follow an npm run up mention.
+  assert.doesNotMatch(section, /npm run up[^\n.]*--port/, 'the section must not tell the reader to pass --port through npm')
+})
+
+test('README "Running with Tilt" does not say INT sent to the script alone is forwarded to Tilt', () => {
+  const text = readFileSync(readme, 'utf8')
+  const start = text.indexOf('\n## Running with Tilt\n')
+  const next = text.indexOf('\n## ', start + 1)
+  const section = text.slice(start, next === -1 ? undefined : next)
+  assert.doesNotMatch(section, /TERM, INT and HUP sent to the script are forwarded/)
+  assert.match(section, /Ctrl-C/, 'the section must say Ctrl-C from the terminal is what reaches Tilt for INT')
+  assert.match(section, /INT[^.\n]*(ignored|terminal)/, 'the section must say INT to the script alone is ignored, or that it comes from the terminal')
 })
 
 test('npm run up is the script, and the README tells readers to use it', () => {
