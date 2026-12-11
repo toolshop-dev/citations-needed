@@ -45,7 +45,7 @@ export function BookmarkDetail({
             <span aria-hidden="true"> ↗</span>
           </a>
         ) : (
-          <p className="font-heading text-lg font-semibold">{b.title}</p>
+          <p className="font-heading text-[30px] text-parchment-accent md:text-[39px]">{b.title}</p>
         )}
         <p className="text-xs text-parchment-muted-ink">{[b.authors, b.year].filter(Boolean).join(" · ")}</p>
         <p className="text-xs text-parchment-muted-ink">{accessText(b.access)}</p>

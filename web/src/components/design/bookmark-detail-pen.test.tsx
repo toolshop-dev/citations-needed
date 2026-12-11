@@ -39,4 +39,21 @@ describe('pen: bookmark detail title', () => {
     const glyph = link.querySelector('[aria-hidden="true"]')
     expect(glyph?.textContent).toContain('↗')
   })
+
+  it('a bookmark with no safe URL gets the same 30/39 px accent title', () => {
+    render(
+      <BookmarkDetail
+        bookmark={{ ...BOOKMARK_FIXTURE, passages: [], url: '' }}
+        onStatusChange={vi.fn()}
+        onAddNote={vi.fn()}
+        onDeleteNote={vi.fn()}
+        onRemove={vi.fn()}
+        onOpenBookmark={vi.fn()}
+      />,
+    )
+    const title = screen.getByText(BOOKMARK_FIXTURE.title)
+    expect(title.className).toContain('text-[30px]')
+    expect(title.className).toContain('md:text-[39px]')
+    expect(title.className).toContain('text-parchment-accent')
+  })
 })
