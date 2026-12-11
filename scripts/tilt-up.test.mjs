@@ -194,7 +194,7 @@ setTimeout(() => process.exit(Number(process.env.FAKE_TILT_STATUS || 0)), 1000 *
 // and kills the script and its tilt by pid, if the script has not exited within 30 seconds.
 function startScript({ tools, log = tools.log, args = [], env = {}, scriptPath = script, cwd = root }) {
   const childEnv = { ...process.env, PATH: `${tools.bin}${path.delimiter}${process.env.PATH}`, CALLS_LOG: log, TILT_PORT_LOCK_DIR: tools.lockDir }
-  for (const key of ['TILT_PORT', 'TILT_START_PORT', 'INIT_CWD', 'FAKE_TILT_HOLD', 'FAKE_TILT_STATUS', 'FAKE_TILT_LISTEN', 'FAKE_TILT_LISTEN_AFTER', 'FAKE_TILT_SHUTDOWN']) delete childEnv[key]
+  for (const key of ['TILT_PORT', 'TILT_START_PORT', 'INIT_CWD', 'npm_lifecycle_event', 'FAKE_TILT_HOLD', 'FAKE_TILT_STATUS', 'FAKE_TILT_LISTEN', 'FAKE_TILT_LISTEN_AFTER', 'FAKE_TILT_SHUTDOWN']) delete childEnv[key]
   Object.assign(childEnv, env)
   const child = spawn(scriptPath, args, { cwd, env: childEnv, detached: true })
   running.add(child)
@@ -537,14 +537,26 @@ test('README "Running with Tilt" does not say a bare tilt up always uses 10350',
   assert.match(section, /TILT_PORT[^\n]*environment/, 'the section must say a Tilt without --port takes TILT_PORT from its environment')
 })
 
-test('README "Running with Tilt" says npm arguments go after -- and shows a ps command that prints the environment', () => {
+test('README "Running with Tilt" says npm arguments go after --', () => {
   const text = readFileSync(readme, 'utf8')
   const start = text.indexOf('\n## Running with Tilt\n')
   const next = text.indexOf('\n## ', start + 1)
   const section = text.slice(start, next === -1 ? undefined : next)
   assert.match(section, /[Aa]rguments[^\n]*after `--`/, 'the section must say npm arguments come after --')
   assert.match(section, /npm run up -- --stream=false/)
-  assert.match(section, /ps -ewwp <pid>|ps eww -p <pid>/, 'the section must give a ps command that shows the environment')
+})
+
+test('README "Running with Tilt" finds a running Tilt\'s port with the lsof recipe, and no ps form that dumps every process', () => {
+  const text = readFileSync(readme, 'utf8')
+  const start = text.indexOf('\n## Running with Tilt\n')
+  const next = text.indexOf('\n## ', start + 1)
+  const section = text.slice(start, next === -1 ? undefined : next)
+  // Checked on macOS: this lsof line lists the Tilt that listens on 127.0.0.1:<port>.
+  assert.match(section, /lsof -nP -iTCP -sTCP:LISTEN \| grep tilt/, 'the section must give the lsof recipe that lists listening Tilts')
+  assert.match(section, /ps -axo pid,args \| grep '\[t\]ilt up'/, 'the section must give the ps recipe for a Tilt started by tilt-up.sh')
+  // On macOS -e means all processes, so `ps -ewwp <pid>` prints the whole process table, not one process.
+  assert.doesNotMatch(section, /ps -ewwp/, 'the section must not give ps -ewwp, which lists every process on macOS')
+  assert.doesNotMatch(section, /ps eww -p <pid>/, 'the section must not give a ps environment recipe that was not shown to work')
 })
 
 test('--port in the arguments is refused, and the message says to pass a port with TILT_PORT, before any probe, lock or tilt call', async () => {
@@ -642,7 +654,8 @@ test('a bare all-digit argument, which npm run up passes on when --port is typed
   assert.notEqual(result.status, 0, 'the script must exit non-zero')
   assert.match(result.stderr, /TILT_PORT=9999 npm run up/, 'the message must name the port fix: TILT_PORT')
   assert.match(result.stderr, /value of a tilt flag/, 'the message must name the tilt flag fix')
-  assert.match(result.stderr, /--webdev-port=9999/, 'the message must show a flag with its value joined')
+  assert.match(result.stderr, /join the flag and its value with =, for example --flag=N, where --flag is the flag you meant/, 'the message must say to join the flag and its value with = and show --flag=N for the flag the user meant')
+  assert.doesNotMatch(result.stderr, /--webdev-port/, 'the message must not hardcode a flag that was not typed')
   assert.match(result.stderr, /npm run up -- /, 'the message must say npm run up takes arguments after --')
   assert.equal(callsOf(tools.log), '', 'no probe and no tilt call')
   assert.equal(existsSync(tools.lockDir), false, 'no lock directory')
@@ -721,7 +734,7 @@ sys.exit(p.returncode if p.returncode >= 0 else 128)
 // the output. Like startScript, done kills the tree by pid if it has not finished within 30 seconds.
 function startTerminal({ tools, env = {}, command }) {
   const childEnv = { ...process.env, PATH: `${tools.bin}${path.delimiter}${process.env.PATH}`, CALLS_LOG: tools.log, TILT_PORT_LOCK_DIR: tools.lockDir }
-  for (const key of ['TILT_PORT', 'TILT_START_PORT', 'INIT_CWD', 'FAKE_TILT_HOLD', 'FAKE_TILT_STATUS', 'FAKE_TILT_LISTEN', 'FAKE_TILT_LISTEN_AFTER', 'FAKE_TILT_SHUTDOWN']) delete childEnv[key]
+  for (const key of ['TILT_PORT', 'TILT_START_PORT', 'INIT_CWD', 'npm_lifecycle_event', 'FAKE_TILT_HOLD', 'FAKE_TILT_STATUS', 'FAKE_TILT_LISTEN', 'FAKE_TILT_LISTEN_AFTER', 'FAKE_TILT_SHUTDOWN']) delete childEnv[key]
   Object.assign(childEnv, env)
   const bridge = spawn('python3', ['-I', '-c', PTY_BRIDGE, ...command], { cwd: root, env: childEnv, detached: true })
   running.add(bridge)
@@ -874,16 +887,30 @@ test('README "Running with Tilt" says --port overrides TILT_PORT, so a Tilt star
   assert.match(section, /--port[^\n]*overrides[^\n]*TILT_PORT/, 'the section must say --port overrides TILT_PORT')
 })
 
+test('a script run directly, with INIT_CWD inherited from an outer npm run, resolves a relative TILT_PORT_LOCK_DIR from PWD, not INIT_CWD', async () => {
+  const tools = fakeTools()
+  const start = await freePort()
+  const scratchPwd = path.join(tools.dir, 'pwd')
+  const outer = path.join(tools.dir, 'outer')
+  mkdirSync(scratchPwd)
+  mkdirSync(outer)
+  // No npm_lifecycle_event: this is a direct run, so INIT_CWD is not npm's and the caller's directory is PWD.
+  const result = await runScript({ tools, cwd: scratchPwd, env: { TILT_START_PORT: String(start), TILT_PORT_LOCK_DIR: 'relative-locks', INIT_CWD: outer, PWD: scratchPwd } })
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(existsSync(path.join(scratchPwd, 'relative-locks', String(start))), true, 'the lock file must be under PWD')
+  assert.equal(existsSync(path.join(outer, 'relative-locks')), false, 'the lock must not be under INIT_CWD when npm did not run the script')
+})
+
 test('a relative TILT_PORT_LOCK_DIR run through npm is resolved from INIT_CWD, where npm was run, not from the repository root', async () => {
   const tools = fakeTools()
   const start = await freePort()
   const caller = path.join(tools.dir, 'caller')
   mkdirSync(caller)
-  // npm runs the script from the repository root (PWD) and sets INIT_CWD to the directory the user ran npm in.
+  // npm runs the script from the repository root (PWD), sets npm_lifecycle_event, and sets INIT_CWD to the directory the user ran npm in.
   const stray = path.join(root, 'relative-locks')
   const strayExisted = existsSync(stray)
   try {
-    const result = await runScript({ tools, env: { TILT_START_PORT: String(start), TILT_PORT_LOCK_DIR: 'relative-locks', INIT_CWD: caller, PWD: root } })
+    const result = await runScript({ tools, env: { TILT_START_PORT: String(start), TILT_PORT_LOCK_DIR: 'relative-locks', INIT_CWD: caller, PWD: root, npm_lifecycle_event: 'up' } })
     assert.equal(result.status, 0, result.stderr)
     assert.equal(existsSync(path.join(caller, 'relative-locks', String(start))), true, 'the lock file must be under INIT_CWD')
     assert.equal(existsSync(path.join(stray, String(start))), false, 'the lock file must not be under the repository root')

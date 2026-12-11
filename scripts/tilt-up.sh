@@ -56,7 +56,7 @@ for arg in "$@"; do
       ;;
     ''|*[!0-9]*) ;;
     *)
-      echo "tilt-up.sh: a bare number '$arg' is refused. If it is a port, set TILT_PORT: TILT_PORT=$arg npm run up. If it is the value of a tilt flag, write the flag with its value joined, for example --webdev-port=$arg, after --: npm run up -- --webdev-port=$arg. npm run up takes arguments after --, for example npm run up -- --stream=false" >&2
+      echo "tilt-up.sh: a bare number '$arg' is refused. If it is a port, set TILT_PORT: TILT_PORT=$arg npm run up. If it is the value of a tilt flag, join the flag and its value with =, for example --flag=N, where --flag is the flag you meant, after --: npm run up -- --flag=N. npm run up takes arguments after --, for example npm run up -- --stream=false" >&2
       exit 1
       ;;
   esac
@@ -80,11 +80,18 @@ else
   exit 1
 fi
 # A relative TILT_PORT_LOCK_DIR is the caller's, so make it absolute before the cd below moves the script to the repository root.
-# npm runs the script from the repository root and sets INIT_CWD to the directory npm was run in, so that is the caller's
-# directory when it is set. Otherwise the caller's directory is $PWD.
+# npm runs the script from the repository root, sets npm_lifecycle_event, and sets INIT_CWD to the directory npm was run in,
+# so under npm that is the caller's directory. A direct run may inherit INIT_CWD from an outer npm run, so INIT_CWD is used
+# only when npm_lifecycle_event is set. Otherwise the caller's directory is $PWD.
 case ${TILT_PORT_LOCK_DIR:-} in
   ''|/*) ;;
-  *) TILT_PORT_LOCK_DIR=${INIT_CWD:-$PWD}/$TILT_PORT_LOCK_DIR ;;
+  *)
+    caller=$PWD
+    if [ -n "${npm_lifecycle_event:-}" ]; then
+      caller=${INIT_CWD:-$PWD}
+    fi
+    TILT_PORT_LOCK_DIR=$caller/$TILT_PORT_LOCK_DIR
+    ;;
 esac
 cd "$(dirname "$0")/.."
 
