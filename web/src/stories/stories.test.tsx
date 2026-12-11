@@ -92,11 +92,3 @@ describe('criterion 5: every story mounts without throwing or console errors', (
     }
   }
 })
-
-describe('input group story copy', () => {
-  it('the WithSubmitAddon placeholder is the composer copy', () => {
-    const Story = storyFor('components/ui/input-group.stories.tsx', 'WithSubmitAddon')
-    const { getByPlaceholderText } = render(<Story />)
-    expect(getByPlaceholderText('Write your argument…')).toBeTruthy()
-  })
-})

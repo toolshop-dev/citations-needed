@@ -1,6 +1,7 @@
 #!/bin/sh
-# Runs Storybook on the first free port from 6006 up, and points storybook.<name> at that port through Portless.
-# The name is the first argument, for example citations-needed or wP.citations-needed (Tilt passes it, see Tiltfile).
+# Runs Storybook on the first free port from 6006 up, and points the Portless name at that port.
+# The name is the first argument and is registered as given, so it is the full name: storybook.citations-needed for the
+# main checkout or wP.storybook.citations-needed for worker wP (Tilt passes it, see Tiltfile). No prefix is added.
 # The alias is registered only once this checkout's own Storybook owns the port, so a second checkout that picked the
 # same port at the same moment leaves no alias rather than one that serves the other checkout's Storybook.
 # With no name, Storybook still runs on the free port, but no Portless alias is registered.
@@ -90,12 +91,12 @@ until own_port; do
   fi
   if ! kill -0 "$child" 2>/dev/null; then
     wait "$child" 2>/dev/null || true
-    echo "Storybook exited before it listened on 127.0.0.1:$port, so storybook.$name was not registered" >&2
+    echo "Storybook exited before it listened on 127.0.0.1:$port, so $name was not registered" >&2
     exit 1
   fi
   if [ "$waited" -ge "$timeout" ]; then
     stop_child
-    echo "Storybook did not listen on 127.0.0.1:$port within ${timeout}s, so storybook.$name was not registered" >&2
+    echo "Storybook did not listen on 127.0.0.1:$port within ${timeout}s, so $name was not registered" >&2
     exit 1
   fi
   sleep 1
@@ -104,10 +105,10 @@ done
 if [ -n "$signalled" ]; then
   wait_for_child
 fi
-if ! portless alias "storybook.$name" "$port"; then
-  echo "portless alias storybook.$name $port failed, so Storybook was stopped" >&2
+if ! portless alias "$name" "$port"; then
+  echo "portless alias $name $port failed, so Storybook was stopped" >&2
   stop_child
   exit 1
 fi
-echo "storybook.$name.localhost -> 127.0.0.1:$port"
+echo "$name.localhost -> 127.0.0.1:$port"
 wait_for_child

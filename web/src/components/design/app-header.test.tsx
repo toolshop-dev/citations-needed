@@ -8,9 +8,10 @@ describe("AppHeader brand", () => {
   it("renders the brand in Newsreader 24 px semibold, preceded by a book icon", () => {
     render(<AppHeader variant="desktop" bookmarkCount={0} />)
     const brand = screen.getByRole("link", { name: /Citations Needed/ })
-    expect(brand.className).toContain("font-heading")
-    expect(brand.className).toContain("text-2xl")
-    expect(brand.className).toContain("font-semibold")
+    const name = brand.querySelector("span")
+    expect(name?.className).toContain("font-heading")
+    expect(name?.className).toContain("text-[24px]")
+    expect(name?.className).toContain("font-semibold")
     const icon = brand.querySelector("svg")
     expect(icon).not.toBeNull()
     expect(icon?.getAttribute("class")).toContain("size-[18px]")

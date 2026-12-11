@@ -91,7 +91,7 @@ export function DesignSystemPage() {
         <div className="flex w-full flex-col gap-4">
           <NoteInput />
           <InputGroup className="!h-11 !bg-card rounded-[var(--radius)] border-border">
-            <InputGroupInput placeholder="Write your argument…" />
+            <InputGroupInput placeholder="Paste or describe an argument. Ramble if you like." />
             <InputGroupAddon align="inline-end">
               <SubmitButton disabled />
             </InputGroupAddon>

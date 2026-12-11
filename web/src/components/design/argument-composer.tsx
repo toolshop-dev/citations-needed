@@ -1,10 +1,9 @@
-import { useId, useState, type KeyboardEvent } from "react"
+import { useId, useRef, useState, type KeyboardEvent, type MouseEvent } from "react"
 import { Textarea } from "@/components/ui/textarea"
 import { SubmitButton } from "@/components/design/submit-button"
 import { cn } from "@/lib/utils"
 
-export const COMPOSER_PLACEHOLDER = "Write your argument…"
-const HELPER_TEXT = "Paste or describe an argument. Rough is fine."
+export const COMPOSER_PLACEHOLDER = "Paste or describe an argument. Ramble if you like."
 const EMPTY_MESSAGE = "Write something first."
 
 export type ArgumentComposerProps = {
@@ -17,7 +16,22 @@ export function ArgumentComposer({ onSubmit, className }: ArgumentComposerProps)
   const [text, setText] = useState("")
   const [error, setError] = useState<string | null>(null)
   const errorId = useId()
+  const textRef = useRef<HTMLTextAreaElement>(null)
   const isEmpty = text.trim().length === 0
+
+  // A click on the card (padding, the empty space beside the button, or the disabled button's
+  // area, which passes clicks through) focuses the text. The caret goes to the end unless the
+  // user already has a selection there, such as a drag that ended on the card.
+  const focusText = (e: MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement
+    if (target.closest("button") || target === textRef.current) return
+    const box = textRef.current
+    if (!box) return
+    box.focus()
+    if (box.selectionStart === box.selectionEnd) {
+      box.setSelectionRange(box.value.length, box.value.length)
+    }
+  }
 
   const submit = () => {
     if (isEmpty) {
@@ -39,8 +53,14 @@ export function ArgumentComposer({ onSubmit, className }: ArgumentComposerProps)
 
   return (
     <div className={cn("flex w-full flex-col gap-1.5", className)}>
-      <div className="flex items-end gap-2 rounded-[var(--radius)] border border-border bg-card p-2">
+      <div
+        data-slot="argument-composer"
+        data-invalid={error ? "true" : undefined}
+        onClick={focusText}
+        className="flex cursor-text flex-col gap-3 rounded-[7px] border border-parchment-rule bg-parchment-sheet px-4 pt-4 pb-3 focus-within:border-parchment-accent focus-within:ring-1 focus-within:ring-inset focus-within:ring-parchment-accent data-[invalid=true]:border-parchment-destructive-ink"
+      >
         <Textarea
+          ref={textRef}
           value={text}
           placeholder={COMPOSER_PLACEHOLDER}
           aria-describedby={error ? errorId : undefined}
@@ -50,13 +70,14 @@ export function ArgumentComposer({ onSubmit, className }: ArgumentComposerProps)
             if (error) setError(null)
           }}
           onKeyDown={onKeyDown}
-          className="max-h-48 min-h-11 flex-1 overflow-y-auto border-0 bg-transparent px-1 py-2 text-[15px] text-parchment-ink placeholder:text-parchment-muted-ink focus-visible:ring-0"
+          className="field-sizing-content max-h-48 min-h-11 w-full resize-none overflow-y-auto border-0 bg-transparent p-0 text-base leading-[1.46] text-parchment-ink placeholder:text-parchment-muted-ink focus-visible:border-0 focus-visible:ring-0 aria-invalid:border-0 aria-invalid:ring-0 md:text-base dark:bg-transparent"
         />
-        <SubmitButton disabled={isEmpty} onClick={submit} />
+        <div data-slot="composer-actions" className="flex items-center justify-end gap-2">
+          <SubmitButton disabled={isEmpty} onClick={submit} />
+        </div>
       </div>
-      <p className="text-[14px] text-parchment-muted-ink">{HELPER_TEXT}</p>
       {error && (
-        <p id={errorId} role="alert" className="text-xs text-parchment-destructive-ink">
+        <p id={errorId} role="alert" className="text-[13px] text-parchment-destructive-ink">
           {error}
         </p>
       )}
