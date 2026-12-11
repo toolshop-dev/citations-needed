@@ -15,8 +15,8 @@
 # the lock, and a Tilt still listening on the port is then refused by the probe, which is the guarantee that matters.
 # Why the probe plus the lock is enough: the script holds a port's lock from before it starts its Tilt until the script
 # exits, and the script exits after its Tilt has. A later run therefore either finds the port listening on the probe, or
-# finds the lock taken. The probe is still needed for a Tilt that this script did not start. The window that remains is a
-# Tilt started without this script (for example a bare `tilt up` on 10350) that has not yet bound its port when the probe
+# finds the lock taken. The probe is still needed for a Tilt that this script did not start. The window that remains for a
+# Tilt this script did not start is a Tilt started without this script (for example a bare `tilt up` on 10350) that has not yet bound its port when the probe
 # runs: the probe sees nothing, and no lock exists for it. A Tilt that binds only ::1 is not seen by the probe either. A
 # second Tilt on the same port then fails to bind.
 # A second window the lock cannot close: the script is killed after its Tilt starts but before the Tilt binds its port. The
@@ -31,7 +31,7 @@
 # ignored, and a shell cannot re-enable it, so forwarded INT reaches only a Tilt that installs an INT handler, as Tilt
 # does. The script waits for Tilt and exits with its status.
 # TILT_PORT, when set, is used instead of the search. It is refused if it is not a port number, if something already
-# listens on it, or if another run holds it. TILT_START_PORT is checked the same way. No port above 65535 is probed.
+# listens on it, if another run holds it, or if its lock file cannot be written. TILT_START_PORT is checked the same way. No port above 65535 is probed.
 # A --port argument is refused: tilt takes the last --port it is given, so it would replace the port the script locked.
 # A bare argument that is all digits is refused too: `npm run up --port 9999` makes npm take --port and pass on 9999.
 # Other arguments go to tilt up unchanged, so npm arguments must come after `--`.
