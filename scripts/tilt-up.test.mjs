@@ -89,8 +89,10 @@ function isAlive(pid) {
 }
 
 // A bin directory with a fake tilt and an nc wrapper, and a lock directory for the script.
-// The fake tilt traps TERM, INT and HUP, and on each one appends "signal <NAME>" to CALLS_LOG and exits. It then appends
-// its arguments to CALLS_LOG, echoes TILT-STARTED to stdout, sleeps FAKE_TILT_HOLD seconds (default 0), and exits with
+// The fake tilt is a node script that handles TERM, INT and HUP, and on each one appends "signal <NAME>" to CALLS_LOG and
+// exits. A shell fake cannot do this: a background job of a non-interactive sh starts with INT ignored, and a shell cannot
+// install a handler for an ignored signal, while Tilt (written in Go) installs one. The fake tilt otherwise appends its
+// arguments to CALLS_LOG, echoes TILT-STARTED to stdout, exits after FAKE_TILT_HOLD seconds (default 0) with
 // FAKE_TILT_STATUS (default 0). The fake nc appends each probe to CALLS_LOG, then runs the real nc, so a test can see
 // when the script probes.
 function fakeTools() {
@@ -98,19 +100,25 @@ function fakeTools() {
   const bin = path.join(dir, 'bin')
   mkdirSync(bin)
   const bodies = {
-    tilt: `trap 'printf "signal TERM\\n" >> "$CALLS_LOG"; exit 143' TERM
-trap 'printf "signal INT\\n" >> "$CALLS_LOG"; exit 130' INT
-trap 'printf "signal HUP\\n" >> "$CALLS_LOG"; exit 129' HUP
-printf 'tilt %s\\n' "$*" >> "$CALLS_LOG"
-echo TILT-STARTED
-sleep "\${FAKE_TILT_HOLD:-0}"
-exit "\${FAKE_TILT_STATUS:-0}"
+    tilt: `#!${process.execPath}
+const fs = require('node:fs')
+const codes = { TERM: 143, INT: 130, HUP: 129 }
+// Each signal gets a handler, as Tilt's signal.Notify installs one even for a signal that was ignored on entry.
+for (const name of Object.keys(codes)) {
+  process.on('SIG' + name, () => {
+    fs.appendFileSync(process.env.CALLS_LOG, 'signal ' + name + '\\n')
+    process.exit(codes[name])
+  })
+}
+fs.appendFileSync(process.env.CALLS_LOG, 'tilt ' + process.argv.slice(2).join(' ') + '\\n')
+fs.writeSync(1, 'TILT-STARTED\\n')
+setTimeout(() => process.exit(Number(process.env.FAKE_TILT_STATUS || 0)), 1000 * Number(process.env.FAKE_TILT_HOLD || 0))
 `,
-    nc: `printf 'nc %s\\n' "$*" >> "$CALLS_LOG"\nexec '${realNc}' "$@"\n`,
+    nc: `#!/bin/sh\nprintf 'nc %s\\n' "$*" >> "$CALLS_LOG"\nexec '${realNc}' "$@"\n`,
   }
   for (const [name, body] of Object.entries(bodies)) {
     const file = path.join(bin, name)
-    writeFileSync(file, `#!/bin/sh\n${body}`)
+    writeFileSync(file, body)
     chmodSync(file, 0o755)
   }
   return { bin, log: path.join(dir, 'calls.log'), lockDir: path.join(dir, 'locks'), dir }
@@ -447,4 +455,47 @@ test('the search never probes or hands out a port above 65535', async () => {
   } finally {
     await busy.close()
   }
+})
+
+// True when script(1), which runs a command under a pseudo-terminal, is on PATH. The terminal test is skipped without it.
+const hasScript = spawnSync('/bin/sh', ['-c', 'command -v script'], { encoding: 'utf8' }).status === 0
+
+test('under a terminal, tilt-up.sh leaves Tilt running and gives it the terminal as stdin', { skip: hasScript ? false : 'script(1) is not on PATH' }, async () => {
+  const tools = fakeTools()
+  const start = await freePort()
+  // A bash fake tilt, since it reads stdin with a timeout. It records its pid, whether stdin is a terminal, and its own
+  // state (ps stat) before and after a read from stdin. A Tilt stopped by SIGTTIN never reaches the state-after line.
+  writeFileSync(path.join(tools.bin, 'tilt'), `#!/bin/bash
+printf 'tilt-pid %s\\n' "$$" >> "$CALLS_LOG"
+printf 'tilt-tty %s\\n' "$([ -t 0 ] && echo yes || echo no)" >> "$CALLS_LOG"
+printf 'tilt-stat-before %s\\n' "$(ps -o stat= -p $$)" >> "$CALLS_LOG"
+read -t 2 x || true
+printf 'tilt-stat-after %s\\n' "$(ps -o stat= -p $$)" >> "$CALLS_LOG"
+`)
+  chmodSync(path.join(tools.bin, 'tilt'), 0o755)
+  const env = { ...process.env, PATH: `${tools.bin}${path.delimiter}${process.env.PATH}`, CALLS_LOG: tools.log, TILT_PORT_LOCK_DIR: tools.lockDir, TILT_START_PORT: String(start) }
+  for (const key of ['TILT_PORT', 'FAKE_TILT_HOLD', 'FAKE_TILT_STATUS']) delete env[key]
+  // script(1) needs a terminal or /dev/null as stdin, not a pipe, so stdin is /dev/null here.
+  const child = spawn('script', ['-q', '/dev/null', '/bin/sh', script], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] })
+  child.stdout.on('data', () => {})
+  child.stderr.on('data', () => {})
+  const exited = new Promise((resolve) => child.on('exit', resolve))
+  let timer
+  let stuckState = ''
+  const timedOut = await Promise.race([exited.then(() => false), new Promise((resolve) => { timer = setTimeout(() => resolve(true), 15000) })])
+  clearTimeout(timer)
+  if (timedOut) {
+    // Stop the stuck run ourselves, so the test does not leave processes behind. Only the fake tilt and script started here.
+    const pid = /^tilt-pid (\d+)$/m.exec(callsOf(tools.log))?.[1]
+    if (pid) stuckState = spawnSync('ps', ['-o', 'stat=', '-p', pid], { encoding: 'utf8' }).stdout.trim()
+    if (pid) process.kill(Number(pid), 'SIGKILL')
+    child.kill('SIGKILL')
+    await exited
+  }
+  const log = callsOf(tools.log)
+  assert.equal(timedOut, false, `tilt-up.sh must finish, and it hung with tilt in state "${stuckState}" (T is stopped). Log: ${log}`)
+  assert.match(log, /^tilt-tty yes$/m, 'tilt must have the terminal as its stdin')
+  const state = /^tilt-stat-after (.*)$/m.exec(log)
+  assert.ok(state, `tilt must write its state after reading stdin. Log: ${log}`)
+  assert.doesNotMatch(state[1], /T/, `tilt must not be stopped, its state was "${state[1]}"`)
 })

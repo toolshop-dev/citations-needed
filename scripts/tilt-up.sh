@@ -13,9 +13,13 @@
 # seen dead, so a stuck reclaim lock blocks other runs for that long only. A run killed (by SIGKILL, which no trap
 # sees) between taking a gate and releasing it leaves the gate directory behind; remove it by hand, or the reclaim
 # lock of that dead pid is never cleared.
-# Tilt runs as a background child with job control on, as storybook.sh does. TERM, INT and HUP sent to this script are
-# forwarded to Tilt, and the script waits for Tilt and exits with its status. The EXIT trap removes this run's lock once
-# Tilt has exited.
+# Tilt runs as a background child in this script's own process group, with no job control (set -m), so Tilt can read
+# the terminal. With job control Tilt would be in a group of its own, which the terminal treats as background: a read
+# from the terminal stops it with SIGTTIN. Tilt's stdin is this script's (<&0), because a background job of a
+# non-interactive sh otherwise gets /dev/null. Ctrl-C reaches Tilt through the terminal's foreground group. TERM, INT and
+# HUP sent to this script alone are forwarded to Tilt by pid. A non-interactive sh starts a background job with INT
+# ignored, and a shell cannot re-enable it, so forwarded INT reaches only a Tilt that installs an INT handler, as Tilt
+# does. The script waits for Tilt and exits with its status. The EXIT trap removes this run's lock once Tilt has exited.
 # TILT_PORT, when set, is used instead of the search. It is refused if it is not a port number, if something already
 # listens on it, or if another run holds it. TILT_START_PORT is checked the same way. No port above 65535 is probed.
 # A --port argument is refused: tilt takes the last --port it is given, so it would replace the port the script locked.
@@ -235,9 +239,7 @@ echo "Tilt UI: http://localhost:$port"
 trap 'forward TERM' TERM
 trap 'forward INT' INT
 trap 'forward HUP' HUP
-# Job control gives the background job default signal handling (a plain background job ignores INT), so INT reaches it.
-set -m
-tilt up --port "$port" "$@" &
+tilt up --port "$port" "$@" <&0 &
 child=$!
 # A trapped signal ends a wait early, while Tilt is still up, so keep waiting until Tilt has really exited.
 while :; do
