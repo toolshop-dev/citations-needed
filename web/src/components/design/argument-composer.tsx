@@ -19,15 +19,18 @@ export function ArgumentComposer({ onSubmit, className }: ArgumentComposerProps)
   const textRef = useRef<HTMLTextAreaElement>(null)
   const isEmpty = text.trim().length === 0
 
-  // A click anywhere on the card (padding, or the empty space beside the button) focuses the
-  // text, with the caret at the end. Buttons keep their own click; the text already has focus.
+  // A click on the card (padding, the empty space beside the button, or the disabled button's
+  // area, which passes clicks through) focuses the text. The caret goes to the end unless the
+  // user already has a selection there, such as a drag that ended on the card.
   const focusText = (e: MouseEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement
     if (target.closest("button") || target === textRef.current) return
     const box = textRef.current
     if (!box) return
     box.focus()
-    box.setSelectionRange(box.value.length, box.value.length)
+    if (box.selectionStart === box.selectionEnd) {
+      box.setSelectionRange(box.value.length, box.value.length)
+    }
   }
 
   const submit = () => {

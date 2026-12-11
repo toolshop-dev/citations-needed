@@ -221,3 +221,16 @@ describe("click targets: the whole composer focuses the text", () => {
     expect(document.activeElement).not.toBe(box)
   })
 })
+
+describe("click targets: a drag-selection in the text survives the card click", () => {
+  it("a click on the card keeps the text selection a drag made", () => {
+    const { container } = render(<ArgumentComposer onSubmit={vi.fn()} />)
+    const card = container.querySelector('[data-slot="argument-composer"]') as HTMLElement
+    const box = screen.getByRole("textbox") as HTMLTextAreaElement
+    fireEvent.change(box, { target: { value: "Cities should charge drivers" } })
+    box.setSelectionRange(0, 6)
+    fireEvent.click(card)
+    expect(box.selectionStart).toBe(0)
+    expect(box.selectionEnd).toBe(6)
+  })
+})
