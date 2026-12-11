@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { EvidenceBadge } from '@/components/design/evidence-badge'
 import { EVIDENCE_TYPES, type EvidenceType } from '@/lib/claims'
+import { phoneWidth, phonePreview } from '@/stories/phone-width'
 
 // The order of the pen's Evidence badge variants, which differs from lib/claims.
 const PEN_ORDER: EvidenceType[] = ['statistic', 'source', 'counter', 'logic-gap', 'assumption', 'holds']
@@ -33,3 +34,6 @@ export const CounterArgument: Story = { args: { evidence: 'counter' } }
 export const LogicGap: Story = { args: { evidence: 'logic-gap' } }
 export const Assumption: Story = { args: { evidence: 'assumption' } }
 export const HoldsAsStated: Story = { args: { evidence: 'holds' } }
+
+// Phone width (390 px): the same story in the narrow layout.
+export const Phone: Story = { decorators: [phoneWidth], parameters: phonePreview }

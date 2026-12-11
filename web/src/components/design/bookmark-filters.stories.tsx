@@ -1,6 +1,7 @@
 import { fn } from 'storybook/test'
 import type { Meta, StoryObj } from '@storybook/react'
 import { BookmarkFilters, NO_FILTERS } from '@/components/design/bookmark-filters'
+import { phoneWidth, phonePreview } from '@/stories/phone-width'
 
 const meta = {
   title: 'Design/BookmarkFilters',
@@ -24,3 +25,6 @@ export const Default: Story = {}
 export const Filtered: Story = {
   args: { value: { argument: 'Policy reform', claim: 'all', evidenceType: 'Trial', savedDate: '30' } },
 }
+
+// Phone width (390 px): the same story in the narrow layout.
+export const Phone: Story = { decorators: [phoneWidth], parameters: phonePreview }

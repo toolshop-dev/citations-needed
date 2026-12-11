@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { SourceArgumentCard } from '@/components/design/source-argument-card'
+import { phoneWidth, phonePreview } from '@/stories/phone-width'
 
 const LONG_TEXT =
   'Cities should build more housing. When supply is short, rents rise faster than wages, and families move out to places with longer commutes. ' +
@@ -24,3 +25,6 @@ type Story = StoryObj<typeof meta>
 export const Collapsed: Story = {}
 export const Expanded: Story = { args: { defaultExpanded: true } }
 export const Structuring: Story = { args: { structuring: true } }
+
+// Phone width (390 px): the same story in the narrow layout.
+export const Phone: Story = { decorators: [phoneWidth], parameters: phonePreview }

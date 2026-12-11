@@ -1,4 +1,3 @@
-import { X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { SHOW_DEBUG_SOURCES } from "@/lib/debug"
 
@@ -27,8 +26,8 @@ export function ReadingToolbar({ onSearchAgain, onSearchAgainWithoutCache, onClo
           ← Back to claims
         </Button>
       ) : (
-        <Button variant="ghost" aria-label="Close reading" data-close-reading onClick={onClose}>
-          <X />
+        <Button variant="ghost" data-close-reading onClick={onClose} className="text-parchment-accent">
+          × Close
         </Button>
       )}
     </div>

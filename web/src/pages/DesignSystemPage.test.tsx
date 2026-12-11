@@ -18,7 +18,7 @@ describe("criterion 11: DesignSystemPage sections", () => {
     const arguments04 = screen.getByRole("heading", { name: "04 / Arguments" }).closest("section") as HTMLElement
     expect(arguments04).toBeTruthy()
     expect(within(arguments04).getByText("Cities should build more housing")).toBeTruthy()
-    expect(within(arguments04).getByPlaceholderText("Paste or describe an argument. Ramble if you like.")).toBeTruthy()
+    expect(within(arguments04).getByPlaceholderText("Write your argument…")).toBeTruthy()
 
     const tree05 = screen.getByRole("heading", { name: "05 / Claim tree" }).closest("section") as HTMLElement
     expect(tree05.querySelector('[data-slot="claim-tree"]')).not.toBeNull()

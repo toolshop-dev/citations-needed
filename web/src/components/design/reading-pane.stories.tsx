@@ -2,6 +2,7 @@ import { fn } from 'storybook/test'
 import type { Meta, StoryObj } from '@storybook/react'
 import { ReadingPane } from '@/components/design/reading-pane'
 import type { ReadingResult } from '@/components/design/reading-result'
+import { phonePreview } from '@/stories/phone-width'
 
 const result = (id: string, title: string, overrides: Partial<ReadingResult> = {}): ReadingResult => ({
   id,
@@ -81,5 +82,6 @@ export const Error: Story = {
   },
 }
 export const Phone: Story = {
+  parameters: phonePreview,
   args: { presentation: 'dialog' },
 }

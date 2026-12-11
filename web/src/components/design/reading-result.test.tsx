@@ -42,12 +42,10 @@ describe('criterion 12: result title', () => {
     expect(screen.queryByText('Ferry emissions study')).not.toBeNull()
   })
 
-  // Deliberate deviation from the pen: a link must not rely on colour alone (WCAG 1.4.1), so the underline is static.
-  it('underlines the title link statically', () => {
+  it('does not underline the title link (pen: Work title has no underline)', () => {
     renderCard(makeResult())
     const link = screen.getByRole('link', { name: 'Ferry emissions study' })
-    expect(link.classList).toContain('underline')
-    expect(link.classList).toContain('underline-offset-2')
+    expect(link.classList).not.toContain('underline')
   })
 })
 
@@ -96,18 +94,38 @@ describe('criterion 15: also surfaced for', () => {
 })
 
 describe('criterion 16: bookmark action', () => {
-  it('an unsaved result shows Bookmark, and activating it calls onToggleBookmark with the id', () => {
+  it('an unsaved result shows the bookmark icon button, and activating it calls onToggleBookmark with the id', () => {
     const onToggleBookmark = renderCard(makeResult({ saved: false }))
-    fireEvent.click(screen.getByRole('button', { name: 'Bookmark' }))
+    const toggle = screen.getByRole('button', { name: 'Bookmark: Ferry emissions study' })
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+    expect(toggle.querySelector('svg')).not.toBeNull()
+    expect(toggle.textContent).toBe('')
+    fireEvent.click(toggle)
     expect(onToggleBookmark).toHaveBeenCalledWith('w1')
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('a saved result shows Bookmarked (remove) with no dialog opened', () => {
+  it('a saved result shows the pressed bookmark icon button, and activating it removes the bookmark', () => {
     const onToggleBookmark = renderCard(makeResult({ saved: true }))
-    fireEvent.click(screen.getByRole('button', { name: 'Bookmarked (remove)' }))
+    const toggle = screen.getByRole('button', { name: 'Remove bookmark: Ferry emissions study' })
+    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(toggle)
     expect(onToggleBookmark).toHaveBeenCalledWith('w1')
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('pen: Reading saved on a saved result', () => {
+  it('a saved result shows Reading saved at 12 px in muted ink', () => {
+    renderCard(makeResult({ saved: true }))
+    const marker = screen.getByText('Reading saved')
+    expect(marker.className).toContain('text-xs')
+    expect(marker.className).toContain('text-parchment-muted-ink')
+  })
+
+  it('an unsaved result does not show Reading saved', () => {
+    renderCard(makeResult({ saved: false }))
+    expect(screen.queryByText('Reading saved')).toBeNull()
   })
 })
 

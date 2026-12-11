@@ -149,7 +149,7 @@ describe("B2: the structure stage's source on the argument view", () => {
 })
 
 describe("criterion 12: claim tree", () => {
-  it("shows Find reading only on flagged claims, and Reading saved where a reading exists", async () => {
+  it("shows Find reading only on flagged claims, and no saved marker on the claim row", async () => {
     renderApp("#/arguments/7", { "GET /api/arguments/:id": () => json(ARGUMENT) })
     await within(await claimsRegion()).findByText("Coffee improves focus.")
     const findButtons = screen.getAllByRole("button", { name: "Find reading →" })
@@ -157,7 +157,8 @@ describe("criterion 12: claim tree", () => {
     const holds = screen.getByText("Coffee is a drink.").closest("[data-slot='claim-row']")!
     expect(within(holds as HTMLElement).queryByRole("button", { name: "Find reading →" })).toBeNull()
     const saved = screen.getByText("Dose matters.").closest("[data-slot='claim-row']") as HTMLElement
-    expect(within(saved).getByText("Reading saved")).toBeTruthy()
+    expect(within(saved).getByRole("button", { name: "Find reading →" })).toBeTruthy()
+    expect(within(saved).queryByText("Reading saved")).toBeNull()
   })
 
   it("shows every claim at one level, with no sub-claim control", async () => {

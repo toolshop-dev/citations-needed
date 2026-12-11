@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { phoneWidth, phonePreview } from '@/stories/phone-width'
 
 // Styled as on the Design System page: ink background, sheet text.
 function TooltipDemo({ triggerLabel, content, defaultOpen }: { triggerLabel: string; content: string; defaultOpen: boolean }) {
@@ -25,3 +26,6 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
+
+// Phone width (390 px): the same story in the narrow layout.
+export const Phone: Story = { decorators: [phoneWidth], parameters: phonePreview }

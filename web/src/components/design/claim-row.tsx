@@ -12,7 +12,6 @@ export type ClaimRowProps = {
   state: ClaimRowState
   note?: string
   recency?: Recency
-  readingSaved?: boolean
   onFindReading?: () => void
   className?: string
 }
@@ -24,7 +23,6 @@ export function ClaimRow({
   state,
   note,
   recency,
-  readingSaved = false,
   onFindReading,
   className,
 }: ClaimRowProps) {
@@ -38,7 +36,7 @@ export function ClaimRow({
       data-state={state}
       className={cn(
         "flex flex-col gap-2 rounded-[var(--radius)] border border-border bg-card px-4 py-3",
-        state === "selected" && "bg-parchment-selected-wash",
+        state === "selected" && "border-l-[3px] border-l-parchment-accent bg-parchment-active-wash",
         className,
       )}
     >
@@ -58,7 +56,6 @@ export function ClaimRow({
             </Button>
           )
         )}
-        {readingSaved && <span className="text-xs text-parchment-positive-ink">Reading saved</span>}
       </div>
     </div>
   )

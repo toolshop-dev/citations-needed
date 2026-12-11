@@ -91,7 +91,7 @@ function PaneBody({
     <div className="flex flex-col gap-3 p-4">
       <header className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[12px] font-semibold uppercase tracking-wide text-parchment-muted-ink">Reading</p>
+          <p className="text-[11px] font-bold uppercase tracking-wide text-parchment-accent">READING</p>
           <ReadingToolbar
             onSearchAgain={onSearchAgain}
             onSearchAgainWithoutCache={onSearchAgainWithoutCache}

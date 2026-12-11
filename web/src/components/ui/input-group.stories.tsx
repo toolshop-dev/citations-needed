@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { SubmitButton } from '@/components/design/submit-button'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import { phoneWidth, phonePreview } from '@/stories/phone-width'
 
 // Same overrides as the Design System page: fixed height and card background.
 function InputGroupWithSubmit({
@@ -24,7 +25,7 @@ const meta = {
   title: 'UI/InputGroup',
   component: InputGroupWithSubmit,
   args: {
-    placeholder: 'Paste or describe an argument. Ramble if you like.',
+    placeholder: 'Write your argument…',
     submitDisabled: true,
   },
   argTypes: { submitDisabled: { control: 'boolean' } },
@@ -34,3 +35,6 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const WithSubmitAddon: Story = {}
+
+// Phone width (390 px): the same story in the narrow layout.
+export const Phone: Story = { decorators: [phoneWidth], parameters: phonePreview }

@@ -9,17 +9,17 @@ setProjectAnnotations([previewModule.default])
 
 // Stories for issue #11 (criteria 15 and 16), same shape as stories.test.tsx.
 const EXPECTED: Record<string, string[]> = {
-  'components/ui/dropdown-menu.stories.tsx': ['Default'],
+  'components/ui/dropdown-menu.stories.tsx': ['Default', 'Phone'],
   'components/design/app-header.stories.tsx': ['Desktop', 'Phone', 'PhoneMenuOpen'],
-  'components/design/collapsible-section.stories.tsx': ['Closed', 'Open'],
-  'components/design/abstract-disclosure.stories.tsx': ['Collapsed', 'Expanded', 'NoAbstract'],
-  'components/design/bookmark-notes.stories.tsx': ['WithNotes', 'Empty'],
-  'components/design/bookmark-filters.stories.tsx': ['Default', 'Filtered'],
-  'components/design/bookmark-row.stories.tsx': ['Default', 'Selected'],
-  'components/design/provenance-disclosure.stories.tsx': ['Closed', 'Open'],
-  'components/design/provenance-cross-references.stories.tsx': ['Default', 'NoOtherBookmarks'],
-  'components/design/bookmark-detail.stories.tsx': ['Default', 'NoAbstract'],
-  'components/design/bookmarks-view.stories.tsx': ['Split', 'StackList', 'StackDetail', 'NoBookmarks', 'NoMatches'],
+  'components/design/collapsible-section.stories.tsx': ['Closed', 'Open', 'Phone'],
+  'components/design/abstract-disclosure.stories.tsx': ['Collapsed', 'Expanded', 'NoAbstract', 'Phone'],
+  'components/design/bookmark-notes.stories.tsx': ['WithNotes', 'Empty', 'Phone', 'Hover', 'FocusVisible', 'Pressed'],
+  'components/design/bookmark-filters.stories.tsx': ['Default', 'Filtered', 'Phone'],
+  'components/design/bookmark-row.stories.tsx': ['Default', 'Selected', 'Phone'],
+  'components/design/provenance-disclosure.stories.tsx': ['Closed', 'Open', 'Phone'],
+  'components/design/provenance-cross-references.stories.tsx': ['Default', 'NoOtherBookmarks', 'Phone'],
+  'components/design/bookmark-detail.stories.tsx': ['Default', 'NoAbstract', 'Phone'],
+  'components/design/bookmarks-view.stories.tsx': ['Split', 'StackList', 'StackDetail', 'NoBookmarks', 'NoMatches', 'Phone'],
   'components/design/settings-stage-row.stories.tsx': ['Desktop', 'Phone'],
 }
 

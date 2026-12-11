@@ -8,8 +8,7 @@ export type ClaimTreeProps = {
   // Controlled by the host: which claim the reading pane belongs to, and which is being searched.
   selectedClaimId?: string | null
   searchingClaimId?: string | null
-  // Claims that already have a reading found.
-  savedClaimIds?: readonly string[]
+  // Starts a reading search for the claim.
   onFindReading?: (claimId: string) => void
   className?: string
 }
@@ -20,7 +19,6 @@ export function ClaimTree({
   claims,
   selectedClaimId = null,
   searchingClaimId = null,
-  savedClaimIds = [],
   onFindReading,
   className,
 }: ClaimTreeProps) {
@@ -39,7 +37,6 @@ export function ClaimTree({
             isSelected: selectedClaimId === claim.id,
             isSearching: searchingClaimId === claim.id,
           })}
-          readingSaved={savedClaimIds.includes(claim.id)}
           onFindReading={() => onFindReading?.(claim.id)}
         />
       ))}

@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button"
+import { BookmarkToggle } from "@/components/design/bookmark-toggle"
 
 export type ReadingResult = {
   id: string
@@ -45,8 +45,9 @@ export function ReadingResultCard(props: ReadingResultCardProps) {
     <article className="flex flex-col gap-1.5 rounded-[var(--radius)] border border-border bg-card p-3">
       <h3 className="font-sans text-base font-semibold text-parchment-accent">
         {href ? (
-          <a className="underline underline-offset-2" href={href} target="_blank" rel="noopener noreferrer">
+          <a href={href} target="_blank" rel="noopener noreferrer">
             {title}
+            <span aria-hidden="true"> ↗</span>
           </a>
         ) : (
           title
@@ -60,10 +61,9 @@ export function ReadingResultCard(props: ReadingResultCardProps) {
       {alsoSurfacedFor.length > 0 ? (
         <p className="text-[12px] text-parchment-muted-ink">{alsoSurfacedLine(alsoSurfacedFor)}</p>
       ) : null}
+      {saved ? <p className="text-xs text-parchment-muted-ink">Reading saved</p> : null}
       <div>
-        <Button variant="ghost" onClick={() => onToggleBookmark(id)}>
-          {saved ? "Bookmarked (remove)" : "Bookmark"}
-        </Button>
+        <BookmarkToggle saved={saved} onSavedChange={() => onToggleBookmark(id)} label={title} />
       </div>
     </article>
   )

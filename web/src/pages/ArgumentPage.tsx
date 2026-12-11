@@ -224,14 +224,13 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
       claims={claims}
       selectedClaimId={pane?.claimId ?? null}
       searchingClaimId={pane?.status === "searching" ? pane.claimId : null}
-      savedClaimIds={[...savedSet]}
       onFindReading={openReading}
     />
   ) : null
 
   return (
     <article className="flex flex-col gap-6">
-      <h1 className="font-heading text-2xl text-parchment-ink">{argument.title}</h1>
+      <h1 className="font-heading text-[38px] text-parchment-ink md:text-[48px]">{argument.title}</h1>
       <SourceArgumentCard
         text={argument.text}
         spans={argument.spans}
@@ -253,7 +252,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
       ) : null}
 
       <section aria-label="Claims" className="flex flex-col gap-3">
-        <h2 className="text-[12px] font-semibold uppercase tracking-wide text-parchment-muted-ink">Claims</h2>
+        <h2 className="font-heading text-[31px] text-parchment-ink">Claims</h2>
         {view.kind === "structuring" ? (
           <p role="status" className="text-[14px] text-parchment-muted-ink">Structuring…</p>
         ) : null}

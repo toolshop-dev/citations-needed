@@ -3,7 +3,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { SubmitButton } from "@/components/design/submit-button"
 import { cn } from "@/lib/utils"
 
-export const COMPOSER_PLACEHOLDER = "Paste or describe an argument. Ramble if you like."
+export const COMPOSER_PLACEHOLDER = "Write your argument…"
 const EMPTY_MESSAGE = "Write something first."
 
 export type ArgumentComposerProps = {
@@ -16,6 +16,7 @@ export function ArgumentComposer({ onSubmit, className }: ArgumentComposerProps)
   const [text, setText] = useState("")
   const [error, setError] = useState<string | null>(null)
   const errorId = useId()
+  const helperId = useId()
   const textRef = useRef<HTMLTextAreaElement>(null)
   const isEmpty = text.trim().length === 0
 
@@ -63,7 +64,7 @@ export function ArgumentComposer({ onSubmit, className }: ArgumentComposerProps)
           ref={textRef}
           value={text}
           placeholder={COMPOSER_PLACEHOLDER}
-          aria-describedby={error ? errorId : undefined}
+          aria-describedby={error ? `${helperId} ${errorId}` : helperId}
           aria-invalid={error ? true : undefined}
           onChange={(e) => {
             setText(e.target.value)
@@ -76,6 +77,7 @@ export function ArgumentComposer({ onSubmit, className }: ArgumentComposerProps)
           <SubmitButton disabled={isEmpty} onClick={submit} />
         </div>
       </div>
+      <p id={helperId} className="text-[13px] text-parchment-muted-ink">Paste or describe an argument. Rough is fine.</p>
       {error && (
         <p id={errorId} role="alert" className="text-[13px] text-parchment-destructive-ink">
           {error}

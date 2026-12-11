@@ -88,7 +88,7 @@ function FocusHost({ presentation }: { presentation: 'inline' | 'dialog' }) {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)}>
-        Open reading
+        Show reading
       </button>
       <ReadingPane {...makeProps({ presentation, open, onClose: () => setOpen(false) })} />
     </>
@@ -99,11 +99,11 @@ describe('criterion 4: focus on open and close', () => {
   for (const presentation of ['inline', 'dialog'] as const) {
     it(`${presentation}: focus moves to the close control and returns to the opener`, async () => {
       render(<FocusHost presentation={presentation} />)
-      const opener = screen.getByRole('button', { name: 'Open reading' })
+      const opener = screen.getByRole('button', { name: 'Show reading' })
       opener.focus()
       fireEvent.click(opener)
       // The dialog portal mounts after the click, so focus lands on the next tick.
-      const closeName = presentation === 'dialog' ? '← Back to claims' : 'Close reading'
+      const closeName = presentation === 'dialog' ? '← Back to claims' : '× Close'
       await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: closeName })))
       fireEvent.click(screen.getByRole('button', { name: closeName }))
       await waitFor(() => expect(document.activeElement).toBe(opener))
@@ -114,7 +114,7 @@ describe('criterion 4: focus on open and close', () => {
 describe('criterion 6: heading and context', () => {
   it('shows the label, the claim as heading, and the evidence and recency line', () => {
     render(<ReadingPane {...makeProps({ presentation: 'inline', evidence: 'Peer-reviewed study', recency: 'Published 2021' })} />)
-    expect(screen.queryByText('Reading')).not.toBeNull()
+    expect(screen.queryByText('READING')).not.toBeNull()
     expect(screen.queryByRole('heading', { level: 2, name: 'Ferries cut emissions' })).not.toBeNull()
     expect(screen.queryByText('Peer-reviewed study · Published 2021')).not.toBeNull()
   })
@@ -153,7 +153,7 @@ describe('criterion 8: result cards', () => {
   it('renders up to five cards in the order given', () => {
     const results = Array.from({ length: 7 }, (_, i) => makeResult({ id: `w${i + 1}`, title: `Work ${i + 1}` }))
     render(<ReadingPane {...makeProps({ results })} />)
-    const titles = screen.getAllByRole('article').map((card) => card.querySelector('h3')?.textContent)
+    const titles = screen.getAllByRole('article').map((card) => card.querySelector('h3')?.textContent?.replace(' ↗', ''))
     expect(titles).toEqual(['Work 1', 'Work 2', 'Work 3', 'Work 4', 'Work 5'])
   })
 })
@@ -196,7 +196,7 @@ describe('criterion 10: the pane shows the catalogue hint', () => {
 describe('focus trap in the phone dialog (jsdom limits apply)', () => {
   it('keeps focus inside the dialog and wraps Tab from the last control to the first', async () => {
     render(<FocusHost presentation="dialog" />)
-    fireEvent.click(screen.getByRole('button', { name: 'Open reading' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show reading' }))
     const dialog = await waitFor(() => screen.getByRole('dialog'))
     await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true))
 
