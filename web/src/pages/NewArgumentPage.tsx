@@ -32,6 +32,7 @@ export function NewArgumentPage() {
       <fieldset disabled={saving} className="contents">
         <ArgumentComposer onSubmit={submit} />
       </fieldset>
+      <p className="text-[13px] text-parchment-muted-ink">Paste or describe an argument. Rough is fine.</p>
       {error ? (
         <p role="alert" className="text-[13px] text-parchment-destructive-ink">
           {error}
