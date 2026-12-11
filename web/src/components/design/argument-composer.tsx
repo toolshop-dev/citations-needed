@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent } from "react"
+import { useId, useRef, useState, type KeyboardEvent, type MouseEvent } from "react"
 import { Textarea } from "@/components/ui/textarea"
 import { SubmitButton } from "@/components/design/submit-button"
 import { cn } from "@/lib/utils"
@@ -16,7 +16,19 @@ export function ArgumentComposer({ onSubmit, className }: ArgumentComposerProps)
   const [text, setText] = useState("")
   const [error, setError] = useState<string | null>(null)
   const errorId = useId()
+  const textRef = useRef<HTMLTextAreaElement>(null)
   const isEmpty = text.trim().length === 0
+
+  // A click anywhere on the card (padding, or the empty space beside the button) focuses the
+  // text, with the caret at the end. Buttons keep their own click; the text already has focus.
+  const focusText = (e: MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement
+    if (target.closest("button") || target === textRef.current) return
+    const box = textRef.current
+    if (!box) return
+    box.focus()
+    box.setSelectionRange(box.value.length, box.value.length)
+  }
 
   const submit = () => {
     if (isEmpty) {
@@ -41,9 +53,11 @@ export function ArgumentComposer({ onSubmit, className }: ArgumentComposerProps)
       <div
         data-slot="argument-composer"
         data-invalid={error ? "true" : undefined}
-        className="flex flex-col gap-3 rounded-[7px] border border-parchment-rule bg-parchment-sheet px-4 pt-4 pb-3 focus-within:border-parchment-accent focus-within:ring-1 focus-within:ring-inset focus-within:ring-parchment-accent data-[invalid=true]:border-parchment-destructive-ink"
+        onClick={focusText}
+        className="flex cursor-text flex-col gap-3 rounded-[7px] border border-parchment-rule bg-parchment-sheet px-4 pt-4 pb-3 focus-within:border-parchment-accent focus-within:ring-1 focus-within:ring-inset focus-within:ring-parchment-accent data-[invalid=true]:border-parchment-destructive-ink"
       >
         <Textarea
+          ref={textRef}
           value={text}
           placeholder={COMPOSER_PLACEHOLDER}
           aria-describedby={error ? errorId : undefined}

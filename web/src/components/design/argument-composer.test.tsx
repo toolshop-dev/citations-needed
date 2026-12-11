@@ -188,3 +188,36 @@ describe("R2-8 textarea draws no ring of its own", () => {
     expect(cls).not.toContain("aria-invalid:ring-3")
   })
 })
+
+describe("click targets: the whole composer focuses the text", () => {
+  it("clicking the card padding focuses the textarea", () => {
+    const { container } = render(<ArgumentComposer onSubmit={vi.fn()} />)
+    const card = container.querySelector('[data-slot="argument-composer"]') as HTMLElement
+    fireEvent.click(card)
+    expect(document.activeElement).toBe(screen.getByRole("textbox"))
+  })
+
+  it("clicking empty space beside the submit button focuses the textarea", () => {
+    const { container } = render(<ArgumentComposer onSubmit={vi.fn()} />)
+    const actions = container.querySelector('[data-slot="composer-actions"]') as HTMLElement
+    fireEvent.click(actions)
+    expect(document.activeElement).toBe(screen.getByRole("textbox"))
+  })
+
+  it("the card shows a text cursor", () => {
+    const { container } = render(<ArgumentComposer onSubmit={vi.fn()} />)
+    const card = container.querySelector('[data-slot="argument-composer"]') as HTMLElement
+    expect(card.className).toContain("cursor-text")
+  })
+
+  it("clicking the submit button does not steal focus into the textarea", () => {
+    const onSubmit = vi.fn()
+    render(<ArgumentComposer onSubmit={onSubmit} />)
+    const box = screen.getByRole("textbox")
+    fireEvent.change(box, { target: { value: "Some text" } })
+    box.blur()
+    fireEvent.click(screen.getByRole("button", { name: "Structure argument" }))
+    expect(onSubmit).toHaveBeenCalledWith("Some text")
+    expect(document.activeElement).not.toBe(box)
+  })
+})
