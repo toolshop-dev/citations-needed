@@ -50,3 +50,86 @@ describe("criterion 3: ArgumentComposer", () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 })
+
+const composerContainer = () => document.querySelector('[data-slot="argument-composer"]') as HTMLElement
+const actionsRow = () => document.querySelector('[data-slot="composer-actions"]') as HTMLElement
+const classTokens = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean)
+
+describe("pen parity 1: actions row sits under the textarea inside the composer", () => {
+  it("puts the submit button in a composer-actions row that is a child of argument-composer", () => {
+    render(<ArgumentComposer onSubmit={vi.fn()} />)
+    expect(composerContainer()).not.toBeNull()
+    expect(actionsRow()).not.toBeNull()
+    expect(actionsRow().parentElement).toBe(composerContainer())
+    expect(submitButton().parentElement).toBe(actionsRow())
+  })
+
+  it("keeps the textarea out of the actions row", () => {
+    render(<ArgumentComposer onSubmit={vi.fn()} />)
+    expect(actionsRow().contains(screen.getByRole("textbox"))).toBe(false)
+    expect(composerContainer().contains(screen.getByRole("textbox"))).toBe(true)
+  })
+})
+
+describe("pen parity 2: actions row aligns to the end", () => {
+  it("has justify-end on the composer-actions row", () => {
+    render(<ArgumentComposer onSubmit={vi.fn()} />)
+    expect(classTokens(actionsRow())).toContain("justify-end")
+  })
+})
+
+describe("pen parity 3: composer frame", () => {
+  it("uses the parchment sheet, rule border, 7px radius, 12px gap and 16/16/12/16 padding", () => {
+    render(<ArgumentComposer onSubmit={vi.fn()} />)
+    const cls = classTokens(composerContainer())
+    for (const token of [
+      "border-parchment-rule",
+      "bg-parchment-sheet",
+      "rounded-[7px]",
+      "gap-3",
+      "px-4",
+      "pt-4",
+      "pb-3",
+    ]) {
+      expect(cls, `missing ${token}`).toContain(token)
+    }
+  })
+})
+
+describe("pen parity 4: textarea matches the pen text style", () => {
+  const textareaClass = () => classTokens(screen.getByRole("textbox"))
+
+  it("has the pen colours, no border or ring, and 16px text at every width", () => {
+    render(<ArgumentComposer onSubmit={vi.fn()} />)
+    for (const token of [
+      "resize-none",
+      "bg-transparent",
+      "dark:bg-transparent",
+      "border-0",
+      "focus-visible:ring-0",
+      "focus-visible:border-0",
+      "md:text-base",
+      "text-base",
+      "text-parchment-ink",
+    ]) {
+      expect(textareaClass(), `missing ${token}`).toContain(token)
+    }
+  })
+
+  it("drops the shared textarea's input fill, ring and 14px desktop text", () => {
+    render(<ArgumentComposer onSubmit={vi.fn()} />)
+    expect(textareaClass()).not.toContain("dark:bg-input/30")
+    expect(textareaClass()).not.toContain("focus-visible:ring-3")
+    expect(textareaClass()).not.toContain("md:text-sm")
+  })
+})
+
+describe("pen parity 5: textarea grows with its text", () => {
+  it("uses field-sizing-content, no fixed height, and keeps max-h-48", () => {
+    render(<ArgumentComposer onSubmit={vi.fn()} />)
+    const cls = classTokens(screen.getByRole("textbox"))
+    expect(cls).toContain("field-sizing-content")
+    expect(cls.filter((t) => /(^|:)h-/.test(t))).toEqual([])
+    expect(cls).toContain("max-h-48")
+  })
+})

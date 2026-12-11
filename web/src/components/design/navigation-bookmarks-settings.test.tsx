@@ -64,14 +64,86 @@ describe('criterion 3: desktop header', () => {
     expect(onNavigate).toHaveBeenCalledWith('/settings')
   })
 
-  it('styles Settings as a secondary control: different class, no count', () => {
+  it('styles Settings in the same pen style as Bookmarks, with no count', () => {
     render(<AppHeader variant="desktop" bookmarkCount={4} current="arguments" />)
     const settings = screen.getByRole('link', { name: 'Settings' })
-    const argumentsLink = screen.getByRole('link', { name: 'Arguments' })
     const bookmarks = screen.getByRole('link', { name: /Bookmarks/ })
-    expect(settings.getAttribute('class')).not.toBe(argumentsLink.getAttribute('class'))
-    expect(settings.getAttribute('class')).not.toBe(bookmarks.getAttribute('class'))
+    expect(settings.getAttribute('class')).toBe(bookmarks.getAttribute('class'))
     expect(settings.textContent).toBe('Settings')
+    expect(settings.querySelector('span')).toBeNull()
+  })
+})
+
+// pen parity for the header (App header / desktop, Product home)
+const classTokens = (el: Element) => (el.getAttribute('class') ?? '').split(/\s+/).filter(Boolean)
+const expectTokens = (el: Element, tokens: string[]) => {
+  for (const t of tokens) expect(classTokens(el), `missing ${t}`).toContain(t)
+}
+
+// pen parity 7: header height and gutters
+describe('pen parity 7: header bar', () => {
+  it('desktop: 60px high with 40px side padding and a 12px gap', () => {
+    render(<AppHeader variant="desktop" bookmarkCount={0} />)
+    expectTokens(screen.getByRole('banner'), ['h-[60px]', 'px-10', 'gap-3'])
+  })
+
+  it('phone: 20px side padding', () => {
+    render(<AppHeader variant="phone" bookmarkCount={0} />)
+    expectTokens(screen.getByRole('banner'), ['px-5'])
+  })
+})
+
+// pen parity 8: navigation spacing
+describe('pen parity 8: desktop navigation gap', () => {
+  it('uses a 24px gap between destinations', () => {
+    render(<AppHeader variant="desktop" bookmarkCount={0} />)
+    expectTokens(screen.getByRole('navigation', { name: 'Main' }), ['gap-6'])
+  })
+})
+
+// pen parity 9: current destination
+describe('pen parity 9: current destination', () => {
+  it('is bold in the accent ink with no underline', () => {
+    render(<AppHeader variant="desktop" bookmarkCount={4} current="bookmarks" />)
+    const current = screen.getByRole('link', { name: /Bookmarks/ })
+    expectTokens(current, ['font-bold', 'text-parchment-accent'])
+    expect(classTokens(current)).not.toContain('underline')
+    expect(classTokens(current).some((t) => t.endsWith(':underline'))).toBe(false)
+  })
+})
+
+// pen parity 10: other destinations
+describe('pen parity 10: other destinations', () => {
+  it('are medium weight in the muted ink, Settings included', () => {
+    render(<AppHeader variant="desktop" bookmarkCount={4} current="bookmarks" />)
+    for (const name of ['Arguments', 'Settings']) {
+      expectTokens(screen.getByRole('link', { name: new RegExp(name) }), ['font-medium', 'text-parchment-muted-ink'])
+    }
+  })
+})
+
+// pen parity 11: count chip
+describe('pen parity 11: bookmark count chip', () => {
+  it('is a small accent chip on the count wash', () => {
+    render(<AppHeader variant="desktop" bookmarkCount={4} current="arguments" />)
+    const chip = screen.getByRole('link', { name: /Bookmarks/ }).querySelector('span') as HTMLElement
+    expect(chip.textContent).toBe('4')
+    expectTokens(chip, ['bg-parchment-count-wash', 'rounded-[4px]', 'px-1.5', 'py-[3px]', 'text-[11px]', 'text-parchment-accent'])
+  })
+})
+
+// pen parity 12: brand
+describe('pen parity 12: brand', () => {
+  it('shows the book-open icon beside the Newsreader wordmark, and keeps its name', () => {
+    render(<AppHeader variant="desktop" bookmarkCount={0} />)
+    const brand = screen.getByRole('link', { name: 'Citations Needed' })
+    expectTokens(brand, ['flex', 'items-center', 'gap-[9px]'])
+    const icons = brand.querySelectorAll('svg')
+    expect(icons).toHaveLength(1)
+    expect(icons[0].getAttribute('aria-hidden')).toBe('true')
+    expectTokens(icons[0], ['text-parchment-accent', 'size-[18px]'])
+    const wordmark = screen.getByText('Citations Needed')
+    expectTokens(wordmark, ['font-heading', 'text-[24px]', 'font-semibold', 'leading-none', 'text-parchment-ink'])
   })
 })
 

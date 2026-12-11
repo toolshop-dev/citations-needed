@@ -38,7 +38,10 @@ export function ArgumentComposer({ onSubmit, className }: ArgumentComposerProps)
 
   return (
     <div className={cn("flex w-full flex-col gap-1.5", className)}>
-      <div className="flex items-end gap-2 rounded-[var(--radius)] border border-border bg-card p-2">
+      <div
+        data-slot="argument-composer"
+        className="flex flex-col gap-3 rounded-[7px] border border-parchment-rule bg-parchment-sheet px-4 pt-4 pb-3"
+      >
         <Textarea
           value={text}
           placeholder={COMPOSER_PLACEHOLDER}
@@ -49,9 +52,11 @@ export function ArgumentComposer({ onSubmit, className }: ArgumentComposerProps)
             if (error) setError(null)
           }}
           onKeyDown={onKeyDown}
-          className="max-h-48 min-h-11 flex-1 overflow-y-auto border-0 bg-transparent px-1 py-2 text-[15px] text-parchment-ink placeholder:text-parchment-muted-ink focus-visible:ring-0"
+          className="field-sizing-content max-h-48 min-h-11 w-full resize-none overflow-y-auto border-0 bg-transparent p-0 text-base leading-[1.46] text-parchment-ink placeholder:text-parchment-muted-ink focus-visible:border-0 focus-visible:ring-0 md:text-base dark:bg-transparent"
         />
-        <SubmitButton disabled={isEmpty} onClick={submit} />
+        <div data-slot="composer-actions" className="flex items-center justify-end gap-2">
+          <SubmitButton disabled={isEmpty} onClick={submit} />
+        </div>
       </div>
       {error && (
         <p id={errorId} role="alert" className="text-xs text-parchment-destructive-ink">
