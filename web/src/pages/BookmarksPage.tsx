@@ -94,7 +94,7 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="font-heading text-[38px] text-parchment-ink sm:text-[48px]">Bookmarks</h1>
+      <h1 className="font-heading text-[38px] text-parchment-ink md:text-[48px]">Bookmarks</h1>
       {status === "loading" ? <p className="text-sm text-parchment-muted-ink">Loading bookmarks…</p> : null}
       {status === "error" ? (
         <p role="alert" className="text-sm text-parchment-destructive-ink">Could not load your bookmarks.</p>

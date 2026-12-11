@@ -29,7 +29,7 @@ describe('pen: page titles', () => {
       for (const line of lines) {
         expect(line, name).toContain('font-heading')
         expect(line, name).toContain('text-[38px]')
-        expect(line, name).toContain('sm:text-[48px]')
+        expect(line, name).toContain('md:text-[48px]')
         expect(line, name).not.toContain('text-2xl')
       }
     })

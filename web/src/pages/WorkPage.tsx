@@ -27,7 +27,7 @@ export function WorkPage({ id }: { id: string }) {
   return (
     <article className="flex min-w-0 flex-col gap-6 text-parchment-accent">
       <header className="flex flex-col gap-1">
-        <h1 className="font-heading text-[38px] text-parchment-ink sm:text-[48px]">{work.title}</h1>
+        <h1 className="font-heading text-[38px] text-parchment-ink md:text-[48px]">{work.title}</h1>
         {work.doi ? <p className="text-xs text-parchment-muted-ink">{work.doi}</p> : null}
       </header>
 

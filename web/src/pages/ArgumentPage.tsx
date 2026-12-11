@@ -231,7 +231,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
 
   return (
     <article className="flex flex-col gap-6">
-      <h1 className="font-heading text-[38px] text-parchment-ink sm:text-[48px]">{argument.title}</h1>
+      <h1 className="font-heading text-[38px] text-parchment-ink md:text-[48px]">{argument.title}</h1>
       <SourceArgumentCard
         text={argument.text}
         spans={argument.spans}

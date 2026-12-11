@@ -27,7 +27,7 @@ export function NewArgumentPage() {
 
   return (
     <section className="flex flex-col gap-3">
-      <h1 className="font-heading text-[38px] text-parchment-ink sm:text-[48px]">New argument</h1>
+      <h1 className="font-heading text-[38px] text-parchment-ink md:text-[48px]">New argument</h1>
       {/* A disabled fieldset disables the composer's textarea and send button while the POST runs. */}
       <fieldset disabled={saving} className="contents">
         <ArgumentComposer onSubmit={submit} />

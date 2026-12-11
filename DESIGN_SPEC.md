@@ -147,7 +147,7 @@ Contents, top to bottom:
 3. **Reason.** One sentence, from the selection step, on why this work fills the gap.
 4. **Access label.** "Open access (follow the link to the free copy)" in a positive style, or "Publisher page (check your access)" in a quieter style.
 5. **Also surfaced for.** When the same work was also found for other claims in this argument, a note listing them, for example: "Also surfaced for 2 other claims: ...". Hidden when there are none.
-6. **Bookmark action.** A button reading "Bookmark", or "Bookmarked (remove)" when already saved. The state is visible without opening anything else.
+6. **Bookmark action.** A bookmark icon toggle (lucide Bookmark, 18 px, accent): outline when not saved, filled when saved. Its accessible name is "Bookmark: <title>", or "Remove bookmark: <title>" when saved. The state is visible without opening anything else.
 
 ### 5.7 Fallback list
 
