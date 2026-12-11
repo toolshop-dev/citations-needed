@@ -8,7 +8,7 @@ export type ClaimTreeProps = {
   // Controlled by the host: which claim the reading pane belongs to, and which is being searched.
   selectedClaimId?: string | null
   searchingClaimId?: string | null
-  // Claims that already have a reading found.
+  // Starts a reading search for the claim.
   onFindReading?: (claimId: string) => void
   className?: string
 }
