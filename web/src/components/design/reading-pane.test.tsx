@@ -153,7 +153,7 @@ describe('criterion 8: result cards', () => {
   it('renders up to five cards in the order given', () => {
     const results = Array.from({ length: 7 }, (_, i) => makeResult({ id: `w${i + 1}`, title: `Work ${i + 1}` }))
     render(<ReadingPane {...makeProps({ results })} />)
-    const titles = screen.getAllByRole('article').map((card) => card.querySelector('h3')?.textContent)
+    const titles = screen.getAllByRole('article').map((card) => card.querySelector('h3')?.textContent?.replace(' ↗', ''))
     expect(titles).toEqual(['Work 1', 'Work 2', 'Work 3', 'Work 4', 'Work 5'])
   })
 })

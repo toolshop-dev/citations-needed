@@ -40,8 +40,9 @@ export function BookmarkDetail({
       <p className="text-[11px] font-bold uppercase tracking-wide text-parchment-accent">SAVED READING</p>
       <header className="flex flex-col gap-1">
         {safeHref(b.url) ? (
-          <a href={safeHref(b.url)} target="_blank" rel="noopener noreferrer" className="font-heading text-lg font-semibold underline underline-offset-2">
+          <a href={safeHref(b.url)} target="_blank" rel="noopener noreferrer" className="font-heading text-[30px] text-parchment-accent md:text-[39px]">
             {b.title}
+            <span aria-hidden="true"> ↗</span>
           </a>
         ) : (
           <p className="font-heading text-lg font-semibold">{b.title}</p>

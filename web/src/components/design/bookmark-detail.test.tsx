@@ -44,11 +44,10 @@ describe("BookmarkDetail type", () => {
   })
 
   // Deliberate deviation from the pen: a link must not rely on colour alone (WCAG 1.4.1), so the underline is static.
-  it("underlines the title link statically", () => {
+  it("does not underline the title link (pen)", () => {
     renderDetail()
     const title = screen.getByRole("link", { name: BOOKMARK_FIXTURE.title })
-    expect(title.classList).toContain("underline")
-    expect(title.classList).toContain("underline-offset-2")
+    expect(title.classList).not.toContain("underline")
   })
 
   it("uses no font-serif class in the file", () => {

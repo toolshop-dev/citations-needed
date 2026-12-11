@@ -47,6 +47,7 @@ export function ReadingResultCard(props: ReadingResultCardProps) {
         {href ? (
           <a className="underline underline-offset-2" href={href} target="_blank" rel="noopener noreferrer">
             {title}
+            <span aria-hidden="true"> ↗</span>
           </a>
         ) : (
           title

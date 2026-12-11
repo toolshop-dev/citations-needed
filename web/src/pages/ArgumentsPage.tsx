@@ -20,7 +20,7 @@ export function ArgumentsPage() {
           <h1 className="font-heading text-[38px] text-parchment-ink md:text-[48px]">Arguments</h1>
         </div>
         <a href={hashHref("/arguments/new")} className={buttonVariants()}>
-          New argument
+          <span aria-hidden="true">+ </span>New argument
         </a>
       </div>
 
