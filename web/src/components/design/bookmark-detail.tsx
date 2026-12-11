@@ -37,6 +37,7 @@ export function BookmarkDetail({
   const linkable = argumentSpans.filter((s) => s.status === "found" && !passages.some((p) => p.id === String(s.id)))
   return (
     <article className="flex min-w-0 flex-col gap-5 text-parchment-accent">
+      <p className="text-[11px] font-bold uppercase tracking-wide text-parchment-accent">SAVED READING</p>
       <header className="flex flex-col gap-1">
         {safeHref(b.url) ? (
           <a href={safeHref(b.url)} target="_blank" rel="noopener noreferrer" className="font-heading text-lg font-semibold underline underline-offset-2">

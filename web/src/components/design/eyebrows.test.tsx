@@ -1,0 +1,65 @@
+import { readFileSync } from 'node:fs'
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { BookmarkDetail } from '@/components/design/bookmark-detail'
+import { BookmarkFilters, NO_FILTERS } from '@/components/design/bookmark-filters'
+import { SourceArgumentCard } from '@/components/design/source-argument-card'
+import { BOOKMARK_FIXTURE } from '@/test/bookmark-fixture'
+
+// Pen: section eyebrows are 11 px, bold (700), accent, with the pen's literal uppercase text.
+afterEach(() => cleanup())
+
+function expectEyebrow(el: HTMLElement) {
+  expect(el.className).toContain('text-[11px]')
+  expect(el.className).toContain('font-bold')
+  expect(el.className).toContain('text-parchment-accent')
+}
+
+describe('pen: eyebrows', () => {
+  it('SOURCE ARGUMENT labels the source argument card', () => {
+    render(<SourceArgumentCard text="The argument." />)
+    expectEyebrow(screen.getByText('SOURCE ARGUMENT'))
+  })
+
+  it('SAVED READING labels the bookmark detail', () => {
+    render(
+      <BookmarkDetail
+        bookmark={{ ...BOOKMARK_FIXTURE, passages: [] }}
+        onStatusChange={vi.fn()}
+        onAddNote={vi.fn()}
+        onDeleteNote={vi.fn()}
+        onRemove={vi.fn()}
+        onOpenBookmark={vi.fn()}
+      />,
+    )
+    expectEyebrow(screen.getByText('SAVED READING'))
+  })
+
+  it('FILTER SAVED READING heads the bookmark filters', () => {
+    render(
+      <BookmarkFilters
+        value={NO_FILTERS}
+        options={{ arguments: [], claims: [], evidenceTypes: [] }}
+        onChange={vi.fn()}
+        onClear={vi.fn()}
+      />,
+    )
+    expectEyebrow(screen.getByText('FILTER SAVED READING'))
+  })
+})
+
+describe('pen: eyebrows in page sources', () => {
+  const src = (path: string) => readFileSync(`${process.cwd()}/src/${path}`, 'utf8')
+
+  it('WORKSPACE sits above the arguments heading', () => {
+    const s = src('pages/ArgumentsPage.tsx')
+    expect(s).toMatch(/text-\[11px\][^"]*font-bold[^"]*uppercase[^"]*text-parchment-accent[^>]*>WORKSPACE</)
+    expect(s.indexOf('WORKSPACE')).toBeLessThan(s.indexOf('>Arguments</h1>'))
+  })
+
+  it('READING labels the reading pane in the pen style', () => {
+    const s = src('components/design/reading-pane.tsx')
+    expect(s).toMatch(/text-\[11px\][^"]*font-bold[^"]*text-parchment-accent[^>]*>READING</)
+    expect(s).not.toMatch(/>Reading</)
+  })
+})

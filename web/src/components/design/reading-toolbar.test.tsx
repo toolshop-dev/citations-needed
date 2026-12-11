@@ -12,10 +12,13 @@ describe('criterion 11: toolbar actions', () => {
     expect(onSearchAgain).toHaveBeenCalledTimes(1)
   })
 
-  it('"Close reading" calls onClose', () => {
+  it('"× Close" is a text control that calls onClose', () => {
     const onClose = vi.fn()
     render(<ReadingToolbar onSearchAgain={vi.fn()} onSearchAgainWithoutCache={vi.fn()} onClose={onClose} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Close reading' }))
+    const close = screen.getByRole('button', { name: '× Close' })
+    expect(close.textContent).toBe('× Close')
+    expect(close.querySelector('svg')).toBeNull()
+    fireEvent.click(close)
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 })

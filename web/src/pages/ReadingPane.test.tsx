@@ -196,7 +196,7 @@ describe("criterion 14: result card and fallback list", () => {
     expect(within(pane).getByRole("link", { name: "caffeine attention trial" })).toBeTruthy()
   })
 
-  it("Bookmark posts the bookmark, then shows Bookmarked (remove)", async () => {
+  it("Bookmark posts the bookmark, then shows the pressed bookmark icon", async () => {
     let saved = false
     const fetchMock = renderApp(
       {
@@ -226,13 +226,13 @@ describe("criterion 14: result card and fallback list", () => {
     await screen.findByText("Tea is calming.")
     fireEvent.click(findReadingOn("Tea is calming."))
     const pane = await paneOf()
-    fireEvent.click((await within(pane).findAllByRole("button", { name: "Bookmark" }))[1])
-    expect(await within(pane).findByRole("button", { name: "Bookmarked (remove)" })).toBeTruthy()
+    fireEvent.click((await within(pane).findAllByRole("button", { name: /^Bookmark: / }))[1])
+    expect(await within(pane).findByRole("button", { name: /^Remove bookmark: / })).toBeTruthy()
     const post = fetchMock.mock.calls.find(([url, init]) => String(url) === "/api/bookmarks" && (init as RequestInit).method === "POST")
     expect(JSON.parse(String((post![1] as RequestInit).body))).toEqual({ runId: 41, openalexId: "W2" })
   })
 
-  it("Bookmarked (remove) deletes the bookmark", async () => {
+  it("the pressed bookmark icon deletes the bookmark", async () => {
     const fetchMock = renderApp({
       "POST /api/claims/:id/reading": () => json(readingFixture()),
       "DELETE /api/bookmarks/:id": () => new Response(null, { status: 204 }),
@@ -241,7 +241,7 @@ describe("criterion 14: result card and fallback list", () => {
     fireEvent.click(findReadingOn("Tea is calming."))
     const pane = await paneOf()
     // The first result is already bookmarked in BOOKMARK_ROWS (run 41, W1).
-    fireEvent.click(await within(pane).findByRole("button", { name: "Bookmarked (remove)" }))
+    fireEvent.click(await within(pane).findByRole("button", { name: /^Remove bookmark: / }))
     await waitFor(() =>
       expect(fetchMock.mock.calls.some(([url, init]) => String(url) === "/api/bookmarks/2" && (init as RequestInit).method === "DELETE")).toBe(true),
     )

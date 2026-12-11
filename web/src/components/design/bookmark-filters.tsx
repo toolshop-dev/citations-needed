@@ -41,6 +41,7 @@ export function BookmarkFilters({ value, options, onChange, onClear }: BookmarkF
 
   return (
     <div className="flex flex-col gap-2">
+      <p className="text-[11px] font-bold uppercase tracking-wide text-parchment-accent">FILTER SAVED READING</p>
       <div className="grid grid-cols-2 gap-2">
         <SelectField label="Argument" value={value.argument} onValueChange={set("argument")} options={toOptions(options.arguments, "All arguments")} />
         <SelectField label="Claim" value={value.claim} onValueChange={set("claim")} options={toOptions(options.claims, "All claims")} />

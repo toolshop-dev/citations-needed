@@ -15,7 +15,10 @@ export function ArgumentsPage() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="font-heading text-2xl text-parchment-ink">Arguments</h1>
+        <div className="flex flex-col gap-1">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-parchment-accent">WORKSPACE</p>
+          <h1 className="font-heading text-[38px] text-parchment-ink sm:text-[48px]">Arguments</h1>
+        </div>
         <a href={hashHref("/arguments/new")} className={buttonVariants()}>
           New argument
         </a>

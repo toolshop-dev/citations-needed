@@ -53,7 +53,7 @@ export function SettingsPage() {
 
   return (
     <section className="flex flex-col gap-5">
-      <h1 className="font-heading text-2xl text-parchment-ink">Settings</h1>
+      <h1 className="font-heading text-[38px] text-parchment-ink sm:text-[48px]">Settings</h1>
       <p className="text-sm text-parchment-muted-ink">These choices apply to new runs. Each run records the choices it used.</p>
       {status === "loading" ? <p className="text-sm text-parchment-muted-ink">Loading settings…</p> : null}
       {status === "error" ? (

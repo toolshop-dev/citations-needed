@@ -12,3 +12,14 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
+// Phone width: the dialog presentation, whose close control is "← Back to claims", at 390 px.
+export const Phone: Story = {
+  args: { presentation: 'dialog' },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 390 }}>
+        <Story />
+      </div>
+    ),
+  ],
+}

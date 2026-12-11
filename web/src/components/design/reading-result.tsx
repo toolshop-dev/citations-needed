@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button"
+import { BookmarkToggle } from "@/components/design/bookmark-toggle"
 
 export type ReadingResult = {
   id: string
@@ -61,9 +61,7 @@ export function ReadingResultCard(props: ReadingResultCardProps) {
         <p className="text-[12px] text-parchment-muted-ink">{alsoSurfacedLine(alsoSurfacedFor)}</p>
       ) : null}
       <div>
-        <Button variant="ghost" onClick={() => onToggleBookmark(id)}>
-          {saved ? "Bookmarked (remove)" : "Bookmark"}
-        </Button>
+        <BookmarkToggle saved={saved} onSavedChange={() => onToggleBookmark(id)} label={title} />
       </div>
     </article>
   )

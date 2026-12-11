@@ -96,16 +96,22 @@ describe('criterion 15: also surfaced for', () => {
 })
 
 describe('criterion 16: bookmark action', () => {
-  it('an unsaved result shows Bookmark, and activating it calls onToggleBookmark with the id', () => {
+  it('an unsaved result shows the bookmark icon button, and activating it calls onToggleBookmark with the id', () => {
     const onToggleBookmark = renderCard(makeResult({ saved: false }))
-    fireEvent.click(screen.getByRole('button', { name: 'Bookmark' }))
+    const toggle = screen.getByRole('button', { name: 'Bookmark: Ferry emissions study' })
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+    expect(toggle.querySelector('svg')).not.toBeNull()
+    expect(toggle.textContent).toBe('')
+    fireEvent.click(toggle)
     expect(onToggleBookmark).toHaveBeenCalledWith('w1')
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('a saved result shows Bookmarked (remove) with no dialog opened', () => {
+  it('a saved result shows the pressed bookmark icon button, and activating it removes the bookmark', () => {
     const onToggleBookmark = renderCard(makeResult({ saved: true }))
-    fireEvent.click(screen.getByRole('button', { name: 'Bookmarked (remove)' }))
+    const toggle = screen.getByRole('button', { name: 'Remove bookmark: Ferry emissions study' })
+    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(toggle)
     expect(onToggleBookmark).toHaveBeenCalledWith('w1')
     expect(screen.queryByRole('dialog')).toBeNull()
   })

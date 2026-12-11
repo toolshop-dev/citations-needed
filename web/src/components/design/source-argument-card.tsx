@@ -41,6 +41,7 @@ export function SourceArgumentCard({
       data-slot="source-argument-card"
       className={cn("flex flex-col gap-2 rounded-[var(--radius)] border border-border bg-card p-4", className)}
     >
+      <span className="block text-[11px] font-bold uppercase tracking-wide text-parchment-accent">SOURCE ARGUMENT</span>
       <p
         ref={textRef}
         // The plain text is the paragraph's own text, so its start is the paragraph's.

@@ -103,7 +103,7 @@ describe('criterion 4: focus on open and close', () => {
       opener.focus()
       fireEvent.click(opener)
       // The dialog portal mounts after the click, so focus lands on the next tick.
-      const closeName = presentation === 'dialog' ? '← Back to claims' : 'Close reading'
+      const closeName = presentation === 'dialog' ? '← Back to claims' : '× Close'
       await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: closeName })))
       fireEvent.click(screen.getByRole('button', { name: closeName }))
       await waitFor(() => expect(document.activeElement).toBe(opener))
@@ -114,7 +114,7 @@ describe('criterion 4: focus on open and close', () => {
 describe('criterion 6: heading and context', () => {
   it('shows the label, the claim as heading, and the evidence and recency line', () => {
     render(<ReadingPane {...makeProps({ presentation: 'inline', evidence: 'Peer-reviewed study', recency: 'Published 2021' })} />)
-    expect(screen.queryByText('Reading')).not.toBeNull()
+    expect(screen.queryByText('READING')).not.toBeNull()
     expect(screen.queryByRole('heading', { level: 2, name: 'Ferries cut emissions' })).not.toBeNull()
     expect(screen.queryByText('Peer-reviewed study · Published 2021')).not.toBeNull()
   })

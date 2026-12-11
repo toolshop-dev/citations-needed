@@ -8,7 +8,7 @@ setProjectAnnotations([previewModule.default])
 
 // Every story file and the story exports it must provide (criterion 3).
 const EXPECTED: Record<string, string[]> = {
-  'components/ui/button.stories.tsx': ['Default', 'Outline', 'Ghost', 'DestructiveGhost', 'Submit', 'Disabled'],
+  'components/ui/button.stories.tsx': ['Default', 'Outline', 'Ghost', 'DestructiveGhost', 'Submit', 'Disabled', 'Hover', 'FocusVisible', 'Pressed'],
   'components/design/submit-button.stories.tsx': ['Enabled', 'Disabled'],
   'components/design/bookmark-toggle.stories.tsx': ['Saved', 'Unsaved'],
   'components/design/reading-status.stories.tsx': ['ToRead', 'Read', 'Used', 'Rejected'],
@@ -27,12 +27,12 @@ const EXPECTED: Record<string, string[]> = {
   'components/ui/toggle.stories.tsx': ['Default', 'Pressed'],
   'components/design/reading-pane.stories.tsx': ['Searching', 'Results', 'FewMatches', 'NoMatches', 'NoRecords', 'Error', 'Phone'],
   'components/design/reading-workspace.stories.tsx': ['Closed', 'Open'],
-  'components/design/reading-toolbar.stories.tsx': ['Default'],
+  'components/design/reading-toolbar.stories.tsx': ['Default', 'Phone'],
   'components/design/catalogue-hint.stories.tsx': ['Default'],
   'components/design/reading-result.stories.tsx': ['Saved', 'Unsaved'],
   'components/design/fallback-search-list.stories.tsx': ['Default'],
   'components/design/argument-list-row.stories.tsx': ['Desktop', 'Phone'],
-  'components/design/argument-composer.stories.tsx': ['Default', 'Empty'],
+  'components/design/argument-composer.stories.tsx': ['Default', 'Empty', 'Phone'],
   'components/design/source-argument-card.stories.tsx': ['Collapsed', 'Expanded', 'Structuring'],
   'components/design/claim-row.stories.tsx': ['Selected', 'Searching', 'Unflagged', 'Saved', 'Flagged'],
   'components/design/claim-tree.stories.tsx': ['Default'],
