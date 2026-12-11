@@ -427,6 +427,14 @@ test('a worker ID with $, quotes or spaces fails the load and names HERDR_WORKSP
   }
 })
 
+test('a worker ID that starts with a hyphen fails the load and names HERDR_WORKSPACE_ID, because portless reads it as a flag', { skip: skipNoTilt }, () => {
+  for (const worker of ['-x', '-', '-foo']) {
+    const run = tiltRun({ worktree: true, worker })
+    assert.equal(run.status, 5, `${worker}\n${run.output}`)
+    assert.match(run.output, /HERDR_WORKSPACE_ID must be letters, digits or hyphens/, worker)
+  }
+})
+
 // Resolves compose.yaml with the production overlay in a scratch copy and the placeholder .env.
 // The Caddyfile and the backup/ build context are copied too, so their paths resolve as on the host.
 // envText replaces the placeholder .env; shellEnv is added to the environment compose runs in.
