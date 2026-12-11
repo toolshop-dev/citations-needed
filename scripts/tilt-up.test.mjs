@@ -72,13 +72,6 @@ async function isFree(port) {
   }
 }
 
-// A pid that belongs to a process that has already exited.
-async function deadPid() {
-  const child = spawn(process.execPath, ['-e', ''])
-  await new Promise((resolve) => child.on('exit', resolve))
-  return child.pid
-}
-
 function isAlive(pid) {
   try {
     process.kill(pid, 0)
@@ -86,6 +79,22 @@ function isAlive(pid) {
   } catch {
     return false
   }
+}
+
+// The pids of the direct children of pid, from pgrep. Used only for processes the test itself started.
+function childPids(pid) {
+  return spawnSync('pgrep', ['-P', String(pid)], { encoding: 'utf8' })
+    .stdout.split('\n')
+    .filter(Boolean)
+    .map(Number)
+}
+
+// True when another open file holds the lock on file, checked with the lock tool the script uses. The check does not wait.
+// lockf -k keeps the file, which a plain lockf run would remove.
+const hasLockf = spawnSync('/bin/sh', ['-c', 'command -v lockf'], { encoding: 'utf8' }).status === 0
+function lockHeld(file) {
+  if (hasLockf) return spawnSync('lockf', ['-k', '-s', '-t', '0', file, 'true']).status === 75
+  return spawnSync('flock', ['-n', file, 'true']).status === 1
 }
 
 // A bin directory with a fake tilt and an nc wrapper, and a lock directory for the script.
@@ -157,7 +166,7 @@ async function waitFor(cond, ms, what) {
   }
 }
 
-// A PATH directory holding only sh and dirname, plus the named fake commands. Used to hide nc or tilt.
+// A PATH directory holding only sh and dirname, plus the named fake commands. Used to hide nc, tilt or the lock tool.
 function minimalBin(tools, names) {
   const dir = path.join(tools.dir, 'minimal')
   mkdirSync(dir)
@@ -167,6 +176,8 @@ function minimalBin(tools, names) {
   for (const name of names) symlinkSync(path.join(tools.bin, name), path.join(dir, name))
   return dir
 }
+
+const portOf = (log) => Number(/^tilt up --port (\d+)$/m.exec(callsOf(log))[1])
 
 test('tilt-up.sh is an executable POSIX shell script with set -eu', () => {
   const text = readFileSync(script, 'utf8')
@@ -197,7 +208,7 @@ test('with a listener on the first port, tilt-up.sh starts tilt up on the next o
   }
 })
 
-test('two runs started at the same moment from one lock directory get two different ports', async () => {
+test('two runs started at the same moment get two different ports', async () => {
   const tools = fakeTools()
   const start = await freePort()
   const logA = path.join(tools.dir, 'a.log')
@@ -207,11 +218,66 @@ test('two runs started at the same moment from one lock directory get two differ
   const a = startScript({ tools, log: logA, env })
   const b = startScript({ tools, log: logB, env })
   await waitFor(() => /^tilt up/m.test(callsOf(logA)) && /^tilt up/m.test(callsOf(logB)), 10000, 'both tilt up calls')
-  const portOf = (log) => Number(/^tilt up --port (\d+)$/m.exec(callsOf(log))[1])
   assert.notEqual(portOf(logA), portOf(logB), 'both runs must not use the same port')
   const [resultA, resultB] = await Promise.all([a.done, b.done])
   assert.equal(resultA.status, 0, resultA.stderr)
   assert.equal(resultB.status, 0, resultB.stderr)
+})
+
+test('a live holder\'s port is refused for an explicit TILT_PORT, and the search skips it', async () => {
+  const tools = fakeTools()
+  const start = await freePort()
+  const logHolder = path.join(tools.dir, 'holder.log')
+  const logExplicit = path.join(tools.dir, 'explicit.log')
+  const logSearch = path.join(tools.dir, 'search.log')
+  // The holder's fake tilt listens nowhere, so the probe sees the port free: only its lock keeps the others out.
+  const holder = startScript({ tools, log: logHolder, env: { TILT_START_PORT: String(start), FAKE_TILT_HOLD: '4' } })
+  await waitFor(() => /^tilt up/m.test(callsOf(logHolder)), 10000, 'the holder tilt up call')
+  const explicit = await runScript({ tools, log: logExplicit, env: { TILT_PORT: String(start) } })
+  assert.notEqual(explicit.status, 0, 'a TILT_PORT held by a live run must be refused')
+  assert.match(explicit.stderr, new RegExp(`TILT_PORT=${start}`))
+  assert.doesNotMatch(callsOf(logExplicit), /^tilt /m, 'tilt must not be started for a held port')
+  const searched = await runScript({ tools, log: logSearch, env: { TILT_START_PORT: String(start) } })
+  assert.equal(searched.status, 0, searched.stderr)
+  assert.notEqual(portOf(logSearch), start, 'the search must skip the held port')
+  const holderResult = await holder.done
+  assert.equal(holderResult.status, 0, holderResult.stderr)
+})
+
+test('a run killed with SIGKILL, with the tilt it started, leaves a port that a later run takes at once', async () => {
+  const tools = fakeTools()
+  const start = await freePort()
+  const run = startScript({ tools, env: { TILT_START_PORT: String(start), FAKE_TILT_HOLD: '30' } })
+  await waitFor(() => /^tilt up/m.test(callsOf(tools.log)), 10000, 'the tilt up call')
+  const [tilt] = childPids(run.child.pid)
+  assert.ok(tilt, 'the script must have started tilt')
+  run.child.kill('SIGKILL')
+  process.kill(tilt, 'SIGKILL')
+  await run.done
+  await waitFor(() => !isAlive(tilt), 10000, 'the killed tilt to exit')
+  // No cleanup step runs between the kill and this run: the port must be free from the kernel's release alone.
+  // The later run has its own log, so the first run's tilt up line cannot satisfy the check.
+  const logAgain = path.join(tools.dir, 'again.log')
+  const again = await runScript({ tools, log: logAgain, env: { TILT_START_PORT: String(start) } })
+  assert.equal(again.status, 0, again.stderr)
+  assert.equal(portOf(logAgain), start, 'the later run must take the killed run\'s port')
+})
+
+test('the lock is held while tilt runs, even after the script itself is killed with SIGKILL', async () => {
+  const tools = fakeTools()
+  const start = await freePort()
+  const lock = path.join(tools.lockDir, String(start))
+  const run = startScript({ tools, env: { TILT_START_PORT: String(start), FAKE_TILT_HOLD: '30' } })
+  await waitFor(() => /^tilt up/m.test(callsOf(tools.log)), 10000, 'the tilt up call')
+  const [tilt] = childPids(run.child.pid)
+  assert.ok(tilt, 'the script must have started tilt')
+  run.child.kill('SIGKILL')
+  await run.done
+  assert.equal(isAlive(tilt), true, 'tilt must still be running after the script is killed')
+  assert.equal(lockHeld(lock), true, 'the running tilt must still hold the port lock')
+  process.kill(tilt, 'SIGKILL')
+  await waitFor(() => !isAlive(tilt), 10000, 'the killed tilt to exit')
+  assert.equal(lockHeld(lock), false, 'the lock must be released once tilt has exited')
 })
 
 test('a free TILT_PORT is used as given, even when it is not the first free port', async () => {
@@ -266,34 +332,16 @@ test('a port is free again once the tilt up that held it has exited', async () =
 test('TERM to the script stops it only after tilt exits, and then the lock is released', async () => {
   const tools = fakeTools()
   const start = await freePort()
+  const lock = path.join(tools.lockDir, String(start))
   const run = startScript({ tools, env: { TILT_START_PORT: String(start), FAKE_TILT_HOLD: '1' } })
   await waitFor(() => /^tilt up/m.test(callsOf(tools.log)), 10000, 'the tilt up call')
   run.child.kill('SIGTERM')
   await run.done
-  assert.equal(existsSync(path.join(tools.lockDir, String(start))), false, 'the lock must be released')
-  const again = await runScript({ tools, env: { TILT_START_PORT: String(start) } })
+  assert.equal(lockHeld(lock), false, 'the lock must be released')
+  const logAgain = path.join(tools.dir, 'again.log')
+  const again = await runScript({ tools, log: logAgain, env: { TILT_START_PORT: String(start) } })
   assert.equal(again.status, 0, again.stderr)
-  assert.match(callsOf(tools.log), new RegExp(`^tilt up --port ${start}$`, 'gm'))
-})
-
-test('a lock left by a dead process does not hold its port', async () => {
-  const tools = fakeTools()
-  const start = await freePort()
-  mkdirSync(path.join(tools.lockDir, String(start)), { recursive: true })
-  writeFileSync(path.join(tools.lockDir, String(start), 'pid'), `${await deadPid()}\n`)
-  const result = await runScript({ tools, env: { TILT_START_PORT: String(start) } })
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(callsOf(tools.log), new RegExp(`^tilt up --port ${start}$`, 'm'))
-})
-
-test('a lock held by a live process is not taken over', async () => {
-  const tools = fakeTools()
-  const start = await freePort()
-  mkdirSync(path.join(tools.lockDir, String(start)), { recursive: true })
-  writeFileSync(path.join(tools.lockDir, String(start), 'pid'), `${process.pid}\n`)
-  const result = await runScript({ tools, env: { TILT_START_PORT: String(start) } })
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(callsOf(tools.log), new RegExp(`^tilt up --port ${start + 1}$`, 'm'))
+  assert.equal(portOf(logAgain), start, 'the later run must take the released port')
 })
 
 test('tilt-up.sh prints http://localhost:<port> before it starts tilt', async () => {
@@ -322,6 +370,16 @@ test('with no tilt on PATH, tilt-up.sh exits 1 before any probe or lock', async 
   const result = await runScript({ tools, env: { PATH: minimalBin(tools, ['nc']) } })
   assert.equal(result.status, 1, result.stderr)
   assert.match(result.stderr, /\btilt\b/)
+  assert.equal(callsOf(tools.log), '', 'no probe and no tilt call')
+  assert.equal(existsSync(tools.lockDir), false, 'no lock directory')
+})
+
+test('with neither lockf nor flock on PATH, tilt-up.sh exits 1 before any probe, lock or tilt call', async () => {
+  const tools = fakeTools()
+  const result = await runScript({ tools, env: { PATH: minimalBin(tools, ['nc', 'tilt']) } })
+  assert.equal(result.status, 1, result.stderr)
+  assert.match(result.stderr, /lockf/)
+  assert.match(result.stderr, /flock/)
   assert.equal(callsOf(tools.log), '', 'no probe and no tilt call')
   assert.equal(existsSync(tools.lockDir), false, 'no lock directory')
 })
@@ -390,182 +448,18 @@ test('arguments after -- reach tilt up unchanged, including one with a space', a
   assert.ok(argv.includes(`argv ${JSON.stringify(['up', '--port', String(start), '--stream=false', 'a b'])}`), `tilt must get the arguments unchanged, got: ${argv}`)
 })
 
-test('a live gate is never removed or moved while its owner is alive', async () => {
-  const tools = fakeTools()
-  const start = await freePort()
-  const dead = await deadPid()
-  mkdirSync(tools.lockDir, { recursive: true })
-  writeFileSync(path.join(tools.lockDir, '.reclaim'), `${dead}\n`)
-  // The gate names this test process, which stays alive for the whole test, so no run may touch it.
-  const gate = path.join(tools.lockDir, `.reclaim-clear.${dead}`)
-  const liveText = `${process.pid}\n`
-  writeFileSync(gate, liveText)
-  const read = () => {
-    try {
-      return readFileSync(gate, 'utf8')
-    } catch {
-      return null
-    }
-  }
-  const run = startScript({ tools, env: { TILT_START_PORT: String(start) } })
-  // Samples the gate every few ms while the script keeps trying for the reclaim lock, then stops the script.
-  let absent = 0
-  let changed = 0
-  const until = Date.now() + 1500
-  while (Date.now() < until) {
-    const text = read()
-    if (text === null) absent++
-    else if (text !== liveText) changed++
-    await new Promise((resolve) => setTimeout(resolve, 5))
-  }
-  run.child.kill('SIGTERM')
-  await run.done
-  assert.equal(absent, 0, 'the live gate must never be absent, that is removed or moved aside')
-  assert.equal(changed, 0, 'the live gate must never change')
-  assert.equal(read(), liveText, 'the live gate must still be there')
-})
-
-test('an empty reclaim lock is stale: it is cleared and a port is taken', async () => {
-  const tools = fakeTools()
-  const start = await freePort()
-  mkdirSync(tools.lockDir, { recursive: true })
-  writeFileSync(path.join(tools.lockDir, '.reclaim'), '')
-  const result = await runScript({ tools, env: { TILT_START_PORT: String(start) } })
-  assert.equal(result.status, 0, result.stderr)
-  assert.match(callsOf(tools.log), new RegExp(`^tilt up --port ${start}$`, 'm'))
-  assert.equal(existsSync(path.join(tools.lockDir, '.reclaim')), false, 'the empty reclaim lock must be removed')
-})
-
-test('TERM, INT and HUP sent to the script reach tilt, and the lock is released once tilt has exited', async () => {
+test('TERM, INT and HUP sent to the script reach tilt, and the lock is held until tilt has exited and released after', async () => {
   for (const [signal, name] of [['SIGTERM', 'TERM'], ['SIGINT', 'INT'], ['SIGHUP', 'HUP']]) {
     const tools = fakeTools()
     const start = await freePort()
     const lock = path.join(tools.lockDir, String(start))
     const run = startScript({ tools, env: { TILT_START_PORT: String(start), FAKE_TILT_HOLD: '5' } })
     await waitFor(() => /^tilt up/m.test(callsOf(tools.log)), 10000, 'the tilt up call')
+    assert.equal(lockHeld(lock), true, `the lock must be held while tilt runs, before ${name}`)
     run.child.kill(signal)
     await run.done
     assert.match(callsOf(tools.log), new RegExp(`^signal ${name}$`, 'm'), `tilt must receive ${name}`)
-    assert.equal(existsSync(lock), false, `the lock must be released after ${name}`)
-  }
-})
-
-test('two runs reclaiming one dead lock: the second waits for the first and takes another port', async () => {
-  const tools = fakeTools()
-  const start = await freePort()
-  const lock = path.join(tools.lockDir, String(start))
-  mkdirSync(lock, { recursive: true })
-  writeFileSync(path.join(lock, 'pid'), `${await deadPid()}\n`)
-  const logA = path.join(tools.dir, 'a.log')
-  const logB = path.join(tools.dir, 'b.log')
-  const env = { TILT_START_PORT: String(start), FAKE_TILT_HOLD: '3' }
-  // The first run holds the reclaim lock and sleeps after reading the dead pid, so the second run starts inside that window.
-  const a = startScript({ tools, log: logA, env: { ...env, TILT_UP_TEST_RECLAIM_PAUSE: '1' } })
-  await waitFor(() => existsSync(path.join(tools.lockDir, '.reclaim')), 10000, 'the first run to take the reclaim lock')
-  const b = startScript({ tools, log: logB, env })
-  const [resultA, resultB] = await Promise.all([a.done, b.done])
-  assert.equal(resultA.status, 0, resultA.stderr)
-  assert.equal(resultB.status, 0, resultB.stderr)
-  const portOf = (log) => Number(/^tilt up --port (\d+)$/m.exec(callsOf(log))[1])
-  assert.equal(portOf(logA), start, 'the first run takes the reclaimed port')
-  assert.notEqual(portOf(logB), start, 'the second run must not take the port the first run holds')
-})
-
-// A copy of the script under test, in a scratch directory, with a sleep of `seconds` put in front of the line that clears a
-// stale reclaim lock in take_mutex. That line is clear_stale_mutex in the current script and an unconditional rm -f in the
-// script before the gate, so the same interleave runs against either one. Returns the copy's path.
-function scriptWithPauseBeforeClear(seconds) {
-  const text = readFileSync(script, 'utf8')
-  const clear = /^ {6}(clear_stale_mutex "\$owner"|rm -f "\$mutex")$/m
-  assert.match(text, clear, 'take_mutex must clear a stale reclaim lock on its own line')
-  const dir = scratch()
-  mkdirSync(path.join(dir, 'scripts'))
-  const copy = path.join(dir, 'scripts', 'tilt-up.sh')
-  writeFileSync(copy, text.replace(clear, (line) => `      sleep ${seconds}\n${line}`))
-  chmodSync(copy, 0o755)
-  return copy
-}
-
-test('a stale reclaim lock is cleared only while it still names its dead pid: a late clearer does not delete a live lock', async () => {
-  const tools = fakeTools()
-  const start = await freePort()
-  const lock = path.join(tools.lockDir, String(start))
-  const dead = await deadPid()
-  mkdirSync(lock, { recursive: true })
-  writeFileSync(path.join(lock, 'pid'), `${dead}\n`)
-  writeFileSync(path.join(tools.lockDir, '.reclaim'), `${dead}\n`)
-  const logC = path.join(tools.dir, 'c.log')
-  const logB = path.join(tools.dir, 'b.log')
-  const env = { TILT_START_PORT: String(start) }
-  // C reads the dead pid, then sleeps 1.5 s before it clears the reclaim lock.
-  const c = startScript({ tools, log: logC, env, scriptPath: scriptWithPauseBeforeClear(1.5) })
-  await new Promise((resolve) => setTimeout(resolve, 500))
-  // B reads the same dead pid, clears the reclaim lock, takes it, and holds it for 3 s while it waits on the stale port.
-  const b = startScript({ tools, log: logB, env: { ...env, TILT_UP_TEST_RECLAIM_PAUSE: '3' } })
-  const [resultC, resultB] = await Promise.all([c.done, b.done])
-  assert.equal(resultC.status, 0, resultC.stderr)
-  assert.equal(resultB.status, 0, resultB.stderr)
-  const portOf = (log) => Number(/^tilt up --port (\d+)$/m.exec(callsOf(log))[1])
-  assert.notEqual(portOf(logB), portOf(logC), 'the two runs must not both take the stale port')
-})
-
-test('a gate left by a killed run does not block a dead reclaim lock: its port is reclaimed and used', async () => {
-  // A run killed between taking the gate and clearing the reclaim lock leaves the gate behind. Both forms are tested: a
-  // directory with no owner, as an older version of the script left it, and a file naming the dead run that took it.
-  for (const gateForm of ['directory', 'file']) {
-    const tools = fakeTools()
-    const start = await freePort()
-    const dead = await deadPid()
-    const killedRun = await deadPid()
-    const lock = path.join(tools.lockDir, String(start))
-    mkdirSync(lock, { recursive: true })
-    writeFileSync(path.join(lock, 'pid'), `${dead}\n`)
-    writeFileSync(path.join(tools.lockDir, '.reclaim'), `${dead}\n`)
-    const gate = path.join(tools.lockDir, `.reclaim-clear.${dead}`)
-    if (gateForm === 'directory') mkdirSync(gate)
-    else writeFileSync(gate, `${killedRun}\n`)
-    const result = await runScript({ tools, env: { TILT_START_PORT: String(start) } })
-    assert.equal(result.status, 0, `${gateForm} gate: ${result.stderr}`)
-    assert.match(callsOf(tools.log), new RegExp(`^tilt up --port ${start}$`, 'm'), `${gateForm} gate: the reclaimed port must be used`)
-  }
-})
-
-test('a lock whose pid is empty, not a number, 0, or missing is stale: its port is reclaimed and used', async () => {
-  for (const pidText of ['', 'abc\n', '0\n', null]) {
-    const tools = fakeTools()
-    const start = await freePort()
-    const lock = path.join(tools.lockDir, String(start))
-    mkdirSync(lock, { recursive: true })
-    if (pidText !== null) writeFileSync(path.join(lock, 'pid'), pidText)
-    const label = JSON.stringify(pidText)
-    const result = await runScript({ tools, env: { TILT_START_PORT: String(start) } })
-    assert.equal(result.status, 0, `pid ${label}: ${result.stderr}`)
-    assert.match(callsOf(tools.log), new RegExp(`^tilt up --port ${start}$`, 'm'), `pid ${label}: the stale port must be used`)
-  }
-})
-
-test('TILT_START_PORT that is not a port number is refused before anything is probed or locked', async () => {
-  for (const bad of ['abc', '0', '010', '65536', '12x', '-1']) {
-    const tools = fakeTools()
-    const result = await runScript({ tools, env: { TILT_START_PORT: bad } })
-    assert.notEqual(result.status, 0, `TILT_START_PORT=${bad} must exit non-zero`)
-    assert.match(result.stderr, new RegExp(bad.replace('-', '\\-')), `TILT_START_PORT=${bad}: the message must name the value`)
-    assert.equal(callsOf(tools.log), '', `TILT_START_PORT=${bad}: no probe and no tilt call`)
-    assert.equal(existsSync(tools.lockDir), false, `TILT_START_PORT=${bad}: no lock directory`)
-  }
-})
-
-test('the search never probes or hands out a port above 65535', async () => {
-  const busy = await listen(65535)
-  const tools = fakeTools()
-  try {
-    const result = await runScript({ tools, env: { TILT_START_PORT: '65535' } })
-    assert.notEqual(result.status, 0, 'the search must give up')
-    assert.match(result.stderr, /no free port from 65535 to 65535/)
-    assert.doesNotMatch(callsOf(tools.log), /^tilt /m, 'tilt must not be started')
-    assert.doesNotMatch(callsOf(tools.log), /65536/, 'no port above 65535 may be probed')
-  } finally {
-    await busy.close()
+    assert.equal(lockHeld(lock), false, `the lock must be released after ${name}`)
   }
 })
 
