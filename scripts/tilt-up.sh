@@ -8,8 +8,11 @@
 # TILT_PORT_LOCK_DIR/.reclaim, which holds the pid of its holder. It is made with ln from a file that already holds the
 # pid, so it is never seen empty. Under it a lock directory is never seen without its pid. A lock whose pid is empty,
 # not a number, 0 or dead is stale: it is reclaimed under the reclaim lock, after the pid is read again there. A reclaim
-# lock whose holder is dead is cleared. A run killed while it holds the reclaim lock leaves it behind until its pid is
-# seen dead, so a stuck reclaim lock blocks other runs for that long only.
+# lock whose holder is dead is cleared only by a run that holds the gate for that pid, and only while the file still
+# names that pid (clear_stale_mutex). A run killed while it holds the reclaim lock leaves it behind until its pid is
+# seen dead, so a stuck reclaim lock blocks other runs for that long only. A run killed (by SIGKILL, which no trap
+# sees) between taking a gate and releasing it leaves the gate directory behind; remove it by hand, or the reclaim
+# lock of that dead pid is never cleared.
 # Tilt runs as a background child with job control on, as storybook.sh does. TERM, INT and HUP sent to this script are
 # forwarded to Tilt, and the script waits for Tilt and exits with its status. The EXIT trap removes this run's lock once
 # Tilt has exited.
@@ -19,6 +22,8 @@
 # Other arguments go to tilt up unchanged.
 # Test hook only: TILT_UP_TEST_RECLAIM_PAUSE=<seconds> makes a run that has read a dead pid sleep before it reclaims,
 # while it holds the reclaim lock, so a test can hold that window open. Nothing else sets it.
+# Test hook only: TILT_UP_TEST_MUTEX_PAUSE=<seconds> makes a run sleep after it reads a dead pid from the reclaim lock
+# and before it clears that lock, so a test can let another run take the lock in between. Nothing else sets it.
 set -eu
 # Tilt takes the last --port it is given, so a --port here would replace the port the script checked and locked.
 for arg in "$@"; do
@@ -71,13 +76,17 @@ lock_root=${TILT_PORT_LOCK_DIR:-${TMPDIR:-/tmp}/citations-needed-tilt-ports}
 mutex=$lock_root/.reclaim
 lock_dir=
 mutex_held=
-# Removes this run's lock, and the reclaim lock if this run holds it. Set by the EXIT trap.
+gate_held=
+# Removes this run's lock, the reclaim lock if this run holds it, and a clearing gate this run holds. Set by the EXIT trap.
 release() {
   if [ -n "$lock_dir" ]; then
     rm -rf "$lock_dir"
   fi
   if [ -n "$mutex_held" ]; then
     rm -f "$mutex"
+  fi
+  if [ -n "$gate_held" ]; then
+    rmdir "$gate_held" 2>/dev/null || true
   fi
 }
 trap release EXIT
@@ -99,8 +108,26 @@ live_pid() {
   kill -0 "$1" 2>/dev/null
 }
 
+# Clears the reclaim lock if it still names the dead pid $1. Only one run at a time does this for a given pid: it takes the
+# gate .reclaim-clear.$1 with mkdir, which fails while another run holds it. Under the gate the run reads the reclaim lock
+# again and removes it only if it still names $1. Nothing else can change that file while the gate is held: a live holder
+# is never removed by another run, and a dead holder's lock is cleared only through its gate. So the file cannot be a live
+# lock by the time it is removed.
+clear_stale_mutex() {
+  gate=$lock_root/.reclaim-clear.$1
+  if ! mkdir "$gate" 2>/dev/null; then
+    return 0
+  fi
+  gate_held=$gate
+  if [ "$(cat "$mutex" 2>/dev/null)" = "$1" ]; then
+    rm -f "$mutex"
+  fi
+  rmdir "$gate"
+  gate_held=
+}
+
 # Takes the reclaim lock. It is a file made by ln from a temp file that already holds this run's pid, and ln fails when
-# the file exists. A holder that is no longer live is cleared. Gives up after 10 seconds.
+# the file exists. A holder that is no longer live is cleared by clear_stale_mutex. Gives up after 10 seconds.
 take_mutex() {
   tmp=$lock_root/.reclaim-new.$$
   echo $$ > "$tmp"
@@ -108,7 +135,11 @@ take_mutex() {
   until ln "$tmp" "$mutex" 2>/dev/null; do
     owner=$(cat "$mutex" 2>/dev/null) || owner=
     if [ -n "$owner" ] && ! live_pid "$owner"; then
-      rm -f "$mutex"
+      # The test hook sleeps here, after the dead pid is read and before it is cleared.
+      if [ -n "${TILT_UP_TEST_MUTEX_PAUSE:-}" ]; then
+        sleep "$TILT_UP_TEST_MUTEX_PAUSE"
+      fi
+      clear_stale_mutex "$owner"
     fi
     tries=$((tries + 1))
     if [ "$tries" -gt 200 ]; then

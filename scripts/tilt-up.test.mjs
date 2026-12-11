@@ -387,6 +387,29 @@ test('two runs reclaiming one dead lock: the second waits for the first and take
   assert.notEqual(portOf(logB), start, 'the second run must not take the port the first run holds')
 })
 
+test('a stale reclaim lock is cleared only while it still names its dead pid: a late clearer does not delete a live lock', async () => {
+  const tools = fakeTools()
+  const start = await freePort()
+  const lock = path.join(tools.lockDir, String(start))
+  const dead = await deadPid()
+  mkdirSync(lock, { recursive: true })
+  writeFileSync(path.join(lock, 'pid'), `${dead}\n`)
+  writeFileSync(path.join(tools.lockDir, '.reclaim'), `${dead}\n`)
+  const logC = path.join(tools.dir, 'c.log')
+  const logB = path.join(tools.dir, 'b.log')
+  const env = { TILT_START_PORT: String(start) }
+  // C reads the dead pid, then sleeps 1.5 s before it clears the reclaim lock.
+  const c = startScript({ tools, log: logC, env: { ...env, TILT_UP_TEST_MUTEX_PAUSE: '1.5' } })
+  await new Promise((resolve) => setTimeout(resolve, 500))
+  // B reads the same dead pid, clears the reclaim lock, takes it, and holds it for 3 s while it waits on the stale port.
+  const b = startScript({ tools, log: logB, env: { ...env, TILT_UP_TEST_RECLAIM_PAUSE: '3' } })
+  const [resultC, resultB] = await Promise.all([c.done, b.done])
+  assert.equal(resultC.status, 0, resultC.stderr)
+  assert.equal(resultB.status, 0, resultB.stderr)
+  const portOf = (log) => Number(/^tilt up --port (\d+)$/m.exec(callsOf(log))[1])
+  assert.notEqual(portOf(logB), portOf(logC), 'the two runs must not both take the stale port')
+})
+
 test('a lock whose pid is empty, not a number, 0, or missing is stale: its port is reclaimed and used', async () => {
   for (const pidText of ['', 'abc\n', '0\n', null]) {
     const tools = fakeTools()
