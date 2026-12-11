@@ -25,7 +25,7 @@ const meta = {
   title: 'UI/InputGroup',
   component: InputGroupWithSubmit,
   args: {
-    placeholder: 'Paste or describe an argument. Ramble if you like.',
+    placeholder: 'Write your argument…',
     submitDisabled: true,
   },
   argTypes: { submitDisabled: { control: 'boolean' } },
