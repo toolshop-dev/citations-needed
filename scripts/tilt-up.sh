@@ -9,10 +9,12 @@
 # pid, so it is never seen empty. Under it a lock directory is never seen without its pid. A lock whose pid is empty,
 # not a number, 0 or dead is stale: it is reclaimed under the reclaim lock, after the pid is read again there. A reclaim
 # lock whose holder is dead is cleared only by a run that holds the gate for that pid, and only while the file still
-# names that pid (clear_stale_mutex). A run killed while it holds the reclaim lock leaves it behind until its pid is
-# seen dead, so a stuck reclaim lock blocks other runs for that long only. A run killed (by SIGKILL, which no trap
-# sees) between taking a gate and releasing it leaves the gate directory behind; remove it by hand, or the reclaim
-# lock of that dead pid is never cleared.
+# names that pid (clear_stale_mutex). The gate is the file TILT_PORT_LOCK_DIR/.reclaim-clear.<pid>, made with ln from a
+# file that holds the pid of the run that took it. A gate is cleared only when its owner pid is dead: it is moved aside
+# with mv, and removed only if it still names a dead pid, or put back if a live run took it meanwhile. An empty gate or a
+# gate directory is cleared too, since an older version of this script left a directory with no owner. So a run killed
+# (by SIGKILL, which no trap sees) while it holds the reclaim lock or a gate blocks other runs only until its pid is seen
+# dead.
 # Tilt runs as a background child in this script's own process group, with no job control (set -m), so Tilt can read
 # the terminal. With job control Tilt would be in a group of its own, which the terminal treats as background: a read
 # from the terminal stops it with SIGTTIN. Tilt's stdin is this script's (<&0), because a background job of a
@@ -26,8 +28,6 @@
 # Other arguments go to tilt up unchanged.
 # Test hook only: TILT_UP_TEST_RECLAIM_PAUSE=<seconds> makes a run that has read a dead pid sleep before it reclaims,
 # while it holds the reclaim lock, so a test can hold that window open. Nothing else sets it.
-# Test hook only: TILT_UP_TEST_MUTEX_PAUSE=<seconds> makes a run sleep after it reads a dead pid from the reclaim lock
-# and before it clears that lock, so a test can let another run take the lock in between. Nothing else sets it.
 set -eu
 # Tilt takes the last --port it is given, so a --port here would replace the port the script checked and locked.
 for arg in "$@"; do
@@ -90,7 +90,7 @@ release() {
     rm -f "$mutex"
   fi
   if [ -n "$gate_held" ]; then
-    rmdir "$gate_held" 2>/dev/null || true
+    rm -f "$gate_held"
   fi
 }
 trap release EXIT
@@ -113,20 +113,41 @@ live_pid() {
 }
 
 # Clears the reclaim lock if it still names the dead pid $1. Only one run at a time does this for a given pid: it takes the
-# gate .reclaim-clear.$1 with mkdir, which fails while another run holds it. Under the gate the run reads the reclaim lock
-# again and removes it only if it still names $1. Nothing else can change that file while the gate is held: a live holder
-# is never removed by another run, and a dead holder's lock is cleared only through its gate. So the file cannot be a live
-# lock by the time it is removed.
+# gate .reclaim-clear.$1 with ln from a temp file holding its own pid, which fails while another run holds the gate. A gate
+# whose owner pid is dead (or that is empty or a directory) is cleared first: mv moves it aside, atomically, and it is
+# removed only if it still names a dead pid. A live gate that was moved aside by mistake is put back. Under the gate the
+# run reads the reclaim lock again and removes it only if it still names $1. Nothing else can change that file while the
+# gate is held: a live holder is never removed by another run, and a dead holder's lock is cleared only through its gate.
 clear_stale_mutex() {
   gate=$lock_root/.reclaim-clear.$1
-  if ! mkdir "$gate" 2>/dev/null; then
+  gate_tmp=$lock_root/.reclaim-clear-new.$$
+  echo $$ > "$gate_tmp"
+  # A directory is never a gate: ln would make its link inside the directory, so a directory is checked for first.
+  if [ -d "$gate" ] || ! ln "$gate_tmp" "$gate" 2>/dev/null; then
+    rm -f "$gate_tmp"
+    gate_owner=$(cat "$gate" 2>/dev/null) || gate_owner=
+    if live_pid "$gate_owner"; then
+      return 0
+    fi
+    # The gate's run is dead, or the gate is empty or a directory. Move it aside, then remove it if it still names a dead
+    # run. The next pass of take_mutex tries the gate again, since this one is gone.
+    aside=$lock_root/.reclaim-clear-aside.$$
+    if ! mv "$gate" "$aside" 2>/dev/null; then
+      return 0
+    fi
+    seen=$(cat "$aside" 2>/dev/null) || seen=
+    if live_pid "$seen"; then
+      ln "$aside" "$gate" 2>/dev/null || true
+    fi
+    rm -rf "$aside"
     return 0
   fi
+  rm -f "$gate_tmp"
   gate_held=$gate
   if [ "$(cat "$mutex" 2>/dev/null)" = "$1" ]; then
     rm -f "$mutex"
   fi
-  rmdir "$gate"
+  rm -f "$gate"
   gate_held=
 }
 
@@ -139,10 +160,6 @@ take_mutex() {
   until ln "$tmp" "$mutex" 2>/dev/null; do
     owner=$(cat "$mutex" 2>/dev/null) || owner=
     if [ -n "$owner" ] && ! live_pid "$owner"; then
-      # The test hook sleeps here, after the dead pid is read and before it is cleared.
-      if [ -n "${TILT_UP_TEST_MUTEX_PAUSE:-}" ]; then
-        sleep "$TILT_UP_TEST_MUTEX_PAUSE"
-      fi
       clear_stale_mutex "$owner"
     fi
     tries=$((tries + 1))

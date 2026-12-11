@@ -126,11 +126,11 @@ setTimeout(() => process.exit(Number(process.env.FAKE_TILT_STATUS || 0)), 1000 *
 
 // Starts tilt-up.sh with args and resolves its result when it exits. The child handle lets a test send signals.
 // env is layered over the test environment, so it can override PATH or any TILT_ variable.
-function startScript({ tools, log = tools.log, args = [], env = {} }) {
+function startScript({ tools, log = tools.log, args = [], env = {}, scriptPath = script }) {
   const childEnv = { ...process.env, PATH: `${tools.bin}${path.delimiter}${process.env.PATH}`, CALLS_LOG: log, TILT_PORT_LOCK_DIR: tools.lockDir }
   for (const key of ['TILT_PORT', 'TILT_START_PORT', 'FAKE_TILT_HOLD', 'FAKE_TILT_STATUS']) delete childEnv[key]
   Object.assign(childEnv, env)
-  const child = spawn(script, args, { cwd: root, env: childEnv })
+  const child = spawn(scriptPath, args, { cwd: root, env: childEnv })
   let stdout = ''
   let stderr = ''
   child.stdout.on('data', (chunk) => (stdout += chunk))
@@ -395,6 +395,21 @@ test('two runs reclaiming one dead lock: the second waits for the first and take
   assert.notEqual(portOf(logB), start, 'the second run must not take the port the first run holds')
 })
 
+// A copy of the script under test, in a scratch directory, with a sleep of `seconds` put in front of the line that clears a
+// stale reclaim lock in take_mutex. That line is clear_stale_mutex in the current script and an unconditional rm -f in the
+// script before the gate, so the same interleave runs against either one. Returns the copy's path.
+function scriptWithPauseBeforeClear(seconds) {
+  const text = readFileSync(script, 'utf8')
+  const clear = /^ {6}(clear_stale_mutex "\$owner"|rm -f "\$mutex")$/m
+  assert.match(text, clear, 'take_mutex must clear a stale reclaim lock on its own line')
+  const dir = scratch()
+  mkdirSync(path.join(dir, 'scripts'))
+  const copy = path.join(dir, 'scripts', 'tilt-up.sh')
+  writeFileSync(copy, text.replace(clear, (line) => `      sleep ${seconds}\n${line}`))
+  chmodSync(copy, 0o755)
+  return copy
+}
+
 test('a stale reclaim lock is cleared only while it still names its dead pid: a late clearer does not delete a live lock', async () => {
   const tools = fakeTools()
   const start = await freePort()
@@ -407,7 +422,7 @@ test('a stale reclaim lock is cleared only while it still names its dead pid: a 
   const logB = path.join(tools.dir, 'b.log')
   const env = { TILT_START_PORT: String(start) }
   // C reads the dead pid, then sleeps 1.5 s before it clears the reclaim lock.
-  const c = startScript({ tools, log: logC, env: { ...env, TILT_UP_TEST_MUTEX_PAUSE: '1.5' } })
+  const c = startScript({ tools, log: logC, env, scriptPath: scriptWithPauseBeforeClear(1.5) })
   await new Promise((resolve) => setTimeout(resolve, 500))
   // B reads the same dead pid, clears the reclaim lock, takes it, and holds it for 3 s while it waits on the stale port.
   const b = startScript({ tools, log: logB, env: { ...env, TILT_UP_TEST_RECLAIM_PAUSE: '3' } })
@@ -416,6 +431,27 @@ test('a stale reclaim lock is cleared only while it still names its dead pid: a 
   assert.equal(resultB.status, 0, resultB.stderr)
   const portOf = (log) => Number(/^tilt up --port (\d+)$/m.exec(callsOf(log))[1])
   assert.notEqual(portOf(logB), portOf(logC), 'the two runs must not both take the stale port')
+})
+
+test('a gate left by a killed run does not block a dead reclaim lock: its port is reclaimed and used', async () => {
+  // A run killed between taking the gate and clearing the reclaim lock leaves the gate behind. Both forms are tested: a
+  // directory with no owner, as an older version of the script left it, and a file naming the dead run that took it.
+  for (const gateForm of ['directory', 'file']) {
+    const tools = fakeTools()
+    const start = await freePort()
+    const dead = await deadPid()
+    const killedRun = await deadPid()
+    const lock = path.join(tools.lockDir, String(start))
+    mkdirSync(lock, { recursive: true })
+    writeFileSync(path.join(lock, 'pid'), `${dead}\n`)
+    writeFileSync(path.join(tools.lockDir, '.reclaim'), `${dead}\n`)
+    const gate = path.join(tools.lockDir, `.reclaim-clear.${dead}`)
+    if (gateForm === 'directory') mkdirSync(gate)
+    else writeFileSync(gate, `${killedRun}\n`)
+    const result = await runScript({ tools, env: { TILT_START_PORT: String(start) } })
+    assert.equal(result.status, 0, `${gateForm} gate: ${result.stderr}`)
+    assert.match(callsOf(tools.log), new RegExp(`^tilt up --port ${start}$`, 'm'), `${gateForm} gate: the reclaimed port must be used`)
+  }
 })
 
 test('a lock whose pid is empty, not a number, 0, or missing is stale: its port is reclaimed and used', async () => {
