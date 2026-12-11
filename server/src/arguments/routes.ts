@@ -25,6 +25,7 @@ import { createSpan, linkSpanToBookmark, linkSpanToClaim, listSpans, passagesFor
 import { requireOwner } from '../auth.ts'
 import type { Database } from '../db/client.ts'
 import { toClaimFields } from '../pipeline/routes.ts'
+import { logger } from '../log.ts'
 
 const MAX_ROW_ID = 2_147_483_647
 
@@ -41,15 +42,15 @@ function sendNotFound(res: Response) {
 
 // The log names the error kind and its database code only. A driver message carries the query
 // parameters, which are the user's argument text, so the message is never logged.
-function describeFailure(error: unknown): string {
-  if (!(error instanceof Error)) return 'non-error'
+function describeFailure(error: unknown): Record<string, unknown> {
+  if (!(error instanceof Error)) return { errorName: 'non-error' }
   const code = (error as { code?: unknown }).code ?? (error.cause as { code?: unknown } | undefined)?.code
-  return typeof code === 'string' ? `${error.name} ${code}` : error.name
+  return { errorName: error.name, code: typeof code === 'string' ? code : undefined }
 }
 
 function sendFailure(res: Response, error: unknown) {
   if (error instanceof NotFoundError) return sendNotFound(res)
-  console.error(`arguments route failed: ${describeFailure(error)}`)
+  logger.error('arguments route failed', describeFailure(error))
   res.status(500).json({ error: 'internal error' })
 }
 

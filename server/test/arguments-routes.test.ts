@@ -614,13 +614,13 @@ describe('N1, N2: body limit, NUL bytes and failure logging', () => {
   it('answers 413 with a fixed body for a body over the JSON limit', async () => {
     const res = await send('POST', '/api/arguments', JSON.stringify({ text: 'x'.repeat(150_000) }), ALICE)
     expect(res.status).toBe(413)
-    expect(await res.json()).toEqual({ error: 'payload too large' })
+    expect(await res.json()).toEqual({ error: 'payload too large', requestId: res.headers.get('x-request-id') })
   })
 
   it('answers 400 for text containing a NUL byte, and stores nothing', async () => {
     const res = await send('POST', '/api/arguments', { text: 'Coffee\u0000 helps' }, ALICE)
     expect(res.status).toBe(400)
-    expect(await res.json()).toEqual({ error: 'text must not contain NUL bytes' })
+    expect(await res.json()).toEqual({ error: 'text must not contain NUL bytes', requestId: res.headers.get('x-request-id') })
   })
 
   it('logs a failed insert without the query parameters, so the argument text stays out of the log', async () => {

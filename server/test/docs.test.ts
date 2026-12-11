@@ -41,6 +41,9 @@ describe('environment variables', () => {
         .map((line) => /^([A-Z][A-Z0-9_]*)=/.exec(line)?.[1])
         .filter((name): name is string => Boolean(name)),
     )
+    // NODE_ENV is Node's own switch, set by the Dockerfile (production) and by the developer's shell. It is not a
+    // deployment setting, so .env.example does not list it; the logger reads it to choose the log format.
+    read.delete('NODE_ENV')
     expect([...listed].sort()).toEqual([...read].sort())
   })
 

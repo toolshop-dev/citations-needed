@@ -3,9 +3,9 @@ import { fakeSession, sessionCookie } from './support/session.ts'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { Server } from 'node:http'
-import { createProviderRegistry } from 'ai'
+import { APICallError, createProviderRegistry } from 'ai'
 import { MockLanguageModelV4 } from 'ai/test'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../src/app.ts'
 import { createArgument } from '../src/data/argument.ts'
 import { storeClaimTree } from '../src/data/claim.ts'
@@ -21,6 +21,7 @@ import { eq } from 'drizzle-orm'
 import { updateClaimText } from '../src/data/claim.ts'
 import { createSpan, listSpans } from '../src/data/span.ts'
 import { createTestDb, type TestDb } from './support/pglite.ts'
+import { setKnownSecrets } from '../src/redact.ts'
 
 const ALICE = { name: 'alice', password: 'alice-test-password' }
 const BOB = { name: 'bob', password: 'bob-test-password' }
@@ -40,11 +41,11 @@ const recorded2 = { type: 'article', title: 'Caffeine and attention', authors: '
 const SELECT_REPLY = '{"selected":[{"candidate_id":"k1","why":"reports the effect"}],"fallback_searches":[]}'
 
 // Answers by stage: each prompt contains a line that only its stage's prompt has.
-function stageModel(overrides: { fail?: string } = {}) {
+function stageModel(overrides: { fail?: string | Error } = {}) {
   return new MockLanguageModelV4({
     modelId: 'mock-model',
     doGenerate: async (options) => {
-      if (overrides.fail) throw new Error(overrides.fail)
+      if (overrides.fail) throw typeof overrides.fail === 'string' ? new Error(overrides.fail) : overrides.fail
       const prompt = JSON.stringify(options.prompt)
       const text = prompt.includes('turn a rough')
         ? STRUCTURE_REPLY
@@ -316,7 +317,7 @@ describe('pipeline routes: failures', () => {
       })
       const text = await res.text()
       expect(res.status).toBe(502)
-      expect(JSON.parse(text)).toEqual({ error: 'the structure stage failed' })
+      expect(JSON.parse(text)).toEqual({ error: 'the structure stage failed', requestId: res.headers.get('x-request-id') })
       expect(text).not.toContain('secret-detail')
       const after = await ctx.db.select({ id: claim.id }).from(claim).where(eq(claim.argumentId, fresh))
       expect(after.length).toBe(before.length)
@@ -338,10 +339,139 @@ describe('pipeline routes: failures', () => {
         headers: { Cookie: sessionCookie(ALICE) },
       })
       expect(res.status).toBe(502)
-      expect(await res.json()).toEqual({ error: 'the reading stage failed' })
+      expect(await res.json()).toEqual({ error: 'the reading stage failed', requestId: res.headers.get('x-request-id') })
       const after = await ctx.db.select({ id: run.id }).from(run).where(eq(run.claimId, claimId))
       expect(after.length).toBe(before.length)
     } finally {
+      await new Promise<void>((resolve) => failing.server.close(() => resolve()))
+    }
+  })
+})
+
+// A non-JSON line is kept as { raw } so a test can see what was written.
+function parseOrRaw(line: string): Record<string, unknown> {
+  try {
+    return JSON.parse(line) as Record<string, unknown>
+  } catch {
+    return { raw: line }
+  }
+}
+
+describe('pipeline routes: logged failures', () => {
+  it('logs a failing model call with the provider, model, stage, status and provider code and message, and never the key', async () => {
+    const KEY = 'ANTHROPIC-PLANTED-KEY-000'
+    const lines: Array<Record<string, unknown>> = []
+    const previousEnv = process.env.NODE_ENV
+    process.env.NODE_ENV = 'production'
+    for (const method of ['log', 'warn', 'error'] as const) {
+      vi.spyOn(console, method).mockImplementation((line: unknown) => {
+        lines.push(parseOrRaw(String(line)))
+      })
+    }
+    setKnownSecrets([KEY])
+    // A 400 is not retried, so the one call fails at once. The provider's text repeats the configured key.
+    const rejected = new APICallError({
+      message: 'Bad Request',
+      url: 'https://api.example.test/v1/messages',
+      requestBodyValues: {},
+      statusCode: 400,
+      isRetryable: false,
+      responseBody: JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: `key ${KEY} is not allowed` } }),
+    })
+    const failing = await startApp(servicesFor(stageModel({ fail: rejected })))
+    try {
+      const fresh = await createArgument(ctx.db, aliceId, 'Coffee', 'Coffee model failure logging argument.')
+      const res = await fetch(`${failing.base}/api/arguments/${fresh}/structure?bypassCache=true`, {
+        method: 'POST',
+        headers: { Cookie: sessionCookie(ALICE), 'X-Request-Id': 'model-400' },
+      })
+      expect(res.status).toBe(502)
+      const modelLines = lines.filter((line) => line.msg === 'model call failed')
+      expect(modelLines).toHaveLength(1)
+      expect(modelLines[0]).toMatchObject({
+        service: 'model',
+        provider: 'fake',
+        model: 'fake:model',
+        stage: 'structure',
+        status: 400,
+        providerCode: 'invalid_request_error',
+        providerMessage: 'key [redacted] is not allowed',
+        requestId: 'model-400',
+      })
+      expect(JSON.stringify(lines)).not.toContain(KEY)
+    } finally {
+      setKnownSecrets([])
+      process.env.NODE_ENV = previousEnv
+      vi.restoreAllMocks()
+      await new Promise<void>((resolve) => failing.server.close(() => resolve()))
+    }
+  })
+
+  it('answers a failed reading with the stage name and the request ID only, and the same ID as the log line', async () => {
+    const lines: Array<Record<string, unknown>> = []
+    const previousEnv = process.env.NODE_ENV
+    process.env.NODE_ENV = 'production'
+    for (const method of ['log', 'warn', 'error'] as const) {
+      vi.spyOn(console, method).mockImplementation((line: unknown) => {
+        lines.push(parseOrRaw(String(line)))
+      })
+    }
+    const failing = await startApp(
+      servicesFor(stageModel(), async (_url, query) => {
+        if (query.some(([name]) => name === 'search')) {
+          throw new OpenAlexError('status', 'OpenAlex returned HTTP 503', 503, { serviceMessage: 'The service is busy.' })
+        }
+        return { results: [] }
+      }),
+    )
+    try {
+      const res = await fetch(`${failing.base}/api/claims/${claimId}/reading`, {
+        method: 'POST',
+        headers: { Cookie: sessionCookie(ALICE), 'X-Request-Id': 'reading-body' },
+      })
+      const text = await res.text()
+      expect(JSON.parse(text)).toEqual({ error: 'the reading stage failed', requestId: 'reading-body' })
+      expect(text).not.toContain('busy')
+      const routeLine = lines.find((line) => line.msg === 'reading stage failed')
+      expect(routeLine?.requestId).toBe(res.headers.get('x-request-id'))
+    } finally {
+      process.env.NODE_ENV = previousEnv
+      vi.restoreAllMocks()
+      await new Promise<void>((resolve) => failing.server.close(() => resolve()))
+    }
+  })
+
+  it('logs one OpenAlex failure line with the operation, status, service message and the request ID', async () => {
+    const lines: Array<Record<string, unknown>> = []
+    const previousEnv = process.env.NODE_ENV
+    process.env.NODE_ENV = 'production'
+    for (const method of ['log', 'warn', 'error'] as const) {
+      vi.spyOn(console, method).mockImplementation((line: unknown) => {
+        lines.push(parseOrRaw(String(line)))
+      })
+    }
+    // Only the keyword search fails, so the reading stage fails on one OpenAlex call.
+    const failing = await startApp(
+      servicesFor(stageModel(), async (_url, query) => {
+        if (query.some(([name]) => name === 'search')) {
+          throw new OpenAlexError('status', 'OpenAlex returned HTTP 503', 503, { serviceMessage: 'The service is busy.' })
+        }
+        return { results: [] }
+      }),
+    )
+    try {
+      const res = await fetch(`${failing.base}/api/claims/${claimId}/reading`, {
+        method: 'POST',
+        headers: { Cookie: sessionCookie(ALICE), 'X-Request-Id': 'reading-503' },
+      })
+      expect(res.status).toBe(502)
+      expect(res.headers.get('x-request-id')).toBe('reading-503')
+      const failures = lines.filter((line) => line.msg === 'OpenAlex call failed')
+      expect(failures).toHaveLength(1)
+      expect(failures[0]).toMatchObject({ service: 'openalex', operation: 'keyword', status: 503, serviceMessage: 'The service is busy.', requestId: 'reading-503' })
+    } finally {
+      process.env.NODE_ENV = previousEnv
+      vi.restoreAllMocks()
       await new Promise<void>((resolve) => failing.server.close(() => resolve()))
     }
   })
@@ -405,6 +535,75 @@ describe('AC8: a run uses the owner\'s saved model and effort for each stage', (
       expect(requested.every((id) => id === 'model')).toBe(true)
     } finally {
       await new Promise<void>((resolve) => started.server.close(() => resolve()))
+    }
+  })
+})
+
+describe('pipeline routes: a failure never logs the text it carries', () => {
+  it('a route failure whose message holds the claim text logs no line with that text, and the body lacks it', async () => {
+    const CLAIM_TEXT = 'PLANTED-CLAIM-TEXT-QRS'
+    // A Postgres-style error: its message quotes the value that failed to store.
+    const pgLike = Object.assign(new Error(`invalid input syntax for type integer: "${CLAIM_TEXT}"`), { code: '22P02' })
+    const lines: string[] = []
+    const previousEnv = process.env.NODE_ENV
+    process.env.NODE_ENV = 'production'
+    for (const method of ['log', 'warn', 'error'] as const) {
+      vi.spyOn(console, method).mockImplementation((line: unknown) => {
+        lines.push(String(line))
+      })
+    }
+    const failing = await startApp(servicesFor(stageModel({ fail: pgLike })))
+    try {
+      const fresh = await createArgument(ctx.db, aliceId, 'Coffee', 'Coffee failure text argument.')
+      const res = await fetch(`${failing.base}/api/arguments/${fresh}/structure?bypassCache=true`, {
+        method: 'POST',
+        headers: { Cookie: sessionCookie(ALICE) },
+      })
+      const text = await res.text()
+      expect(res.status).toBe(502)
+      expect(text).not.toContain(CLAIM_TEXT)
+      expect(lines.length).toBeGreaterThan(0)
+      expect(lines.join('\n')).not.toContain(CLAIM_TEXT)
+    } finally {
+      process.env.NODE_ENV = previousEnv
+      vi.restoreAllMocks()
+      await new Promise<void>((resolve) => failing.server.close(() => resolve()))
+    }
+  })
+})
+
+describe('pipeline routes: an uppercased provider key is redacted', () => {
+  it('a model error whose body carries an uppercased sk-ant key logs it redacted', async () => {
+    const KEY = 'sk-ant-api03-PLANTEDUPPER-000'
+    const lines: Array<Record<string, unknown>> = []
+    const previousEnv = process.env.NODE_ENV
+    process.env.NODE_ENV = 'production'
+    for (const method of ['log', 'warn', 'error'] as const) {
+      vi.spyOn(console, method).mockImplementation((line: unknown) => {
+        lines.push(parseOrRaw(String(line)))
+      })
+    }
+    const rejected = new APICallError({
+      message: 'Unauthorized',
+      url: 'https://api.example.test/v1/messages',
+      requestBodyValues: {},
+      statusCode: 401,
+      isRetryable: false,
+      responseBody: JSON.stringify({ type: 'error', error: { type: 'authentication_error', message: `invalid key ${KEY.toUpperCase()}` } }),
+    })
+    const failing = await startApp(servicesFor(stageModel({ fail: rejected })))
+    try {
+      const fresh = await createArgument(ctx.db, aliceId, 'Coffee', 'Coffee uppercase key argument.')
+      await fetch(`${failing.base}/api/arguments/${fresh}/structure?bypassCache=true`, {
+        method: 'POST',
+        headers: { Cookie: sessionCookie(ALICE) },
+      })
+      expect(lines.some((line) => line.msg === 'model call failed')).toBe(true)
+      expect(JSON.stringify(lines)).not.toContain('PLANTEDUPPER')
+    } finally {
+      process.env.NODE_ENV = previousEnv
+      vi.restoreAllMocks()
+      await new Promise<void>((resolve) => failing.server.close(() => resolve()))
     }
   })
 })

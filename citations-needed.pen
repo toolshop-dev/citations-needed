@@ -14147,7 +14147,8 @@
                                       "fill": "$parchment-progress-ink",
                                       "content": "Search OpenAlex",
                                       "fontFamily": "Inter",
-                                      "fontSize": 12
+                                      "fontSize": 12,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -14176,7 +14177,8 @@
                                       "fill": "$parchment-progress-ink",
                                       "content": "Choose matches",
                                       "fontFamily": "Inter",
-                                      "fontSize": 12
+                                      "fontSize": 12,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 }
@@ -14285,7 +14287,8 @@
                                       "fill": "$parchment-progress-ink",
                                       "content": "Plan searches",
                                       "fontFamily": "Inter",
-                                      "fontSize": 12
+                                      "fontSize": 12,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -14344,7 +14347,8 @@
                                       "fill": "$parchment-progress-ink",
                                       "content": "Choose matches",
                                       "fontFamily": "Inter",
-                                      "fontSize": 12
+                                      "fontSize": 12,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 }
@@ -14453,7 +14457,8 @@
                                       "fill": "$parchment-progress-ink",
                                       "content": "Plan searches",
                                       "fontFamily": "Inter",
-                                      "fontSize": 12
+                                      "fontSize": 12,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -14482,7 +14487,8 @@
                                       "fill": "$parchment-progress-ink",
                                       "content": "Search OpenAlex",
                                       "fontFamily": "Inter",
-                                      "fontSize": 12
+                                      "fontSize": 12,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -17078,6 +17084,1540 @@
                       ]
                     }
                   ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "QiGTS",
+          "x": 1800,
+          "y": 230,
+          "name": "Interaction States",
+          "width": 700,
+          "layout": "vertical",
+          "gap": 24,
+          "children": [
+            {
+              "type": "frame",
+              "id": "Y13Aut",
+              "name": "10 / Navigation interaction states",
+              "width": "fill_container",
+              "fill": "$parchment-paper",
+              "cornerRadius": 8,
+              "stroke": "$parchment-rule",
+              "strokeWidth": 1,
+              "layout": "vertical",
+              "gap": 15,
+              "padding": 22,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "qTXxr",
+                  "name": "Heading",
+                  "fill": "$parchment-ink",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "10 / Navigation interaction states",
+                  "lineHeight": 1.43,
+                  "fontFamily": "Newsreader",
+                  "fontSize": 27,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "a62aL",
+                  "name": "Intent",
+                  "fill": "$parchment-muted-ink",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "Hover tints the entire link, including the bookmark count. The chip gains a slightly stronger tint so it remains distinct, but its number and dimensions do not change.",
+                  "lineHeight": 1.43,
+                  "fontFamily": "Inter",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "frame",
+                  "id": "bWUgC",
+                  "name": "Navigation state matrix",
+                  "width": "fill_container",
+                  "gap": 12,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "OkXYx",
+                      "name": "State labels",
+                      "width": 126,
+                      "layout": "vertical",
+                      "gap": 10,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "mxgq3",
+                          "name": "Column heading area",
+                          "width": "fill_container",
+                          "height": 20,
+                          "layout": "vertical"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "pMQu5",
+                          "name": "Rest row",
+                          "width": "fill_container",
+                          "height": 40,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "sqqLq",
+                              "name": "State label",
+                              "fill": "$parchment-muted-ink",
+                              "content": "Rest",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "GHOke",
+                          "name": "Hover row",
+                          "width": "fill_container",
+                          "height": 40,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "dCQb4",
+                              "name": "State label",
+                              "fill": "$parchment-muted-ink",
+                              "content": "Hover",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "a6JaCo",
+                          "name": "Current row",
+                          "width": "fill_container",
+                          "height": 40,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "KZcPN",
+                              "name": "State label",
+                              "fill": "$parchment-muted-ink",
+                              "content": "Current",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "MNzC6",
+                          "name": "Current + hover row",
+                          "width": "fill_container",
+                          "height": 40,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "MpIOQ",
+                              "name": "State label",
+                              "fill": "$parchment-muted-ink",
+                              "content": "Current + hover",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "F1PGb",
+                          "name": "Keyboard focus row",
+                          "width": "fill_container",
+                          "height": 40,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "Kloon",
+                              "name": "State label",
+                              "fill": "$parchment-muted-ink",
+                              "content": "Keyboard focus",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "acEtG",
+                      "name": "Arguments states",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 10,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "hadw6",
+                          "name": "Column heading",
+                          "width": "fill_container",
+                          "height": 20,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "Dfzof",
+                              "name": "Destination column",
+                              "fill": "$parchment-ink",
+                              "content": "Arguments",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "700"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "variants",
+                          "id": "Dji6a",
+                          "name": "Navigation item / Arguments",
+                          "reusable": {
+                            "state": [
+                              "rest",
+                              "hover",
+                              "current",
+                              "current-hover",
+                              "focus-visible"
+                            ]
+                          },
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 10,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "ZizJd",
+                              "name": "Arguments / rest",
+                              "reusable": {
+                                "state": "rest"
+                              },
+                              "metadata": {
+                                "type": "navigation-state",
+                                "ariaCurrent": null,
+                                "focusVisible": false
+                              },
+                              "height": 40,
+                              "cornerRadius": 6,
+                              "gap": 7,
+                              "padding": [
+                                0,
+                                9
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "ZoYDQ",
+                                  "name": "Destination label",
+                                  "fill": "$parchment-muted-ink",
+                                  "content": "Arguments",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "ziXEv",
+                              "name": "Arguments / hover",
+                              "reusable": {
+                                "state": "hover"
+                              },
+                              "metadata": {
+                                "type": "navigation-state",
+                                "ariaCurrent": null,
+                                "focusVisible": false
+                              },
+                              "height": 40,
+                              "fill": "$parchment-active-wash",
+                              "cornerRadius": 6,
+                              "gap": 7,
+                              "padding": [
+                                0,
+                                9
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "iEd7I",
+                                  "name": "Destination label",
+                                  "fill": "$parchment-accent",
+                                  "content": "Arguments",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "m3po1",
+                              "name": "Arguments / current",
+                              "reusable": {
+                                "state": "current"
+                              },
+                              "metadata": {
+                                "type": "navigation-state",
+                                "ariaCurrent": "page",
+                                "focusVisible": false
+                              },
+                              "height": 40,
+                              "cornerRadius": 6,
+                              "gap": 7,
+                              "padding": [
+                                0,
+                                9
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "M4ocI",
+                                  "name": "Destination label",
+                                  "fill": "$parchment-accent",
+                                  "content": "Arguments",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "700"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "Z3HN5",
+                              "name": "Arguments / current-hover",
+                              "reusable": {
+                                "state": "current-hover"
+                              },
+                              "metadata": {
+                                "type": "navigation-state",
+                                "ariaCurrent": "page",
+                                "focusVisible": false
+                              },
+                              "height": 40,
+                              "fill": "$parchment-active-wash",
+                              "cornerRadius": 6,
+                              "gap": 7,
+                              "padding": [
+                                0,
+                                9
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "mbzuJ",
+                                  "name": "Destination label",
+                                  "fill": "$parchment-accent",
+                                  "content": "Arguments",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "700"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "sdrUU",
+                              "name": "Arguments / focus-visible",
+                              "reusable": {
+                                "state": "focus-visible"
+                              },
+                              "metadata": {
+                                "type": "navigation-state",
+                                "ariaCurrent": null,
+                                "focusVisible": true
+                              },
+                              "height": 40,
+                              "cornerRadius": 6,
+                              "stroke": "$parchment-accent",
+                              "strokeWidth": 2,
+                              "strokeAlignment": "inner",
+                              "gap": 7,
+                              "padding": [
+                                0,
+                                9
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "i9Jzq",
+                                  "name": "Destination label",
+                                  "fill": "$parchment-accent",
+                                  "content": "Arguments",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "RkVgZ",
+                      "name": "Bookmarks states",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 10,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "ED7Wn",
+                          "name": "Column heading",
+                          "width": "fill_container",
+                          "height": 20,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "hHJOD",
+                              "name": "Destination column",
+                              "fill": "$parchment-ink",
+                              "content": "Bookmarks",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "700"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "variants",
+                          "id": "yjHuD",
+                          "name": "Navigation item / Bookmarks",
+                          "reusable": {
+                            "state": [
+                              "rest",
+                              "hover",
+                              "current",
+                              "current-hover",
+                              "focus-visible"
+                            ]
+                          },
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 10,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "srrG6",
+                              "name": "Bookmarks / rest",
+                              "reusable": {
+                                "state": "rest"
+                              },
+                              "metadata": {
+                                "type": "navigation-state",
+                                "ariaCurrent": null,
+                                "focusVisible": false
+                              },
+                              "height": 40,
+                              "cornerRadius": 6,
+                              "gap": 7,
+                              "padding": [
+                                0,
+                                9
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "p0zWX",
+                                  "name": "Destination label",
+                                  "fill": "$parchment-muted-ink",
+                                  "content": "Bookmarks",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "tsmM8",
+                                  "name": "Bookmark count",
+                                  "fill": "$parchment-count-wash",
+                                  "cornerRadius": 4,
+                                  "padding": [
+                                    3,
+                                    6
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "JVmgI",
+                                      "name": "Count",
+                                      "fill": "$parchment-accent",
+                                      "content": "2",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 11,
+                                      "fontWeight": "600"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "b3ciHc",
+                              "name": "Bookmarks / hover",
+                              "reusable": {
+                                "state": "hover"
+                              },
+                              "metadata": {
+                                "type": "navigation-state",
+                                "ariaCurrent": null,
+                                "focusVisible": false
+                              },
+                              "height": 40,
+                              "fill": "$parchment-active-wash",
+                              "cornerRadius": 6,
+                              "gap": 7,
+                              "padding": [
+                                0,
+                                9
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "Z22fW3",
+                                  "name": "Destination label",
+                                  "fill": "$parchment-accent",
+                                  "content": "Bookmarks",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "L8sfKR",
+                                  "name": "Bookmark count",
+                                  "fill": "$parchment-selected-wash",
+                                  "cornerRadius": 4,
+                                  "padding": [
+                                    3,
+                                    6
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "f9jqIN",
+                                      "name": "Count",
+                                      "fill": "$parchment-accent",
+                                      "content": "2",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 11,
+                                      "fontWeight": "600"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "fmW2g",
+                              "name": "Bookmarks / current",
+                              "reusable": {
+                                "state": "current"
+                              },
+                              "metadata": {
+                                "type": "navigation-state",
+                                "ariaCurrent": "page",
+                                "focusVisible": false
+                              },
+                              "height": 40,
+                              "cornerRadius": 6,
+                              "gap": 7,
+                              "padding": [
+                                0,
+                                9
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "x5VII",
+                                  "name": "Destination label",
+                                  "fill": "$parchment-accent",
+                                  "content": "Bookmarks",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "700"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "TzdSn",
+                                  "name": "Bookmark count",
+                                  "fill": "$parchment-count-wash",
+                                  "cornerRadius": 4,
+                                  "padding": [
+                                    3,
+                                    6
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "KCcW9",
+                                      "name": "Count",
+                                      "fill": "$parchment-accent",
+                                      "content": "2",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 11,
+                                      "fontWeight": "600"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "OiZFi",
+                              "name": "Bookmarks / current-hover",
+                              "reusable": {
+                                "state": "current-hover"
+                              },
+                              "metadata": {
+                                "type": "navigation-state",
+                                "ariaCurrent": "page",
+                                "focusVisible": false
+                              },
+                              "height": 40,
+                              "fill": "$parchment-active-wash",
+                              "cornerRadius": 6,
+                              "gap": 7,
+                              "padding": [
+                                0,
+                                9
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "FNWWh",
+                                  "name": "Destination label",
+                                  "fill": "$parchment-accent",
+                                  "content": "Bookmarks",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "700"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "D8fOZ",
+                                  "name": "Bookmark count",
+                                  "fill": "$parchment-selected-wash",
+                                  "cornerRadius": 4,
+                                  "padding": [
+                                    3,
+                                    6
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "JPfm8",
+                                      "name": "Count",
+                                      "fill": "$parchment-accent",
+                                      "content": "2",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 11,
+                                      "fontWeight": "600"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "nsusZ",
+                              "name": "Bookmarks / focus-visible",
+                              "reusable": {
+                                "state": "focus-visible"
+                              },
+                              "metadata": {
+                                "type": "navigation-state",
+                                "ariaCurrent": null,
+                                "focusVisible": true
+                              },
+                              "height": 40,
+                              "cornerRadius": 6,
+                              "stroke": "$parchment-accent",
+                              "strokeWidth": 2,
+                              "strokeAlignment": "inner",
+                              "gap": 7,
+                              "padding": [
+                                0,
+                                9
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "DJxAM",
+                                  "name": "Destination label",
+                                  "fill": "$parchment-accent",
+                                  "content": "Bookmarks",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "OYbvi",
+                                  "name": "Bookmark count",
+                                  "fill": "$parchment-count-wash",
+                                  "cornerRadius": 4,
+                                  "padding": [
+                                    3,
+                                    6
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "mtGwb",
+                                      "name": "Count",
+                                      "fill": "$parchment-accent",
+                                      "content": "2",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 11,
+                                      "fontWeight": "600"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "q7kZXb",
+                      "name": "Settings states",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 10,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "XXC0o",
+                          "name": "Column heading",
+                          "width": "fill_container",
+                          "height": 20,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "cNrn6",
+                              "name": "Destination column",
+                              "fill": "$parchment-ink",
+                              "content": "Settings",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "700"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "variants",
+                          "id": "WHepv",
+                          "name": "Navigation item / Settings",
+                          "reusable": {
+                            "state": [
+                              "rest",
+                              "hover",
+                              "current",
+                              "current-hover",
+                              "focus-visible"
+                            ]
+                          },
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 10,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "VGfQ7",
+                              "name": "Settings / rest",
+                              "reusable": {
+                                "state": "rest"
+                              },
+                              "metadata": {
+                                "type": "navigation-state",
+                                "ariaCurrent": null,
+                                "focusVisible": false
+                              },
+                              "height": 40,
+                              "cornerRadius": 6,
+                              "gap": 7,
+                              "padding": [
+                                0,
+                                9
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "kxg4B",
+                                  "name": "Destination label",
+                                  "fill": "$parchment-muted-ink",
+                                  "content": "Settings",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "dhzsF",
+                              "name": "Settings / hover",
+                              "reusable": {
+                                "state": "hover"
+                              },
+                              "metadata": {
+                                "type": "navigation-state",
+                                "ariaCurrent": null,
+                                "focusVisible": false
+                              },
+                              "height": 40,
+                              "fill": "$parchment-active-wash",
+                              "cornerRadius": 6,
+                              "gap": 7,
+                              "padding": [
+                                0,
+                                9
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "ZVI1q",
+                                  "name": "Destination label",
+                                  "fill": "$parchment-accent",
+                                  "content": "Settings",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "isndg",
+                              "name": "Settings / current",
+                              "reusable": {
+                                "state": "current"
+                              },
+                              "metadata": {
+                                "type": "navigation-state",
+                                "ariaCurrent": "page",
+                                "focusVisible": false
+                              },
+                              "height": 40,
+                              "cornerRadius": 6,
+                              "gap": 7,
+                              "padding": [
+                                0,
+                                9
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "BDxBW",
+                                  "name": "Destination label",
+                                  "fill": "$parchment-accent",
+                                  "content": "Settings",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "700"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "I8yrA1",
+                              "name": "Settings / current-hover",
+                              "reusable": {
+                                "state": "current-hover"
+                              },
+                              "metadata": {
+                                "type": "navigation-state",
+                                "ariaCurrent": "page",
+                                "focusVisible": false
+                              },
+                              "height": 40,
+                              "fill": "$parchment-active-wash",
+                              "cornerRadius": 6,
+                              "gap": 7,
+                              "padding": [
+                                0,
+                                9
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "kf1lC",
+                                  "name": "Destination label",
+                                  "fill": "$parchment-accent",
+                                  "content": "Settings",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "700"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "xi9mY",
+                              "name": "Settings / focus-visible",
+                              "reusable": {
+                                "state": "focus-visible"
+                              },
+                              "metadata": {
+                                "type": "navigation-state",
+                                "ariaCurrent": null,
+                                "focusVisible": true
+                              },
+                              "height": 40,
+                              "cornerRadius": 6,
+                              "stroke": "$parchment-accent",
+                              "strokeWidth": 2,
+                              "strokeAlignment": "inner",
+                              "gap": 7,
+                              "padding": [
+                                0,
+                                9
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "ZUDXW",
+                                  "name": "Destination label",
+                                  "fill": "$parchment-accent",
+                                  "content": "Settings",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "RI7YV",
+                  "name": "Interaction notes",
+                  "fill": "$parchment-muted-ink",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "Current remains underlined on hover. Keyboard focus gets an independent 2 px ring. Use NavigationMenuLink or a native link; apply the tint to the full link hit area.",
+                  "lineHeight": 1.43,
+                  "fontFamily": "Inter",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "v23tR",
+              "name": "11 / Composer interaction states",
+              "width": "fill_container",
+              "fill": "$parchment-paper",
+              "cornerRadius": 8,
+              "stroke": "$parchment-rule",
+              "strokeWidth": 1,
+              "layout": "vertical",
+              "gap": 15,
+              "padding": 22,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "NM5YV",
+                  "name": "Heading",
+                  "fill": "$parchment-ink",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "11 / Composer interaction states",
+                  "lineHeight": 1.43,
+                  "fontFamily": "Newsreader",
+                  "fontSize": 27,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "zKjeu",
+                  "name": "Intent",
+                  "fill": "$parchment-muted-ink",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "Focus belongs to the whole input group. Clicking or tabbing into the text area adds a ring without moving the text or send button.",
+                  "lineHeight": 1.43,
+                  "fontFamily": "Inter",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "variants",
+                  "id": "tXBl2",
+                  "name": "Argument composer / interaction",
+                  "reusable": {
+                    "state": [
+                      "empty",
+                      "empty-focused",
+                      "editing",
+                      "draft",
+                      "invalid"
+                    ]
+                  },
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 18,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "njB57",
+                      "name": "Argument composer / empty",
+                      "reusable": {
+                        "state": "empty"
+                      },
+                      "metadata": {
+                        "type": "composer-state",
+                        "focusWithin": false,
+                        "hasValue": false,
+                        "invalid": false
+                      },
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 7,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "Gr1qB",
+                          "name": "Specimen label",
+                          "fill": "$parchment-ink",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Empty · resting",
+                          "lineHeight": 1.43,
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "oA1LX",
+                          "name": "Argument input",
+                          "width": "fill_container",
+                          "fill": "$parchment-sheet",
+                          "cornerRadius": 7,
+                          "stroke": "$parchment-rule",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "layout": "vertical",
+                          "gap": 12,
+                          "padding": [
+                            16,
+                            16,
+                            12,
+                            16
+                          ],
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "PfVdr",
+                              "name": "Editable text",
+                              "width": "fill_container",
+                              "gap": 4,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "BjGWy",
+                                  "name": "Input text",
+                                  "fill": "$parchment-muted-ink",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "Write your argument…",
+                                  "lineHeight": 1.43,
+                                  "fontFamily": "Inter",
+                                  "fontSize": 16,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "Q1yip",
+                              "name": "Composer actions",
+                              "width": "fill_container",
+                              "justifyContent": "end",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "id": "RYTwG",
+                                  "type": "ref",
+                                  "ref": "l0NjC",
+                                  "name": "Structure argument submit",
+                                  "variant": {
+                                    "state": "disabled"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "h9fRn",
+                      "name": "Argument composer / empty-focused",
+                      "reusable": {
+                        "state": "empty-focused"
+                      },
+                      "metadata": {
+                        "type": "composer-state",
+                        "focusWithin": true,
+                        "hasValue": false,
+                        "invalid": false
+                      },
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 7,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "wf7gz",
+                          "name": "Specimen label",
+                          "fill": "$parchment-ink",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Empty · focused",
+                          "lineHeight": 1.43,
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "ELpWL",
+                          "name": "Argument input",
+                          "width": "fill_container",
+                          "fill": "$parchment-sheet",
+                          "cornerRadius": 7,
+                          "stroke": "$parchment-accent",
+                          "strokeWidth": 2,
+                          "strokeAlignment": "inner",
+                          "layout": "vertical",
+                          "gap": 12,
+                          "padding": [
+                            16,
+                            16,
+                            12,
+                            16
+                          ],
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "w2RIm",
+                              "name": "Editable text",
+                              "width": "fill_container",
+                              "gap": 4,
+                              "children": [
+                                {
+                                  "type": "rectangle",
+                                  "id": "UF4yz",
+                                  "name": "Insertion caret",
+                                  "fill": "$parchment-accent",
+                                  "width": 2,
+                                  "height": 20
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "nBuvV",
+                                  "name": "Input text",
+                                  "fill": "$parchment-muted-ink",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "Write your argument…",
+                                  "lineHeight": 1.43,
+                                  "fontFamily": "Inter",
+                                  "fontSize": 16,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "QGjvL",
+                              "name": "Composer actions",
+                              "width": "fill_container",
+                              "justifyContent": "end",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "id": "N8ryK",
+                                  "type": "ref",
+                                  "ref": "l0NjC",
+                                  "name": "Structure argument submit",
+                                  "variant": {
+                                    "state": "disabled"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "nbl39",
+                      "name": "Argument composer / editing",
+                      "reusable": {
+                        "state": "editing"
+                      },
+                      "metadata": {
+                        "type": "composer-state",
+                        "focusWithin": true,
+                        "hasValue": true,
+                        "invalid": false
+                      },
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 7,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "d5p21",
+                          "name": "Specimen label",
+                          "fill": "$parchment-ink",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Draft · focused",
+                          "lineHeight": 1.43,
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "AOBZt",
+                          "name": "Argument input",
+                          "width": "fill_container",
+                          "fill": "$parchment-sheet",
+                          "cornerRadius": 7,
+                          "stroke": "$parchment-accent",
+                          "strokeWidth": 2,
+                          "strokeAlignment": "inner",
+                          "layout": "vertical",
+                          "gap": 12,
+                          "padding": [
+                            16,
+                            16,
+                            12,
+                            16
+                          ],
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "Txt03",
+                              "name": "Editable text",
+                              "width": "fill_container",
+                              "gap": 4,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "R0zBT",
+                                  "name": "Input text",
+                                  "fill": "$parchment-ink",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "Cities should charge drivers to enter their busiest districts.",
+                                  "lineHeight": 1.43,
+                                  "fontFamily": "Inter",
+                                  "fontSize": 16,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "CJsIX",
+                              "name": "Composer actions",
+                              "width": "fill_container",
+                              "justifyContent": "end",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "id": "TLlbe",
+                                  "type": "ref",
+                                  "ref": "l0NjC",
+                                  "name": "Structure argument submit",
+                                  "variant": {
+                                    "state": "enabled"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "KfMRt",
+                      "name": "Argument composer / draft",
+                      "reusable": {
+                        "state": "draft"
+                      },
+                      "metadata": {
+                        "type": "composer-state",
+                        "focusWithin": false,
+                        "hasValue": true,
+                        "invalid": false
+                      },
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 7,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "blkJq",
+                          "name": "Specimen label",
+                          "fill": "$parchment-ink",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Draft · resting",
+                          "lineHeight": 1.43,
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "DCbAJ",
+                          "name": "Argument input",
+                          "width": "fill_container",
+                          "fill": "$parchment-sheet",
+                          "cornerRadius": 7,
+                          "stroke": "$parchment-rule",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "layout": "vertical",
+                          "gap": 12,
+                          "padding": [
+                            16,
+                            16,
+                            12,
+                            16
+                          ],
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "a8IRG",
+                              "name": "Editable text",
+                              "width": "fill_container",
+                              "gap": 4,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "D4lLLf",
+                                  "name": "Input text",
+                                  "fill": "$parchment-ink",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "Cities should charge drivers to enter their busiest districts.",
+                                  "lineHeight": 1.43,
+                                  "fontFamily": "Inter",
+                                  "fontSize": 16,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "j3lIs",
+                              "name": "Composer actions",
+                              "width": "fill_container",
+                              "justifyContent": "end",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "id": "ggPEw",
+                                  "type": "ref",
+                                  "ref": "l0NjC",
+                                  "name": "Structure argument submit",
+                                  "variant": {
+                                    "state": "enabled"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "ER9EU",
+                      "name": "Argument composer / invalid",
+                      "reusable": {
+                        "state": "invalid"
+                      },
+                      "metadata": {
+                        "type": "composer-state",
+                        "focusWithin": false,
+                        "hasValue": false,
+                        "invalid": true
+                      },
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 7,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "mNHLw",
+                          "name": "Specimen label",
+                          "fill": "$parchment-ink",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Empty · validation",
+                          "lineHeight": 1.43,
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "fw6xj",
+                          "name": "Argument input",
+                          "width": "fill_container",
+                          "fill": "$parchment-sheet",
+                          "cornerRadius": 7,
+                          "stroke": "#9E352C",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "layout": "vertical",
+                          "gap": 12,
+                          "padding": [
+                            16,
+                            16,
+                            12,
+                            16
+                          ],
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "pS0X5",
+                              "name": "Editable text",
+                              "width": "fill_container",
+                              "gap": 4,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "j8tol",
+                                  "name": "Input text",
+                                  "fill": "$parchment-muted-ink",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "Write your argument…",
+                                  "lineHeight": 1.43,
+                                  "fontFamily": "Inter",
+                                  "fontSize": 16,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "LGjVT",
+                              "name": "Composer actions",
+                              "width": "fill_container",
+                              "justifyContent": "end",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "id": "u3RWTH",
+                                  "type": "ref",
+                                  "ref": "l0NjC",
+                                  "name": "Structure argument submit",
+                                  "variant": {
+                                    "state": "disabled"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "gS3Jy",
+                          "name": "Validation message",
+                          "fill": "#9E352C",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Write something first.",
+                          "lineHeight": 1.43,
+                          "fontFamily": "Inter",
+                          "fontSize": 13,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "Q114bE",
+                  "name": "Transition notes",
+                  "fill": "$parchment-muted-ink",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "Empty → focus: ring appears; send stays disabled. Typing non-whitespace enables send. Blur removes the ring and keeps the draft. Clearing the text disables send again. Keep the submit button’s own focus-visible indicator when it receives keyboard focus.",
+                  "lineHeight": 1.43,
+                  "fontFamily": "Inter",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
                 }
               ]
             }

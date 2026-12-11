@@ -23,7 +23,9 @@ export type Work = {
 export type Candidate = Work & { id: string }
 
 export type SearchMode = 'keyword' | 'semantic'
-export type Search = (query: string, mode: SearchMode, fromYear?: number) => Promise<Work[]>
+// The name a failed OpenAlex call is logged under. It is the mode, except for the claim-level search, which is named apart.
+export type SearchOperation = SearchMode | 'claimSemantic'
+export type Search = (query: string, mode: SearchMode, fromYear?: number, operation?: SearchOperation) => Promise<Work[]>
 
 export type ReadingDeps = { plan: Call; select: Call; search: Search }
 
@@ -114,7 +116,7 @@ export async function findReading(claim: Claim, deps: ReadingDeps): Promise<Stag
   const fromYear = claim.recency === 'recent' ? new Date().getFullYear() - 5 : undefined
 
   const perQuery = await Promise.all(queries.map((q) => retrieve(q, fromYear, deps.search)))
-  const byClaim = await deps.search([claim.text, subClaimsText(claim)].filter(Boolean).join('. '), 'semantic', fromYear)
+  const byClaim = await deps.search([claim.text, subClaimsText(claim)].filter(Boolean).join('. '), 'semantic', fromYear, 'claimSemantic')
   const candidates = dedupe([...perQuery.flat(), ...byClaim])
 
   if (!candidates.length) {
