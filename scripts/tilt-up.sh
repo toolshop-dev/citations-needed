@@ -3,7 +3,7 @@
 # The port is the first one from TILT_START_PORT (default 10350) with nothing listening on 127.0.0.1 and no other
 # tilt-up run holding it.
 # A port is held by an OS-level exclusive lock on the file TILT_PORT_LOCK_DIR/<port> (default
-# ${TMPDIR:-/tmp}/citations-needed-tilt-ports). The tool is lockf(1), which macOS has; flock(1), which Linux usually has,
+# ${TMPDIR:-/tmp}/citations-needed-tilt-ports; an empty TILT_PORT_LOCK_DIR counts as unset). The tool is lockf(1), which macOS has; flock(1), which Linux usually has,
 # is used only where lockf is absent. The script opens the port's file on fd 9 and asks for the lock without waiting. If
 # another open file holds it, the port is taken and the search moves on. Nothing is written into the file: it holds no pid
 # and no state, so there is nothing to clean up by hand. Lock files must not be deleted or replaced while a run holds them: the
@@ -19,22 +19,25 @@
 # exits, and the script exits after its Tilt has. A later run therefore either finds the port listening on the probe, or
 # finds the lock taken. The probe is still needed for a Tilt that this script did not start. The window that remains for a
 # Tilt this script did not start is a Tilt started without this script (for example a bare `tilt up` on 10350) that has not yet bound its port when the probe
-# runs: the probe sees nothing, and no lock exists for it. A Tilt that binds only ::1 is not seen by the probe either. A
-# second Tilt on the same port then fails to bind when both Tilts bind the same address: a Tilt bound to ::1 can coexist with
-# one on 127.0.0.1.
+# runs: the probe sees nothing, and no lock exists for it. A Tilt that binds only ::1 is not seen by the probe either. Two
+# Tilts can coexist on one port only if one binds ::1 and the other 127.0.0.1; otherwise the second fails to bind.
 # A second window the lock cannot close: the script is killed after its Tilt starts but before the Tilt binds its port. The
 # lock goes with the script and the probe sees nothing yet, so a second run can start a second Tilt on that port. This is
-# accepted by design, and the test "a script killed before its Tilt listens does not keep its port: the window is
-# documented" pins that behaviour.
+# accepted by design, and the test "a script killed before its Tilt listens: in that window a second run takes the port"
+# pins that behaviour.
 # Tilt runs as a background child in this script's own process group, without job control (no set -m), so Tilt can read
 # the terminal. With job control Tilt would be in a group of its own, which the terminal treats as background: a read
 # from the terminal stops it with SIGTTIN. Tilt's stdin is this script's (<&0), because a background job of a
-# non-interactive sh otherwise gets /dev/null. Ctrl-C reaches Tilt through the terminal's foreground group. TERM and HUP
-# sent to this script alone are forwarded: the signal is sent to Tilt and its descendants by pid. INT sent to this script
-# alone is ignored when the script runs as a background job of a non-interactive shell, because a background job starts
-# with INT ignored and a shell cannot re-enable it. The script waits for Tilt and exits with its status.
-# TILT_PORT, when set, is used instead of the search. It is refused if it is not a port number, if something already
-# listens on it, if another run holds it, or if its lock file cannot be written. TILT_START_PORT is validated as a port
+# non-interactive sh otherwise gets /dev/null. TERM and HUP sent to this script are forwarded to Tilt and its descendants
+# by pid. INT is forwarded the same way, but only when this script is not in the terminal's foreground process group
+# (its pgid differs from the terminal's tpgid, as read by ps). In that group the terminal sends Ctrl-C to Tilt and to this
+# script together, so forwarding would give Tilt a second INT. The consequence: an INT sent to this script alone while it
+# is the foreground job is not forwarded, so use TERM for that. A background job of a non-interactive shell starts with
+# INT ignored, and a shell cannot trap an ignored signal, so such a script never sees INT. The script waits for Tilt and
+# exits with its status.
+# An empty TILT_PORT, TILT_START_PORT or TILT_PORT_LOCK_DIR counts as unset. A non-empty TILT_PORT is used instead of the
+# search. It is refused if it is not a port number, if something already listens on it, if another run holds it, or if
+# its lock file cannot be written. A non-empty TILT_START_PORT is validated as a port
 # number, and the search skips busy ports rather than refusing them. No port above 65535 is probed.
 # A --port argument is refused: tilt takes the last --port it is given, so it would replace the port the script locked.
 # A bare argument that is all digits is refused too: `npm run up --port 9999` makes npm take --port and pass on 9999.
@@ -189,9 +192,25 @@ forward() {
   signal_tree "$child" "$1"
 }
 
+# Passes INT on to Tilt, unless this script is in the terminal's foreground process group. There the terminal sends INT to
+# every process in the group, Tilt included, so Tilt already has it, and a second one would be a second INT for Tilt.
+# Outside that group (pgid differs from the terminal's tpgid, or there is no terminal, where ps reports tpgid 0) nothing else
+# delivers INT to Tilt, so the script forwards it. An empty ps answer counts as "not known to be foreground" and forwards.
+forward_int() {
+  if [ -z "$child" ]; then
+    exit 1
+  fi
+  pgid=$(ps -o pgid= -p $$ 2>/dev/null | tr -d ' ') || pgid=
+  tpgid=$(ps -o tpgid= -p $$ 2>/dev/null | tr -d ' ') || tpgid=
+  if [ -n "$pgid" ] && [ "$pgid" = "$tpgid" ]; then
+    return 0
+  fi
+  forward INT
+}
+
 echo "Tilt UI: http://localhost:$port"
 trap 'forward TERM' TERM
-trap 'forward INT' INT
+trap 'forward_int' INT
 trap 'forward HUP' HUP
 # Tilt starts with fd 9 closed, so only this script holds the port's lock, and the lock ends when the script exits.
 tilt up --port "$port" "$@" <&0 9>&- &

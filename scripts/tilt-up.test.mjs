@@ -13,9 +13,40 @@ const readme = path.join(root, 'README.md')
 const realNc = spawnSync('/bin/sh', ['-c', 'command -v nc'], { encoding: 'utf8' }).stdout.trim()
 
 const scratchDirs = []
+// The script processes this file started and has not yet seen exit. A run that is still here when the file ends is killed.
+const running = new Set()
 after(() => {
+  for (const child of running) killTree(child.pid)
   for (const dir of scratchDirs) rmSync(dir, { recursive: true, force: true })
 })
+
+// The pid and every process below it, from pgrep, while they are alive. Used only for processes the test itself started.
+function treePids(pid) {
+  return [pid, ...childPids(pid).flatMap((kid) => treePids(kid))]
+}
+
+// SIGKILLs the pid and every process below it, by pid. Only for processes this test file started.
+function killTree(pid) {
+  for (const p of treePids(pid)) {
+    try {
+      process.kill(p, 'SIGKILL')
+    } catch {
+      // Already gone.
+    }
+  }
+}
+
+// Resolves or rejects with promise, but rejects after ms, and then kills the tree under pid, so a hung run cannot hang the suite.
+function watchdog(promise, ms, pid, what) {
+  let timer
+  const limit = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      killTree(pid)
+      reject(new Error(`timed out after ${ms} ms waiting for ${what}`))
+    }, ms)
+  })
+  return Promise.race([promise, limit]).finally(() => clearTimeout(timer))
+}
 
 // A new scratch directory under os.tmpdir(), removed when the test file finishes.
 function scratch() {
@@ -119,14 +150,22 @@ function fakeTools() {
 const fs = require('node:fs')
 const codes = { TERM: 143, INT: 130, HUP: 129 }
 // Each signal gets a handler, as Tilt's signal.Notify installs one even for a signal that was ignored on entry.
+// FAKE_TILT_SHUTDOWN keeps the fake alive that many seconds after its first signal, as a Tilt that is shutting down is, so a
+// second signal is still logged. Without it the fake exits at once.
+let exiting = false
 for (const name of Object.keys(codes)) {
   process.on('SIG' + name, () => {
     fs.appendFileSync(process.env.CALLS_LOG, 'signal ' + name + '\\n')
-    process.exit(codes[name])
+    if (!exiting) {
+      exiting = true
+      setTimeout(() => process.exit(codes[name]), 1000 * Number(process.env.FAKE_TILT_SHUTDOWN || 0))
+    }
   })
 }
 fs.appendFileSync(process.env.CALLS_LOG, 'tilt ' + process.argv.slice(2).join(' ') + '\\n')
 fs.appendFileSync(process.env.CALLS_LOG, 'argv ' + JSON.stringify(process.argv.slice(2)) + '\\n')
+fs.appendFileSync(process.env.CALLS_LOG, 'tilt-pid ' + process.pid + '\\n')
+fs.appendFileSync(process.env.CALLS_LOG, 'parent ' + process.ppid + '\\n')
 fs.writeSync(1, 'TILT-STARTED\\n')
 // FAKE_TILT_LISTEN keeps a listener on the --port tilt was given, so the probe sees a running Tilt.
 if (process.env.FAKE_TILT_LISTEN) {
@@ -151,20 +190,27 @@ setTimeout(() => process.exit(Number(process.env.FAKE_TILT_STATUS || 0)), 1000 *
 
 // Starts tilt-up.sh with args and resolves its result when it exits. The child handle lets a test send signals.
 // env is layered over the test environment, so it can override PATH or any TILT_ variable.
+// The script is detached: it gets no controlling terminal, so a test run from a terminal never gives it one. done rejects,
+// and kills the script and its tilt by pid, if the script has not exited within 30 seconds.
 function startScript({ tools, log = tools.log, args = [], env = {}, scriptPath = script, cwd = root }) {
   const childEnv = { ...process.env, PATH: `${tools.bin}${path.delimiter}${process.env.PATH}`, CALLS_LOG: log, TILT_PORT_LOCK_DIR: tools.lockDir }
-  for (const key of ['TILT_PORT', 'TILT_START_PORT', 'INIT_CWD', 'FAKE_TILT_HOLD', 'FAKE_TILT_STATUS', 'FAKE_TILT_LISTEN', 'FAKE_TILT_LISTEN_AFTER']) delete childEnv[key]
+  for (const key of ['TILT_PORT', 'TILT_START_PORT', 'INIT_CWD', 'FAKE_TILT_HOLD', 'FAKE_TILT_STATUS', 'FAKE_TILT_LISTEN', 'FAKE_TILT_LISTEN_AFTER', 'FAKE_TILT_SHUTDOWN']) delete childEnv[key]
   Object.assign(childEnv, env)
-  const child = spawn(scriptPath, args, { cwd, env: childEnv })
+  const child = spawn(scriptPath, args, { cwd, env: childEnv, detached: true })
+  running.add(child)
   let stdout = ''
   let stderr = ''
   child.stdout.on('data', (chunk) => (stdout += chunk))
   child.stderr.on('data', (chunk) => (stderr += chunk))
-  const done = new Promise((resolve, reject) => {
+  const exited = new Promise((resolve, reject) => {
     child.on('error', reject)
     // 'exit', not 'close': a leftover grandchild that holds the stdout pipe must not hang the test.
-    child.on('exit', (status) => resolve({ status, stdout, stderr }))
+    child.on('exit', (status) => {
+      running.delete(child)
+      resolve({ status, stdout, stderr })
+    })
   })
+  const done = watchdog(exited, 30000, child.pid, `${scriptPath} to exit`)
   return { child, done }
 }
 
@@ -308,7 +354,7 @@ test('after the script is SIGKILLed while its tilt still listens, a second run d
 
 // Documented behaviour, not a fix. The lock goes with the killed script and the probe sees nothing until the Tilt binds, so
 // this passes at HEAD and no red-first step exists for it.
-test('a script killed before its Tilt listens does not keep its port: the window is documented', async () => {
+test('a script killed before its Tilt listens: in that window a second run takes the port', async () => {
   const tools = fakeTools()
   const start = await freePort()
   // The fake tilt starts, stays silent for 6 seconds, and is still alive when the second run starts.
@@ -412,7 +458,7 @@ test('a port is free again once the tilt up that held it has exited', async () =
   assert.equal(callsOf(tools.log).match(new RegExp(`^tilt up --port ${start}$`, 'gm')).length, 2)
 })
 
-test('TERM to the script stops it only after tilt exits, and then the lock is released', async () => {
+test('after TERM to the script, its port lock is released and a later run takes the port', async () => {
   const tools = fakeTools()
   const start = await freePort()
   const lock = path.join(tools.lockDir, String(start))
@@ -624,8 +670,70 @@ test('TERM, INT and HUP sent to the script reach tilt, and the lock is held unti
   }
 })
 
-// True when script(1), which runs a command under a pseudo-terminal, is on PATH. The terminal test is skipped without it.
+// True when script(1), which runs a command under a pseudo-terminal, is on PATH, and python3 is there to hold the terminal.
+// The terminal tests are skipped without both.
 const hasScript = spawnSync('/bin/sh', ['-c', 'command -v script'], { encoding: 'utf8' }).status === 0
+const hasPython = spawnSync('/bin/sh', ['-c', 'command -v python3'], { encoding: 'utf8' }).status === 0
+const hasTerminal = hasScript && hasPython
+
+// Opens a pseudo-terminal, runs the command argv on its slave and copies stdin to the terminal and its output back. script(1)
+// needs a terminal on stdin, which node cannot give a child, so this bridge holds one. Ctrl-C is then the byte \x03 written to
+// the bridge's stdin, which the terminal turns into INT for its foreground process group, as a keyboard does.
+const PTY_BRIDGE = `
+import os, pty, select, subprocess, sys
+m, s = pty.openpty()
+p = subprocess.Popen(sys.argv[1:], stdin=s, stdout=s, stderr=s, start_new_session=True)
+os.close(s)
+open_in = True
+while True:
+    r, _, _ = select.select([m] + ([0] if open_in else []), [], [], 0.1)
+    if m in r:
+        try:
+            data = os.read(m, 4096)
+        except OSError:
+            break
+        if not data:
+            break
+        os.write(1, data)
+    if open_in and 0 in r:
+        data = os.read(0, 4096)
+        if data:
+            os.write(m, data)
+        else:
+            open_in = False
+p.wait()
+sys.exit(p.returncode if p.returncode >= 0 else 128)
+`
+
+// Runs command under a terminal, with the same environment startScript uses. Returns the bridge's handle, a type(text) that
+// writes to the terminal, the output so far, and done, which resolves with the bridge's status (the command's status) and
+// the output. Like startScript, done kills the tree by pid if it has not finished within 30 seconds.
+function startTerminal({ tools, env = {}, command }) {
+  const childEnv = { ...process.env, PATH: `${tools.bin}${path.delimiter}${process.env.PATH}`, CALLS_LOG: tools.log, TILT_PORT_LOCK_DIR: tools.lockDir }
+  for (const key of ['TILT_PORT', 'TILT_START_PORT', 'INIT_CWD', 'FAKE_TILT_HOLD', 'FAKE_TILT_STATUS', 'FAKE_TILT_LISTEN', 'FAKE_TILT_LISTEN_AFTER', 'FAKE_TILT_SHUTDOWN']) delete childEnv[key]
+  Object.assign(childEnv, env)
+  const bridge = spawn('python3', ['-I', '-c', PTY_BRIDGE, ...command], { cwd: root, env: childEnv, detached: true })
+  running.add(bridge)
+  let output = ''
+  bridge.stdout.on('data', (chunk) => (output += chunk))
+  bridge.stderr.on('data', (chunk) => (output += chunk))
+  const exited = new Promise((resolve, reject) => {
+    bridge.on('error', reject)
+    bridge.on('exit', (status) => {
+      running.delete(bridge)
+      resolve({ status, output })
+    })
+  })
+  return {
+    bridge,
+    type: (text) => bridge.stdin.write(text),
+    output: () => output,
+    done: watchdog(exited, 30000, bridge.pid, 'the terminal run to exit'),
+  }
+}
+
+// Counts the lines of the log that equal text.
+const countLines = (log, text) => callsOf(log).split('\n').filter((line) => line === text).length
 
 test('under a terminal, tilt-up.sh leaves Tilt running and gives it the terminal as stdin', { skip: hasScript ? false : 'script(1) is not on PATH' }, async () => {
   const tools = fakeTools()
@@ -643,28 +751,88 @@ printf 'tilt-stat-after %s\\n' "$(ps -o stat= -p $$)" >> "$CALLS_LOG"
   const env = { ...process.env, PATH: `${tools.bin}${path.delimiter}${process.env.PATH}`, CALLS_LOG: tools.log, TILT_PORT_LOCK_DIR: tools.lockDir, TILT_START_PORT: String(start) }
   for (const key of ['TILT_PORT', 'FAKE_TILT_HOLD', 'FAKE_TILT_STATUS']) delete env[key]
   // script(1) needs a terminal or /dev/null as stdin, not a pipe, so stdin is /dev/null here.
-  const child = spawn('script', ['-q', '/dev/null', '/bin/sh', script], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] })
+  const child = spawn('script', ['-q', '/dev/null', '/bin/sh', script], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true })
+  running.add(child)
   child.stdout.on('data', () => {})
   child.stderr.on('data', () => {})
-  const exited = new Promise((resolve) => child.on('exit', resolve))
+  const exited = new Promise((resolve) => child.on('exit', () => { running.delete(child); resolve() }))
   let timer
   let stuckState = ''
   const timedOut = await Promise.race([exited.then(() => false), new Promise((resolve) => { timer = setTimeout(() => resolve(true), 15000) })])
   clearTimeout(timer)
-  if (timedOut) {
-    // Stop the stuck run ourselves, so the test does not leave processes behind. Only the fake tilt and script started here.
-    const pid = /^tilt-pid (\d+)$/m.exec(callsOf(tools.log))?.[1]
-    if (pid) stuckState = spawnSync('ps', ['-o', 'stat=', '-p', pid], { encoding: 'utf8' }).stdout.trim()
-    if (pid) process.kill(Number(pid), 'SIGKILL')
-    child.kill('SIGKILL')
+  let log = ''
+  try {
+    if (timedOut) {
+      // Record the stuck state, then stop the run by pid in finally below.
+      const pid = /^tilt-pid (\d+)$/m.exec(callsOf(tools.log))?.[1]
+      if (pid) stuckState = spawnSync('ps', ['-o', 'stat=', '-p', pid], { encoding: 'utf8' }).stdout.trim()
+    }
+    log = callsOf(tools.log)
+    assert.equal(timedOut, false, `tilt-up.sh must finish, and it hung with tilt in state "${stuckState}" (T is stopped). Log: ${log}`)
+    assert.match(log, /^tilt-tty yes$/m, 'tilt must have the terminal as its stdin')
+    const state = /^tilt-stat-after (.*)$/m.exec(log)
+    assert.ok(state, `tilt must write its state after reading stdin. Log: ${log}`)
+    assert.doesNotMatch(state[1], /T/, `tilt must not be stopped, its state was "${state[1]}"`)
+  } finally {
+    // Only the processes this test started, by pid: the script run under script(1), and the fake tilt it logged.
+    const tiltPid = Number(/^tilt-pid (\d+)$/m.exec(callsOf(tools.log))?.[1] || 0)
+    if (child.exitCode === null && child.signalCode === null) killTree(child.pid)
+    if (tiltPid && isAlive(tiltPid)) process.kill(tiltPid, 'SIGKILL')
     await exited
   }
-  const log = callsOf(tools.log)
-  assert.equal(timedOut, false, `tilt-up.sh must finish, and it hung with tilt in state "${stuckState}" (T is stopped). Log: ${log}`)
-  assert.match(log, /^tilt-tty yes$/m, 'tilt must have the terminal as its stdin')
-  const state = /^tilt-stat-after (.*)$/m.exec(log)
-  assert.ok(state, `tilt must write its state after reading stdin. Log: ${log}`)
-  assert.doesNotMatch(state[1], /T/, `tilt must not be stopped, its state was "${state[1]}"`)
+})
+
+// The pids the fake tilt logged: its own, and its parent, which is the script.
+const fakePids = (log) => ({
+  tilt: Number(/^tilt-pid (\d+)$/m.exec(callsOf(log))?.[1] || 0),
+  script: Number(/^parent (\d+)$/m.exec(callsOf(log))?.[1] || 0),
+})
+
+test('Ctrl-C in the terminal reaches Tilt once: the script forwards no second INT', { skip: hasTerminal ? false : 'script(1) or python3 is not on PATH' }, async () => {
+  const tools = fakeTools()
+  const start = await freePort()
+  // FAKE_TILT_SHUTDOWN keeps the fake tilt alive for a second after its INT, so a second INT would be logged too.
+  const env = { TILT_START_PORT: String(start), FAKE_TILT_HOLD: '30', FAKE_TILT_SHUTDOWN: '1' }
+  // The script is the terminal's foreground job, so Ctrl-C sends INT to the script and to Tilt, which share its group.
+  const run = startTerminal({ tools, env, command: ['script', '-q', '/dev/null', '/bin/sh', script] })
+  try {
+    await waitFor(() => /^tilt up/m.test(callsOf(tools.log)), 10000, 'the tilt up call')
+    const { tilt } = fakePids(tools.log)
+    assert.ok(tilt, 'the fake tilt must log its pid')
+    run.type('\x03')
+    await waitFor(() => !isAlive(tilt), 15000, 'the fake tilt to exit after Ctrl-C')
+    const result = await run.done
+    assert.equal(countLines(tools.log, 'signal INT'), 1, `Tilt must receive exactly one INT from Ctrl-C, got:\n${callsOf(tools.log)}\nterminal output: ${JSON.stringify(result.output)}`)
+  } finally {
+    killTree(run.bridge.pid)
+    const { tilt } = fakePids(tools.log)
+    if (tilt && isAlive(tilt)) process.kill(tilt, 'SIGKILL')
+    await run.done.catch(() => {})
+  }
+})
+
+test('kill -INT sent to the script from another process reaches Tilt once, when the script is not the foreground job', { skip: hasTerminal ? false : 'script(1) or python3 is not on PATH' }, async () => {
+  const tools = fakeTools()
+  const start = await freePort()
+  const env = { TILT_START_PORT: String(start), FAKE_TILT_HOLD: '30', FAKE_TILT_SHUTDOWN: '1' }
+  // perl forks the script into a process group of its own, which is not the terminal's foreground group (the foreground job is
+  // perl). There the terminal does not send Ctrl-C to the script, so the script is the one that forwards INT.
+  const perlFork = 'my $p = fork; if (!$p) { setpgrp(0, 0); exec @ARGV } waitpid($p, 0); exit($? >> 8)'
+  const run = startTerminal({ tools, env, command: ['perl', '-e', perlFork, '/bin/sh', script] })
+  try {
+    await waitFor(() => /^tilt up/m.test(callsOf(tools.log)), 10000, 'the tilt up call')
+    const { tilt, script: scriptPid } = fakePids(tools.log)
+    assert.ok(tilt && scriptPid, 'the fake tilt must log its pid and its parent')
+    process.kill(scriptPid, 'SIGINT')
+    await waitFor(() => !isAlive(tilt), 15000, 'the fake tilt to exit after kill -INT')
+    const result = await run.done
+    assert.equal(countLines(tools.log, 'signal INT'), 1, `Tilt must receive exactly one INT from kill -INT, got:\n${callsOf(tools.log)}\nterminal output: ${JSON.stringify(result.output)}`)
+  } finally {
+    killTree(run.bridge.pid)
+    const { tilt } = fakePids(tools.log)
+    if (tilt && isAlive(tilt)) process.kill(tilt, 'SIGKILL')
+    await run.done.catch(() => {})
+  }
 })
 
 test('README "Running with Tilt" passes a port through npm with TILT_PORT, not --port', () => {
@@ -758,10 +926,20 @@ while :; do sleep 0.1; done
 `)
   chmodSync(path.join(tools.bin, 'tilt'), 0o755)
   const run = startScript({ tools, env: { TILT_START_PORT: String(start) } })
-  await waitFor(() => /^tilt up/m.test(callsOf(tools.log)), 10000, 'the tilt up call')
-  run.child.kill('SIGTERM')
-  const result = await run.done
-  assert.match(callsOf(tools.log), /^tilt-exited$/m, `the script exited (status ${result.status}) before tilt had exited`)
+  let tilt = 0
+  try {
+    await waitFor(() => /^tilt up/m.test(callsOf(tools.log)), 10000, 'the tilt up call')
+    // The fake tilt is the script's only child, so its pid is the script's child now, before TERM.
+    tilt = childPids(run.child.pid)[0] || 0
+    assert.ok(tilt, 'the script must have started the fake tilt')
+    run.child.kill('SIGTERM')
+    const result = await run.done
+    assert.match(callsOf(tools.log), /^tilt-exited$/m, `the script exited (status ${result.status}) before tilt had exited`)
+  } finally {
+    // Only the script and the fake tilt this test started, by pid, on every path.
+    killTree(run.child.pid)
+    if (tilt && isAlive(tilt)) process.kill(tilt, 'SIGKILL')
+  }
 })
 
 test('the script exits with the status tilt exited with when no signal was sent', async () => {
@@ -792,6 +970,34 @@ test('a TILT_START_PORT that is not a port number is refused before any probe, e
     assert.equal(callsOf(tools.log), '', `TILT_START_PORT=${bad}: no probe and no tilt call`)
     assert.equal(existsSync(tools.lockDir), false, `TILT_START_PORT=${bad}: no lock directory`)
   }
+})
+
+test('empty TILT_PORT, TILT_START_PORT and TILT_PORT_LOCK_DIR count as unset: the search runs and nothing is refused', async () => {
+  // TILT_PORT= falls back to the search, so it is not refused as a non-port value.
+  const tools = fakeTools()
+  const start = await freePort()
+  const explicitEmpty = await runScript({ tools, env: { TILT_PORT: '', TILT_START_PORT: String(start) } })
+  assert.equal(explicitEmpty.status, 0, explicitEmpty.stderr)
+  assert.doesNotMatch(explicitEmpty.stderr, /TILT_PORT/, 'an empty TILT_PORT must not be named in an error')
+  assert.equal(portOf(tools.log), start, 'the search must start at TILT_START_PORT')
+
+  // TILT_START_PORT= falls back to the default start, 10350, and the search from there.
+  const startEmpty = fakeTools()
+  let expected = 10350
+  while (!(await isFree(expected))) expected++
+  const emptyStart = await runScript({ tools: startEmpty, env: { TILT_START_PORT: '' } })
+  assert.equal(emptyStart.status, 0, emptyStart.stderr)
+  assert.doesNotMatch(emptyStart.stderr, /TILT_START_PORT/)
+  assert.equal(portOf(startEmpty.log), expected, 'an empty TILT_START_PORT must mean the default 10350')
+
+  // TILT_PORT_LOCK_DIR= uses the default lock directory under TMPDIR, which this test points at its own scratch directory.
+  const lockEmpty = fakeTools()
+  const tmp = scratch()
+  const lockStart = await freePort()
+  const emptyLock = await runScript({ tools: lockEmpty, env: { TILT_PORT_LOCK_DIR: '', TMPDIR: tmp, TILT_START_PORT: String(lockStart) } })
+  assert.equal(emptyLock.status, 0, emptyLock.stderr)
+  assert.equal(existsSync(path.join(tmp, 'citations-needed-tilt-ports', String(lockStart))), true, 'the default lock directory under TMPDIR must hold the lock')
+  assert.equal(existsSync(lockEmpty.lockDir), false, 'the empty value must not be used as a directory')
 })
 
 test('npm run up is the script, and the README tells readers to use it', () => {
