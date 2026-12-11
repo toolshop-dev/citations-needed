@@ -30,6 +30,14 @@ function results(titles: string[]) {
   return { results: titles.map((title) => ({ title, publication_year: 2020 })) }
 }
 
+function dated(title: string, publicationYear: number) {
+  return { title, publication_year: publicationYear }
+}
+
+function undatedWork(title: string) {
+  return { title, publication_year: null }
+}
+
 const config = openAlexConfig({ OPENALEX_MAILTO: 'pool@example.test', OPENALEX_API_KEY: 'test-key' })
 const noConfig = openAlexConfig({})
 
@@ -64,16 +72,40 @@ describe('OpenAlex search', () => {
     expect(textsFor(calls, 'search.semantic')).toEqual(['A B C'])
   })
 
-  it('recentSetsFromYearToCurrentMinusFive', async () => {
+  it('recentKeywordFiltersFromYearToCurrentMinusFive', async () => {
     const recent = fakeGet(() => results([]))
     await findReading(recent.get, config, claim('A', ['B'], 'recent'), 2026)
-    expect(recent.calls).toHaveLength(3)
-    for (const call of recent.calls) expect(param(call, 'filter')).toBe('from_publication_date:2021-01-01')
+    const keyword = recent.calls.filter((call) => param(call, 'search') !== undefined)
+    expect(keyword).toHaveLength(1)
+    for (const call of keyword) expect(param(call, 'filter')).toBe('from_publication_date:2021-01-01')
+  })
 
+  it('recentSemanticSendsNoDateFilter', async () => {
+    const recent = fakeGet(() => results([]))
+    await findReading(recent.get, config, claim('A', ['B'], 'recent'), 2026)
+    const semantic = recent.calls.filter((call) => param(call, 'search.semantic') !== undefined)
+    expect(semantic).toHaveLength(2)
+    for (const call of semantic) expect(param(call, 'filter'), param(call, 'search.semantic')).toBeUndefined()
+  })
+
+  it('recentSemanticKeepsWorksFromFromYearOnward', async () => {
+    const { get } = fakeGet((query) =>
+      param(query, 'search') !== undefined
+        ? results([])
+        : { results: [dated('Old study', 2019), dated('Five years back', 2021), dated('Recent study', 2024), undatedWork('No year')] },
+    )
+    const found = await findReading(get, config, claim('A', [], 'recent'), 2026)
+    expect(found.works.map((w) => w.title).sort()).toEqual(['Five years back', 'Recent study'])
+  })
+
+  it('foundationalAndEitherKeepOlderSemanticWorks', async () => {
     for (const recency of ['foundational', 'either'] as const) {
-      const other = fakeGet(() => results([]))
-      await findReading(other.get, config, claim('A', ['B'], recency), 2026)
-      for (const call of other.calls) expect(param(call, 'filter'), recency).toBeUndefined()
+      const { get, calls } = fakeGet((query) =>
+        param(query, 'search') !== undefined ? results([]) : { results: [dated('Old study', 2019), undatedWork('No year')] },
+      )
+      const found = await findReading(get, config, claim('A', [], recency), 2026)
+      for (const call of calls) expect(param(call, 'filter'), recency).toBeUndefined()
+      expect(found.works.map((w) => w.title).sort(), recency).toEqual(['No year', 'Old study'])
     }
   })
 

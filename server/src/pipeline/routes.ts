@@ -8,6 +8,7 @@ import { NotFoundError } from '../data/errors.ts'
 import { stageConfigFor } from '../data/settings.ts'
 import { requireOwner } from '../auth.ts'
 import { errorFields, logger } from '../log.ts'
+import { OpenAlexError } from '../openalex/client.ts'
 import type { Database } from '../db/client.ts'
 import type { Claim, Evidence, Recency } from './claims.ts'
 import type { PipelineConfig } from './config.ts'
@@ -36,13 +37,15 @@ function sendNotFound(res: Response) {
   res.status(404).json({ error: 'not found' })
 }
 
-// Only the stage name and the request ID leave the server (the ID is added to the body by app.ts). The line
-// carries the error's name and code, never its message: a message can quote user text (a driver error quotes the
-// value it rejected). A model or OpenAlex failure is logged with its own status and message by the call that failed.
+// The body carries the stage name, the request ID (added by app.ts), and for an OpenAlex failure the service's
+// message, which client.ts has already redacted and cut. The line carries the error's name and code, never its
+// message: a message can quote user text (a driver error quotes the value it rejected). A model or OpenAlex failure
+// is logged with its own status and message by the call that failed.
 function sendFailure(res: Response, stage: string, error: unknown) {
   if (error instanceof NotFoundError) return sendNotFound(res)
   logger.error(`${stage} stage failed`, { stage, ...errorFields(error) })
-  res.status(502).json({ error: `the ${stage} stage failed` })
+  const serviceMessage = error instanceof OpenAlexError ? error.serviceMessage : undefined
+  res.status(502).json({ error: `the ${stage} stage failed`, ...(serviceMessage !== undefined ? { serviceMessage } : {}) })
 }
 
 /** The claim's own fields as the pipeline and the argument view show them. */

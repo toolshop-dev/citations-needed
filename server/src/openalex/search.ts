@@ -42,7 +42,10 @@ function requestQuery(
     ['per_page', String(PER_PAGE)],
     ['select', SELECT_FIELDS],
   ]
-  if (fromYear !== undefined) params.push(['filter', `from_publication_date:${fromYear}-01-01`])
+  // OpenAlex rejects from_publication_date with semantic search, so semanticSearch filters by year in code.
+  if (fromYear !== undefined && searchKey === 'search') {
+    params.push(['filter', `from_publication_date:${fromYear}-01-01`])
+  }
   if (config.mailto) params.push(['mailto', config.mailto])
   if (config.apiKey) params.push(['api_key', config.apiKey])
   return params
@@ -71,8 +74,19 @@ export function keywordSearch(get: JsonGet, config: OpenAlexConfig, query: strin
   return searchWorks(get, config, 'search', query, fromYear)
 }
 
-export function semanticSearch(get: JsonGet, config: OpenAlexConfig, query: string, fromYear?: number) {
-  return searchWorks(get, config, 'search.semantic', query, fromYear)
+/**
+ * Semantic search cannot take a publication-date filter, so when fromYear is set the works are kept
+ * in code: only those published in fromYear or later. A work with no year cannot be shown recent, so it is dropped.
+ */
+export async function semanticSearch(
+  get: JsonGet,
+  config: OpenAlexConfig,
+  query: string,
+  fromYear?: number,
+): Promise<Work[]> {
+  const works = await searchWorks(get, config, 'search.semantic', query, undefined)
+  if (fromYear === undefined) return works
+  return works.filter((work) => work.year !== null && work.year >= fromYear)
 }
 
 /**

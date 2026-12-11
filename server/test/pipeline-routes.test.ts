@@ -407,7 +407,7 @@ describe('pipeline routes: logged failures', () => {
     }
   })
 
-  it('answers a failed reading with the stage name and the request ID only, and the same ID as the log line', async () => {
+  it('answers a failed reading with OpenAlex\'s service message and the request ID, and the log lines carry the same message', async () => {
     const lines: Array<Record<string, unknown>> = []
     const previousEnv = process.env.NODE_ENV
     process.env.NODE_ENV = 'production'
@@ -430,10 +430,15 @@ describe('pipeline routes: logged failures', () => {
         headers: { Cookie: sessionCookie(ALICE), 'X-Request-Id': 'reading-body' },
       })
       const text = await res.text()
-      expect(JSON.parse(text)).toEqual({ error: 'the reading stage failed', requestId: 'reading-body' })
-      expect(text).not.toContain('busy')
+      expect(JSON.parse(text)).toEqual({
+        error: 'the reading stage failed',
+        serviceMessage: 'The service is busy.',
+        requestId: 'reading-body',
+      })
       const routeLine = lines.find((line) => line.msg === 'reading stage failed')
       expect(routeLine?.requestId).toBe(res.headers.get('x-request-id'))
+      const openAlexLine = lines.find((line) => line.msg === 'OpenAlex call failed')
+      expect(openAlexLine).toMatchObject({ serviceMessage: 'The service is busy.' })
     } finally {
       process.env.NODE_ENV = previousEnv
       vi.restoreAllMocks()
