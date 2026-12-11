@@ -8,9 +8,11 @@
 # another open file holds it, the port is taken and the search moves on. Nothing is written into the file: it holds no pid
 # and no state, so there is nothing to clean up by hand.
 # The kernel releases the lock when the process holding it exits or is killed, with any signal, SIGKILL included. A killed
-# run leaves an empty file per port, which holds no lock, and the next run can take that port at once. The script keeps fd 9
-# open until it exits, and tilt inherits fd 9, so the lock is held for as long as tilt runs, even if the script itself is
-# killed. The lock is released when tilt exits, on normal exit and on INT, TERM and HUP, because the script then exits.
+# run leaves an empty file per port, which holds no lock, and the next run can take that port at once. The script holds the
+# lock for as long as its tilt runs, and the lock is released when the script exits, which is after tilt has exited. Tilt is
+# started with fd 9 closed (9>&-), so only the script holds the lock, and no child that tilt starts (for example a Storybook
+# started by serve_cmd) can keep the port locked after tilt has gone. A script killed while its tilt is still running releases
+# the lock, and a Tilt still listening on the port is then refused by the probe, which is the guarantee that matters.
 # Why the probe plus the lock is enough: a Tilt that this script started holds its port's lock from before it starts until
 # it exits. A later run therefore either finds the port listening on the probe, or finds the lock taken. The probe is still
 # needed for a Tilt that this script did not start. The window that remains is a Tilt started without this script (for
@@ -91,7 +93,11 @@ if [ "$last" -gt 65535 ]; then
 fi
 
 lock_root=${TILT_PORT_LOCK_DIR:-${TMPDIR:-/tmp}/citations-needed-tilt-ports}
-mkdir -p "$lock_root"
+# Every port's lock file is made in this directory, so an unwritable one would fail on every port: check it once, here.
+if ! mkdir -p "$lock_root" 2>/dev/null || [ ! -w "$lock_root" ]; then
+  echo "tilt-up.sh cannot write port locks to $lock_root: set TILT_PORT_LOCK_DIR to a writable directory" >&2
+  exit 1
+fi
 trap 'exit 130' INT
 trap 'exit 143' TERM
 trap 'exit 129' HUP
@@ -102,7 +108,7 @@ is_listening() {
 }
 
 # Takes the lock for port $1 on fd 9, without waiting. Returns 1 when another open file holds it, and then closes fd 9. On
-# success fd 9 stays open: the lock lives with this script and with the tilt it starts, which inherits fd 9.
+# success fd 9 stays open until this script exits. The tilt it starts is given no fd 9, so the lock is this script's alone.
 take_port() {
   exec 9>"$lock_root/$1"
   if [ "$lock_tool" = lockf ]; then
@@ -165,8 +171,8 @@ echo "Tilt UI: http://localhost:$port"
 trap 'forward TERM' TERM
 trap 'forward INT' INT
 trap 'forward HUP' HUP
-# fd 9 is not closed here, so tilt inherits the port's lock.
-tilt up --port "$port" "$@" <&0 &
+# Tilt starts with fd 9 closed, so only this script holds the port's lock, and the lock ends when the script exits.
+tilt up --port "$port" "$@" <&0 9>&- &
 child=$!
 # A trapped signal ends a wait early, while Tilt is still up, so keep waiting until Tilt has really exited.
 while :; do

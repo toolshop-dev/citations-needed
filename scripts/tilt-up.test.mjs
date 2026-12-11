@@ -35,20 +35,26 @@ function listen(port) {
   })
 }
 
-// Holds listeners on `count` consecutive 127.0.0.1 ports, so the script must skip past them.
+// Holds listeners on `count` consecutive 127.0.0.1 ports, so the script must skip past them. Each port stays bound from the
+// moment it is taken, so no port is given back and bound again, which is the window another process (storybook.test.mjs
+// runs in parallel with this file and holds consecutive ports too) could use. On a conflict only this call's listeners are
+// closed, and the search restarts just past the port that conflicted.
 async function holdConsecutive(count) {
-  for (let attempt = 0; attempt < 50; attempt++) {
-    const probe = await listen(0)
-    const first = probe.port
-    await probe.close()
-    if (first > 65000) continue
+  let base = await freePort()
+  for (let attempt = 0; attempt < 200; attempt++) {
+    if (base + count > 65535) base = 20000
     const held = []
-    try {
-      for (let i = 0; i < count; i++) held.push(await listen(first + i))
-      return { first, close: () => Promise.all(held.map((h) => h.close())) }
-    } catch {
-      await Promise.all(held.map((h) => h.close()))
+    let conflict = -1
+    for (let i = 0; i < count && conflict === -1; i++) {
+      try {
+        held.push(await listen(base + i))
+      } catch {
+        conflict = i
+      }
     }
+    if (conflict === -1) return { first: base, close: () => Promise.all(held.map((h) => h.close())) }
+    await Promise.all(held.map((h) => h.close()))
+    base += conflict + 1
   }
   throw new Error('could not hold consecutive ports')
 }
@@ -122,6 +128,10 @@ for (const name of Object.keys(codes)) {
 fs.appendFileSync(process.env.CALLS_LOG, 'tilt ' + process.argv.slice(2).join(' ') + '\\n')
 fs.appendFileSync(process.env.CALLS_LOG, 'argv ' + JSON.stringify(process.argv.slice(2)) + '\\n')
 fs.writeSync(1, 'TILT-STARTED\\n')
+// FAKE_TILT_LISTEN keeps a listener on the --port tilt was given, so the probe sees a running Tilt.
+if (process.env.FAKE_TILT_LISTEN) {
+  require('node:net').createServer().listen(Number(process.argv[process.argv.indexOf('--port') + 1]), '127.0.0.1')
+}
 setTimeout(() => process.exit(Number(process.env.FAKE_TILT_STATUS || 0)), 1000 * Number(process.env.FAKE_TILT_HOLD || 0))
 `,
     nc: `#!/bin/sh\nprintf 'nc %s\\n' "$*" >> "$CALLS_LOG"\nexec '${realNc}' "$@"\n`,
@@ -202,7 +212,9 @@ test('with a listener on the first port, tilt-up.sh starts tilt up on the next o
   try {
     const result = await runScript({ tools, env: { TILT_START_PORT: String(busy.first) } })
     assert.equal(result.status, 0, result.stderr)
-    assert.match(callsOf(tools.log), new RegExp(`^tilt up --port ${busy.first + 1}$`, 'm'))
+    // Only the held port is known to be taken: another test may hold the next one, so the script must just go past this one.
+    const port = portOf(tools.log)
+    assert.ok(port > busy.first, `the script must skip the held port ${busy.first}, got ${port}`)
   } finally {
     await busy.close()
   }
@@ -263,21 +275,61 @@ test('a run killed with SIGKILL, with the tilt it started, leaves a port that a 
   assert.equal(portOf(logAgain), start, 'the later run must take the killed run\'s port')
 })
 
-test('the lock is held while tilt runs, even after the script itself is killed with SIGKILL', async () => {
+test('after the script is SIGKILLed while its tilt still listens, a second run does not take that port', async () => {
   const tools = fakeTools()
   const start = await freePort()
-  const lock = path.join(tools.lockDir, String(start))
-  const run = startScript({ tools, env: { TILT_START_PORT: String(start), FAKE_TILT_HOLD: '30' } })
+  const run = startScript({ tools, env: { TILT_START_PORT: String(start), FAKE_TILT_HOLD: '30', FAKE_TILT_LISTEN: '1' } })
   await waitFor(() => /^tilt up/m.test(callsOf(tools.log)), 10000, 'the tilt up call')
   const [tilt] = childPids(run.child.pid)
   assert.ok(tilt, 'the script must have started tilt')
   run.child.kill('SIGKILL')
   await run.done
-  assert.equal(isAlive(tilt), true, 'tilt must still be running after the script is killed')
-  assert.equal(lockHeld(lock), true, 'the running tilt must still hold the port lock')
-  process.kill(tilt, 'SIGKILL')
-  await waitFor(() => !isAlive(tilt), 10000, 'the killed tilt to exit')
-  assert.equal(lockHeld(lock), false, 'the lock must be released once tilt has exited')
+  try {
+    assert.equal(isAlive(tilt), true, 'tilt must still be running after the script is killed')
+    await waitFor(async () => !(await isFree(start)), 10000, 'the still-running tilt to listen')
+    // The lock went with the script, so the probe is what refuses the port: the Tilt still listens on it.
+    const logAgain = path.join(tools.dir, 'again.log')
+    const again = await runScript({ tools, log: logAgain, env: { TILT_START_PORT: String(start) } })
+    assert.equal(again.status, 0, again.stderr)
+    assert.notEqual(portOf(logAgain), start, 'the second run must not take the port of the Tilt still listening on it')
+    const explicit = await runScript({ tools, log: path.join(tools.dir, 'explicit.log'), env: { TILT_PORT: String(start) } })
+    assert.notEqual(explicit.status, 0, 'an explicit TILT_PORT on that port must be refused')
+  } finally {
+    // Only the fake tilt this test started, by its pid.
+    if (isAlive(tilt)) process.kill(tilt, 'SIGKILL')
+    await waitFor(() => !isAlive(tilt), 10000, 'the killed tilt to exit')
+  }
+})
+
+test('a child that tilt leaves running after tilt exits does not keep the port locked', async () => {
+  const tools = fakeTools()
+  const start = await freePort()
+  // A shell fake tilt, since a shell passes fd 9 to its background child as Go's Tilt does, and as a node child does not.
+  // It starts sleep 60 in the background, logs its pid, and exits at once while the sleep runs on.
+  writeFileSync(path.join(tools.bin, 'tilt'), `#!/bin/sh
+printf 'tilt %s\\n' "$*" >> "$CALLS_LOG"
+sleep 60 &
+printf 'child %s\\n' "$!" >> "$CALLS_LOG"
+`)
+  chmodSync(path.join(tools.bin, 'tilt'), 0o755)
+  const run = startScript({ tools, env: { TILT_START_PORT: String(start) } })
+  const result = await run.done
+  const kid = Number(/^child (\d+)$/m.exec(callsOf(tools.log))?.[1])
+  assert.ok(kid, 'the fake tilt must have started its child')
+  try {
+    assert.equal(result.status, 0, result.stderr)
+    assert.equal(isAlive(kid), true, 'the child must still be running once tilt has exited')
+    // The child (a sleep, which does not listen) must not hold the port lock: a fresh run takes the same port at once.
+    // The later run's tilt does nothing but log its call, so it starts no second child.
+    writeFileSync(path.join(tools.bin, 'tilt'), '#!/bin/sh\nprintf \'tilt %s\\n\' "$*" >> "$CALLS_LOG"\n')
+    const logAgain = path.join(tools.dir, 'again.log')
+    const again = await runScript({ tools, log: logAgain, env: { TILT_START_PORT: String(start) } })
+    assert.equal(again.status, 0, again.stderr)
+    assert.equal(portOf(logAgain), start, 'the later run must take the port at once')
+  } finally {
+    // Only the child that the fake tilt of this test started, by its pid.
+    process.kill(kid, 'SIGKILL')
+  }
 })
 
 test('a free TILT_PORT is used as given, even when it is not the first free port', async () => {
@@ -426,6 +478,23 @@ test('--port in the arguments is refused, and the message says to pass a port wi
     assert.match(result.stderr, /TILT_PORT/, `${args.join(' ')}: the message must name TILT_PORT`)
     assert.equal(callsOf(tools.log), '', `${args.join(' ')}: no probe and no tilt call`)
     assert.equal(existsSync(tools.lockDir), false, `${args.join(' ')}: no lock directory`)
+  }
+})
+
+test('an unwritable TILT_PORT_LOCK_DIR is refused once, with one clear message, before any probe or tilt call', { skip: process.getuid?.() === 0 ? 'root can write to a read-only directory' : false }, async () => {
+  const tools = fakeTools()
+  const start = await freePort()
+  mkdirSync(tools.lockDir)
+  chmodSync(tools.lockDir, 0o555)
+  try {
+    const result = await runScript({ tools, env: { TILT_START_PORT: String(start) } })
+    assert.equal(result.status, 1, result.stderr)
+    assert.match(result.stderr, /TILT_PORT_LOCK_DIR/, 'the message must name TILT_PORT_LOCK_DIR')
+    assert.equal(result.stderr.trim().split('\n').length, 1, `one line of output, got: ${result.stderr}`)
+    assert.doesNotMatch(result.stderr, /Permission denied/)
+    assert.equal(callsOf(tools.log), '', 'no probe and no tilt call')
+  } finally {
+    chmodSync(tools.lockDir, 0o755)
   }
 })
 
