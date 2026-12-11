@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ArgumentListRow } from '@/components/design/argument-list-row'
@@ -58,4 +59,30 @@ describe('pen: criterion 13, chevrons are 15 px', () => {
     const svg = container.querySelector('svg')!
     expect(svg.getAttribute('class')).toContain('size-[15px]')
   })
+})
+
+describe('pen: "Open reading →" and "Reading open" are gone', () => {
+  it('no source file in web/src carries either label', () => {
+    const walk = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)],
+      )
+    const files = walk(process.cwd() + '/src').filter((f) => /\.(tsx|ts)$/.test(f) && !f.endsWith('pen-guards.test.tsx'))
+    const hits = files.filter((f) => /Open reading →|Reading open/.test(readFileSync(f, 'utf8')))
+    expect(hits).toEqual([])
+  })
+})
+
+describe('pen: select chevrons are 15 px', () => {
+  const src = readFileSync(`${process.cwd()}/src/components/ui/select.tsx`, 'utf8')
+  const body = (name: string) => src.slice(src.indexOf(`function ${name}`), src.indexOf('\n}\n', src.indexOf(`function ${name}`)))
+  it('the trigger chevron is 15 px', () => {
+    expect(src).toMatch(/<ChevronDownIcon className="pointer-events-none size-\[15px\]/)
+  })
+  for (const name of ['SelectScrollUpButton', 'SelectScrollDownButton']) {
+    it(`${name} wraps its chevron at 15 px`, () => {
+      expect(body(name)).toContain("size-[15px]")
+      expect(body(name)).not.toContain("[&_svg:not([class*='size-'])]:size-4")
+    })
+  }
 })

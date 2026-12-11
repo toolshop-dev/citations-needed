@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react'
 import { userEvent } from 'storybook/test'
 import { ArrowUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { phoneWidth } from '@/stories/phone-width'
 
 const meta = {
   title: 'UI/Button',
@@ -48,3 +49,6 @@ export const Pressed: Story = {
     await userEvent.pointer({ keys: '[MouseLeft>]', target: canvasElement.querySelector('button') as HTMLElement })
   },
 }
+
+// Phone width (390 px): the same story in the narrow layout.
+export const Phone: Story = { decorators: [phoneWidth] }

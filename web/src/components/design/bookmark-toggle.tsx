@@ -7,11 +7,13 @@ type BookmarkToggleProps = {
   onSavedChange: (saved: boolean) => void
   label?: string
   className?: string
+  disabled?: boolean
 }
 
-export function BookmarkToggle({ saved, onSavedChange, label = "Bookmark", className }: BookmarkToggleProps) {
+export function BookmarkToggle({ saved, onSavedChange, label = "Bookmark", className, disabled = false }: BookmarkToggleProps) {
   return (
     <Toggle
+      disabled={disabled}
       pressed={saved}
       onPressedChange={onSavedChange}
       aria-label={saved ? `Remove bookmark: ${label}` : `Bookmark: ${label}`}

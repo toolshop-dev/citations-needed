@@ -2,6 +2,7 @@ import { fn } from 'storybook/test'
 import type { Meta, StoryObj } from '@storybook/react'
 import { ClaimRow } from '@/components/design/claim-row'
 import { CLAIM_ROW_STATES } from '@/components/design/claim-row-state'
+import { phoneWidth } from '@/stories/phone-width'
 
 const meta = {
   title: 'Design/ClaimRow',
@@ -33,3 +34,6 @@ export const Searching: Story = { args: { state: 'searching' } }
 export const Unflagged: Story = { args: { state: 'unflagged', evidence: 'holds', note: undefined, recency: undefined } }
 export const Saved: Story = { args: { state: 'flagged', readingSaved: true } }
 export const Flagged: Story = {}
+
+// Phone width (390 px): the same story in the narrow layout.
+export const Phone: Story = { decorators: [phoneWidth] }

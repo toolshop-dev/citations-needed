@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { NoteInput } from '@/components/design/note-input'
+import { phoneWidth } from '@/stories/phone-width'
 
 const meta = {
   title: 'Design/NoteInput',
@@ -12,3 +13,6 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
+
+// Phone width (390 px): the same story in the narrow layout.
+export const Phone: Story = { decorators: [phoneWidth] }

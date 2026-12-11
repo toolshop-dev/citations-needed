@@ -1,6 +1,7 @@
 import { fn } from 'storybook/test'
 import type { Meta, StoryObj } from '@storybook/react'
 import { ReadingResultCard } from '@/components/design/reading-result'
+import { phoneWidth } from '@/stories/phone-width'
 
 const meta = {
   title: 'Design/ReadingResultCard',
@@ -28,3 +29,6 @@ type Story = StoryObj<typeof meta>
 
 export const Saved: Story = { args: { saved: true } }
 export const Unsaved: Story = { args: { saved: false } }
+
+// Phone width (390 px): the same story in the narrow layout.
+export const Phone: Story = { decorators: [phoneWidth] }

@@ -88,7 +88,7 @@ function FocusHost({ presentation }: { presentation: 'inline' | 'dialog' }) {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)}>
-        Open reading
+        Show reading
       </button>
       <ReadingPane {...makeProps({ presentation, open, onClose: () => setOpen(false) })} />
     </>
@@ -99,7 +99,7 @@ describe('criterion 4: focus on open and close', () => {
   for (const presentation of ['inline', 'dialog'] as const) {
     it(`${presentation}: focus moves to the close control and returns to the opener`, async () => {
       render(<FocusHost presentation={presentation} />)
-      const opener = screen.getByRole('button', { name: 'Open reading' })
+      const opener = screen.getByRole('button', { name: 'Show reading' })
       opener.focus()
       fireEvent.click(opener)
       // The dialog portal mounts after the click, so focus lands on the next tick.
@@ -196,7 +196,7 @@ describe('criterion 10: the pane shows the catalogue hint', () => {
 describe('focus trap in the phone dialog (jsdom limits apply)', () => {
   it('keeps focus inside the dialog and wraps Tab from the last control to the first', async () => {
     render(<FocusHost presentation="dialog" />)
-    fireEvent.click(screen.getByRole('button', { name: 'Open reading' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show reading' }))
     const dialog = await waitFor(() => screen.getByRole('dialog'))
     await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true))
 

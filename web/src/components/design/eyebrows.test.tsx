@@ -13,6 +13,7 @@ function expectEyebrow(el: HTMLElement) {
   expect(el.className).toContain('text-[11px]')
   expect(el.className).toContain('font-bold')
   expect(el.className).toContain('text-parchment-accent')
+  expect(el.className).toContain('uppercase')
 }
 
 describe('pen: eyebrows', () => {

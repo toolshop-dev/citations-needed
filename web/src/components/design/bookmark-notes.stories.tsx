@@ -1,6 +1,7 @@
 import { fn } from 'storybook/test'
 import type { Meta, StoryObj } from '@storybook/react'
 import { BookmarkNotes } from '@/components/design/bookmark-notes'
+import { phoneWidth } from '@/stories/phone-width'
 
 const meta = {
   title: 'Design/BookmarkNotes',
@@ -20,3 +21,6 @@ type Story = StoryObj<typeof meta>
 
 export const WithNotes: Story = {}
 export const Empty: Story = { args: { notes: [] } }
+
+// Phone width (390 px): the same story in the narrow layout.
+export const Phone: Story = { decorators: [phoneWidth] }
