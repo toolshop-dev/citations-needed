@@ -26,7 +26,7 @@
 # lock goes with the script and the probe sees nothing yet, so a second run can start a second Tilt on that port. This is
 # accepted by design, and the test "a script killed before its Tilt listens does not keep its port: the window is
 # documented" pins that behaviour.
-# Tilt runs as a background child in this script's own process group, with no job control (set -m), so Tilt can read
+# Tilt runs as a background child in this script's own process group, without job control (no set -m), so Tilt can read
 # the terminal. With job control Tilt would be in a group of its own, which the terminal treats as background: a read
 # from the terminal stops it with SIGTTIN. Tilt's stdin is this script's (<&0), because a background job of a
 # non-interactive sh otherwise gets /dev/null. Ctrl-C reaches Tilt through the terminal's foreground group. TERM and HUP
@@ -73,9 +73,11 @@ else
   exit 1
 fi
 # A relative TILT_PORT_LOCK_DIR is the caller's, so make it absolute before the cd below moves the script to the repository root.
+# npm runs the script from the repository root and sets INIT_CWD to the directory npm was run in, so that is the caller's
+# directory when it is set. Otherwise the caller's directory is $PWD.
 case ${TILT_PORT_LOCK_DIR:-} in
   ''|/*) ;;
-  *) TILT_PORT_LOCK_DIR=$PWD/$TILT_PORT_LOCK_DIR ;;
+  *) TILT_PORT_LOCK_DIR=${INIT_CWD:-$PWD}/$TILT_PORT_LOCK_DIR ;;
 esac
 cd "$(dirname "$0")/.."
 

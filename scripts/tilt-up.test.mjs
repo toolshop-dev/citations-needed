@@ -153,7 +153,7 @@ setTimeout(() => process.exit(Number(process.env.FAKE_TILT_STATUS || 0)), 1000 *
 // env is layered over the test environment, so it can override PATH or any TILT_ variable.
 function startScript({ tools, log = tools.log, args = [], env = {}, scriptPath = script, cwd = root }) {
   const childEnv = { ...process.env, PATH: `${tools.bin}${path.delimiter}${process.env.PATH}`, CALLS_LOG: log, TILT_PORT_LOCK_DIR: tools.lockDir }
-  for (const key of ['TILT_PORT', 'TILT_START_PORT', 'FAKE_TILT_HOLD', 'FAKE_TILT_STATUS', 'FAKE_TILT_LISTEN', 'FAKE_TILT_LISTEN_AFTER']) delete childEnv[key]
+  for (const key of ['TILT_PORT', 'TILT_START_PORT', 'INIT_CWD', 'FAKE_TILT_HOLD', 'FAKE_TILT_STATUS', 'FAKE_TILT_LISTEN', 'FAKE_TILT_LISTEN_AFTER']) delete childEnv[key]
   Object.assign(childEnv, env)
   const child = spawn(scriptPath, args, { cwd, env: childEnv })
   let stdout = ''
@@ -685,6 +685,113 @@ test('README "Running with Tilt" does not say INT sent to the script alone is fo
   assert.doesNotMatch(section, /TERM, INT and HUP sent to the script are forwarded/)
   assert.match(section, /Ctrl-C/, 'the section must say Ctrl-C from the terminal is what reaches Tilt for INT')
   assert.match(section, /INT[^.\n]*(ignored|terminal)/, 'the section must say INT to the script alone is ignored, or that it comes from the terminal')
+})
+
+test('README "Running with Tilt" says --port overrides TILT_PORT, so a Tilt started with --port is on that port', () => {
+  const text = readFileSync(readme, 'utf8')
+  const start = text.indexOf('\n## Running with Tilt\n')
+  const next = text.indexOf('\n## ', start + 1)
+  const section = text.slice(start, next === -1 ? undefined : next)
+  assert.match(section, /--port[^\n]*overrides[^\n]*TILT_PORT/, 'the section must say --port overrides TILT_PORT')
+})
+
+test('a relative TILT_PORT_LOCK_DIR run through npm is resolved from INIT_CWD, where npm was run, not from the repository root', async () => {
+  const tools = fakeTools()
+  const start = await freePort()
+  const caller = path.join(tools.dir, 'caller')
+  mkdirSync(caller)
+  // npm runs the script from the repository root (PWD) and sets INIT_CWD to the directory the user ran npm in.
+  const stray = path.join(root, 'relative-locks')
+  const strayExisted = existsSync(stray)
+  try {
+    const result = await runScript({ tools, env: { TILT_START_PORT: String(start), TILT_PORT_LOCK_DIR: 'relative-locks', INIT_CWD: caller, PWD: root } })
+    assert.equal(result.status, 0, result.stderr)
+    assert.equal(existsSync(path.join(caller, 'relative-locks', String(start))), true, 'the lock file must be under INIT_CWD')
+    assert.equal(existsSync(path.join(stray, String(start))), false, 'the lock file must not be under the repository root')
+  } finally {
+    // Only the directory this test created in the repository root, if any.
+    if (!strayExisted) rmSync(stray, { recursive: true, force: true })
+  }
+})
+
+test('the search gives up after 100 ports: with 100 held, the script names the range, exits 1, and starts no tilt', async () => {
+  const held = await holdConsecutive(100)
+  const tools = fakeTools()
+  try {
+    const result = await runScript({ tools, env: { TILT_START_PORT: String(held.first) } })
+    assert.equal(result.status, 1, result.stderr)
+    assert.ok(result.stderr.includes(`no free port from ${held.first} to ${held.first + 99} for Tilt`), `the message must name the 100-port range, got: ${result.stderr}`)
+    assert.doesNotMatch(callsOf(tools.log), /^tilt /m, 'no tilt call')
+  } finally {
+    await held.close()
+  }
+})
+
+test('the search never goes past 65535: with 65530 to 65535 held, the script names that range, exits 1, and starts no tilt', async (t) => {
+  const held = []
+  try {
+    for (let port = 65530; port <= 65535; port++) held.push(await listen(port))
+  } catch (err) {
+    await Promise.all(held.map((h) => h.close()))
+    t.skip(`this machine will not bind 65530 to 65535 (${err.code})`)
+    return
+  }
+  const tools = fakeTools()
+  try {
+    const result = await runScript({ tools, env: { TILT_START_PORT: '65530' } })
+    assert.equal(result.status, 1, result.stderr)
+    assert.ok(result.stderr.includes('no free port from 65530 to 65535 for Tilt'), `the message must name 65530 to 65535, got: ${result.stderr}`)
+    assert.doesNotMatch(callsOf(tools.log), /^tilt /m, 'no tilt call, and no port above 65535')
+  } finally {
+    await Promise.all(held.map((h) => h.close()))
+  }
+})
+
+test('TERM to the script does not end it before tilt has exited: the script waits until the tilt that is shutting down is gone', async () => {
+  const tools = fakeTools()
+  const start = await freePort()
+  // A shell fake tilt that takes a second to shut down after TERM, writes a marker, and exits 0.
+  writeFileSync(path.join(tools.bin, 'tilt'), `#!/bin/sh
+trap 'printf "signal TERM\\n" >> "$CALLS_LOG"; sleep 1; printf "tilt-exited\\n" >> "$CALLS_LOG"; exit 0' TERM
+printf 'tilt %s\\n' "$*" >> "$CALLS_LOG"
+while :; do sleep 0.1; done
+`)
+  chmodSync(path.join(tools.bin, 'tilt'), 0o755)
+  const run = startScript({ tools, env: { TILT_START_PORT: String(start) } })
+  await waitFor(() => /^tilt up/m.test(callsOf(tools.log)), 10000, 'the tilt up call')
+  run.child.kill('SIGTERM')
+  const result = await run.done
+  assert.match(callsOf(tools.log), /^tilt-exited$/m, `the script exited (status ${result.status}) before tilt had exited`)
+})
+
+test('the script exits with the status tilt exited with when no signal was sent', async () => {
+  const tools = fakeTools()
+  const start = await freePort()
+  const result = await runScript({ tools, env: { TILT_START_PORT: String(start), FAKE_TILT_STATUS: '3' } })
+  assert.equal(result.status, 3, result.stderr)
+})
+
+test('a TILT_PORT with a leading zero is refused before any probe or tilt call', async () => {
+  for (const bad of ['010350', '01350']) {
+    const tools = fakeTools()
+    const result = await runScript({ tools, env: { TILT_PORT: bad } })
+    assert.equal(result.status, 1, `TILT_PORT=${bad} must exit 1, got ${result.status}: ${result.stderr}`)
+    assert.ok(result.stderr.includes(`TILT_PORT must be a port number from 1 to 65535, got '${bad}'`), `TILT_PORT=${bad}: the message must name the value, got: ${result.stderr}`)
+    assert.equal(callsOf(tools.log), '', `TILT_PORT=${bad}: no probe and no tilt call`)
+  }
+})
+
+test('a TILT_START_PORT that is not a port number is refused before any probe, even when TILT_PORT is a free port', async () => {
+  // 70000 is a number, so without the check the explicit TILT_PORT would be used and tilt started. abc is not a number at all.
+  for (const bad of ['abc', '70000']) {
+    const tools = fakeTools()
+    const wanted = await freePort()
+    const result = await runScript({ tools, env: { TILT_START_PORT: bad, TILT_PORT: String(wanted) } })
+    assert.equal(result.status, 1, `TILT_START_PORT=${bad}: ${result.stderr}`)
+    assert.ok(result.stderr.includes(`TILT_START_PORT must be a port number from 1 to 65535, got '${bad}'`), `TILT_START_PORT=${bad}: the message must name TILT_START_PORT, got: ${result.stderr}`)
+    assert.equal(callsOf(tools.log), '', `TILT_START_PORT=${bad}: no probe and no tilt call`)
+    assert.equal(existsSync(tools.lockDir), false, `TILT_START_PORT=${bad}: no lock directory`)
+  }
 })
 
 test('npm run up is the script, and the README tells readers to use it', () => {
