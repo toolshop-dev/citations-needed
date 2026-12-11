@@ -8,13 +8,19 @@
 # TILT_PORT_LOCK_DIR/.reclaim, which holds the pid of its holder. It is made with ln from a file that already holds the
 # pid, so it is never seen empty. Under it a lock directory is never seen without its pid. A lock whose pid is empty,
 # not a number, 0 or dead is stale: it is reclaimed under the reclaim lock, after the pid is read again there. A reclaim
-# lock whose holder is dead is cleared only by a run that holds the gate for that pid, and only while the file still
-# names that pid (clear_stale_mutex). The gate is the file TILT_PORT_LOCK_DIR/.reclaim-clear.<pid>, made with ln from a
-# file that holds the pid of the run that took it. A gate is cleared only when its owner pid is dead: it is moved aside
-# with mv, and removed only if it still names a dead pid, or put back if a live run took it meanwhile. An empty gate or a
-# gate directory is cleared too, since an older version of this script left a directory with no owner. So a run killed
-# (by SIGKILL, which no trap sees) while it holds the reclaim lock or a gate blocks other runs only until its pid is seen
-# dead.
+# lock that is empty, not a number, or names a dead pid is stale too, and is cleared by clear_stale_mutex.
+# Clearing takes the gate TILT_PORT_LOCK_DIR/.reclaim-clear.<pid>, named by the dead pid the reclaim lock names (or
+# .reclaim-clear.invalid for any other content). ln makes the gate from a file holding the clearing run's pid, so one
+# run at a time holds it. Under the gate the reclaim lock is removed only if it still has the content that was read.
+# A gate whose owner is alive is never removed or moved. A gate is removed only after its owner is read as dead through
+# the claim name TILT_PORT_LOCK_DIR/.reclaim-clear-stale.<pid>: ln links the gate under that name, which only one run at
+# a time can do, and the gate's name is removed only by the run holding that claim. The only name a run unlinks while
+# the gate's owner is alive is its own claim name, which it made a moment before. An empty gate or a gate that is a
+# directory (an older version left one) is cleared too: a directory is removed with rmdir, which never removes a file.
+# Limit: a run killed in the two commands between linking a gate under its claim and removing the gate leaves both names,
+# and then that gate blocks reclaim of its pid until someone removes both by hand. A run killed anywhere else (by SIGKILL,
+# which no trap sees) while it holds the reclaim lock or a gate blocks other runs only until its pid is seen dead.
+# Pid reuse by the OS can make a dead owner look alive, which only delays a reclaim.
 # Tilt runs as a background child in this script's own process group, with no job control (set -m), so Tilt can read
 # the terminal. With job control Tilt would be in a group of its own, which the terminal treats as background: a read
 # from the terminal stops it with SIGTTIN. Tilt's stdin is this script's (<&0), because a background job of a
@@ -25,7 +31,8 @@
 # TILT_PORT, when set, is used instead of the search. It is refused if it is not a port number, if something already
 # listens on it, or if another run holds it. TILT_START_PORT is checked the same way. No port above 65535 is probed.
 # A --port argument is refused: tilt takes the last --port it is given, so it would replace the port the script locked.
-# Other arguments go to tilt up unchanged.
+# A bare argument that is all digits is refused too: `npm run up --port 9999` makes npm take --port and pass on 9999.
+# Other arguments go to tilt up unchanged, so npm arguments must come after `--`.
 # Test hook only: TILT_UP_TEST_RECLAIM_PAUSE=<seconds> makes a run that has read a dead pid sleep before it reclaims,
 # while it holds the reclaim lock, so a test can hold that window open. Nothing else sets it.
 set -eu
@@ -34,6 +41,11 @@ for arg in "$@"; do
   case $arg in
     --port|--port=*)
       echo "tilt-up.sh: pass a port with TILT_PORT, not --port" >&2
+      exit 1
+      ;;
+    ''|*[!0-9]*) ;;
+    *)
+      echo "tilt-up.sh: the argument '$arg' is a port, and a port goes in TILT_PORT: TILT_PORT=$arg npm run up. npm run up takes arguments after --, for example npm run up -- --stream=false" >&2
       exit 1
       ;;
   esac
@@ -81,7 +93,9 @@ mutex=$lock_root/.reclaim
 lock_dir=
 mutex_held=
 gate_held=
-# Removes this run's lock, the reclaim lock if this run holds it, and a clearing gate this run holds. Set by the EXIT trap.
+claim_held=
+# Removes this run's lock, the reclaim lock if this run holds it, a clearing gate this run holds, and a claim name it made
+# to check a gate. Set by the EXIT trap.
 release() {
   if [ -n "$lock_dir" ]; then
     rm -rf "$lock_dir"
@@ -91,6 +105,9 @@ release() {
   fi
   if [ -n "$gate_held" ]; then
     rm -f "$gate_held"
+  fi
+  if [ -n "$claim_held" ]; then
+    rm -f "$claim_held"
   fi
 }
 trap release EXIT
@@ -112,39 +129,62 @@ live_pid() {
   kill -0 "$1" 2>/dev/null
 }
 
-# Clears the reclaim lock if it still names the dead pid $1. Only one run at a time does this for a given pid: it takes the
-# gate .reclaim-clear.$1 with ln from a temp file holding its own pid, which fails while another run holds the gate. A gate
-# whose owner pid is dead (or that is empty or a directory) is cleared first: mv moves it aside, atomically, and it is
-# removed only if it still names a dead pid. A live gate that was moved aside by mistake is put back. Under the gate the
-# run reads the reclaim lock again and removes it only if it still names $1. Nothing else can change that file while the
-# gate is held: a live holder is never removed by another run, and a dead holder's lock is cleared only through its gate.
-clear_stale_mutex() {
+# Maps the content of the reclaim lock to the name of its gate: the dead pid it names, or invalid for any other content.
+gate_key() {
+  case $1 in
+    ''|*[!0-9]*) echo invalid ;;
+    *) echo "$1" ;;
+  esac
+}
+
+# Clears a gate that this run does not hold, for the key $1, without removing a gate whose owner is alive. A directory gate
+# is removed with rmdir, which never removes a file. A file gate is linked under the claim name with ln, which fails while
+# another run holds the claim, so one run at a time does this for the key. The owner is read through the claim. The gate's
+# name changes only when it is removed, and only the claim holder removes it, so the file read through the claim is the
+# file that is removed. A live owner leaves the gate alone, and this run removes only its own claim name.
+recover_gate() {
   gate=$lock_root/.reclaim-clear.$1
+  claim=$lock_root/.reclaim-clear-stale.$1
+  if [ -d "$gate" ]; then
+    rmdir "$gate" 2>/dev/null || true
+    return 0
+  fi
+  if ! ln "$gate" "$claim" 2>/dev/null; then
+    return 0
+  fi
+  claim_held=$claim
+  owner=$(cat "$claim" 2>/dev/null) || owner=
+  if live_pid "$owner"; then
+    rm -f "$claim"
+    claim_held=
+    return 0
+  fi
+  # The owner is dead, or the gate is empty. Remove the gate, then the claim.
+  rm -f "$gate"
+  rm -f "$claim"
+  claim_held=
+}
+
+# Clears the reclaim lock if it still has the stale content $1 that take_mutex read (a dead pid, or empty or not a number).
+# Only the run that holds the gate for that content removes it. Under the gate the lock is removed only if it still has that
+# content, so a live holder that took the lock meanwhile is never removed.
+clear_stale_mutex() {
+  key=$(gate_key "$1")
+  gate=$lock_root/.reclaim-clear.$key
+  if [ -d "$gate" ]; then
+    recover_gate "$key"
+    return 0
+  fi
   gate_tmp=$lock_root/.reclaim-clear-new.$$
   echo $$ > "$gate_tmp"
-  # A directory is never a gate: ln would make its link inside the directory, so a directory is checked for first.
-  if [ -d "$gate" ] || ! ln "$gate_tmp" "$gate" 2>/dev/null; then
+  if ! ln "$gate_tmp" "$gate" 2>/dev/null; then
     rm -f "$gate_tmp"
-    gate_owner=$(cat "$gate" 2>/dev/null) || gate_owner=
-    if live_pid "$gate_owner"; then
-      return 0
-    fi
-    # The gate's run is dead, or the gate is empty or a directory. Move it aside, then remove it if it still names a dead
-    # run. The next pass of take_mutex tries the gate again, since this one is gone.
-    aside=$lock_root/.reclaim-clear-aside.$$
-    if ! mv "$gate" "$aside" 2>/dev/null; then
-      return 0
-    fi
-    seen=$(cat "$aside" 2>/dev/null) || seen=
-    if live_pid "$seen"; then
-      ln "$aside" "$gate" 2>/dev/null || true
-    fi
-    rm -rf "$aside"
+    recover_gate "$key"
     return 0
   fi
   rm -f "$gate_tmp"
   gate_held=$gate
-  if [ "$(cat "$mutex" 2>/dev/null)" = "$1" ]; then
+  if [ -f "$mutex" ] && [ "$(cat "$mutex" 2>/dev/null)" = "$1" ]; then
     rm -f "$mutex"
   fi
   rm -f "$gate"
@@ -159,7 +199,7 @@ take_mutex() {
   tries=0
   until ln "$tmp" "$mutex" 2>/dev/null; do
     owner=$(cat "$mutex" 2>/dev/null) || owner=
-    if [ -n "$owner" ] && ! live_pid "$owner"; then
+    if ! live_pid "$owner"; then
       clear_stale_mutex "$owner"
     fi
     tries=$((tries + 1))

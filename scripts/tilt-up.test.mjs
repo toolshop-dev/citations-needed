@@ -111,6 +111,7 @@ for (const name of Object.keys(codes)) {
   })
 }
 fs.appendFileSync(process.env.CALLS_LOG, 'tilt ' + process.argv.slice(2).join(' ') + '\\n')
+fs.appendFileSync(process.env.CALLS_LOG, 'argv ' + JSON.stringify(process.argv.slice(2)) + '\\n')
 fs.writeSync(1, 'TILT-STARTED\\n')
 setTimeout(() => process.exit(Number(process.env.FAKE_TILT_STATUS || 0)), 1000 * Number(process.env.FAKE_TILT_HOLD || 0))
 `,
@@ -349,6 +350,16 @@ test('README "Running with Tilt" does not say a bare tilt up always uses 10350',
   assert.match(section, /TILT_PORT[^\n]*environment/, 'the section must say a Tilt without --port takes TILT_PORT from its environment')
 })
 
+test('README "Running with Tilt" says npm arguments go after -- and shows a ps command that prints the environment', () => {
+  const text = readFileSync(readme, 'utf8')
+  const start = text.indexOf('\n## Running with Tilt\n')
+  const next = text.indexOf('\n## ', start + 1)
+  const section = text.slice(start, next === -1 ? undefined : next)
+  assert.match(section, /[Aa]rguments[^\n]*after `--`/, 'the section must say npm arguments come after --')
+  assert.match(section, /npm run up -- --stream=false/)
+  assert.match(section, /ps -ewwp <pid>|ps eww -p <pid>/, 'the section must give a ps command that shows the environment')
+})
+
 test('--port in the arguments is refused, and the message says to pass a port with TILT_PORT, before any probe, lock or tilt call', async () => {
   for (const args of [['--port', '9999'], ['--port=9999']]) {
     const tools = fakeTools()
@@ -358,6 +369,71 @@ test('--port in the arguments is refused, and the message says to pass a port wi
     assert.equal(callsOf(tools.log), '', `${args.join(' ')}: no probe and no tilt call`)
     assert.equal(existsSync(tools.lockDir), false, `${args.join(' ')}: no lock directory`)
   }
+})
+
+test('a bare all-digit argument, which npm run up passes on when --port is typed without --, is refused before any probe, lock or tilt call', async () => {
+  const tools = fakeTools()
+  const result = await runScript({ tools, args: ['9999'] })
+  assert.notEqual(result.status, 0, 'the script must exit non-zero')
+  assert.match(result.stderr, /TILT_PORT/, 'the message must say a port goes in TILT_PORT')
+  assert.match(result.stderr, /npm run up -- /, 'the message must say npm run up takes arguments after --')
+  assert.equal(callsOf(tools.log), '', 'no probe and no tilt call')
+  assert.equal(existsSync(tools.lockDir), false, 'no lock directory')
+})
+
+test('arguments after -- reach tilt up unchanged, including one with a space', async () => {
+  const tools = fakeTools()
+  const start = await freePort()
+  const result = await runScript({ tools, args: ['--stream=false', 'a b'], env: { TILT_START_PORT: String(start) } })
+  assert.equal(result.status, 0, result.stderr)
+  const argv = callsOf(tools.log).split('\n')
+  assert.ok(argv.includes(`argv ${JSON.stringify(['up', '--port', String(start), '--stream=false', 'a b'])}`), `tilt must get the arguments unchanged, got: ${argv}`)
+})
+
+test('a live gate is never removed or moved while its owner is alive', async () => {
+  const tools = fakeTools()
+  const start = await freePort()
+  const dead = await deadPid()
+  mkdirSync(tools.lockDir, { recursive: true })
+  writeFileSync(path.join(tools.lockDir, '.reclaim'), `${dead}\n`)
+  // The gate names this test process, which stays alive for the whole test, so no run may touch it.
+  const gate = path.join(tools.lockDir, `.reclaim-clear.${dead}`)
+  const liveText = `${process.pid}\n`
+  writeFileSync(gate, liveText)
+  const read = () => {
+    try {
+      return readFileSync(gate, 'utf8')
+    } catch {
+      return null
+    }
+  }
+  const run = startScript({ tools, env: { TILT_START_PORT: String(start) } })
+  // Samples the gate every few ms while the script keeps trying for the reclaim lock, then stops the script.
+  let absent = 0
+  let changed = 0
+  const until = Date.now() + 1500
+  while (Date.now() < until) {
+    const text = read()
+    if (text === null) absent++
+    else if (text !== liveText) changed++
+    await new Promise((resolve) => setTimeout(resolve, 5))
+  }
+  run.child.kill('SIGTERM')
+  await run.done
+  assert.equal(absent, 0, 'the live gate must never be absent, that is removed or moved aside')
+  assert.equal(changed, 0, 'the live gate must never change')
+  assert.equal(read(), liveText, 'the live gate must still be there')
+})
+
+test('an empty reclaim lock is stale: it is cleared and a port is taken', async () => {
+  const tools = fakeTools()
+  const start = await freePort()
+  mkdirSync(tools.lockDir, { recursive: true })
+  writeFileSync(path.join(tools.lockDir, '.reclaim'), '')
+  const result = await runScript({ tools, env: { TILT_START_PORT: String(start) } })
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(callsOf(tools.log), new RegExp(`^tilt up --port ${start}$`, 'm'))
+  assert.equal(existsSync(path.join(tools.lockDir, '.reclaim')), false, 'the empty reclaim lock must be removed')
 })
 
 test('TERM, INT and HUP sent to the script reach tilt, and the lock is released once tilt has exited', async () => {
