@@ -72,10 +72,9 @@ export function BookmarksView({
   const list = (
     <section aria-label="Bookmarks" className="flex min-w-0 flex-col gap-3">
       {bookmarks.length === 0 ? (
-        <div className="flex flex-col gap-1">
-          <p className="text-sm font-semibold text-parchment-accent">No bookmarks yet.</p>
-          <p className="text-sm text-parchment-muted-ink">Open Find reading on a claim, then bookmark a result.</p>
-        </div>
+        <p className="text-sm text-parchment-muted-ink">
+          No bookmarks yet. Open Find reading on a claim, then bookmark a result.
+        </p>
       ) : (
         <>
           <BookmarkFilters

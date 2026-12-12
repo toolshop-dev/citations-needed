@@ -501,8 +501,7 @@ describe('criterion 13: BookmarksView', () => {
 
   it('no bookmarks: says so and how to make one', () => {
     render(<BookmarksView {...baseProps} bookmarks={[]} layout="split" />)
-    expect(screen.getByText('No bookmarks yet.')).toBeTruthy()
-    expect(screen.getByText('Open Find reading on a claim, then bookmark a result.')).toBeTruthy()
+    expect(screen.getByText('No bookmarks yet. Open Find reading on a claim, then bookmark a result.')).toBeTruthy()
   })
 
   it('filtered to nothing: says so, and Clear filters restores the list', () => {
