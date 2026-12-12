@@ -53,6 +53,19 @@ describe('createPipelineSearch', () => {
     expect(param(calls[1].query, 'filter')).toBeUndefined()
   })
 
+  it('semantic recent search sends no date filter and drops a work older than fromYear', async () => {
+    const { get, calls } = fakeGet(() => ({
+      results: [
+        { ...recorded, title: 'Older semantic work', publication_year: 2019 },
+        { ...recorded, title: 'Newer semantic work', publication_year: 2022 },
+      ],
+    }))
+    const found = await createPipelineSearch(get, config)('q', 'semantic', 2021)
+
+    expect(param(calls[0].query, 'filter')).toBeUndefined()
+    expect(found.map((work) => work.title)).toEqual(['Newer semantic work'])
+  })
+
   it('returns the recorded work in the prototype record shape, with its OpenAlex id', async () => {
     const { get } = fakeGet(() => ({ results: [recorded] }))
     const [found] = await createPipelineSearch(get, config)('q', 'keyword')
