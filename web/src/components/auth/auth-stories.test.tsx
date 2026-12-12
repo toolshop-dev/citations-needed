@@ -1,5 +1,5 @@
 import type { FC } from 'react'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { composeStories, setProjectAnnotations } from '@storybook/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as previewModule from '../../../.storybook/preview'
@@ -223,5 +223,95 @@ describe('round 2: the verification code is six boxes in one labelled group', ()
     const Story = storyFor('email-verification-code.stories.tsx', 'CodeFocused')
     const { container } = render(<Story />)
     expect(document.activeElement).toBe(boxesOf(container)[0])
+  })
+})
+
+describe('six-box fix round 1: entry behaviour', () => {
+  const codeStory = () => storyFor('email-verification-code.stories.tsx', 'Empty')
+  const boxes = () => within(screen.getByRole('group', { name: 'Verification code' })).getAllByRole('textbox') as HTMLInputElement[]
+  const values = () => boxes().map((b) => b.value)
+
+  it('pasting 123456 into box 1 fills all six boxes in order', () => {
+    const Story = codeStory()
+    render(<Story />)
+    fireEvent.paste(boxes()[0], { clipboardData: { getData: () => '123456' } })
+    expect(values()).toEqual(['1', '2', '3', '4', '5', '6'])
+  })
+
+  it('typing a digit moves focus to the next box', () => {
+    const Story = codeStory()
+    render(<Story />)
+    fireEvent.change(boxes()[0], { target: { value: '7' } })
+    expect(values()[0]).toBe('7')
+    expect(document.activeElement).toBe(boxes()[1])
+  })
+
+  it('typing a digit into the last box keeps focus there', () => {
+    const Story = codeStory()
+    render(<Story />)
+    boxes()[5].focus()
+    fireEvent.change(boxes()[5], { target: { value: '9' } })
+    expect(document.activeElement).toBe(boxes()[5])
+  })
+
+  it('Backspace on an empty box moves focus to the previous box', () => {
+    const Story = codeStory()
+    render(<Story />)
+    boxes()[1].focus()
+    fireEvent.keyDown(boxes()[1], { key: 'Backspace' })
+    expect(document.activeElement).toBe(boxes()[0])
+  })
+
+  it('a letter typed into a box does not appear', () => {
+    const Story = codeStory()
+    render(<Story />)
+    fireEvent.change(boxes()[0], { target: { value: 'a' } })
+    expect(values()[0]).toBe('')
+  })
+})
+
+describe('six-box fix round 1: pen fidelity', () => {
+  const groupOf = (name: string) => {
+    const Story = storyFor('email-verification-code.stories.tsx', name)
+    render(<Story />)
+    return within(screen.getByRole('group', { name: 'Verification code' })).getAllByRole('textbox') as HTMLInputElement[]
+  }
+
+  it('CodeFocused: box 1 has the accent border, the other five the rule border', () => {
+    const boxes = groupOf('CodeFocused')
+    expect(boxes[0].className).toContain('border-parchment-accent')
+    for (const b of boxes.slice(1)) expect(b.className).toContain('border-parchment-rule')
+  })
+
+  it('NetworkOrServiceError: all six boxes have the destructive-ink border', () => {
+    for (const b of groupOf('NetworkOrServiceError')) expect(b.className).toContain('border-parchment-destructive-ink')
+  })
+
+  for (const name of ['Submitting', 'Resending']) {
+    it(`${name}: all six boxes have the secondary-paper fill`, () => {
+      for (const b of groupOf(name)) expect(b.className).toContain('bg-parchment-secondary-paper')
+    })
+  }
+
+  it('the label and the boxes are separated by a 5 px gap', () => {
+    const boxes = groupOf('Empty')
+    expect(screen.getByRole('group', { name: 'Verification code' }).className).toContain('gap-[5px]')
+    expect(boxes.length).toBe(6)
+  })
+})
+
+describe('six-box fix round 1: ids are unique per instance', () => {
+  it('two code groups in one page have unique ids and their own labels', () => {
+    const Story = storyFor('email-verification-code.stories.tsx', 'WrongCode')
+    render(
+      <>
+        <Story />
+        <Story />
+      </>,
+    )
+    const groups = screen.getAllByRole('group', { name: 'Verification code' })
+    expect(groups).toHaveLength(2)
+    const ids = [...document.querySelectorAll('[id]')].map((el) => el.id)
+    expect(new Set(ids).size).toBe(ids.length)
   })
 })
