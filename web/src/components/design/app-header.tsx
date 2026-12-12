@@ -1,10 +1,11 @@
-import { BookOpenIcon, MenuIcon } from "lucide-react"
+import { MenuIcon } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { BrandLockup } from "@/components/design/logo"
 import { cn } from "@/lib/utils"
 
 export const NAV_DESTINATIONS = [
@@ -48,10 +49,9 @@ export function AppHeader({ variant, bookmarkCount, current, onNavigate, toHref 
       <a
         href={toHref("/arguments")}
         onClick={() => onNavigate?.("/arguments")}
-        className="flex items-center gap-[9px]"
+        className="flex items-center"
       >
-        <BookOpenIcon aria-hidden="true" className="size-[18px] text-parchment-accent" />
-        <span className="font-heading text-[24px] font-semibold leading-none text-parchment-ink">Citations Needed</span>
+        <BrandLockup variant="compact" />
       </a>
 
       {variant === "desktop" ? (

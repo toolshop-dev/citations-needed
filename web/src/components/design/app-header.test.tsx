@@ -5,16 +5,14 @@ import { AppHeader } from "@/components/design/app-header"
 afterEach(() => cleanup())
 
 describe("AppHeader brand", () => {
-  it("renders the brand in Newsreader 24 px semibold, preceded by a book icon", () => {
+  it("renders the compact lockup as the brand link, with no book icon or Newsreader span", () => {
     render(<AppHeader variant="desktop" bookmarkCount={0} />)
-    const brand = screen.getByRole("link", { name: /Citations Needed/ })
-    const name = brand.querySelector("span")
-    expect(name?.className).toContain("font-heading")
-    expect(name?.className).toContain("text-[24px]")
-    expect(name?.className).toContain("font-semibold")
-    const icon = brand.querySelector("svg")
-    expect(icon).not.toBeNull()
-    expect(icon?.getAttribute("class")).toContain("size-[18px]")
+    const brand = screen.getByRole("link", { name: "Citations Needed" })
+    const img = brand.querySelector("img")
+    expect(img?.getAttribute("src")).toContain("OlrYT.svg")
+    expect(img?.getAttribute("alt")).toBe("Citations Needed")
+    expect(brand.querySelector("svg")).toBeNull()
+    expect(brand.querySelector("span")).toBeNull()
   })
 })
 
