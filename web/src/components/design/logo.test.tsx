@@ -94,7 +94,7 @@ describe("criterion 6: the wordmark does not depend on the web font", () => {
 
   it("requests Source Serif 4 in index.html and the Storybook preview", () => {
     expect(readFileSync(`${WEB}index.html`, "utf8")).toMatch(/family=Source\+Serif\+4/)
-    expect(readFileSync(`${WEB}.storybook/preview.tsx`, "utf8")).toMatch(/Source\+Serif\+4/)
+    expect(readFileSync(`${WEB}.storybook/preview.tsx`, "utf8")).toContain("family=Source+Serif+4:opsz,wght@8..60,400;8..60,600")
   })
 })
 
