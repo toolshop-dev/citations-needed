@@ -8,7 +8,7 @@ import mark32 from "@/assets/logo/w3ucc.svg"
 import mark48 from "@/assets/logo/GZcAP.svg"
 
 // The mark and the wordmark are exported SVGs from the pen, with the lettering outlined. They do not
-// use the web font, so the brand shows the same before Newsreader or Source Serif 4 has loaded.
+// use the web font, so the brand shows the same before Source Serif 4 or Source Serif 4 has loaded.
 const MARK_SIZES = [16, 20, 24, 32, 48] as const
 export type MarkSize = (typeof MARK_SIZES)[number]
 

@@ -92,15 +92,9 @@ describe("criterion 6: the wordmark does not depend on the web font", () => {
     expect(container.textContent).toBe("")
   })
 
-  it("defines a --font-wordmark token and requests Source Serif 4 in index.html and the Storybook preview", () => {
-    expect(readFileSync(`${WEB}src/index.css`, "utf8")).toMatch(/--font-wordmark:\s*"Source Serif 4"/)
+  it("requests Source Serif 4 in index.html and the Storybook preview", () => {
     expect(readFileSync(`${WEB}index.html`, "utf8")).toMatch(/family=Source\+Serif\+4/)
     expect(readFileSync(`${WEB}.storybook/preview.tsx`, "utf8")).toMatch(/Source\+Serif\+4/)
-  })
-
-  it("keeps the Newsreader request in index.html and the Storybook preview", () => {
-    expect(readFileSync(`${WEB}index.html`, "utf8")).toContain("family=Newsreader")
-    expect(readFileSync(`${WEB}.storybook/preview.tsx`, "utf8")).toContain("Newsreader")
   })
 })
 

@@ -134,7 +134,7 @@ describe('pen parity 11: bookmark count chip', () => {
 
 // pen parity 12: brand
 describe('pen parity 12: brand', () => {
-  it('shows the exported compact lockup as the brand, with no book icon or Newsreader wordmark', () => {
+  it('shows the exported compact lockup as the brand, with no book icon or Source Serif 4 wordmark', () => {
     render(<AppHeader variant="desktop" bookmarkCount={0} />)
     const brand = screen.getByRole('link', { name: 'Citations Needed' })
     expectTokens(brand, ['flex', 'items-center'])

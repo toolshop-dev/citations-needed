@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
 
-// The app's headings use font-heading (Newsreader); font-serif is the browser default serif and must not appear in source.
+// The app's headings use font-heading (Source Serif 4); font-serif is the browser default serif and must not appear in source.
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const full = path.join(dir, name)

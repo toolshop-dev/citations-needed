@@ -33,7 +33,7 @@ See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rule
 
 ## Storybook
 
-The design-system primitives are previewed in Storybook, with the parchment theme, Inter and Newsreader fonts and the `TooltipProvider` applied as in the app.
+The design-system primitives are previewed in Storybook, with the parchment theme, Inter and Source Serif 4 fonts and the `TooltipProvider` applied as in the app.
 
 - `npm run storybook` starts the dev server at http://localhost:6006
 - `npm run build-storybook` writes a static build to `storybook-static/`

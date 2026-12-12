@@ -5,7 +5,7 @@ import { AppHeader } from "@/components/design/app-header"
 afterEach(() => cleanup())
 
 describe("AppHeader brand", () => {
-  it("renders the compact lockup as the brand link, with no book icon or Newsreader span", () => {
+  it("renders the compact lockup as the brand link, with no book icon or Source Serif 4 span", () => {
     render(<AppHeader variant="desktop" bookmarkCount={0} />)
     const brand = screen.getByRole("link", { name: "Citations Needed" })
     const img = brand.querySelector("img")

@@ -58,7 +58,7 @@ describe('criterion 2: .storybook config', () => {
     expect(preview).toContain('TooltipProvider')
     expect(preview).toContain('@/components/ui/tooltip')
     expect(preview).toContain('Inter')
-    expect(preview).toContain('Newsreader')
+    expect(preview).toContain('Source+Serif+4')
     expect(preview).toContain('fonts.googleapis.com')
   })
 

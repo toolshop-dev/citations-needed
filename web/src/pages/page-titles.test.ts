@@ -3,8 +3,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-// Pen: page titles are Newsreader, 38 px on phone and 48 px from the desktop breakpoint.
-// The "Claims" section head is Newsreader 31 px (not an uppercase label).
+// Pen: page titles are Source Serif 4, 38 px on phone and 48 px from the desktop breakpoint.
+// The "Claims" section head is Source Serif 4 31 px (not an uppercase label).
 const here = dirname(fileURLToPath(import.meta.url))
 const page = (name: string) => readFileSync(join(here, name), 'utf8')
 
@@ -23,7 +23,7 @@ function h1Lines(source: string): string[] {
 
 describe('pen: page titles', () => {
   for (const name of TITLE_PAGES) {
-    it(`${name} sets its h1 in Newsreader 38 px, 48 px from the desktop breakpoint`, () => {
+    it(`${name} sets its h1 in Source Serif 4 38 px, 48 px from the desktop breakpoint`, () => {
       const lines = h1Lines(page(name))
       expect(lines.length, name).toBeGreaterThan(0)
       for (const line of lines) {
@@ -37,7 +37,7 @@ describe('pen: page titles', () => {
 })
 
 describe('pen: Claims section head', () => {
-  it('is Newsreader 31 px, not an uppercase label', () => {
+  it('is Source Serif 4 31 px, not an uppercase label', () => {
     const line = page('ArgumentPage.tsx').split('\n').find((l) => l.includes('>Claims</h2>'))
     expect(line).toBeDefined()
     expect(line).toContain('font-heading')
