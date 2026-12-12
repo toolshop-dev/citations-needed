@@ -18,37 +18,31 @@ export type EmailVerificationCodeState =
 const INTRO = 'Enter the six-digit code we sent to your email address.'
 const COUNTDOWN_ID = 'resend-countdown'
 const DIGITS = [1, 2, 3, 4, 5, 6]
-// The pen draws Verify pale (disabled) in these states and accent (enabled) in Ready, WrongCode and
-// NetworkOrServiceError. Submitting is disabled while the request is in flight, as before.
-const VERIFY_DISABLED: EmailVerificationCodeState[] = [
-  'Empty',
-  'CodeFocused',
-  'ExpiredCode',
-  'ResendTooSoon',
-  'ResendSent',
-  'Resending',
-  'Submitting',
-]
+// The digits the pen shows in the filled code states (Ready, WrongCode, NetworkOrServiceError).
+const PEN_CODE = ['4', '8', '3', '2', '0', '6']
+const FILLED = ['Ready', 'WrongCode', 'NetworkOrServiceError']
 const EMPTY = ['', '', '', '', '', '']
 
 // Six single-digit boxes in one labelled group. A paste fills all six in order, typing a digit moves on to
 // the next box, Backspace on an empty box moves back, and non-digits are dropped. Each box is named by its
-// digit, and all of them describe the error when the code is wrong or expired.
+// digit, and all of them describe the error when the code is wrong or expired. The values live in the
+// screen, so the Verify button can follow them.
 function CodeBoxes({
   error,
   autoFocus,
-  filled,
+  values,
+  setValues,
   tone,
 }: {
   error?: string
   autoFocus: boolean
-  filled: boolean
+  values: string[]
+  setValues: (next: string[]) => void
   tone: 'default' | 'focused' | 'destructive' | 'busy'
 }) {
   const id = useId()
   const labelId = `${id}-label`
   const errorId = `${id}-error`
-  const [values, setValues] = useState<string[]>(() => (filled ? ['1', '2', '3', '4', '5', '6'] : EMPTY))
   const refs = useRef<(HTMLInputElement | null)[]>([])
 
   // Writes digits into the boxes from `start` onward, then moves focus to the next empty box.
@@ -64,21 +58,16 @@ function CodeBoxes({
     refs.current[Math.min(index, 5)]?.focus()
   }
 
+  // A filled box keeps its digit until Backspace clears it: maxLength 1 stops a second character from
+  // being typed, and Backspace removes the digit first, so focus moves back only from an empty box.
+  // More than one digit in a change event comes from autofill, so it fills from this box onward.
   const onChange = (index: number, raw: string) => {
     const digits = raw.replace(/\D/g, '')
-    if (digits.length === 0) {
-      const next = [...values]
-      next[index] = ''
-      setValues(next)
-      return
-    }
-    // A typed digit into a filled box arrives as two characters; keep the new one.
-    const added = values[index] && digits.length > 1 ? digits.replace(values[index], '') : digits
-    if (added.length > 1) return fill(index, added)
+    if (digits.length > 1) return fill(index, digits)
     const next = [...values]
-    next[index] = added.slice(-1)
+    next[index] = digits
     setValues(next)
-    if (index < 5) refs.current[index + 1]?.focus()
+    if (digits && index < 5) refs.current[index + 1]?.focus()
   }
 
   const onPaste = (event: ClipboardEvent<HTMLInputElement>) => {
@@ -135,6 +124,8 @@ function CodeBoxes({
 }
 
 export function EmailVerificationCodeScreen({ state }: { state: EmailVerificationCodeState }) {
+  const [values, setValues] = useState<string[]>(() => (FILLED.includes(state) ? PEN_CODE : EMPTY))
+  const codeComplete = values.every((v) => v !== '')
   const error =
     state === 'WrongCode'
       ? 'That code is not right. Check the email and try again.'
@@ -157,7 +148,7 @@ export function EmailVerificationCodeScreen({ state }: { state: EmailVerificatio
       ) : null}
       {state === 'ResendSent' ? <AuthAlert tone="info">A new code has been sent.</AuthAlert> : null}
       <AuthForm busy={state === 'Submitting'}>
-        <CodeBoxes error={error} autoFocus={state === 'CodeFocused'} filled={state === 'Ready'} tone={tone} />
+        <CodeBoxes error={error} autoFocus={state === 'CodeFocused'} values={values} setValues={setValues} tone={tone} />
         {state === 'Resending' ? (
           <p className="text-[13px] text-parchment-muted-ink">Resending…</p>
         ) : (
@@ -177,7 +168,9 @@ export function EmailVerificationCodeScreen({ state }: { state: EmailVerificatio
             </Button>
           </>
         )}
-        <AuthSubmit disabled={VERIFY_DISABLED.includes(state)}>Verify</AuthSubmit>
+        <AuthSubmit disabled={state === 'Submitting' || state === 'Resending' || !codeComplete}>
+          {state === 'Submitting' ? 'Verifying…' : 'Verify'}
+        </AuthSubmit>
       </AuthForm>
     </AuthShell>
   )

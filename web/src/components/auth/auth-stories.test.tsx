@@ -214,10 +214,10 @@ describe('round 2: the verification code is six boxes in one labelled group', ()
     })
   }
 
-  it('Ready fills the boxes with 1 to 6', () => {
+  it('Ready fills the boxes with the pen code 483206', () => {
     const Story = storyFor('email-verification-code.stories.tsx', 'Ready')
     const { container } = render(<Story />)
-    expect(boxesOf(container).map((b) => (b as HTMLInputElement).value)).toEqual(['1', '2', '3', '4', '5', '6'])
+    expect(boxesOf(container).map((b) => (b as HTMLInputElement).value)).toEqual(['4', '8', '3', '2', '0', '6'])
   })
 
   it('CodeFocused focuses box 1', () => {
@@ -377,5 +377,66 @@ describe('fix round 2, item 4: the disabled sign-in button renders disabled', ()
     const Story = storyFor('auth-controls.stories.tsx', 'SignInButtonPressed')
     render(<Story />)
     expect((screen.getByRole('button', { name: 'Sign in' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+})
+
+// Renders a verification-code story by state name, for the round-3 tests.
+const renderStory = (name: string) => {
+  const Story = storyFor('email-verification-code.stories.tsx', name)
+  return render(<Story />)
+}
+
+describe('fix round 3, item 1: verify follows the code value', () => {
+  const boxes = () => within(screen.getByRole('group', { name: 'Verification code' })).getAllByRole('textbox') as HTMLInputElement[]
+  const verify = () => screen.getByRole('button', { name: /^Verify/ }) as HTMLButtonElement
+  const typeDigits = (digits: string) => digits.split('').forEach((d, i) => fireEvent.change(boxes()[i], { target: { value: d } }))
+  const clearAll = () => boxes().forEach((b) => fireEvent.change(b, { target: { value: '' } }))
+
+  it('(a) Empty: typing six digits enables Verify', () => {
+    renderStory('Empty')
+    expect(verify().disabled).toBe(true)
+    typeDigits('123456')
+    expect(verify().disabled).toBe(false)
+  })
+
+  it('(b) WrongCode with the boxes cleared: Verify is disabled', () => {
+    renderStory('WrongCode')
+    clearAll()
+    expect(verify().disabled).toBe(true)
+  })
+
+  it('(c) NetworkOrServiceError: one digit disables Verify, six digits enable it', () => {
+    renderStory('NetworkOrServiceError')
+    for (const b of boxes().slice(1)) fireEvent.change(b, { target: { value: '' } })
+    expect(verify().disabled).toBe(true)
+    typeDigits('483206')
+    expect(verify().disabled).toBe(false)
+  })
+
+  it('(d) Submitting and Resending: Verify is disabled whatever the boxes hold', () => {
+    for (const name of ['Submitting', 'Resending']) {
+      const { unmount } = renderStory(name)
+      typeDigits('123456')
+      expect(verify().disabled, name).toBe(true)
+      unmount()
+    }
+  })
+})
+
+describe('fix round 3, item 2: the Submitting label', () => {
+  it('the Submitting story shows "Verifying…" on the button', () => {
+    renderStory('Submitting')
+    expect(screen.getByRole('button', { name: 'Verifying…' })).toBeTruthy()
+  })
+})
+
+describe('fix round 3, item 3: a filled box takes one digit', () => {
+  it('every box has maxLength 1 and a single digit replaces a filled box', () => {
+    renderStory('Ready')
+    const boxes = within(screen.getByRole('group', { name: 'Verification code' })).getAllByRole('textbox') as HTMLInputElement[]
+    for (const b of boxes) expect(b.getAttribute('maxlength')).toBe('1')
+    fireEvent.change(boxes[0], { target: { value: '9' } })
+    expect(boxes[0].value).toBe('9')
+    expect(document.activeElement).toBe(boxes[1])
   })
 })
