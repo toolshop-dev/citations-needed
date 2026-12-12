@@ -16,8 +16,8 @@ describe("criterion 9: arguments list", () => {
     render(<ArgumentsPage />)
     const row = (await screen.findByText("Coffee improves focus")).closest("a")!
     expect(row.getAttribute("href")).toBe("#/arguments/7")
-    expect(within(row).getByText("2 flagged")).toBeTruthy()
-    expect(within(row).getByText("1 bookmark")).toBeTruthy()
+    expect(within(row).getByText(/2 flagged claims/)).toBeTruthy()
+    expect(within(row).getByText(/1 bookmark/)).toBeTruthy()
     expect(screen.getByText("Cities should build more housing")).toBeTruthy()
   })
 

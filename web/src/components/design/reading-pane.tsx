@@ -52,7 +52,7 @@ const MAX_RESULTS = 5
 
 // Which note, if any, explains a thin result set. The fallback list appears with it.
 function thinResultNote(results: ReadingResult[], noRecords: boolean | undefined): string | null {
-  if (noRecords) return "The OpenAlex index had no records for these terms. Try these by hand."
+  if (noRecords) return "No OpenAlex records matched. Try these by hand."
   if (results.length === 0) return "No strong matches. Try these by hand."
   if (results.length < 2) return "Few strong matches. Try these by hand."
   return null

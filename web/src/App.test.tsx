@@ -111,20 +111,20 @@ describe("AC16: header at desktop and phone widths", () => {
     setViewport(1024)
     renderAt("#/bookmarks")
     const nav = await screen.findByRole("navigation", { name: "Main" })
-    expect(within(nav).getAllByRole("link").map((l) => l.textContent?.replace(/\d+$/, "").trim())).toEqual(["Arguments", "Bookmarks", "Settings"])
+    expect(within(nav).getAllByRole("link").map((l) => l.textContent?.replace(/\d+$/, "").trim())).toEqual(["Arguments", "Bookmarks"])
     expect(within(nav).getByRole("link", { name: /Bookmarks/ }).getAttribute("aria-current")).toBe("page")
     expect(screen.queryByRole("button", { name: "Menu" })).toBeNull()
   })
 
-  it("shows a Menu with the same three items at phone width, with the current one marked", async () => {
+  it("shows a Menu with the two items at phone width, and none marked on Settings", async () => {
     setViewport(390)
     const stage = { model: "anthropic:claude-haiku-5-5", effort: "low" }
     renderAt("#/settings", { ...baseRoutes, "GET /api/settings": () => json({ stages: { structure: stage, plan: stage, select: stage }, models: ["anthropic:claude-haiku-5-5"] }) })
     expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull()
     fireEvent.click(await screen.findByRole("button", { name: "Menu" }))
     const items = await screen.findAllByRole("menuitem")
-    expect(items.map((i) => i.textContent)).toEqual(["Arguments", "Bookmarks", "Settings"])
-    expect(items[2].getAttribute("aria-current")).toBe("page")
+    expect(items.map((i) => i.textContent)).toEqual(["Arguments", "Bookmarks"])
+    expect(items.map((i) => i.getAttribute("aria-current"))).toEqual([null, null])
   })
 })
 

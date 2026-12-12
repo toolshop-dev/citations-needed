@@ -67,13 +67,13 @@ describe("criterion 11: argument view while structuring and once ready", () => {
     expect(await within(await claimsRegion()).findByText("Structuring…")).toBeTruthy()
     structure.resolve(json(structured(), 200))
     expect(await within(await claimsRegion()).findByText("Coffee improves focus.")).toBeTruthy()
-    expect(screen.getByText("4 claims. Open a claim to see its detail, then Find reading on a flagged one.")).toBeTruthy()
+    expect(screen.getByText("4 claims · 3 need evidence")).toBeTruthy()
   })
 
   it("shows the structure error with Try again on a reload with no claims and no run in progress", async () => {
     renderApp("#/arguments/7", { "GET /api/arguments/:id": () => json({ ...ARGUMENT, claims: [] }) })
     const region = await claimsRegion()
-    expect(await within(region).findByText("Could not structure the argument.")).toBeTruthy()
+    expect(await within(region).findByText("Could not structure this argument. Your text is still here.")).toBeTruthy()
     expect(within(region).getByRole("button", { name: "Try again" })).toBeTruthy()
     expect(screen.queryByText("No claims were found. Try adding more detail to the argument.")).toBeNull()
     expect(screen.getByText("Coffee improves focus.", { exact: false })).toBeTruthy()
@@ -110,7 +110,7 @@ describe("criterion 11: argument view while structuring and once ready", () => {
         return json({ error: "the structure stage failed" }, 502)
       },
     })
-    expect(await within(await claimsRegion()).findByText("Could not structure the argument.")).toBeTruthy()
+    expect(await within(await claimsRegion()).findByText("Could not structure this argument. Your text is still here.")).toBeTruthy()
     fireEvent.click(within(await claimsRegion()).getByRole("button", { name: "Try again" }))
     await waitFor(() => expect(attempts).toBe(2))
   })

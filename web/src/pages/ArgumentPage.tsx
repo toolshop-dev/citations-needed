@@ -58,8 +58,10 @@ function failureDetail(error: unknown): string {
   return parts.join(" ")
 }
 
-function claimCountLine(n: number): string {
-  return `${n} ${n === 1 ? "claim" : "claims"}. Open a claim to see its detail, then Find reading on a flagged one.`
+// Pen (Argument / Claims status): "6 claims · 5 need evidence". A claim needs evidence unless it holds as stated.
+function claimCountLine(claims: Claim[]): string {
+  const needEvidence = claims.filter((c) => c.evidence !== "holds").length
+  return `${claims.length} ${claims.length === 1 ? "claim" : "claims"} · ${needEvidence} need evidence`
 }
 
 export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksChanged }: Props) {
@@ -258,14 +260,14 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
         ) : null}
         {view.kind === "structure-error" ? (
           // The retry bypasses the cache: a reply stored for this argument is the one that failed, or none was stored.
-          <Failure message="Could not structure the argument." onRetry={() => runStructure(argument, true)} />
+          <Failure message="Could not structure this argument. Your text is still here." onRetry={() => runStructure(argument, true)} />
         ) : null}
         {view.kind === "no-claims" ? (
           <p className="text-[13px] text-parchment-muted-ink">No claims were found. Try adding more detail to the argument.</p>
         ) : null}
         {view.kind === "ready" ? (
           <>
-            <p className="text-[13px] text-parchment-muted-ink">{claimCountLine(claims.length)}</p>
+            <p className="text-[13px] text-parchment-muted-ink">{claimCountLine(claims)}</p>
             {SHOW_DEBUG_SOURCES && view.structureSource ? <p className="text-[12px] text-parchment-muted-ink">{sourceText(view.structureSource)}</p> : null}
             {bookmarkError ? (
               <p role="alert" className="text-[13px] text-parchment-destructive-ink">{bookmarkError}</p>

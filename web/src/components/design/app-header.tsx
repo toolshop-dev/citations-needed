@@ -11,7 +11,6 @@ import { cn } from "@/lib/utils"
 export const NAV_DESTINATIONS = [
   { id: "arguments", label: "Arguments", href: "/arguments" },
   { id: "bookmarks", label: "Bookmarks", href: "/bookmarks" },
-  { id: "settings", label: "Settings", href: "/settings" },
 ] as const
 
 export type NavDestinationId = (typeof NAV_DESTINATIONS)[number]["id"]
