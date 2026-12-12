@@ -4,7 +4,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 
 // Same font request as index.html, added here so the app entry stays untouched.
 const FONT_HREF =
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap'
+  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap'
 
 function loadFonts() {
   if (document.querySelector('link[data-storybook-fonts]')) return

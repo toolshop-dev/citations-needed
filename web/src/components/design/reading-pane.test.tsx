@@ -266,7 +266,7 @@ describe('criterion 10: reading pane copy and phone header', () => {
     expect(screen.getByRole('button', { name: '← Back to claims' })).toBeTruthy()
   })
 
-  it('the phone heading is Newsreader 30 px, the desktop heading 18 px', () => {
+  it('the phone heading is Source Serif 4 30 px, the desktop heading 18 px', () => {
     const { unmount } = render(<ReadingPane {...makeProps({ presentation: 'dialog' })} />)
     const phone = screen.getByRole('heading', { name: 'Ferries cut emissions' })
     expect(phone.className).toContain('font-heading')

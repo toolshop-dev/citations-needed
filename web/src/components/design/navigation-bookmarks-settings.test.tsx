@@ -134,16 +134,15 @@ describe('pen parity 11: bookmark count chip', () => {
 
 // pen parity 12: brand
 describe('pen parity 12: brand', () => {
-  it('shows the book-open icon beside the Newsreader wordmark, and keeps its name', () => {
+  it('shows the exported compact lockup as the brand, with no book icon or Source Serif 4 wordmark', () => {
     render(<AppHeader variant="desktop" bookmarkCount={0} />)
     const brand = screen.getByRole('link', { name: 'Citations Needed' })
-    expectTokens(brand, ['flex', 'items-center', 'gap-[9px]'])
-    const icons = brand.querySelectorAll('svg')
-    expect(icons).toHaveLength(1)
-    expect(icons[0].getAttribute('aria-hidden')).toBe('true')
-    expectTokens(icons[0], ['text-parchment-accent', 'size-[18px]'])
-    const wordmark = screen.getByText('Citations Needed')
-    expectTokens(wordmark, ['font-heading', 'text-[24px]', 'font-semibold', 'leading-none', 'text-parchment-ink'])
+    expectTokens(brand, ['flex', 'items-center'])
+    expect(brand.querySelectorAll('svg')).toHaveLength(0)
+    const lockup = brand.querySelector('img')
+    expect(lockup?.getAttribute('src')).toContain('OlrYT.svg')
+    expect(lockup?.getAttribute('alt')).toBe('Citations Needed')
+    expect(brand.querySelector('span')).toBeNull()
   })
 })
 

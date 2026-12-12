@@ -28,7 +28,7 @@ Two people use it. Both are invited; there is no sign-up. The app is for researc
 ## 4. Top-level navigation
 
 A header is present on every screen, height about 60px, with:
-- the product name on the left, in Newsreader 24 px semibold, which returns to the Arguments list;
+- the product name on the left, the compact lockup (24 px mark and Source Serif 4 wordmark, as an SVG), which returns to the Arguments list;
 - on the right, three destinations in one style: **Arguments**, **Bookmarks** and **Settings**, with 24 px between them. The bookmark count is a small chip beside Bookmarks.
 
 Each destination is a 40 px link box with 9 px side padding, a 6 px radius and a 7 px gap, with a 14 px label on desktop. The current destination is bold in the accent ink. The others are medium weight in the muted ink, Settings included. Hover adds the active wash and the accent ink, and on the Bookmarks chip it switches the chip to the selected wash. Keyboard focus is a 2 px accent ring drawn inside the link, so nothing moves.

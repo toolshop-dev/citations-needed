@@ -130,7 +130,7 @@ describe('pen: Reading saved on a saved result', () => {
 })
 
 describe('criterion 4: pen title and open-access line', () => {
-  it('sets the title in Inter 16 px semibold accent, not Newsreader', () => {
+  it('sets the title in Inter 16 px semibold accent, not Source Serif 4', () => {
     renderCard(makeResult())
     const heading = screen.getByRole('heading', { name: 'Ferry emissions study' })
     expect(heading.className).toContain('font-sans')
