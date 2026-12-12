@@ -51,11 +51,6 @@
                   "fill": "$parchment-accent",
                   "fontWeight": "normal",
                   "fontSize": 11
-                },
-                "r3lOVI": {
-                  "content": "Settings",
-                  "fill": "$parchment-muted-ink",
-                  "fontWeight": "500"
                 }
               }
             },
@@ -576,11 +571,6 @@
                   "fill": "$parchment-accent",
                   "fontWeight": "normal",
                   "fontSize": 11
-                },
-                "r3lOVI": {
-                  "content": "Settings",
-                  "fill": "$parchment-muted-ink",
-                  "fontWeight": "500"
                 }
               }
             },
@@ -744,11 +734,6 @@
                   "fill": "$parchment-accent",
                   "fontWeight": "normal",
                   "fontSize": 11
-                },
-                "r3lOVI": {
-                  "content": "Settings",
-                  "fill": "$parchment-muted-ink",
-                  "fontWeight": "500"
                 }
               }
             },
@@ -935,11 +920,6 @@
                   "fill": "$parchment-accent",
                   "fontWeight": "normal",
                   "fontSize": 11
-                },
-                "r3lOVI": {
-                  "content": "Settings",
-                  "fill": "$parchment-muted-ink",
-                  "fontWeight": "500"
                 }
               }
             },
@@ -1123,11 +1103,6 @@
                   "fill": "$parchment-accent",
                   "fontWeight": "normal",
                   "fontSize": 11
-                },
-                "r3lOVI": {
-                  "content": "Settings",
-                  "fill": "$parchment-muted-ink",
-                  "fontWeight": "500"
                 }
               }
             },
@@ -1691,11 +1666,6 @@
                   "fill": "$parchment-accent",
                   "fontWeight": "normal",
                   "fontSize": 11
-                },
-                "r3lOVI": {
-                  "content": "Settings",
-                  "fill": "$parchment-muted-ink",
-                  "fontWeight": "500"
                 }
               }
             },
@@ -2474,11 +2444,6 @@
                   "fill": "$parchment-accent",
                   "fontWeight": "normal",
                   "fontSize": 11
-                },
-                "r3lOVI": {
-                  "content": "Settings",
-                  "fill": "$parchment-muted-ink",
-                  "fontWeight": "500"
                 }
               }
             },
@@ -2859,11 +2824,6 @@
                   "fill": "$parchment-accent",
                   "fontWeight": "normal",
                   "fontSize": 11
-                },
-                "r3lOVI": {
-                  "content": "Settings",
-                  "fill": "$parchment-muted-ink",
-                  "fontWeight": "500"
                 }
               }
             },
@@ -3027,11 +2987,6 @@
                   "fill": "$parchment-accent",
                   "fontWeight": "normal",
                   "fontSize": 11
-                },
-                "r3lOVI": {
-                  "content": "Settings",
-                  "fill": "$parchment-muted-ink",
-                  "fontWeight": "500"
                 }
               }
             },
@@ -3225,11 +3180,6 @@
                   "fill": "$parchment-accent",
                   "fontWeight": "normal",
                   "fontSize": 11
-                },
-                "r3lOVI": {
-                  "content": "Settings",
-                  "fill": "$parchment-muted-ink",
-                  "fontWeight": "500"
                 }
               }
             },
@@ -3972,11 +3922,6 @@
                   "fill": "$parchment-accent",
                   "fontWeight": "normal",
                   "fontSize": 11
-                },
-                "r3lOVI": {
-                  "content": "Settings",
-                  "fill": "$parchment-muted-ink",
-                  "fontWeight": "500"
                 }
               }
             },
@@ -4726,11 +4671,6 @@
                   "fill": "$parchment-accent",
                   "fontWeight": "normal",
                   "fontSize": 11
-                },
-                "r3lOVI": {
-                  "content": "Settings",
-                  "fill": "$parchment-muted-ink",
-                  "fontWeight": "500"
                 }
               }
             },
@@ -5480,11 +5420,6 @@
                   "fill": "$parchment-accent",
                   "fontWeight": "normal",
                   "fontSize": 11
-                },
-                "r3lOVI": {
-                  "content": "Settings",
-                  "fill": "$parchment-muted-ink",
-                  "fontWeight": "500"
                 }
               }
             },
@@ -7206,11 +7141,6 @@
                   "fill": "$parchment-accent",
                   "fontWeight": "normal",
                   "fontSize": 11
-                },
-                "r3lOVI": {
-                  "content": "Settings",
-                  "fill": "$parchment-muted-ink",
-                  "fontWeight": "500"
                 }
               }
             },
@@ -8448,11 +8378,6 @@
                   "fill": "$parchment-accent",
                   "fontWeight": "normal",
                   "fontSize": 11
-                },
-                "r3lOVI": {
-                  "content": "Settings",
-                  "fill": "$parchment-muted-ink",
-                  "fontWeight": "500"
                 }
               }
             },
@@ -9074,11 +8999,6 @@
                   "fill": "$parchment-accent",
                   "fontWeight": "normal",
                   "fontSize": 11
-                },
-                "r3lOVI": {
-                  "content": "Settings",
-                  "fill": "$parchment-accent",
-                  "fontWeight": "700"
                 }
               }
             },
@@ -9111,7 +9031,7 @@
                       "fill": "$parchment-ink",
                       "textGrowth": "fixed-width",
                       "width": "fill_container",
-                      "content": "Settings",
+                      "content": "Model settings",
                       "lineHeight": 1.08,
                       "fontFamily": "Source Serif 4",
                       "fontSize": 48,
@@ -9311,7 +9231,7 @@
                       "fill": "$parchment-ink",
                       "textGrowth": "fixed-width",
                       "width": "fill_container",
-                      "content": "Settings",
+                      "content": "Model settings",
                       "lineHeight": 1.08,
                       "fontFamily": "Source Serif 4",
                       "fontSize": 38,
@@ -9511,7 +9431,7 @@
                       "fill": "$parchment-ink",
                       "textGrowth": "fixed-width",
                       "width": "fill_container",
-                      "content": "Settings",
+                      "content": "Model settings",
                       "lineHeight": 1.08,
                       "fontFamily": "Source Serif 4",
                       "fontSize": 38,
@@ -9817,6 +9737,556 @@
               "width": "fill_container",
               "padding": 20,
               "gap": 18
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "bjsRR",
+          "x": 0,
+          "y": 232,
+          "name": "Account menu · Desktop",
+          "clip": true,
+          "width": 1240,
+          "fill": "$parchment-paper",
+          "layout": "vertical",
+          "children": [
+            {
+              "id": "C7bokR",
+              "type": "ref",
+              "ref": "q24Vl",
+              "name": "Global header",
+              "width": "fill_container",
+              "stroke": "$parchment-rule",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "gap": 12,
+              "padding": [
+                0,
+                40
+              ],
+              "variant": {
+                "viewport": "desktop"
+              },
+              "descendants": {
+                "tKMDS": {
+                  "fill": "$parchment-accent",
+                  "content": "Arguments",
+                  "fontWeight": "700"
+                },
+                "byQeH": {
+                  "fill": "$parchment-muted-ink",
+                  "content": "Bookmarks",
+                  "fontWeight": "500"
+                },
+                "PtKED": {
+                  "fill": "$parchment-accent",
+                  "content": "2",
+                  "fontSize": 11,
+                  "fontWeight": "normal"
+                },
+                "q7GCFV": {
+                  "variant": {
+                    "state": "open"
+                  }
+                }
+              }
+            },
+            {
+              "type": "frame",
+              "id": "AX4IE",
+              "name": "Content area",
+              "width": "fill_container",
+              "layout": "vertical",
+              "padding": [
+                42,
+                40,
+                56,
+                40
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "Qsisx",
+                  "name": "Content",
+                  "width": 948,
+                  "layout": "vertical",
+                  "gap": 22,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "fbknY",
+                      "name": "List heading",
+                      "width": "fill_container",
+                      "gap": 12,
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "A9UkDH",
+                          "name": "Heading copy",
+                          "width": 600,
+                          "layout": "vertical",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "bt6Xn",
+                              "name": "Section label",
+                              "fill": "$parchment-accent",
+                              "content": "WORKSPACE",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "700",
+                              "letterSpacing": 1.35
+                            },
+                            {
+                              "type": "text",
+                              "id": "ScOGN",
+                              "name": "Page title",
+                              "fill": "$parchment-ink",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "Arguments",
+                              "lineHeight": 1.08,
+                              "fontFamily": "Source Serif 4",
+                              "fontSize": 48,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "id": "uQzBp",
+                          "type": "ref",
+                          "ref": "o02a4",
+                          "name": "＋  New argument control",
+                          "fill": "$parchment-accent",
+                          "padding": [
+                            10,
+                            14
+                          ],
+                          "variant": {
+                            "variant": "default"
+                          },
+                          "descendants": {
+                            "t8GzM1": {
+                              "fill": "$parchment-sheet",
+                              "content": "＋  New argument",
+                              "fontWeight": "600"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "BRkYv",
+                      "name": "Divider",
+                      "fill": "$parchment-rule",
+                      "width": "fill_container",
+                      "height": 1
+                    },
+                    {
+                      "type": "text",
+                      "id": "wI075",
+                      "name": "Section label",
+                      "fill": "$parchment-accent",
+                      "content": "RECENTLY CHANGED",
+                      "fontFamily": "Inter",
+                      "fontSize": 11,
+                      "fontWeight": "700",
+                      "letterSpacing": 1.35
+                    },
+                    {
+                      "id": "BdYUU",
+                      "type": "ref",
+                      "ref": "r4yo6",
+                      "name": "Argument row",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "descendants": {
+                        "k95d7Q": {
+                          "fill": "$parchment-ink",
+                          "content": "Cities should charge drivers to enter their busiest districts.",
+                          "fontSize": 15,
+                          "fontWeight": "600"
+                        },
+                        "LwWyY": {
+                          "fill": "$parchment-muted-ink",
+                          "content": "6 claims · 5 flagged claims · 2 bookmarks",
+                          "fontSize": 12,
+                          "fontWeight": "normal"
+                        },
+                        "t36XD3": {
+                          "fill": "$parchment-muted-ink",
+                          "content": "12 Mar 2025    →",
+                          "fontSize": 12,
+                          "fontWeight": "normal"
+                        }
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "VPzb7",
+                      "name": "Divider",
+                      "fill": "$parchment-rule",
+                      "width": "fill_container",
+                      "height": 1
+                    },
+                    {
+                      "id": "cBNw3",
+                      "type": "ref",
+                      "ref": "r4yo6",
+                      "name": "Argument row",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "descendants": {
+                        "k95d7Q": {
+                          "fill": "$parchment-ink",
+                          "content": "Universities should teach statistics across disciplines.",
+                          "fontSize": 15,
+                          "fontWeight": "600"
+                        },
+                        "LwWyY": {
+                          "fill": "$parchment-muted-ink",
+                          "content": "5 claims · 3 flagged claims · 0 bookmarks",
+                          "fontSize": 12,
+                          "fontWeight": "normal"
+                        },
+                        "t36XD3": {
+                          "fill": "$parchment-muted-ink",
+                          "content": "10 Mar 2025    →",
+                          "fontSize": 12,
+                          "fontWeight": "normal"
+                        }
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "EoPuB",
+                      "name": "Divider",
+                      "fill": "$parchment-rule",
+                      "width": "fill_container",
+                      "height": 1
+                    },
+                    {
+                      "id": "rxl01",
+                      "type": "ref",
+                      "ref": "r4yo6",
+                      "name": "Argument row",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "descendants": {
+                        "k95d7Q": {
+                          "fill": "$parchment-ink",
+                          "content": "Public libraries should lend more than books.",
+                          "fontSize": 15,
+                          "fontWeight": "600"
+                        },
+                        "LwWyY": {
+                          "fill": "$parchment-muted-ink",
+                          "content": "4 claims · 2 flagged claims · 0 bookmarks",
+                          "fontSize": 12,
+                          "fontWeight": "normal"
+                        },
+                        "t36XD3": {
+                          "fill": "$parchment-muted-ink",
+                          "content": "6 Mar 2025    →",
+                          "fontSize": 12,
+                          "fontWeight": "normal"
+                        }
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "sySQc",
+                      "name": "Divider",
+                      "fill": "$parchment-rule",
+                      "width": "fill_container",
+                      "height": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "CmO0j",
+              "type": "ref",
+              "ref": "cPYEz",
+              "name": "Open account dropdown",
+              "layoutPosition": "absolute",
+              "x": 960,
+              "y": 55
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Qwtly",
+          "x": 1288,
+          "y": 232,
+          "name": "Account menu · Phone",
+          "clip": true,
+          "width": 390,
+          "fill": "$parchment-paper",
+          "layout": "vertical",
+          "children": [
+            {
+              "id": "ug6io",
+              "type": "ref",
+              "ref": "q24Vl",
+              "name": "Global header",
+              "width": "fill_container",
+              "stroke": "$parchment-rule",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "gap": 12,
+              "padding": [
+                0,
+                20
+              ],
+              "variant": {
+                "viewport": "phone"
+              },
+              "descendants": {
+                "z27wf": {
+                  "variant": {
+                    "state": "open"
+                  }
+                }
+              }
+            },
+            {
+              "type": "frame",
+              "id": "OtVsY",
+              "name": "Content area",
+              "width": "fill_container",
+              "layout": "vertical",
+              "padding": [
+                28,
+                20,
+                36,
+                20
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "dCT3j",
+                  "name": "Content",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 22,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "iKRcm",
+                      "name": "List heading",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 12,
+                      "justifyContent": "space_between",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "VwyC1",
+                          "name": "Heading copy",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "l9rMie",
+                              "name": "Section label",
+                              "fill": "$parchment-accent",
+                              "content": "WORKSPACE",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "700",
+                              "letterSpacing": 1.35
+                            },
+                            {
+                              "type": "text",
+                              "id": "c0jMT0",
+                              "name": "Page title",
+                              "fill": "$parchment-ink",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "Arguments",
+                              "lineHeight": 1.08,
+                              "fontFamily": "Source Serif 4",
+                              "fontSize": 39,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "id": "v3B4w",
+                          "type": "ref",
+                          "ref": "o02a4",
+                          "name": "＋  New argument control",
+                          "fill": "$parchment-accent",
+                          "padding": [
+                            10,
+                            14
+                          ],
+                          "variant": {
+                            "variant": "default"
+                          },
+                          "descendants": {
+                            "t8GzM1": {
+                              "fill": "$parchment-sheet",
+                              "content": "＋  New argument",
+                              "fontWeight": "600"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "J39S4",
+                      "name": "Divider",
+                      "fill": "$parchment-rule",
+                      "width": "fill_container",
+                      "height": 1
+                    },
+                    {
+                      "type": "text",
+                      "id": "AX8Lk",
+                      "name": "Section label",
+                      "fill": "$parchment-accent",
+                      "content": "RECENTLY CHANGED",
+                      "fontFamily": "Inter",
+                      "fontSize": 11,
+                      "fontWeight": "700",
+                      "letterSpacing": 1.35
+                    },
+                    {
+                      "id": "nDQCP",
+                      "type": "ref",
+                      "ref": "kut4j",
+                      "name": "Argument row",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "descendants": {
+                        "W1Pbo": {
+                          "fill": "$parchment-ink",
+                          "content": "Cities should charge drivers to enter thei…",
+                          "fontSize": 15,
+                          "fontWeight": "600"
+                        },
+                        "OdkyM": {
+                          "fill": "$parchment-muted-ink",
+                          "content": "6 claims · 5 flagged claims · 2 bookmarks",
+                          "fontSize": 12,
+                          "fontWeight": "normal"
+                        },
+                        "Baqp3": {
+                          "fill": "$parchment-muted-ink",
+                          "content": "12 Mar 2025",
+                          "fontSize": 12,
+                          "fontWeight": "normal"
+                        }
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "zYLfs",
+                      "name": "Divider",
+                      "fill": "$parchment-rule",
+                      "width": "fill_container",
+                      "height": 1
+                    },
+                    {
+                      "id": "Ggsgr",
+                      "type": "ref",
+                      "ref": "kut4j",
+                      "name": "Argument row",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "descendants": {
+                        "W1Pbo": {
+                          "fill": "$parchment-ink",
+                          "content": "Universities should teach statistics acros…",
+                          "fontSize": 15,
+                          "fontWeight": "600"
+                        },
+                        "OdkyM": {
+                          "fill": "$parchment-muted-ink",
+                          "content": "5 claims · 3 flagged claims · 0 bookmarks",
+                          "fontSize": 12,
+                          "fontWeight": "normal"
+                        },
+                        "Baqp3": {
+                          "fill": "$parchment-muted-ink",
+                          "content": "10 Mar 2025",
+                          "fontSize": 12,
+                          "fontWeight": "normal"
+                        }
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "PrAE9",
+                      "name": "Divider",
+                      "fill": "$parchment-rule",
+                      "width": "fill_container",
+                      "height": 1
+                    },
+                    {
+                      "id": "el4KK",
+                      "type": "ref",
+                      "ref": "kut4j",
+                      "name": "Argument row",
+                      "width": "fill_container",
+                      "gap": 8,
+                      "descendants": {
+                        "W1Pbo": {
+                          "fill": "$parchment-ink",
+                          "content": "Public libraries should lend more than boo…",
+                          "fontSize": 15,
+                          "fontWeight": "600"
+                        },
+                        "OdkyM": {
+                          "fill": "$parchment-muted-ink",
+                          "content": "4 claims · 2 flagged claims · 0 bookmarks",
+                          "fontSize": 12,
+                          "fontWeight": "normal"
+                        },
+                        "Baqp3": {
+                          "fill": "$parchment-muted-ink",
+                          "content": "6 Mar 2025",
+                          "fontSize": 12,
+                          "fontWeight": "normal"
+                        }
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "tH9O9",
+                      "name": "Divider",
+                      "fill": "$parchment-rule",
+                      "width": "fill_container",
+                      "height": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "K952z",
+              "type": "ref",
+              "ref": "cPYEz",
+              "name": "Open account dropdown",
+              "layoutPosition": "absolute",
+              "x": 130,
+              "y": 55
             }
           ]
         }
@@ -14795,7 +15265,7 @@
                   "fill": "$parchment-muted-ink",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "Use navigation links for desktop and DropdownMenu for phone, with the same destinations.",
+                  "content": "Arguments and Bookmarks are the primary destinations. Model settings and sign out live in the account menu on both widths.",
                   "lineHeight": 1.42,
                   "fontFamily": "Inter",
                   "fontSize": 12,
@@ -14881,7 +15351,7 @@
                               "type": "frame",
                               "id": "bSQ1J",
                               "name": "Navigation",
-                              "gap": 24,
+                              "gap": 18,
                               "alignItems": "center",
                               "children": [
                                 {
@@ -14946,23 +15416,13 @@
                                   ]
                                 },
                                 {
-                                  "type": "frame",
-                                  "id": "qU3KM",
-                                  "name": "Settings destination",
-                                  "gap": 7,
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "r3lOVI",
-                                      "name": "Destination label",
-                                      "fill": "$parchment-muted-ink",
-                                      "content": "Settings",
-                                      "fontFamily": "Inter",
-                                      "fontSize": 14,
-                                      "fontWeight": "500"
-                                    }
-                                  ]
+                                  "id": "q7GCFV",
+                                  "type": "ref",
+                                  "ref": "xffdV",
+                                  "name": "Account avatar",
+                                  "variant": {
+                                    "state": "closed"
+                                  }
                                 }
                               ]
                             }
@@ -15000,7 +15460,7 @@
                               "type": "frame",
                               "id": "KBrEw",
                               "name": "Navigation",
-                              "gap": 24,
+                              "gap": 12,
                               "alignItems": "center",
                               "children": [
                                 {
@@ -15012,6 +15472,15 @@
                                   "icon": "menu",
                                   "library": "lucide",
                                   "fill": "$parchment-accent"
+                                },
+                                {
+                                  "id": "z27wf",
+                                  "type": "ref",
+                                  "ref": "xffdV",
+                                  "name": "Account avatar",
+                                  "variant": {
+                                    "state": "closed"
+                                  }
                                 }
                               ]
                             }
@@ -15091,21 +15560,390 @@
                           "fontFamily": "Inter",
                           "fontSize": 15,
                           "fontWeight": "500"
-                        },
-                        {
-                          "type": "text",
-                          "id": "X4lUU",
-                          "name": "Menu item",
-                          "fill": "$parchment-ink",
-                          "textGrowth": "fixed-width",
-                          "width": "fill_container",
-                          "content": "Settings",
-                          "lineHeight": 1.43,
-                          "fontFamily": "Inter",
-                          "fontSize": 15,
-                          "fontWeight": "500"
                         }
                       ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "O7UBa1",
+                  "name": "Account navigation specimen",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 10,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "kpSMr",
+                      "name": "Component heading",
+                      "fill": "$parchment-ink",
+                      "content": "Account menu",
+                      "fontFamily": "Inter",
+                      "fontSize": 15,
+                      "fontWeight": "700"
+                    },
+                    {
+                      "type": "text",
+                      "id": "K5a4n",
+                      "name": "Implementation mapping",
+                      "fill": "$parchment-muted-ink",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "Avatar + DropdownMenu. The avatar is separate from the primary navigation on desktop and phone.",
+                      "lineHeight": 1.42,
+                      "fontFamily": "Inter",
+                      "fontSize": 13,
+                      "fontWeight": "normal"
+                    },
+                    {
+                      "type": "variants",
+                      "id": "xffdV",
+                      "name": "Account avatar trigger",
+                      "reusable": {
+                        "state": [
+                          "closed",
+                          "open",
+                          "focus-visible"
+                        ]
+                      },
+                      "width": "fill_container",
+                      "gap": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "ry8Qz",
+                          "name": "Account avatar / closed",
+                          "reusable": {
+                            "state": "closed"
+                          },
+                          "metadata": {
+                            "type": "dropdown-trigger",
+                            "accessibleName": "Account menu",
+                            "expanded": false,
+                            "hasPopup": "menu"
+                          },
+                          "width": 40,
+                          "height": 40,
+                          "fill": "$parchment-sheet",
+                          "cornerRadius": 20,
+                          "stroke": "$parchment-rule",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "qmBcJ",
+                              "name": "Avatar icon",
+                              "width": 16,
+                              "height": 16,
+                              "icon": "user-round",
+                              "library": "lucide",
+                              "fill": "$parchment-accent"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "udO2C",
+                          "name": "Account avatar / open",
+                          "reusable": {
+                            "state": "open"
+                          },
+                          "metadata": {
+                            "type": "dropdown-trigger",
+                            "accessibleName": "Account menu",
+                            "expanded": true,
+                            "hasPopup": "menu"
+                          },
+                          "width": 40,
+                          "height": 40,
+                          "fill": "$parchment-active-wash",
+                          "cornerRadius": 20,
+                          "stroke": "$parchment-accent",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "QYnHZ",
+                              "name": "Avatar icon",
+                              "width": 16,
+                              "height": 16,
+                              "icon": "user-round",
+                              "library": "lucide",
+                              "fill": "$parchment-accent"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "i041N2",
+                          "name": "Account avatar / focus-visible",
+                          "reusable": {
+                            "state": "focus-visible"
+                          },
+                          "metadata": {
+                            "type": "dropdown-trigger",
+                            "accessibleName": "Account menu",
+                            "expanded": false,
+                            "hasPopup": "menu"
+                          },
+                          "width": 40,
+                          "height": 40,
+                          "fill": "$parchment-sheet",
+                          "cornerRadius": 20,
+                          "stroke": "$parchment-accent",
+                          "strokeWidth": 2,
+                          "strokeAlignment": "inner",
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "zoiMa",
+                              "name": "Avatar icon",
+                              "width": 16,
+                              "height": 16,
+                              "icon": "user-round",
+                              "library": "lucide",
+                              "fill": "$parchment-accent"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "cPYEz",
+                      "name": "Account dropdown",
+                      "reusable": true,
+                      "metadata": {
+                        "type": "dropdown-menu",
+                        "focusReturn": "Account avatar trigger",
+                        "dismiss": "Escape or outside click"
+                      },
+                      "width": 240,
+                      "fill": "$parchment-sheet",
+                      "cornerRadius": 7,
+                      "stroke": "$parchment-rule",
+                      "strokeWidth": 1,
+                      "layout": "vertical",
+                      "gap": 3,
+                      "padding": 6,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "Kd3co",
+                          "name": "Menu heading",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "padding": [
+                            6,
+                            9,
+                            4,
+                            9
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "Z9PZl0",
+                              "name": "Menu label",
+                              "fill": "$parchment-muted-ink",
+                              "content": "ACCOUNT",
+                              "fontFamily": "Inter",
+                              "fontSize": 10,
+                              "fontWeight": "700",
+                              "letterSpacing": 1.2
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "W4nlM",
+                          "name": "Model settings menu item",
+                          "metadata": {
+                            "type": "menu-item",
+                            "disabled": false,
+                            "destination": "P0QAMy"
+                          },
+                          "width": "fill_container",
+                          "fill": "$parchment-active-wash",
+                          "cornerRadius": 4,
+                          "gap": 9,
+                          "padding": [
+                            8,
+                            9
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "xIq0s",
+                              "name": "Model settings icon",
+                              "width": 16,
+                              "height": 16,
+                              "icon": "sliders-horizontal",
+                              "library": "lucide",
+                              "fill": "$parchment-ink"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "h06gG5",
+                              "name": "Model settings label group",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 2,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "SgdeO",
+                                  "name": "Item label",
+                                  "fill": "$parchment-ink",
+                                  "content": "Model settings",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "nfoze",
+                          "name": "User preferences menu item",
+                          "metadata": {
+                            "type": "menu-item",
+                            "disabled": true
+                          },
+                          "width": "fill_container",
+                          "cornerRadius": 4,
+                          "gap": 9,
+                          "padding": [
+                            8,
+                            9
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "IQfBz",
+                              "name": "User preferences icon",
+                              "width": 16,
+                              "height": 16,
+                              "icon": "settings",
+                              "library": "lucide",
+                              "fill": "$parchment-muted-ink"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "rx85b",
+                              "name": "User preferences label group",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 2,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "UPXrs",
+                                  "name": "Item label",
+                                  "fill": "$parchment-muted-ink",
+                                  "content": "User preferences",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "Yz26H",
+                                  "name": "Availability",
+                                  "fill": "$parchment-muted-ink",
+                                  "content": "Coming later",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "HCJpF",
+                          "name": "Menu separator",
+                          "fill": "$parchment-rule",
+                          "width": "fill_container",
+                          "height": 1
+                        },
+                        {
+                          "type": "frame",
+                          "id": "bMuwk",
+                          "name": "Sign out menu item",
+                          "metadata": {
+                            "type": "menu-item",
+                            "disabled": false,
+                            "destination": "Ck7o4"
+                          },
+                          "width": "fill_container",
+                          "cornerRadius": 4,
+                          "gap": 9,
+                          "padding": [
+                            8,
+                            9
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "lbklG",
+                              "name": "Sign out icon",
+                              "width": 16,
+                              "height": 16,
+                              "icon": "log-out",
+                              "library": "lucide",
+                              "fill": "$parchment-destructive-ink"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "etnPf",
+                              "name": "Sign out label group",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 2,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "C5MghN",
+                                  "name": "Item label",
+                                  "fill": "$parchment-destructive-ink",
+                                  "content": "Sign out",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "tbYMR",
+                      "name": "Keyboard behavior",
+                      "fill": "$parchment-muted-ink",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "Open with Enter or Space; move with arrow keys. Escape closes the menu and returns focus to the avatar. User preferences is disabled until available.",
+                      "lineHeight": 1.42,
+                      "fontFamily": "Inter",
+                      "fontSize": 13,
+                      "fontWeight": "normal"
                     }
                   ]
                 }
@@ -17495,225 +18333,6 @@
                                       "fontWeight": "600"
                                     }
                                   ]
-                                }
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "q7kZXb",
-                      "name": "Settings states",
-                      "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 10,
-                      "children": [
-                        {
-                          "type": "frame",
-                          "id": "XXC0o",
-                          "name": "Column heading",
-                          "width": "fill_container",
-                          "height": 20,
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "cNrn6",
-                              "name": "Destination column",
-                              "fill": "$parchment-ink",
-                              "content": "Settings",
-                              "fontFamily": "Inter",
-                              "fontSize": 11,
-                              "fontWeight": "700"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "variants",
-                          "id": "WHepv",
-                          "name": "Navigation item / Settings",
-                          "reusable": {
-                            "state": [
-                              "rest",
-                              "hover",
-                              "current",
-                              "current-hover",
-                              "focus-visible"
-                            ]
-                          },
-                          "width": "fill_container",
-                          "layout": "vertical",
-                          "gap": 10,
-                          "children": [
-                            {
-                              "type": "frame",
-                              "id": "VGfQ7",
-                              "name": "Settings / rest",
-                              "reusable": {
-                                "state": "rest"
-                              },
-                              "metadata": {
-                                "type": "navigation-state",
-                                "ariaCurrent": null,
-                                "focusVisible": false
-                              },
-                              "height": 40,
-                              "cornerRadius": 6,
-                              "gap": 7,
-                              "padding": [
-                                0,
-                                9
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "kxg4B",
-                                  "name": "Destination label",
-                                  "fill": "$parchment-muted-ink",
-                                  "content": "Settings",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 13,
-                                  "fontWeight": "500"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "dhzsF",
-                              "name": "Settings / hover",
-                              "reusable": {
-                                "state": "hover"
-                              },
-                              "metadata": {
-                                "type": "navigation-state",
-                                "ariaCurrent": null,
-                                "focusVisible": false
-                              },
-                              "height": 40,
-                              "fill": "$parchment-active-wash",
-                              "cornerRadius": 6,
-                              "gap": 7,
-                              "padding": [
-                                0,
-                                9
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "ZVI1q",
-                                  "name": "Destination label",
-                                  "fill": "$parchment-accent",
-                                  "content": "Settings",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 13,
-                                  "fontWeight": "500"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "isndg",
-                              "name": "Settings / current",
-                              "reusable": {
-                                "state": "current"
-                              },
-                              "metadata": {
-                                "type": "navigation-state",
-                                "ariaCurrent": "page",
-                                "focusVisible": false
-                              },
-                              "height": 40,
-                              "cornerRadius": 6,
-                              "gap": 7,
-                              "padding": [
-                                0,
-                                9
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "BDxBW",
-                                  "name": "Destination label",
-                                  "fill": "$parchment-accent",
-                                  "content": "Settings",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 13,
-                                  "fontWeight": "700"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "I8yrA1",
-                              "name": "Settings / current-hover",
-                              "reusable": {
-                                "state": "current-hover"
-                              },
-                              "metadata": {
-                                "type": "navigation-state",
-                                "ariaCurrent": "page",
-                                "focusVisible": false
-                              },
-                              "height": 40,
-                              "fill": "$parchment-active-wash",
-                              "cornerRadius": 6,
-                              "gap": 7,
-                              "padding": [
-                                0,
-                                9
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "kf1lC",
-                                  "name": "Destination label",
-                                  "fill": "$parchment-accent",
-                                  "content": "Settings",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 13,
-                                  "fontWeight": "700"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "xi9mY",
-                              "name": "Settings / focus-visible",
-                              "reusable": {
-                                "state": "focus-visible"
-                              },
-                              "metadata": {
-                                "type": "navigation-state",
-                                "ariaCurrent": null,
-                                "focusVisible": true
-                              },
-                              "height": 40,
-                              "cornerRadius": 6,
-                              "stroke": "$parchment-accent",
-                              "strokeWidth": 2,
-                              "strokeAlignment": "inner",
-                              "gap": 7,
-                              "padding": [
-                                0,
-                                9
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "ZUDXW",
-                                  "name": "Destination label",
-                                  "fill": "$parchment-accent",
-                                  "content": "Settings",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 13,
-                                  "fontWeight": "500"
                                 }
                               ]
                             }
