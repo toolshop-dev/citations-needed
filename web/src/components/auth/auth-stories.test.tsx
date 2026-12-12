@@ -1,5 +1,5 @@
 import type { FC } from 'react'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { composeStories, setProjectAnnotations } from '@storybook/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as previewModule from '../../../.storybook/preview'
@@ -185,4 +185,43 @@ describe('round 1 finding 4: every enabled control uses a 2 px focus-visible rin
       unmount()
     })
   }
+})
+
+describe('round 2: the verification code is six boxes in one labelled group', () => {
+  const CODE_STATES = [
+    'Empty', 'CodeFocused', 'Ready', 'WrongCode', 'ExpiredCode', 'ResendTooSoon',
+    'ResendSent', 'Submitting', 'Resending', 'NetworkOrServiceError',
+  ]
+  const boxesOf = (container: HTMLElement) => {
+    const group = screen.getByRole('group', { name: 'Verification code' })
+    expect(container.contains(group)).toBe(true)
+    return within(group).getAllByRole('textbox')
+  }
+
+  for (const name of CODE_STATES) {
+    it(`${name} renders six numeric boxes, each named by its digit`, () => {
+      const Story = storyFor('email-verification-code.stories.tsx', name)
+      const { container } = render(<Story />)
+      const boxes = boxesOf(container)
+      expect(boxes).toHaveLength(6)
+      boxes.forEach((box, i) => {
+        expect(box.getAttribute('aria-label')).toBe(`Verification code digit ${i + 1} of 6`)
+        expect(box.getAttribute('inputmode')).toBe('numeric')
+        expect(box.getAttribute('maxlength')).toBe('1')
+      })
+      expect(boxes[0].getAttribute('autocomplete')).toBe('one-time-code')
+    })
+  }
+
+  it('Ready fills the boxes with 1 to 6', () => {
+    const Story = storyFor('email-verification-code.stories.tsx', 'Ready')
+    const { container } = render(<Story />)
+    expect(boxesOf(container).map((b) => (b as HTMLInputElement).value)).toEqual(['1', '2', '3', '4', '5', '6'])
+  })
+
+  it('CodeFocused focuses box 1', () => {
+    const Story = storyFor('email-verification-code.stories.tsx', 'CodeFocused')
+    const { container } = render(<Story />)
+    expect(document.activeElement).toBe(boxesOf(container)[0])
+  })
 })

@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button'
-import { AuthAlert, AuthField, AuthForm, AuthShell, AuthSubmit } from './auth-shell'
+import { Input } from '@/components/ui/input'
+import { AuthAlert, AuthForm, AuthShell, AuthSubmit } from './auth-shell'
 
 export type EmailVerificationCodeState =
   | 'Empty'
@@ -15,6 +16,42 @@ export type EmailVerificationCodeState =
 
 const INTRO = 'Enter the six-digit code we sent to your email address.'
 const COUNTDOWN_ID = 'resend-countdown'
+const LABEL_ID = 'verification-code-label'
+const ERROR_ID = 'verification-code-error'
+const DIGITS = [1, 2, 3, 4, 5, 6]
+
+// Six single-digit boxes in one labelled group. Each box is named by its digit, and all of them
+// describe the error message when the code is wrong or expired.
+function CodeBoxes({ error, autoFocus, filled }: { error?: string; autoFocus: boolean; filled: boolean }) {
+  return (
+    <div role="group" aria-labelledby={LABEL_ID} className="flex flex-col gap-1.5">
+      <span id={LABEL_ID} className="text-[13px] font-medium text-parchment-ink">
+        Verification code
+      </span>
+      <div className="flex gap-2">
+        {DIGITS.map((digit) => (
+          <Input
+            key={digit}
+            inputMode="numeric"
+            maxLength={1}
+            aria-label={`Verification code digit ${digit} of 6`}
+            autoComplete={digit === 1 ? 'one-time-code' : undefined}
+            autoFocus={autoFocus && digit === 1}
+            defaultValue={filled ? String(digit) : undefined}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? ERROR_ID : undefined}
+            className="h-[46px] min-w-0 flex-1 border-parchment-rule bg-parchment-sheet px-0 text-center text-[15px] text-parchment-ink focus-visible:ring-2 focus-visible:ring-ring/50"
+          />
+        ))}
+      </div>
+      {error ? (
+        <p id={ERROR_ID} className="text-[13px] text-parchment-destructive-ink">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  )
+}
 
 export function EmailVerificationCodeScreen({ state }: { state: EmailVerificationCodeState }) {
   const error =
@@ -31,15 +68,7 @@ export function EmailVerificationCodeScreen({ state }: { state: EmailVerificatio
       ) : null}
       {state === 'ResendSent' ? <AuthAlert tone="info">A new code has been sent.</AuthAlert> : null}
       <AuthForm busy={state === 'Submitting'}>
-        <AuthField
-          id="verification-code"
-          label="Verification code"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          autoFocus={state === 'CodeFocused'}
-          defaultValue={state === 'Ready' ? '123456' : undefined}
-          error={error}
-        />
+        <CodeBoxes error={error} autoFocus={state === 'CodeFocused'} filled={state === 'Ready'} />
         {state === 'Resending' ? (
           <p className="text-[13px] text-parchment-muted-ink">Resending…</p>
         ) : (
