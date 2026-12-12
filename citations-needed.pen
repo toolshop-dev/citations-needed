@@ -118,7 +118,7 @@
                               "width": "fill_container",
                               "content": "Arguments",
                               "lineHeight": 1.08,
-                              "fontFamily": "Newsreader",
+                              "fontFamily": "Source Serif 4",
                               "fontSize": 48,
                               "fontWeight": "normal"
                             }
@@ -369,7 +369,7 @@
                               "width": "fill_container",
                               "content": "Arguments",
                               "lineHeight": 1.08,
-                              "fontFamily": "Newsreader",
+                              "fontFamily": "Source Serif 4",
                               "fontSize": 39,
                               "fontWeight": "normal"
                             }
@@ -643,7 +643,7 @@
                               "width": "fill_container",
                               "content": "Arguments",
                               "lineHeight": 1.08,
-                              "fontFamily": "Newsreader",
+                              "fontFamily": "Source Serif 4",
                               "fontSize": 48,
                               "fontWeight": "normal"
                             }
@@ -811,7 +811,7 @@
                               "width": "fill_container",
                               "content": "Arguments",
                               "lineHeight": 1.08,
-                              "fontFamily": "Newsreader",
+                              "fontFamily": "Source Serif 4",
                               "fontSize": 48,
                               "fontWeight": "normal"
                             }
@@ -1002,7 +1002,7 @@
                               "width": "fill_container",
                               "content": "Arguments",
                               "lineHeight": 1.08,
-                              "fontFamily": "Newsreader",
+                              "fontFamily": "Source Serif 4",
                               "fontSize": 48,
                               "fontWeight": "normal"
                             }
@@ -1182,7 +1182,7 @@
                       "width": "fill_container",
                       "content": "New argument",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 46,
                       "fontWeight": "normal"
                     },
@@ -1323,7 +1323,7 @@
                       "width": "fill_container",
                       "content": "New argument",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 38,
                       "fontWeight": "normal"
                     },
@@ -1451,7 +1451,7 @@
                       "width": "fill_container",
                       "content": "New argument",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 38,
                       "fontWeight": "normal"
                     },
@@ -1579,7 +1579,7 @@
                       "width": "fill_container",
                       "content": "New argument",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 38,
                       "fontWeight": "normal"
                     },
@@ -1789,7 +1789,7 @@
                           "width": "fill_container",
                           "content": "Claims",
                           "lineHeight": 1.08,
-                          "fontFamily": "Newsreader",
+                          "fontFamily": "Source Serif 4",
                           "fontSize": 31,
                           "fontWeight": "normal"
                         },
@@ -2169,7 +2169,7 @@
                           "width": "fill_container",
                           "content": "Claims",
                           "lineHeight": 1.08,
-                          "fontFamily": "Newsreader",
+                          "fontFamily": "Source Serif 4",
                           "fontSize": 31,
                           "fontWeight": "normal"
                         },
@@ -2557,7 +2557,7 @@
                           "width": "fill_container",
                           "content": "Cities should charge drivers to enter their busiest districts. Pricing road space could reduce traffic and improve air quality. The revenue should go toward better public transport so that people have a practical alternative. But cities should check whether traffic shifts onto roads just outside the charging zone, and whether buses and trains can take on extra riders.",
                           "lineHeight": 1.36,
-                          "fontFamily": "Newsreader",
+                          "fontFamily": "Source Serif 4",
                           "fontSize": 15,
                           "fontWeight": "normal"
                         },
@@ -2608,7 +2608,7 @@
                           "width": "fill_container",
                           "content": "Claims",
                           "lineHeight": 1.08,
-                          "fontFamily": "Newsreader",
+                          "fontFamily": "Source Serif 4",
                           "fontSize": 31,
                           "fontWeight": "normal"
                         },
@@ -2738,7 +2738,7 @@
                           "width": "fill_container",
                           "content": "Cities should charge drivers to enter their busiest districts. Pricing road space could reduce traffic and improve air quality. The revenue should go toward better public transport so that people have a practical alternative. But cities should check whether traffic shifts onto roads just outside the charging zone, and whether buses and trains can take on extra riders.",
                           "lineHeight": 1.36,
-                          "fontFamily": "Newsreader",
+                          "fontFamily": "Source Serif 4",
                           "fontSize": 15,
                           "fontWeight": "normal"
                         },
@@ -2789,7 +2789,7 @@
                           "width": "fill_container",
                           "content": "Claims",
                           "lineHeight": 1.08,
-                          "fontFamily": "Newsreader",
+                          "fontFamily": "Source Serif 4",
                           "fontSize": 31,
                           "fontWeight": "normal"
                         },
@@ -2957,7 +2957,7 @@
                           "width": "fill_container",
                           "content": "Claims",
                           "lineHeight": 1.08,
-                          "fontFamily": "Newsreader",
+                          "fontFamily": "Source Serif 4",
                           "fontSize": 31,
                           "fontWeight": "normal"
                         },
@@ -3125,7 +3125,7 @@
                           "width": "fill_container",
                           "content": "Claims",
                           "lineHeight": 1.08,
-                          "fontFamily": "Newsreader",
+                          "fontFamily": "Source Serif 4",
                           "fontSize": 31,
                           "fontWeight": "normal"
                         },
@@ -3321,7 +3321,7 @@
                           "width": "fill_container",
                           "content": "Claims",
                           "lineHeight": 1.08,
-                          "fontFamily": "Newsreader",
+                          "fontFamily": "Source Serif 4",
                           "fontSize": 31,
                           "fontWeight": "normal"
                         },
@@ -3752,7 +3752,7 @@
                       "width": "fill_container",
                       "content": "Pricing road space can reduce traffic in busy districts.",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 30,
                       "fontWeight": "normal"
                     },
@@ -4068,7 +4068,7 @@
                           "width": "fill_container",
                           "content": "Claims",
                           "lineHeight": 1.08,
-                          "fontFamily": "Newsreader",
+                          "fontFamily": "Source Serif 4",
                           "fontSize": 31,
                           "fontWeight": "normal"
                         },
@@ -4374,7 +4374,7 @@
                       "width": "fill_container",
                       "content": "Pricing road space can reduce traffic in busy districts.",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 30,
                       "fontWeight": "normal"
                     },
@@ -4579,7 +4579,7 @@
                       "width": "fill_container",
                       "content": "Pricing road space can reduce traffic in busy districts.",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 30,
                       "fontWeight": "normal"
                     },
@@ -4822,7 +4822,7 @@
                           "width": "fill_container",
                           "content": "Claims",
                           "lineHeight": 1.08,
-                          "fontFamily": "Newsreader",
+                          "fontFamily": "Source Serif 4",
                           "fontSize": 31,
                           "fontWeight": "normal"
                         },
@@ -5128,7 +5128,7 @@
                       "width": "fill_container",
                       "content": "Pricing road space can reduce traffic in busy districts.",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 30,
                       "fontWeight": "normal"
                     },
@@ -5333,7 +5333,7 @@
                       "width": "fill_container",
                       "content": "Pricing road space can reduce traffic in busy districts.",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 30,
                       "fontWeight": "normal"
                     },
@@ -5576,7 +5576,7 @@
                           "width": "fill_container",
                           "content": "Claims",
                           "lineHeight": 1.08,
-                          "fontFamily": "Newsreader",
+                          "fontFamily": "Source Serif 4",
                           "fontSize": 31,
                           "fontWeight": "normal"
                         },
@@ -5882,7 +5882,7 @@
                       "width": "fill_container",
                       "content": "Pricing road space can reduce traffic in busy districts.",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 30,
                       "fontWeight": "normal"
                     },
@@ -6087,7 +6087,7 @@
                       "width": "fill_container",
                       "content": "Pricing road space can reduce traffic in busy districts.",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 30,
                       "fontWeight": "normal"
                     },
@@ -6292,7 +6292,7 @@
                       "width": "fill_container",
                       "content": "Pricing road space can reduce traffic in busy districts.",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 30,
                       "fontWeight": "normal"
                     },
@@ -6572,7 +6572,7 @@
                       "width": "fill_container",
                       "content": "Pricing road space can reduce traffic in busy districts.",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 30,
                       "fontWeight": "normal"
                     },
@@ -6808,7 +6808,7 @@
                       "width": "fill_container",
                       "content": "Pricing road space can reduce traffic in busy districts.",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 30,
                       "fontWeight": "normal"
                     },
@@ -7044,7 +7044,7 @@
                       "width": "fill_container",
                       "content": "Pricing road space can reduce traffic in busy districts.",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 30,
                       "fontWeight": "normal"
                     },
@@ -7245,7 +7245,7 @@
                       "width": "fill_container",
                       "content": "Bookmarks",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 48,
                       "fontWeight": "normal"
                     },
@@ -7540,7 +7540,7 @@
                       "width": "fill_container",
                       "content": "Bookmarks",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 38,
                       "fontWeight": "normal"
                     },
@@ -7766,7 +7766,7 @@
                       "width": "fill_container",
                       "content": "The London Congestion Charge",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 33,
                       "fontWeight": "normal"
                     },
@@ -8088,7 +8088,7 @@
                       "width": "fill_container",
                       "content": "The London Congestion Charge",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 33,
                       "fontWeight": "normal"
                     },
@@ -8487,7 +8487,7 @@
                       "width": "fill_container",
                       "content": "Bookmarks",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 48,
                       "fontWeight": "normal"
                     },
@@ -8714,7 +8714,7 @@
                       "width": "fill_container",
                       "content": "Bookmarks",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 38,
                       "fontWeight": "normal"
                     },
@@ -8798,7 +8798,7 @@
                       "width": "fill_container",
                       "content": "Bookmarks",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 38,
                       "fontWeight": "normal"
                     },
@@ -9113,7 +9113,7 @@
                       "width": "fill_container",
                       "content": "Settings",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 48,
                       "fontWeight": "normal"
                     },
@@ -9313,7 +9313,7 @@
                       "width": "fill_container",
                       "content": "Settings",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 38,
                       "fontWeight": "normal"
                     },
@@ -9513,7 +9513,7 @@
                       "width": "fill_container",
                       "content": "Settings",
                       "lineHeight": 1.08,
-                      "fontFamily": "Newsreader",
+                      "fontFamily": "Source Serif 4",
                       "fontSize": 38,
                       "fontWeight": "normal"
                     },
@@ -9849,7 +9849,7 @@
               "width": "fill_container",
               "content": "Design proposals",
               "lineHeight": 1.43,
-              "fontFamily": "Newsreader",
+              "fontFamily": "Source Serif 4",
               "fontSize": 34,
               "fontWeight": "normal"
             },
@@ -9994,7 +9994,7 @@
               "width": "fill_container",
               "content": "Waiting state behavior",
               "lineHeight": 1.42,
-              "fontFamily": "Newsreader",
+              "fontFamily": "Source Serif 4",
               "fontSize": 31,
               "fontWeight": "normal"
             },
@@ -10172,7 +10172,7 @@
               "width": "fill_container",
               "content": "Design system",
               "lineHeight": 1.08,
-              "fontFamily": "Newsreader",
+              "fontFamily": "Source Serif 4",
               "fontSize": 46,
               "fontWeight": "normal"
             },
@@ -10223,7 +10223,7 @@
                   "width": "fill_container",
                   "content": "01 / Foundations",
                   "lineHeight": 1.42,
-                  "fontFamily": "Newsreader",
+                  "fontFamily": "Source Serif 4",
                   "fontSize": 24,
                   "fontWeight": "normal"
                 },
@@ -10555,7 +10555,7 @@
                   "fill": "$parchment-muted-ink",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "Primary foreground → sheet · Destructive → error red · Positive → access green. Newsreader for editorial titles; Inter for controls and body. 44 px icon target; 5–8 px control radius.",
+                  "content": "Primary foreground → sheet · Destructive → error red · Positive → access green. Source Serif 4 for editorial titles; Inter for controls and body. 44 px icon target; 5–8 px control radius.",
                   "lineHeight": 1.42,
                   "fontFamily": "Inter",
                   "fontSize": 12,
@@ -10585,7 +10585,7 @@
                   "width": "fill_container",
                   "content": "02 / Actions and forms",
                   "lineHeight": 1.42,
-                  "fontFamily": "Newsreader",
+                  "fontFamily": "Source Serif 4",
                   "fontSize": 24,
                   "fontWeight": "normal"
                 },
@@ -11479,7 +11479,7 @@
                   "width": "fill_container",
                   "content": "03 / Feedback and labels",
                   "lineHeight": 1.42,
-                  "fontFamily": "Newsreader",
+                  "fontFamily": "Source Serif 4",
                   "fontSize": 24,
                   "fontWeight": "normal"
                 },
@@ -11938,7 +11938,7 @@
                   "width": "fill_container",
                   "content": "04 / Arguments",
                   "lineHeight": 1.42,
-                  "fontFamily": "Newsreader",
+                  "fontFamily": "Source Serif 4",
                   "fontSize": 24,
                   "fontWeight": "normal"
                 },
@@ -12207,7 +12207,7 @@
                           "width": "fill_container",
                           "content": "Cities should charge drivers to enter their busiest districts. Pricing road space could reduce traffic and improve air quality. The revenue should go toward better public transport so that people have a practical alternative. But cities should check whether traffic shifts onto roads just outside the charging zone, and whether buses and trains can take on extra riders.",
                           "lineHeight": 1.36,
-                          "fontFamily": "Newsreader",
+                          "fontFamily": "Source Serif 4",
                           "fontSize": 15,
                           "fontWeight": "normal"
                         },
@@ -12518,7 +12518,7 @@
                   "width": "fill_container",
                   "content": "05 / Claim tree",
                   "lineHeight": 1.42,
-                  "fontFamily": "Newsreader",
+                  "fontFamily": "Source Serif 4",
                   "fontSize": 24,
                   "fontWeight": "normal"
                 },
@@ -13434,7 +13434,7 @@
                   "width": "fill_container",
                   "content": "06 / Reading",
                   "lineHeight": 1.42,
-                  "fontFamily": "Newsreader",
+                  "fontFamily": "Source Serif 4",
                   "fontSize": 24,
                   "fontWeight": "normal"
                 },
@@ -14652,7 +14652,7 @@
                           "width": "fill_container",
                           "content": "Pricing road space can reduce traffic in busy districts.",
                           "lineHeight": 1.08,
-                          "fontFamily": "Newsreader",
+                          "fontFamily": "Source Serif 4",
                           "fontSize": 30,
                           "fontWeight": "normal"
                         },
@@ -14784,7 +14784,7 @@
                   "width": "fill_container",
                   "content": "07 / Navigation",
                   "lineHeight": 1.42,
-                  "fontFamily": "Newsreader",
+                  "fontFamily": "Source Serif 4",
                   "fontSize": 24,
                   "fontWeight": "normal"
                 },
@@ -15133,7 +15133,7 @@
                   "width": "fill_container",
                   "content": "08 / Bookmarks",
                   "lineHeight": 1.42,
-                  "fontFamily": "Newsreader",
+                  "fontFamily": "Source Serif 4",
                   "fontSize": 24,
                   "fontWeight": "normal"
                 },
@@ -16239,7 +16239,7 @@
                           "width": "fill_container",
                           "content": "The London Congestion Charge",
                           "lineHeight": 1.08,
-                          "fontFamily": "Newsreader",
+                          "fontFamily": "Source Serif 4",
                           "fontSize": 39,
                           "fontWeight": "normal"
                         },
@@ -16432,7 +16432,7 @@
                   "width": "fill_container",
                   "content": "09 / Settings",
                   "lineHeight": 1.42,
-                  "fontFamily": "Newsreader",
+                  "fontFamily": "Source Serif 4",
                   "fontSize": 24,
                   "fontWeight": "normal"
                 },
@@ -16802,7 +16802,7 @@
                   "width": "fill_container",
                   "content": "10 / Navigation interaction states",
                   "lineHeight": 1.43,
-                  "fontFamily": "Newsreader",
+                  "fontFamily": "Source Serif 4",
                   "fontSize": 27,
                   "fontWeight": "normal"
                 },
@@ -17760,7 +17760,7 @@
                   "width": "fill_container",
                   "content": "11 / Composer interaction states",
                   "lineHeight": 1.43,
-                  "fontFamily": "Newsreader",
+                  "fontFamily": "Source Serif 4",
                   "fontSize": 27,
                   "fontWeight": "normal"
                 },
@@ -18345,7 +18345,7 @@
                   "fill": "$parchment-ink",
                   "content": "Citations Needed identity",
                   "lineHeight": 1.06,
-                  "fontFamily": "Newsreader",
+                  "fontFamily": "Source Serif 4",
                   "fontSize": 48,
                   "fontWeight": "normal"
                 },
@@ -18394,7 +18394,7 @@
                   "name": "Specimen heading",
                   "fill": "$parchment-ink",
                   "content": "Source Serif 4 · Library Ink",
-                  "fontFamily": "Newsreader",
+                  "fontFamily": "Source Serif 4",
                   "fontSize": 30,
                   "fontWeight": "normal"
                 },
@@ -19211,7 +19211,7 @@
               "name": "Page heading",
               "fill": "$parchment-ink",
               "content": "Authentication",
-              "fontFamily": "Newsreader",
+              "fontFamily": "Source Serif 4",
               "fontSize": 48,
               "fontWeight": "normal"
             },
@@ -19269,7 +19269,7 @@
                   "name": "Group heading",
                   "fill": "$parchment-ink",
                   "content": "Sign in",
-                  "fontFamily": "Newsreader",
+                  "fontFamily": "Source Serif 4",
                   "fontSize": 28,
                   "fontWeight": "normal"
                 },
@@ -19364,7 +19364,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -19580,7 +19580,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -19825,7 +19825,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -20044,7 +20044,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -20292,7 +20292,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -20508,7 +20508,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -20753,7 +20753,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -20972,7 +20972,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -21220,7 +21220,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -21439,7 +21439,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -21687,7 +21687,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -21906,7 +21906,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -22154,7 +22154,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -22400,7 +22400,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -22675,7 +22675,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -22921,7 +22921,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -23196,7 +23196,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -23472,7 +23472,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -23777,7 +23777,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -24023,7 +24023,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -24298,7 +24298,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -24547,7 +24547,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -24825,7 +24825,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -25091,7 +25091,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -25386,7 +25386,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -25614,7 +25614,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -25871,7 +25871,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -26120,7 +26120,7 @@
                                   "width": "fill_container",
                                   "content": "Sign in",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -26363,7 +26363,7 @@
                   "name": "Group heading",
                   "fill": "$parchment-ink",
                   "content": "Forgot password",
-                  "fontFamily": "Newsreader",
+                  "fontFamily": "Source Serif 4",
                   "fontSize": 28,
                   "fontWeight": "normal"
                 },
@@ -26458,7 +26458,7 @@
                                   "width": "fill_container",
                                   "content": "Forgot password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 },
@@ -26644,7 +26644,7 @@
                                   "width": "fill_container",
                                   "content": "Forgot password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 },
@@ -26859,7 +26859,7 @@
                                   "width": "fill_container",
                                   "content": "Forgot password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 },
@@ -27045,7 +27045,7 @@
                                   "width": "fill_container",
                                   "content": "Forgot password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 },
@@ -27260,7 +27260,7 @@
                                   "width": "fill_container",
                                   "content": "Forgot password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 },
@@ -27476,7 +27476,7 @@
                                   "width": "fill_container",
                                   "content": "Forgot password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 },
@@ -27721,7 +27721,7 @@
                                   "width": "fill_container",
                                   "content": "Forgot password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 },
@@ -27937,7 +27937,7 @@
                                   "width": "fill_container",
                                   "content": "Forgot password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 },
@@ -28182,7 +28182,7 @@
                                   "width": "fill_container",
                                   "content": "Forgot password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 },
@@ -28401,7 +28401,7 @@
                                   "width": "fill_container",
                                   "content": "Forgot password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 },
@@ -28649,7 +28649,7 @@
                                   "width": "fill_container",
                                   "content": "Forgot password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 },
@@ -28847,7 +28847,7 @@
                                   "width": "fill_container",
                                   "content": "Forgot password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 },
@@ -29074,7 +29074,7 @@
                                   "width": "fill_container",
                                   "content": "Forgot password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 },
@@ -29293,7 +29293,7 @@
                                   "width": "fill_container",
                                   "content": "Forgot password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 },
@@ -29506,7 +29506,7 @@
                   "name": "Group heading",
                   "fill": "$parchment-ink",
                   "content": "Check your email",
-                  "fontFamily": "Newsreader",
+                  "fontFamily": "Source Serif 4",
                   "fontSize": 28,
                   "fontWeight": "normal"
                 },
@@ -29601,7 +29601,7 @@
                                   "width": "fill_container",
                                   "content": "Check your email",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 },
@@ -29713,7 +29713,7 @@
                                   "width": "fill_container",
                                   "content": "Check your email",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 },
@@ -29819,7 +29819,7 @@
                   "name": "Group heading",
                   "fill": "$parchment-ink",
                   "content": "Set a new password",
-                  "fontFamily": "Newsreader",
+                  "fontFamily": "Source Serif 4",
                   "fontSize": 28,
                   "fontWeight": "normal"
                 },
@@ -29914,7 +29914,7 @@
                                   "width": "fill_container",
                                   "content": "Set a new password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -30151,7 +30151,7 @@
                                   "width": "fill_container",
                                   "content": "Set a new password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -30417,7 +30417,7 @@
                                   "width": "fill_container",
                                   "content": "Set a new password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -30760,7 +30760,7 @@
                                   "width": "fill_container",
                                   "content": "Set a new password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -31132,7 +31132,7 @@
                                   "width": "fill_container",
                                   "content": "Set a new password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -31475,7 +31475,7 @@
                                   "width": "fill_container",
                                   "content": "Set a new password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -31847,7 +31847,7 @@
                                   "width": "fill_container",
                                   "content": "Set a new password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -32190,7 +32190,7 @@
                                   "width": "fill_container",
                                   "content": "Set a new password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -32562,7 +32562,7 @@
                                   "width": "fill_container",
                                   "content": "Set a new password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -32905,7 +32905,7 @@
                                   "width": "fill_container",
                                   "content": "Set a new password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -33277,7 +33277,7 @@
                                   "width": "fill_container",
                                   "content": "Set a new password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -33607,7 +33607,7 @@
                                   "width": "fill_container",
                                   "content": "Set a new password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -33966,7 +33966,7 @@
                                   "width": "fill_container",
                                   "content": "Set a new password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -34296,7 +34296,7 @@
                                   "width": "fill_container",
                                   "content": "Set a new password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -34655,7 +34655,7 @@
                                   "width": "fill_container",
                                   "content": "Set a new password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -35015,7 +35015,7 @@
                                   "width": "fill_container",
                                   "content": "Set a new password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -35404,7 +35404,7 @@
                                   "width": "fill_container",
                                   "content": "Set a new password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -35746,7 +35746,7 @@
                                   "width": "fill_container",
                                   "content": "Set a new password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -36117,7 +36117,7 @@
                                   "width": "fill_container",
                                   "content": "Set a new password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -36480,7 +36480,7 @@
                                   "width": "fill_container",
                                   "content": "Set a new password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -36872,7 +36872,7 @@
                                   "width": "fill_container",
                                   "content": "Set a new password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -37004,7 +37004,7 @@
                                   "width": "fill_container",
                                   "content": "Set a new password",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -37165,7 +37165,7 @@
                                   "width": "fill_container",
                                   "content": "Password set",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 }
@@ -37291,7 +37291,7 @@
                                   "width": "fill_container",
                                   "content": "Password set",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 }
@@ -37411,7 +37411,7 @@
                   "name": "Group heading",
                   "fill": "$parchment-ink",
                   "content": "Email verification code",
-                  "fontFamily": "Newsreader",
+                  "fontFamily": "Source Serif 4",
                   "fontSize": 28,
                   "fontWeight": "normal"
                 },
@@ -37506,7 +37506,7 @@
                                   "width": "fill_container",
                                   "content": "Email verification code",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 },
@@ -37835,7 +37835,7 @@
                                   "width": "fill_container",
                                   "content": "Email verification code",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 },
@@ -38193,7 +38193,7 @@
                                   "width": "fill_container",
                                   "content": "Email verification code",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 },
@@ -38522,7 +38522,7 @@
                                   "width": "fill_container",
                                   "content": "Email verification code",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 },
@@ -38880,7 +38880,7 @@
                                   "width": "fill_container",
                                   "content": "Email verification code",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 },
@@ -39209,7 +39209,7 @@
                                   "width": "fill_container",
                                   "content": "Email verification code",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 },
@@ -39567,7 +39567,7 @@
                                   "width": "fill_container",
                                   "content": "Email verification code",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 },
@@ -39924,7 +39924,7 @@
                                   "width": "fill_container",
                                   "content": "Email verification code",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 },
@@ -40310,7 +40310,7 @@
                                   "width": "fill_container",
                                   "content": "Email verification code",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 },
@@ -40667,7 +40667,7 @@
                                   "width": "fill_container",
                                   "content": "Email verification code",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 },
@@ -41053,7 +41053,7 @@
                                   "width": "fill_container",
                                   "content": "Email verification code",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 },
@@ -41399,7 +41399,7 @@
                                   "width": "fill_container",
                                   "content": "Email verification code",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 },
@@ -41774,7 +41774,7 @@
                                   "width": "fill_container",
                                   "content": "Email verification code",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 },
@@ -42153,7 +42153,7 @@
                                   "width": "fill_container",
                                   "content": "Email verification code",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 },
@@ -42561,7 +42561,7 @@
                                   "width": "fill_container",
                                   "content": "Email verification code",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 },
@@ -42902,7 +42902,7 @@
                                   "width": "fill_container",
                                   "content": "Email verification code",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 },
@@ -43272,7 +43272,7 @@
                                   "width": "fill_container",
                                   "content": "Email verification code",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 },
@@ -43607,7 +43607,7 @@
                                   "width": "fill_container",
                                   "content": "Email verification code",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 },
@@ -43971,7 +43971,7 @@
                                   "width": "fill_container",
                                   "content": "Email verification code",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 },
@@ -44328,7 +44328,7 @@
                                   "width": "fill_container",
                                   "content": "Email verification code",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 },
@@ -44679,7 +44679,7 @@
                   "name": "Group heading",
                   "fill": "$parchment-ink",
                   "content": "Signed out",
-                  "fontFamily": "Newsreader",
+                  "fontFamily": "Source Serif 4",
                   "fontSize": 28,
                   "fontWeight": "normal"
                 },
@@ -44774,7 +44774,7 @@
                                   "width": "fill_container",
                                   "content": "Signed out",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 },
@@ -44886,7 +44886,7 @@
                                   "width": "fill_container",
                                   "content": "Signed out",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 },
@@ -45027,7 +45027,7 @@
                                   "width": "fill_container",
                                   "content": "Signed out",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 },
@@ -45139,7 +45139,7 @@
                                   "width": "fill_container",
                                   "content": "Signed out",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 },
@@ -45245,7 +45245,7 @@
                   "name": "Group heading",
                   "fill": "$parchment-ink",
                   "content": "Account not available",
-                  "fontFamily": "Newsreader",
+                  "fontFamily": "Source Serif 4",
                   "fontSize": 28,
                   "fontWeight": "normal"
                 },
@@ -45340,7 +45340,7 @@
                                   "width": "fill_container",
                                   "content": "Account not available",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 },
@@ -45423,7 +45423,7 @@
                                   "width": "fill_container",
                                   "content": "Account not available",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 },
@@ -45500,7 +45500,7 @@
                   "name": "Group heading",
                   "fill": "$parchment-ink",
                   "content": "Service unavailable",
-                  "fontFamily": "Newsreader",
+                  "fontFamily": "Source Serif 4",
                   "fontSize": 28,
                   "fontWeight": "normal"
                 },
@@ -45595,7 +45595,7 @@
                                   "width": "fill_container",
                                   "content": "Service unavailable",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 42,
                                   "fontWeight": "normal"
                                 },
@@ -45709,7 +45709,7 @@
                                   "width": "fill_container",
                                   "content": "Service unavailable",
                                   "lineHeight": 1.08,
-                                  "fontFamily": "Newsreader",
+                                  "fontFamily": "Source Serif 4",
                                   "fontSize": 36,
                                   "fontWeight": "normal"
                                 },
@@ -45799,7 +45799,7 @@
               "width": "fill_container",
               "content": "Implementation notes",
               "lineHeight": 1.42,
-              "fontFamily": "Newsreader",
+              "fontFamily": "Source Serif 4",
               "fontSize": 26,
               "fontWeight": "normal"
             },
