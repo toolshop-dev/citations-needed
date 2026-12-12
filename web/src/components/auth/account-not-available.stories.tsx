@@ -13,4 +13,4 @@ type Story = StoryObj<typeof meta>
 
 // Pen states (citations-needed.pen, page Authentication), one export per state and one Phone export each.
 export const AccountNotPermitted: Story = { args: { state: 'AccountNotPermitted' } }
-export const AccountNotPermittedPhone: Story = { args: { state: 'AccountNotPermitted' }, decorators: [phoneWidth], parameters: phonePreview }
+export const AccountNotPermittedPhone: Story = { args: { state: 'AccountNotPermitted' }, decorators: [phoneWidth], parameters: { ...phonePreview, layout: 'fullscreen' } }

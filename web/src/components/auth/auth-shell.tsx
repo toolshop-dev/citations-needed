@@ -5,8 +5,8 @@ import { Input } from '@/components/ui/input'
 // The shared frame of every authentication screen: brand, heading, optional intro, then the body.
 export function AuthShell({ heading, intro, children }: { heading: string; intro?: string; children?: ReactNode }) {
   return (
-    <main className="flex min-h-svh flex-col items-center bg-parchment-paper px-6 py-12 text-parchment-ink md:py-20">
-      <div className="flex w-full max-w-sm flex-col gap-6">
+    <main className="flex min-h-svh flex-col items-center bg-parchment-paper px-[18px] py-12 text-parchment-ink md:py-20">
+      <div className="flex w-full max-w-[354px] flex-col gap-6">
         <p className="text-[15px] font-semibold text-parchment-accent">Citations Needed</p>
         <h1 className="font-heading text-[42px] leading-tight font-semibold">{heading}</h1>
         {intro ? <p className="text-[14px] text-parchment-muted-ink">{intro}</p> : null}

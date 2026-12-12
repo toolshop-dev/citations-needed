@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import type { FC } from 'react'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { composeStories, setProjectAnnotations } from '@storybook/react'
@@ -47,7 +48,7 @@ const moduleFor = (rel: string) => {
 
 afterEach(() => cleanup())
 
-type ComposedStory = FC & { args: Record<string, unknown>; parameters?: { viewport?: { defaultViewport?: string } } }
+type ComposedStory = FC & { args: Record<string, unknown>; parameters?: { layout?: string; viewport?: { defaultViewport?: string } } }
 
 function storyFor(rel: string, name: string): ComposedStory {
   const composed = composeStories(moduleFor(rel) as Parameters<typeof composeStories>[0]) as unknown as Record<string, ComposedStory>
@@ -313,5 +314,68 @@ describe('six-box fix round 1: ids are unique per instance', () => {
     expect(groups).toHaveLength(2)
     const ids = [...document.querySelectorAll('[id]')].map((el) => el.id)
     expect(new Set(ids).size).toBe(ids.length)
+  })
+})
+
+describe('fix round 2, item 1: wrong and expired codes draw all six boxes in destructive ink', () => {
+  for (const name of ['WrongCode', 'ExpiredCode', 'NetworkOrServiceError']) {
+    for (const variant of [name, `${name}Phone`]) {
+      it(`${variant}: all six boxes have the destructive-ink border`, () => {
+        const Story = storyFor('email-verification-code.stories.tsx', variant)
+        render(<Story />)
+        const boxes = within(screen.getByRole('group', { name: 'Verification code' })).getAllByRole('textbox')
+        expect(boxes).toHaveLength(6)
+        for (const b of boxes) expect(b.className).toContain('border-parchment-destructive-ink')
+      })
+    }
+  }
+})
+
+describe('fix round 2, item 2: the phone column is 354 px and centred', () => {
+  const shell = readFileSync(`${process.cwd()}/src/components/auth/auth-shell.tsx`, 'utf8')
+  it('the content column is 354 px wide, matching the pen 390 frame', () => {
+    expect(shell).toContain('max-w-[354px]')
+  })
+  it('the page padding leaves 18 px each side at 390 px, so the column is centred', () => {
+    expect(shell).toContain('px-[18px]')
+  })
+  for (const [rel, names] of Object.entries(EXPECTED)) {
+    for (const name of names) {
+      it(`${rel} > ${name}Phone uses the fullscreen layout, so the body padding does not shift it`, () => {
+        expect(storyFor(rel, `${name}Phone`).parameters?.layout).toBe('fullscreen')
+      })
+    }
+  }
+})
+
+describe('fix round 2, item 3: the verify button is disabled where the pen draws it pale', () => {
+  const PALE = ['Empty', 'CodeFocused', 'ExpiredCode', 'ResendTooSoon', 'ResendSent', 'Resending']
+  const ENABLED = ['Ready', 'WrongCode', 'NetworkOrServiceError']
+  const submitDisabled = (name: string) => {
+    const Story = storyFor('email-verification-code.stories.tsx', name)
+    const { container, unmount } = render(<Story />)
+    const submit = container.querySelector('button[type="submit"]') as HTMLButtonElement
+    const disabled = submit.disabled
+    unmount()
+    return disabled
+  }
+  for (const name of PALE) {
+    it(`${name}: the verify button is disabled`, () => expect(submitDisabled(name)).toBe(true))
+  }
+  for (const name of ENABLED) {
+    it(`${name}: the verify button is enabled`, () => expect(submitDisabled(name)).toBe(false))
+  }
+})
+
+describe('fix round 2, item 4: the disabled sign-in button renders disabled', () => {
+  it('SignInButtonDisabled renders a disabled button', () => {
+    const Story = storyFor('auth-controls.stories.tsx', 'SignInButtonDisabled')
+    render(<Story />)
+    expect((screen.getByRole('button', { name: 'Sign in' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+  it('the default sign-in button renders enabled', () => {
+    const Story = storyFor('auth-controls.stories.tsx', 'SignInButtonPressed')
+    render(<Story />)
+    expect((screen.getByRole('button', { name: 'Sign in' }) as HTMLButtonElement).disabled).toBe(false)
   })
 })

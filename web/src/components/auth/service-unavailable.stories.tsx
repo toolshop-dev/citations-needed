@@ -13,4 +13,4 @@ type Story = StoryObj<typeof meta>
 
 // Pen states (citations-needed.pen, page Authentication), one export per state and one Phone export each.
 export const SignInServiceUnreachable: Story = { args: { state: 'SignInServiceUnreachable' } }
-export const SignInServiceUnreachablePhone: Story = { args: { state: 'SignInServiceUnreachable' }, decorators: [phoneWidth], parameters: phonePreview }
+export const SignInServiceUnreachablePhone: Story = { args: { state: 'SignInServiceUnreachable' }, decorators: [phoneWidth], parameters: { ...phonePreview, layout: 'fullscreen' } }

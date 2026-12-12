@@ -18,6 +18,17 @@ export type EmailVerificationCodeState =
 const INTRO = 'Enter the six-digit code we sent to your email address.'
 const COUNTDOWN_ID = 'resend-countdown'
 const DIGITS = [1, 2, 3, 4, 5, 6]
+// The pen draws Verify pale (disabled) in these states and accent (enabled) in Ready, WrongCode and
+// NetworkOrServiceError. Submitting is disabled while the request is in flight, as before.
+const VERIFY_DISABLED: EmailVerificationCodeState[] = [
+  'Empty',
+  'CodeFocused',
+  'ExpiredCode',
+  'ResendTooSoon',
+  'ResendSent',
+  'Resending',
+  'Submitting',
+]
 const EMPTY = ['', '', '', '', '', '']
 
 // Six single-digit boxes in one labelled group. A paste fills all six in order, typing a digit moves on to
@@ -134,7 +145,7 @@ export function EmailVerificationCodeScreen({ state }: { state: EmailVerificatio
   const tone =
     state === 'CodeFocused'
       ? 'focused'
-      : state === 'NetworkOrServiceError'
+      : state === 'NetworkOrServiceError' || state === 'WrongCode' || state === 'ExpiredCode'
         ? 'destructive'
         : state === 'Submitting' || state === 'Resending'
           ? 'busy'
@@ -166,7 +177,7 @@ export function EmailVerificationCodeScreen({ state }: { state: EmailVerificatio
             </Button>
           </>
         )}
-        <AuthSubmit disabled={state === 'Submitting'}>Verify</AuthSubmit>
+        <AuthSubmit disabled={VERIFY_DISABLED.includes(state)}>Verify</AuthSubmit>
       </AuthForm>
     </AuthShell>
   )
