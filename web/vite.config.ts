@@ -5,7 +5,8 @@ import { defineConfig, type Plugin } from 'vite'
 
 // The server holds the WorkOS session, so the dev shell asks it: /api/session answers 200 with a valid
 // session and 401 without one. Its Set-Cookie (a refreshed session) is passed on to the browser.
-const SIGN_IN_PATHS = ['/login', '/callback', '/logout']
+// /login is the sign-in page (served by Vite, so no session is needed to see it). /logout is the server's POST.
+const SIGN_IN_PATHS = ['/login', '/logout']
 const serverOrigin = () => `http://localhost:${process.env.PORT ?? 3000}`
 
 // Vite's own middleware runs after this one, so the shell and its modules need a session too.
@@ -59,8 +60,6 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': { target: serverOrigin() },
-      '/login': { target: serverOrigin() },
-      '/callback': { target: serverOrigin() },
       '/logout': { target: serverOrigin() },
     },
   },

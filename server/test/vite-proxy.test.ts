@@ -20,3 +20,37 @@ describe('vite dev server /api proxy', () => {
     expect(await apiProxy()).toMatchObject({ target: 'http://localhost:4010' })
   })
 })
+
+describe('vite dev server sign-in paths', () => {
+  async function viteConfig() {
+    vi.resetModules()
+    return (await import('../../web/vite.config.ts')).default
+  }
+
+  it('proxies /logout to the server, and has no /login or /callback proxy (Vite serves the sign-in page)', async () => {
+    const proxy = (await viteConfig()).server?.proxy as Record<string, unknown>
+    expect(proxy['/logout']).toBeDefined()
+    expect(proxy['/login']).toBeUndefined()
+    expect(proxy['/callback']).toBeUndefined()
+  })
+
+  it('does not put /login behind the dev-shell session check, so the sign-in page is served without a session', async () => {
+    const config = await viteConfig()
+    const plugin = (config.plugins as Array<{ name?: string; configureServer?: (server: unknown) => void }>).find(
+      (p) => p.name === 'dev-shell-auth',
+    )
+    expect(plugin).toBeDefined()
+    let middleware: ((req: unknown, res: unknown, next: () => void) => unknown) | undefined
+    plugin?.configureServer?.({ middlewares: { use: (fn: typeof middleware) => (middleware = fn) } })
+    const fetchSpy = vi.fn(async () => new Response(null, { status: 401 }))
+    vi.stubGlobal('fetch', fetchSpy)
+    try {
+      const next = vi.fn()
+      await middleware?.({ url: '/login' }, { setHeader: vi.fn(), end: vi.fn() }, next)
+      expect(next).toHaveBeenCalledTimes(1)
+      expect(fetchSpy).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})

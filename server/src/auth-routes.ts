@@ -1,6 +1,6 @@
-// The sign-in routes: /login sends the browser to AuthKit, /callback takes the code back and sets the
-// session cookie, POST /api/sign-in takes an email and password for a headless client, and POST /logout
-// ends the session. They are mounted before the session gate.
+// The sign-in routes: POST /api/sign-in takes an email and password (from the web sign-in page, or a headless
+// client) and sets the session cookie, and POST /logout ends the session. GET /login is served by app.ts,
+// as the web shell. They are mounted before the session gate.
 import express, { type Router } from 'express'
 import { clearSessionCookie, readCookie, sessionCookie } from './auth.ts'
 import { errorFields, logger } from './log.ts'
@@ -11,28 +11,6 @@ const jsonBody = express.json()
 
 export function createAuthRouter({ session, secureCookie, appOrigin }: { session: SessionService; secureCookie: boolean; appOrigin: string }): Router {
   const router = express.Router()
-
-  router.get('/login', (_req, res) => {
-    res.redirect(session.loginUrl())
-  })
-
-  router.get('/callback', async (req, res) => {
-    const code = typeof req.query.code === 'string' ? req.query.code : ''
-    if (!code) {
-      res.status(400).type('text/plain').send('missing code')
-      return
-    }
-    try {
-      const { sealedSession } = await session.completeLogin(code)
-      res.appendHeader('Set-Cookie', sessionCookie(sealedSession, secureCookie))
-      res.redirect('/')
-    } catch (error) {
-      // The SDK's message can repeat the code, which is a one-time credential from the URL. Only the
-      // operation and the status and code the SDK gives are logged.
-      logger.error('sign-in failed', { service: 'workos', operation: 'authenticateWithCode', ...errorFields(error) })
-      res.redirect('/login')
-    }
-  })
 
   // The request body is never logged. A refusal is answered with one error word, so the caller cannot tell
   // a wrong email from a wrong password. The SDK's message text is not logged either.

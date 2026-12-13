@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import path from 'node:path'
 import express from 'express'
 import { createOwnerResolver } from './auth.ts'
 import { createAuthRouter } from './auth-routes.ts'
@@ -54,6 +55,13 @@ export function createApp({ session, secureCookie, appOrigin, webDistDir, ping, 
   })
 
   app.use(createAuthRouter({ session, secureCookie, appOrigin }))
+
+  // The sign-in page is the web shell at /login, so it and its static assets are served before the session gate.
+  // index: false keeps the gate in charge of `/`, which still goes to /login without a session.
+  app.get('/login', (_req, res) => {
+    res.sendFile(path.join(webDistDir, 'index.html'))
+  })
+  app.use(express.static(webDistDir, { index: false }))
 
   // The one place a request gets its owner. Without a session, an API request gets 401 and any other
   // request (the app shell included) goes to the sign-in page.

@@ -4,6 +4,7 @@ import path from 'node:path'
 import type { Server } from 'node:http'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createApp } from '../src/app.ts'
+import { loadConfig } from '../src/config.ts'
 import { createSessionService, type UserManagement } from '../src/session.ts'
 import { createUser } from '../src/data/users.ts'
 import { users } from '../src/db/schema.ts'
@@ -13,13 +14,6 @@ import { createTestDb, type TestDb } from './support/pglite.ts'
 function fakeUserManagement(): UserManagement {
   const user = { id: 'wos_alice' }
   const fake = {
-    getAuthorizationUrl: (o: { provider: string; redirectUri: string; clientId: string }) =>
-      `https://auth.example.test/authorize?provider=${o.provider}&client_id=${o.clientId}&redirect_uri=${encodeURIComponent(o.redirectUri)}`,
-    authenticateWithCode: async ({ code }: { code: string }) => {
-      // Shaped like the SDK's error: a status and a code, and a message that repeats the code the caller sent.
-      if (code !== 'good-code') throw Object.assign(new Error(`invalid code ${code}`), { status: 400, code: 'invalid_grant' })
-      return { user, sealedSession: 'sealed-new' }
-    },
     loadSealedSession: ({ sessionData }: { sessionData: string }) => ({
       authenticate: async () =>
         sessionData === 'valid'
@@ -54,7 +48,6 @@ beforeAll(async () => {
   const session = createSessionService({
     userManagement: fakeUserManagement(),
     clientId: 'client_test',
-    redirectUri: 'http://127.0.0.1/callback',
     cookiePassword: 'cookie-password-of-at-least-thirty-two-chars',
   })
   const app = createApp({
@@ -131,35 +124,16 @@ describe('the session gate', () => {
 })
 
 describe('sign-in routes', () => {
-  it('/login sends the browser to AuthKit with the client and the redirect URI, and no sign-up screen', async () => {
+  it('GET /login with no session serves the web shell: 200, the sign-in page, no redirect', async () => {
     const res = await go('/login')
-    expect(res.status).toBe(302)
-    const location = new URL(res.headers.get('location') ?? '')
-    expect(location.origin + location.pathname).toBe('https://auth.example.test/authorize')
-    expect(location.searchParams.get('provider')).toBe('authkit')
-    expect(location.searchParams.get('client_id')).toBe('client_test')
-    expect(location.searchParams.get('redirect_uri')).toBe('http://127.0.0.1/callback')
-    expect(location.searchParams.has('screen_hint')).toBe(false)
+    expect(res.status).toBe(200)
+    expect(res.headers.get('location')).toBeNull()
+    expect(await res.text()).toContain('fixture')
   })
 
-  it('/callback without a code is refused', async () => {
-    expect((await go('/callback')).status).toBe(400)
-  })
-
-  it('/callback with a good code sets an HttpOnly, SameSite=Lax session cookie and goes to the app', async () => {
-    const res = await go('/callback?code=good-code')
-    expect(res.status).toBe(302)
-    expect(res.headers.get('location')).toBe('/')
-    const cookie = res.headers.get('set-cookie') ?? ''
-    expect(cookie).toContain('wos-session=sealed-new')
-    expect(cookie).toMatch(/HttpOnly/)
-    expect(cookie).toMatch(/SameSite=Lax/)
-    expect(cookie).not.toMatch(/Secure/)
-  })
-
-  it('/callback with a bad code goes back to sign-in and sets no cookie', async () => {
-    const res = await go('/callback?code=bad-code')
-    expect(res.headers.get('location')).toBe('/login')
+  it('GET /callback is not a route: 404 for a signed-in browser, and it sets no session cookie', async () => {
+    const res = await go('/callback?code=good-code', { cookie: 'wos-session=valid' })
+    expect(res.status).toBe(404)
     expect(res.headers.get('set-cookie')).toBeNull()
   })
 
@@ -174,32 +148,6 @@ describe('sign-in routes', () => {
     expect(res.status).toBe(302)
     expect(res.headers.get('location')).toMatch(/^https:\/\/auth\.example\.test\/logout/)
     expect(res.headers.get('set-cookie')).toMatch(/wos-session=;.*Max-Age=0/)
-  })
-
-  it('a failing code exchange logs the WorkOS operation, status and code, never the code, and still goes to /login', async () => {
-    const lines: Array<Record<string, unknown>> = []
-    const previousEnv = process.env.NODE_ENV
-    process.env.NODE_ENV = 'production'
-    for (const method of ['log', 'warn', 'error'] as const) {
-      vi.spyOn(console, method).mockImplementation((line: unknown) => {
-        lines.push(JSON.parse(String(line)) as Record<string, unknown>)
-      })
-    }
-    try {
-      const res = await go('/callback?code=code-SECRET-777')
-      expect(res.status).toBe(302)
-      expect(res.headers.get('location')).toBe('/login')
-      expect(lines.find((line) => line.msg === 'sign-in failed')).toMatchObject({
-        service: 'workos',
-        operation: 'authenticateWithCode',
-        status: 400,
-        code: 'invalid_grant',
-      })
-      expect(JSON.stringify(lines)).not.toContain('code-SECRET-777')
-    } finally {
-      process.env.NODE_ENV = previousEnv
-      vi.restoreAllMocks()
-    }
   })
 
   it('a failing sign-out URL logs a warning with the operation, and the browser still goes to /login', async () => {
@@ -228,5 +176,47 @@ describe('sign-in routes', () => {
 
   it('GET /logout is not a route, so a link cannot end a session', async () => {
     expect((await go('/logout', { cookie: 'wos-session=valid' })).status).toBe(404)
+  })
+})
+
+describe('sign-out return and the session service shape', () => {
+  it('POST /logout returns to ${APP_ORIGIN}/login as the WorkOS return URL', async () => {
+    const config = loadConfig({
+      DATABASE_URL: 'postgres://app:not-a-real-password@localhost:5432/app',
+      WORKOS_CLIENT_ID: 'client_test',
+      WORKOS_API_KEY: 'sk_placeholder_key',
+      APP_ORIGIN: 'https://app.example.test',
+      WORKOS_COOKIE_PASSWORD: 'cookie-password-of-at-least-thirty-two-chars',
+    })
+    const session = createSessionService({
+      userManagement: fakeUserManagement(),
+      clientId: config.workos.clientId,
+      cookiePassword: config.workos.cookiePassword,
+    })
+    const app = createApp({ session, secureCookie: config.secureCookie, appOrigin: config.appOrigin, webDistDir, ping: async () => {}, db: ctx.db })
+    const local = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s))
+    })
+    try {
+      const { port } = local.address() as { port: number }
+      const res = await fetch(`http://127.0.0.1:${port}/logout`, {
+        method: 'POST',
+        redirect: 'manual',
+        headers: { Cookie: 'wos-session=valid' },
+      })
+      const location = new URL(res.headers.get('location') ?? '')
+      expect(location.searchParams.get('return_to')).toBe('https://app.example.test/login')
+    } finally {
+      await new Promise<void>((resolve) => local.close(() => resolve()))
+    }
+  })
+
+  it('the session service has only the headless sign-in, the session check and the logout URL', () => {
+    const session = createSessionService({
+      userManagement: fakeUserManagement(),
+      clientId: 'client_test',
+      cookiePassword: 'cookie-password-of-at-least-thirty-two-chars',
+    })
+    expect(Object.keys(session).sort()).toEqual(['check', 'logoutUrl', 'signIn'])
   })
 })
