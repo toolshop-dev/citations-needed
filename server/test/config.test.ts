@@ -66,6 +66,17 @@ describe('loadConfig', () => {
     expect(loadConfig({ ...complete, APP_ORIGIN: 'https://app.example.test/' }).appOrigin).toBe('https://app.example.test')
   })
 
+  it.each(['localhost:5173', 'javascript:alert(1)', 'mailto:a@b.c'])('refuses APP_ORIGIN %s, which is not an http or https origin, and names APP_ORIGIN without its value', (value) => {
+    let message = ''
+    try {
+      loadConfig({ ...complete, APP_ORIGIN: value })
+    } catch (error) {
+      message = String(error)
+    }
+    expect(message).toContain('APP_ORIGIN')
+    expect(message).not.toContain(value)
+  })
+
   it('defaults PORT to 3000', () => {
     expect(loadConfig(complete).port).toBe(3000)
   })
