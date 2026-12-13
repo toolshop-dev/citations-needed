@@ -28,13 +28,21 @@ describe('criterion 1: ui/dropdown-menu exports', () => {
 
 afterEach(() => cleanup())
 
-// criterion 2: one destination list, Arguments and Bookmarks (pen App header and phone menu; Settings sits in the Account menu)
+// criterion 2: one destination list shared by the desktop nav and the phone menu.
+// The pen's header lists only Arguments and Bookmarks; the user chose to keep a Settings nav link (fix round 2, item A).
 describe('criterion 2: AppHeader destinations', () => {
-  it('lists Arguments and Bookmarks, in that order, with labels and hrefs', () => {
+  it('lists Arguments, Bookmarks and Settings, in that order, with labels and hrefs', () => {
     expect(NAV_DESTINATIONS.map((d) => [d.label, d.href])).toEqual([
       ['Arguments', '/arguments'],
       ['Bookmarks', '/bookmarks'],
+      ['Settings', '/settings'],
     ])
+  })
+
+  it('keeps a Settings nav link in the header nav, pointing at the settings page', () => {
+    render(<AppHeader variant="desktop" bookmarkCount={0} />)
+    const settings = screen.getByRole('link', { name: 'Settings' })
+    expect(settings.getAttribute('href')).toBe('/settings')
   })
 })
 
@@ -48,7 +56,6 @@ describe('criterion 3: desktop header', () => {
     expect(bookmarks.textContent).toContain('4')
     expect(bookmarks.getAttribute('aria-current')).toBe('page')
     expect(screen.getByRole('link', { name: 'Arguments' }).getAttribute('aria-current')).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull()
   })
 
   it('links the product name to Arguments', () => {
@@ -148,8 +155,9 @@ describe('criterion 4: phone header menu', () => {
     expect(items.map((i) => [i.textContent?.trim(), i.getAttribute('href')])).toEqual([
       ['Arguments', '/arguments'],
       ['Bookmarks', '/bookmarks'],
+      ['Settings', '/settings'],
     ])
-    expect(within(screen.getByRole('menu')).getAllByRole('menuitem')).toHaveLength(2)
+    expect(within(screen.getByRole('menu')).getAllByRole('menuitem')).toHaveLength(3)
   })
 })
 

@@ -18,7 +18,7 @@ export function App() {
   if (route.name === "design") return <DesignSystemPage />
 
   const current: NavDestinationId | undefined =
-    route.name === "bookmarks" ? "bookmarks" : route.name === "work" || route.name === "not-found" || route.name === "settings" ? undefined : "arguments"
+    route.name === "bookmarks" ? "bookmarks" : route.name === "settings" ? "settings" : route.name === "work" || route.name === "not-found" ? undefined : "arguments"
 
   return (
     <div className="min-h-dvh bg-parchment-sheet text-parchment-ink">

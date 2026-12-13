@@ -11,6 +11,8 @@ import { cn } from "@/lib/utils"
 export const NAV_DESTINATIONS = [
   { id: "arguments", label: "Arguments", href: "/arguments" },
   { id: "bookmarks", label: "Bookmarks", href: "/bookmarks" },
+  // Not in the pen's header (Arguments and Bookmarks only); kept by the user's decision in fix round 2.
+  { id: "settings", label: "Settings", href: "/settings" },
 ] as const
 
 export type NavDestinationId = (typeof NAV_DESTINATIONS)[number]["id"]
