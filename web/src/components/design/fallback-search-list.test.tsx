@@ -15,3 +15,22 @@ describe('criterion 17: fallback search links', () => {
     expect(second.getAttribute('href')).toBe('https://www.google.com/search?q=ferry%20%26%20electrification')
   })
 })
+
+describe('criterion H: fallback list type, arrow and heading', () => {
+  it('no extra heading renders above the links', () => {
+    render(<FallbackSearchList queries={['ferry emissions cut']} />)
+    expect(screen.queryByRole('heading')).toBeNull()
+    expect(screen.queryByText('Try these searches by hand')).toBeNull()
+  })
+
+  it('each link is 12 px semibold accent and ends with an aria-hidden arrow outside its name', () => {
+    render(<FallbackSearchList queries={['ferry emissions cut']} />)
+    const link = screen.getByRole('link', { name: 'ferry emissions cut' })
+    expect(link.className).toContain('text-[12px]')
+    expect(link.className).toContain('font-semibold')
+    expect(link.className).toContain('text-parchment-accent')
+    const arrow = link.querySelector('[aria-hidden="true"]') as HTMLElement
+    expect(arrow.textContent).toContain('↗')
+    expect(link.lastElementChild).toBe(arrow)
+  })
+})

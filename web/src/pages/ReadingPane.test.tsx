@@ -192,7 +192,7 @@ describe("criterion 14: result card and fallback list", () => {
     fireEvent.click(findReadingOn("Tea is calming."))
     const pane = await paneOf()
     expect(await within(pane).findByText("Few strong matches. Try these by hand.")).toBeTruthy()
-    expect(within(pane).getByText("Try these searches by hand")).toBeTruthy()
+    expect(within(pane).queryByText("Try these searches by hand")).toBeNull()
     expect(within(pane).getByRole("link", { name: "caffeine attention trial" })).toBeTruthy()
   })
 
@@ -253,7 +253,7 @@ describe("AC17: reading pane at phone width", () => {
     delete (window as { matchMedia?: unknown }).matchMedia
   })
 
-  it("opens full screen, and closes from its Back to claims action", async () => {
+  it("opens full screen, and closes from its × Close action", async () => {
     window.matchMedia = ((query: string) => ({
       matches: /max-width:\s*767px/.test(query),
       media: query,
@@ -269,7 +269,7 @@ describe("AC17: reading pane at phone width", () => {
     fireEvent.click(findReadingOn("Dose matters."))
     const dialog = await screen.findByRole("dialog")
     expect(dialog.className).toContain("inset-0")
-    fireEvent.click(within(dialog).getByRole("button", { name: "← Back to claims" }))
+    fireEvent.click(within(dialog).getByRole("button", { name: "× Close" }))
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   })
 })

@@ -6,17 +6,16 @@ import { phonePreview } from '@/stories/phone-width'
 const meta = {
   title: 'Design/ReadingToolbar',
   component: ReadingToolbar,
-  args: { onSearchAgain: fn(), onSearchAgainWithoutCache: fn(), onClose: fn() },
+  args: { onClose: fn() },
 } satisfies Meta<typeof ReadingToolbar>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
-// Phone width: the dialog presentation, whose close control is "← Back to claims", at 390 px.
+// Phone width: the close control in the phone header, "× Close", at 390 px.
 export const Phone: Story = {
   parameters: phonePreview,
-  args: { presentation: 'dialog' },
   decorators: [
     (Story) => (
       <div style={{ width: 390 }}>

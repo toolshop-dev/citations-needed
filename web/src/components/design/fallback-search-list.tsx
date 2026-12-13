@@ -4,18 +4,18 @@ type FallbackSearchListProps = {
 
 export function FallbackSearchList({ queries }: FallbackSearchListProps) {
   return (
-    <section className="flex flex-col gap-2 text-[13px]">
-      <h3 className="font-semibold text-parchment-ink">Try these searches by hand</h3>
+    <section className="flex flex-col gap-2">
       <ul className="flex list-disc flex-col gap-1 pl-5">
         {queries.map((query) => (
           <li key={query}>
             <a
-              className="text-parchment-accent underline underline-offset-2"
+              className="text-[12px] font-semibold text-parchment-accent"
               href={`https://www.google.com/search?q=${encodeURIComponent(query)}`}
               target="_blank"
               rel="noopener noreferrer"
             >
               {query}
+              <span aria-hidden="true"> ↗</span>
             </a>
           </li>
         ))}

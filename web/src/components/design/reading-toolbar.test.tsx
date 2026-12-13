@@ -5,16 +5,9 @@ import { ReadingToolbar } from '@/components/design/reading-toolbar'
 afterEach(() => cleanup())
 
 describe('criterion 11: toolbar actions', () => {
-  it('"Search again" is a button that calls onSearchAgain', () => {
-    const onSearchAgain = vi.fn()
-    render(<ReadingToolbar onSearchAgain={onSearchAgain} onSearchAgainWithoutCache={vi.fn()} onClose={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Search again' }))
-    expect(onSearchAgain).toHaveBeenCalledTimes(1)
-  })
-
   it('"× Close" is a text control that calls onClose', () => {
     const onClose = vi.fn()
-    render(<ReadingToolbar onSearchAgain={vi.fn()} onSearchAgainWithoutCache={vi.fn()} onClose={onClose} />)
+    render(<ReadingToolbar onClose={onClose} />)
     const close = screen.getByRole('button', { name: '× Close' })
     expect(close.textContent).toBe('× Close')
     expect(close.className).toContain('text-[13px]')

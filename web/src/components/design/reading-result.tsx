@@ -53,13 +53,13 @@ export function ReadingResultCard(props: ReadingResultCardProps) {
           title
         )}
       </h3>
-      <p className="text-[12px] text-parchment-muted-ink">{metadataLine(props)}</p>
+      <p className="text-[11px] text-parchment-muted-ink">{metadataLine(props)}</p>
       <p className="text-[13px] text-parchment-ink">{reason}</p>
       <p className={openAccess ? "text-[12px] text-parchment-positive-ink" : "text-[12px] text-parchment-muted-ink"}>
         {openAccess ? "Open access (follow the link to the free copy)" : "Publisher page (check your access)"}
       </p>
       {alsoSurfacedFor.length > 0 ? (
-        <p className="text-[12px] text-parchment-muted-ink">{alsoSurfacedLine(alsoSurfacedFor)}</p>
+        <p className="text-[12px] font-semibold text-parchment-accent">{alsoSurfacedLine(alsoSurfacedFor)}</p>
       ) : null}
       {saved ? <p className="text-xs text-parchment-muted-ink">Reading saved</p> : null}
       <div>
