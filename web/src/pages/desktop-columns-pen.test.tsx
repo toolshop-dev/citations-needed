@@ -87,6 +87,13 @@ describe("pen: each desktop content column has its frame's width, centred, with 
     )
   })
 
+  it("Settings · Desktop: column 860", async () => {
+    renderPage("#/settings")
+    await screen.findByRole("heading", { name: "Settings" })
+    expect(classTokens(pageRoot())).toEqual(
+      expect.arrayContaining(["md:mx-auto", "md:w-[860px]", "md:max-w-[calc(100%-80px)]"]),
+    )
+  })
 
 
 })
