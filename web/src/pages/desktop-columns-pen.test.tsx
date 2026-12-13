@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { cleanup, render, screen } from "@testing-library/react"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { App } from "@/App"
+import { ReadingWorkspace } from "@/components/design/reading-pane"
 import { BOOKMARK_ROWS } from "@/test/api-fixtures"
 import { json, stubApi } from "@/test/fake-api"
 
@@ -95,5 +96,26 @@ describe("pen: each desktop content column has its frame's width, centred, with 
     )
   })
 
+  it("Argument · found · Desktop with the pane closed: column 882, no inset inside the column", async () => {
+    renderPage("#/arguments/7")
+    await screen.findByRole("region", { name: "Claims" })
+    expect(classTokens(pageRoot())).toEqual(
+      expect.arrayContaining(["md:mx-auto", "md:w-[882px]", "md:max-w-[calc(100%-80px)]"]),
+    )
+    const workspace = document.querySelector('[data-slot="claim-workspace"]') as HTMLElement
+    expect(classTokens(workspace)).toContain("md:px-0")
+  })
 
+})
+
+describe("pen: the split keeps the claim workspace at the sides and the 448 px pane", () => {
+  it("with the pane open the claim workspace keeps its 32 px sides and no column cap is needed", () => {
+    const { container } = render(
+      <ReadingWorkspace paneOpen presentation="inline" tree={<div>claims</div>} pane={<aside aria-label="Reading">pane</aside>} />,
+    )
+    const workspace = container.querySelector('[data-slot="claim-workspace"]') as HTMLElement
+    expect(classTokens(workspace)).toEqual(expect.arrayContaining(["px-8", "pt-6", "pb-10", "gap-[15px]"]))
+    expect(classTokens(workspace)).not.toContain("md:px-0")
+    expect(container.querySelector("aside[aria-label='Reading']")?.parentElement?.className).toContain("w-[448px]")
+  })
 })

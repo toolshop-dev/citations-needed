@@ -281,7 +281,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
   )
 
   return (
-    <article className="flex flex-col gap-6 pt-6 max-md:pt-5">
+    <article className={pane ? "flex flex-col gap-6 pt-6 max-md:pt-5" : "flex flex-col gap-6 pt-6 max-md:pt-5 md:mx-auto md:w-[882px] md:max-w-[calc(100%-80px)]"}>
       <ReadingWorkspace
         paneOpen={pane !== null}
         presentation={presentation}

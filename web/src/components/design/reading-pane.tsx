@@ -201,7 +201,7 @@ export function ReadingWorkspace({ tree, pane, paneOpen, presentation = "inline"
   const inline = presentation === "inline"
   return (
     <div className="flex items-stretch">
-      <div data-slot="claim-workspace" className={cn("flex min-w-0 flex-1 flex-col", inline ? "gap-[15px] px-8 pt-6 pb-10" : "gap-4")}>{tree}</div>
+      <div data-slot="claim-workspace" className={cn("flex min-w-0 flex-1 flex-col", inline ? (paneOpen ? "gap-[15px] px-8 pt-6 pb-10" : "gap-[15px] px-8 pt-6 pb-10 md:px-0") : "gap-4")}>{tree}</div>
       {paneOpen && inline ? (
         <div className="w-[448px] shrink-0 border-l border-parchment-rule">{pane}</div>
       ) : null}
