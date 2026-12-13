@@ -18,7 +18,7 @@ describe('pen: argument composer copy', () => {
     const box = container.querySelector('[data-slot="argument-composer"]')!
     expect(box.contains(helper)).toBe(false)
     expect(box.compareDocumentPosition(helper) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(helper.className).toContain('text-[13px]')
+    expect(helper.className).toContain('text-[14px]')
     expect(helper.className).toContain('text-parchment-muted-ink')
   })
 
