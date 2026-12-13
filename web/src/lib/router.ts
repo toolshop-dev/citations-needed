@@ -9,6 +9,7 @@ export type Route =
   | { name: "work"; id: string }
   | { name: "settings" }
   | { name: "design" }
+  | { name: "signed-out" }
   | { name: "not-found" }
 
 // Reads "#/arguments/7?structure=1" and "#/arguments/7?claim=12" style hashes. The query is only used by the argument view.
@@ -33,6 +34,7 @@ export function parseRoute(hash: string): Route {
   if (head === "works" && parts.length === 2) return { name: "work", id }
   if (head === "settings" && parts.length === 1) return { name: "settings" }
   if (head === "design" && parts.length === 1) return { name: "design" }
+  if (head === "signed-out" && parts.length === 1) return { name: "signed-out" }
   return { name: "not-found" }
 }
 

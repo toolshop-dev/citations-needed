@@ -135,3 +135,55 @@ describe("malformed hashes", () => {
     expect(await screen.findByText("This page does not exist.")).toBeTruthy()
   })
 })
+
+describe("AC5 and AC17: sign-out and the signed-out screen", () => {
+  it("#/signed-out renders the Signed out screen without the app header", async () => {
+    renderAt("#/signed-out")
+    expect(await screen.findByRole("heading", { name: "Signed out" })).toBeTruthy()
+    expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Account menu" })).toBeNull()
+  })
+
+  it("Sign out posts to /logout, then lands on the Signed out screen", async () => {
+    const routes: Routes = {
+      ...baseRoutes,
+      "POST /logout": () => new Response(null, { status: 302 }),
+    }
+    renderAt("#/arguments", routes)
+    const fetchMock = vi.mocked(fetch)
+    await screen.findByRole("heading", { name: "Arguments" })
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Sign out/ }))
+
+    expect(await screen.findByRole("heading", { name: "Signed out" })).toBeTruthy()
+    expect(fetchMock.mock.calls.map((c) => String(c[0]))).toContain("/logout")
+    expect(window.location.hash).toBe("#/signed-out")
+  })
+
+  it("when sign-out fails, the user stays where they are and no Signed out screen appears", async () => {
+    const routes: Routes = {
+      ...baseRoutes,
+      "POST /logout": () => {
+        throw new TypeError("Failed to fetch")
+      },
+    }
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
+    renderAt("#/arguments", routes)
+    await screen.findByRole("heading", { name: "Arguments" })
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Sign out/ }))
+
+    await vi.waitFor(() => expect(screen.queryByRole("menu")).toBeNull())
+    expect(window.location.hash).toBe("#/arguments")
+    expect(screen.queryByRole("heading", { name: "Signed out" })).toBeNull()
+    spy.mockRestore()
+  })
+
+  it("Model settings in the account menu goes to #/settings", async () => {
+    renderAt("#/arguments")
+    await screen.findByRole("heading", { name: "Arguments" })
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Model settings/ }))
+    await vi.waitFor(() => expect(window.location.hash).toBe("#/settings"))
+  })
+})

@@ -283,3 +283,10 @@ export const getSettings = () => call<SettingsResponse>("GET", "/api/settings")
 
 export const saveStageChoice = (stage: Stage, choice: StageChoice) =>
   call<StageChoice>("PUT", `/api/settings/${stage}`, { body: choice })
+
+// Ends the session with the server's POST /logout (not under /api, and no JSON). The server answers with a redirect
+// (to WorkOS end-session, or /login). redirect "manual" hands back an opaque redirect, which counts as success here:
+// only a network failure rejects.
+export async function signOut(): Promise<void> {
+  await fetch("/logout", { method: "POST", redirect: "manual" })
+}

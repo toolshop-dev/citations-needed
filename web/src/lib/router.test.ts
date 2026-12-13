@@ -31,3 +31,9 @@ describe("AC10: routes", () => {
     expect(parseRoute("#/settings/extra")).toEqual({ name: "not-found" })
   })
 })
+
+describe("AC17: the signed-out route", () => {
+  it("parses #/signed-out to the signed-out route", () => {
+    expect(parseRoute("#/signed-out")).toEqual({ name: "signed-out" })
+  })
+})
