@@ -148,9 +148,11 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
     let timer: ReturnType<typeof setTimeout> | undefined
     const controller = new AbortController()
     const poll = async () => {
+      // The search this request belongs to. A reply from an earlier search (Search again starts a new one) is ignored.
+      const search = latest.current
       try {
         const { stage } = await getReadingProgress(searchingClaimId, controller.signal)
-        if (!stopped && stage) {
+        if (!stopped && stage && search === latest.current) {
           setPane((current) => (current?.status === "searching" && current.claimId === searchingClaimId ? { ...current, stage } : current))
         }
       } catch {
@@ -277,7 +279,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
     <ClaimTree
       claims={claims}
       selectedClaimId={pane?.claimId ?? null}
-      searchingClaimId={pane?.status === "searching" || pane?.status === "loading" ? pane.claimId : null}
+      searchingClaimId={pane?.status === "searching" ? pane.claimId : null}
       onFindReading={openReading}
     />
   ) : null
