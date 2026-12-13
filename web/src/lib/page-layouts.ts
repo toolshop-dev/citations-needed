@@ -84,6 +84,16 @@ export const pageLayouts = {
     gap: { phone: 20, desktop: 20 },
     penFrames: ["Settings · Desktop (P0QAMy)", "Settings · Phone (cmY77)"],
   },
+  // Full-width text pages (the not-found paragraph, the work article). No pen frame: the side cap is the 40 px the
+  // fixed columns use, and the top and gap match the work page's pt-6 and gap-6.
+  textPage: {
+    kind: "column",
+    width: null,
+    sideCap: 40,
+    top: { phone: 24, desktop: 24 },
+    gap: { phone: 24, desktop: 24 },
+    penFrames: [],
+  },
   argumentWithPaneClosed: {
     kind: "column",
     width: 882,
@@ -172,10 +182,9 @@ function columnClasses(l: PageLayout): string {
     if (l.top.phone !== l.top.desktop) out.push(`max-md:${spacing("pt", l.top.phone)}`)
   }
   if (l.gap.phone !== l.gap.desktop) out.push(`max-md:${spacing("gap", l.gap.phone)}`)
-  if (l.width !== null) {
-    out.push("md:mx-auto", `md:w-[${l.width}px]`)
-    if (l.sideCap !== null) out.push(`md:max-w-[calc(100%-${2 * l.sideCap}px)]`)
-  }
+  if (l.width !== null || l.sideCap !== null) out.push("md:mx-auto")
+  if (l.width !== null) out.push(`md:w-[${l.width}px]`)
+  if (l.sideCap !== null) out.push(`md:max-w-[calc(100%-${2 * l.sideCap}px)]`)
   return out.join(" ")
 }
 

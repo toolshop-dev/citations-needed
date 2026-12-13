@@ -42,7 +42,7 @@ export function App() {
         ) : null}
         {route.name === "work" ? <WorkPage key={route.id} id={route.id} /> : null}
         {route.name === "settings" ? <SettingsPage /> : null}
-        {route.name === "not-found" ? <p className="pt-6 text-sm text-parchment-muted-ink">This page does not exist.</p> : null}
+        {route.name === "not-found" ? <p className={`${layoutClasses("textPage")} text-sm text-parchment-muted-ink`}>This page does not exist.</p> : null}
       </main>
     </div>
   )

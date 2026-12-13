@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { type WorkDetail, getWork } from "@/lib/api"
+import { layoutClasses } from "@/lib/page-layouts"
 import { hashHref } from "@/lib/router"
 
 type View = { kind: "loading" } | { kind: "error" } | { kind: "ready"; work: WorkDetail }
@@ -25,7 +26,7 @@ export function WorkPage({ id }: { id: string }) {
 
   const { work } = view
   return (
-    <article className="flex min-w-0 flex-col gap-6 pt-6 text-parchment-accent">
+    <article className={`${layoutClasses("textPage")} min-w-0 text-parchment-accent`}>
       <header className="flex flex-col gap-1">
         <h1 className="font-heading text-[38px] text-parchment-ink md:text-[48px]">{work.title}</h1>
         {work.doi ? <p className="text-xs text-parchment-muted-ink">{work.doi}</p> : null}
