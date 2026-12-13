@@ -13,7 +13,7 @@ export function ArgumentsPage() {
   const list = useRequest((signal) => listArguments(signal), [])
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex flex-col gap-4 pt-6 max-md:pt-[28px] max-md:gap-[22px]">
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-col gap-1">
           <p className="text-[11px] font-bold uppercase tracking-wide text-parchment-accent">WORKSPACE</p>

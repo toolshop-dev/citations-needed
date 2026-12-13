@@ -23,7 +23,7 @@ export function App() {
   return (
     <div className="min-h-dvh bg-parchment-sheet text-parchment-ink">
       <AppHeader variant={phone ? "phone" : "desktop"} bookmarkCount={bookmarks.items.length} current={current} toHref={hashHref} />
-      <main className="mx-auto flex box-content max-w-[1240px] flex-col gap-6 px-5 pt-6 pb-9">
+      <main className="mx-auto flex box-content max-w-[1240px] flex-col gap-6 px-5 pb-9">
         {route.name === "arguments" ? <ArgumentsPage /> : null}
         {route.name === "new-argument" ? <NewArgumentPage /> : null}
         {route.name === "argument" ? (
@@ -41,7 +41,7 @@ export function App() {
         ) : null}
         {route.name === "work" ? <WorkPage key={route.id} id={route.id} /> : null}
         {route.name === "settings" ? <SettingsPage /> : null}
-        {route.name === "not-found" ? <p className="text-sm text-parchment-muted-ink">This page does not exist.</p> : null}
+        {route.name === "not-found" ? <p className="pt-6 text-sm text-parchment-muted-ink">This page does not exist.</p> : null}
       </main>
     </div>
   )
