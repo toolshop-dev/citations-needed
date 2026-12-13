@@ -1,0 +1,65 @@
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import type { Server } from 'node:http'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { createApp, RESET_PAGE_PATHS } from '../src/app.ts'
+import { createSessionService, type UserManagement } from '../src/session.ts'
+import { createTestDb, type TestDb } from './support/pglite.ts'
+
+// The reset pages are reached before any session exists: a user who has forgotten the password has no cookie.
+const webDistDir = mkdtempSync(path.join(tmpdir(), 'cn-reset-'))
+writeFileSync(path.join(webDistDir, 'index.html'), '<!doctype html><title>reset-shell-fixture</title>')
+
+let ctx: TestDb
+let server: Server
+let base: string
+
+beforeAll(async () => {
+  ctx = await createTestDb()
+  const session = createSessionService({
+    userManagement: { getAuthorizationUrl: () => 'https://auth.example.test/authorize' } as unknown as UserManagement,
+    clientId: 'client_test',
+    redirectUri: 'http://127.0.0.1/callback',
+    cookiePassword: 'cookie-password-of-at-least-thirty-two-chars',
+  })
+  const app = createApp({
+    session,
+    secureCookie: false,
+    appOrigin: 'http://127.0.0.1',
+    webDistDir,
+    ping: async () => {},
+    db: ctx.db,
+  })
+  server = await new Promise<Server>((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s))
+  })
+  const { port } = server.address() as { port: number }
+  base = `http://127.0.0.1:${port}`
+})
+
+afterAll(async () => {
+  await new Promise<void>((resolve) => server.close(() => resolve()))
+  await ctx.client.close()
+})
+
+describe('the reset pages are served without a session (gate list)', () => {
+  it('pins the three reset paths', () => {
+    expect([...RESET_PAGE_PATHS]).toEqual(['/forgot-password', '/check-your-email', '/set-password'])
+  })
+
+  for (const pathname of ['/forgot-password', '/check-your-email', '/set-password', '/set-password?token=tok_abc']) {
+    it(`${pathname} answers the app shell with no cookie, not a redirect to /login`, async () => {
+      const res = await fetch(`${base}${pathname}`, { redirect: 'manual' })
+      expect(res.status).toBe(200)
+      expect(res.headers.get('location')).toBeNull()
+      expect(await res.text()).toContain('reset-shell-fixture')
+    })
+  }
+
+  it('other pages still go to sign-in without a session', async () => {
+    const res = await fetch(`${base}/bookmarks`, { redirect: 'manual' })
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('/login')
+  })
+})

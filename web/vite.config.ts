@@ -6,6 +6,9 @@ import { defineConfig, type Plugin } from 'vite'
 // The server holds the WorkOS session, so the dev shell asks it: /api/session answers 200 with a valid
 // session and 401 without one. Its Set-Cookie (a refreshed session) is passed on to the browser.
 const SIGN_IN_PATHS = ['/login', '/callback', '/logout']
+// The reset pages are reached with no session. The server serves them before its session gate too (server/src/app.ts).
+const RESET_PAGE_PATHS = ['/forgot-password', '/check-your-email', '/set-password']
+export const PUBLIC_PAGE_PATHS: readonly string[] = [...SIGN_IN_PATHS, ...RESET_PAGE_PATHS]
 const serverOrigin = () => `http://localhost:${process.env.PORT ?? 3000}`
 
 // Vite's own middleware runs after this one, so the shell and its modules need a session too.
@@ -15,7 +18,7 @@ const devShellAuth: Plugin = {
     const origin = serverOrigin()
     server.middlewares.use(async (req, res, next) => {
       const pathname = (req.url ?? '/').split('?')[0]
-      if (SIGN_IN_PATHS.includes(pathname)) return next()
+      if (PUBLIC_PAGE_PATHS.includes(pathname)) return next()
 
       let upstream: Response
       try {

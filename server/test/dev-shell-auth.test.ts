@@ -98,4 +98,20 @@ describe('dev shell session gate', () => {
     expect(res.status).toBe(200)
     expect(res.headers.get('set-cookie')).toContain('wos-session=refreshed')
   })
+
+  it('lets the reset pages through to Vite with no session', async () => {
+    for (const pathname of ['/forgot-password', '/check-your-email', '/set-password?token=tok_abc']) {
+      const res = await get(pathname)
+      expect(res.status, pathname).toBe(200)
+      expect(await res.text(), pathname).toBe('vite')
+    }
+  })
+
+  it('pins the dev shell public list to the server gate list: the same three reset paths', async () => {
+    const { PUBLIC_PAGE_PATHS } = await import('../../web/vite.config.ts')
+    const { RESET_PAGE_PATHS } = await import('../src/app.ts')
+    expect([...PUBLIC_PAGE_PATHS]).toEqual(expect.arrayContaining([...RESET_PAGE_PATHS]))
+    expect([...PUBLIC_PAGE_PATHS]).toEqual(expect.arrayContaining(['/login', '/callback', '/logout']))
+    expect(PUBLIC_PAGE_PATHS.filter((p) => (RESET_PAGE_PATHS as readonly string[]).includes(p)).sort()).toEqual([...RESET_PAGE_PATHS].sort())
+  })
 })
