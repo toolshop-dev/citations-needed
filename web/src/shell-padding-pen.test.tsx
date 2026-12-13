@@ -29,7 +29,7 @@ describe("pen: shell padding (phone content area)", () => {
       </TooltipProvider>,
     )
     const tokens = classTokens(document.querySelector("main") as HTMLElement)
-    expect(tokens).toEqual(expect.arrayContaining(["px-5", "pb-9"]))
+    expect(tokens).toEqual(expect.arrayContaining(["max-md:px-5", "pb-9"]))
     expect(tokens).not.toContain("px-4")
   })
 })
