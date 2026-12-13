@@ -25,6 +25,14 @@ function pick(combobox: HTMLElement, option: string) {
   fireEvent.click(item)
 }
 
+describe("settings page heading", () => {
+  it("renders the h1 as Model settings", async () => {
+    stubApi({ "GET /api/settings": () => json(SETTINGS) })
+    render(<SettingsPage />)
+    expect(screen.getByRole("heading", { level: 1, name: "Model settings" })).toBeTruthy()
+  })
+})
+
 describe("AC11: settings page", () => {
   it("shows three stage rows, each with a Model and an Effort control", async () => {
     stubApi({ "GET /api/settings": () => json(SETTINGS) })

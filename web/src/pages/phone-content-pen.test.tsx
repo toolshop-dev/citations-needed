@@ -93,7 +93,7 @@ describe("pen: each page sets its own phone top padding and gap", () => {
 
   it("Settings · Phone: top 24 (the desktop top), gap 20", async () => {
     renderPage("#/settings")
-    await screen.findByRole("heading", { name: "Settings" })
+    await screen.findByRole("heading", { name: "Model settings" })
     const root = pageRoot()
     expect(classTokens(root)).toEqual(expect.arrayContaining(["pt-6", "gap-5"]))
     expect(classTokens(root)).not.toContain("max-md:pt-[28px]")
