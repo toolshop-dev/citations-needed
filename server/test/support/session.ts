@@ -10,6 +10,10 @@ export function fakeSession(): SessionService {
       if (code !== 'good-code') throw new Error('bad code')
       return { user: { workosUserId: 'wos_alice' }, sealedSession: 'alice' }
     },
+    signIn: async (email, password) => {
+      if (password !== 'good-password') throw new Error('bad password')
+      return { user: { workosUserId: 'wos_alice' }, sealedSession: 'alice' }
+    },
     check: async (sealed) => {
       if (!sealed || !['alice', 'bob'].includes(sealed)) return undefined
       return { user: { workosUserId: `wos_${sealed}` } }
