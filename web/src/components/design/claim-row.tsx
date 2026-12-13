@@ -35,7 +35,7 @@ export function ClaimRow({
       data-claim-id={claimId}
       data-state={state}
       className={cn(
-        "flex flex-col gap-2 rounded-[var(--radius)] border border-border bg-card px-4 py-3",
+        "flex flex-col gap-[7px] rounded-[var(--radius)] border border-border bg-card p-3",
         // Pen (Claim row / selected): a 3px accent left edge and a 1px accent bottom edge, nothing else.
         state === "selected" && "border-t-0 border-r-0 border-b-parchment-accent border-l-[3px] border-l-parchment-accent bg-parchment-active-wash",
         className,

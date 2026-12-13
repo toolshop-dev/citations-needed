@@ -8,6 +8,7 @@ import { CatalogueHint } from "@/components/design/catalogue-hint"
 import type { ReadingStages } from "@/lib/api"
 import { sourceText } from "@/lib/format"
 import { SHOW_DEBUG_SOURCES } from "@/lib/debug"
+import { cn } from "@/lib/utils"
 
 export type ReadingPaneState =
   | { kind: "searching"; step: string }
@@ -88,7 +89,13 @@ function PaneBody({
 }: ReadingPaneProps) {
   const note = state.kind === "ready" ? thinResultNote(results, noRecords) : null
   return (
-    <div className="flex flex-col gap-3 p-4">
+    <div
+      className={cn(
+        "flex flex-col",
+        // Pen (Reading pane): padding [24,24,36,24] and a 14 px gap on the inline pane; the dialog keeps its own spacing.
+        presentation === "inline" ? "gap-[14px] px-6 pt-6 pb-9" : "gap-3 p-4",
+      )}
+    >
       <header className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-2">
           <p className="text-[11px] font-bold uppercase tracking-wide text-parchment-accent">READING</p>
@@ -194,9 +201,9 @@ export function ReadingWorkspace({ tree, pane, paneOpen, presentation = "inline"
   const inline = presentation === "inline"
   return (
     <div className="flex items-stretch">
-      <div className="min-w-0 flex-1">{tree}</div>
+      <div className={cn("min-w-0 flex-1", paneOpen && inline && "pr-8")}>{tree}</div>
       {paneOpen && inline ? (
-        <div className="w-[448px] max-w-[45%] shrink-0 border-l border-parchment-rule">{pane}</div>
+        <div className="w-[448px] shrink-0 border-l border-parchment-rule">{pane}</div>
       ) : null}
       {paneOpen && !inline ? pane : null}
     </div>
