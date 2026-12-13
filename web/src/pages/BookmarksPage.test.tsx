@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { BookmarksPage } from "@/pages/BookmarksPage"
 import { BOOKMARK_ROWS } from "@/test/api-fixtures"
 import { json, stubApi } from "@/test/fake-api"
@@ -30,7 +30,7 @@ describe("criterion 15: bookmarks view", () => {
     expect(within(detail).getByText("Bookmarked for:")).toBeTruthy()
     expect(within(detail).getByText("Caffeine blocks adenosine.")).toBeTruthy()
     expect(within(detail).getByText("Open access (follow the link to the free copy)")).toBeTruthy()
-    expect(within(detail).getByText("Show abstract")).toBeTruthy()
+    expect(within(detail).getByRole("button", { name: "⌄ Show full abstract" }).textContent).toBe("⌄  Show full abstract")
   })
 
   it("selecting a row navigates to its detail", () => {
@@ -161,8 +161,8 @@ describe("AC12: bookmark detail actions", () => {
     stubApi({ "GET /api/bookmarks/:id": () => json(DETAIL) })
     render(<BookmarksPage id="2" bookmarks={BOOKMARK_ROWS.map(toItem)} status="ready" onChanged={() => {}} />)
     await screen.findByText("Check the sample size.")
-    fireEvent.click(screen.getByRole("button", { name: "Show abstract" }))
-    expect(screen.getByRole("button", { name: "Hide abstract" })).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: /Show full abstract/ }))
+    expect(screen.getByRole("button", { name: /Hide full abstract/ })).toBeTruthy()
     expect(screen.getByRole("button", { name: "How this was found" }).getAttribute("aria-expanded")).toBe("false")
   })
 })
@@ -215,18 +215,21 @@ describe("AC17: bookmarks at phone width", () => {
     delete (window as { matchMedia?: unknown }).matchMedia
   })
 
-  it("shows the list or the detail, not both, with Back to bookmarks", async () => {
+  it("shows the list or the detail, not both, with a ←  Bookmarks link back", async () => {
     setViewport(390)
     stubApi({ "GET /api/bookmarks/:id": () => json(DETAIL) })
     const { unmount } = render(<BookmarksPage id={null} bookmarks={BOOKMARK_ROWS.map(toItem)} status="ready" onChanged={() => {}} />)
     expect(screen.getAllByRole("button", { name: /For:/ })).toHaveLength(2)
-    expect(screen.queryByRole("button", { name: "Back to bookmarks" })).toBeNull()
+    expect(screen.queryByRole("button", { name: /Bookmarks$/ })).toBeNull()
     unmount()
 
     render(<BookmarksPage id="2" bookmarks={BOOKMARK_ROWS.map(toItem)} status="ready" onChanged={() => {}} />)
-    expect(screen.getByRole("button", { name: "Back to bookmarks" })).toBeTruthy()
+    // The accessible name collapses the double space; the copy itself is checked on textContent.
+    const back = screen.getByRole("button", { name: "← Bookmarks" })
+    expect(back.textContent).toBe("←  Bookmarks")
+    expect(back.className).toContain("text-[13px]")
     expect(screen.queryAllByRole("button", { name: /For:/ })).toHaveLength(0)
-    fireEvent.click(screen.getByRole("button", { name: "Back to bookmarks" }))
+    fireEvent.click(back)
     expect(window.location.hash).toBe("#/bookmarks")
   })
 })
@@ -264,79 +267,34 @@ describe("fix round 1: status change failures", () => {
 })
 
 describe("AC13: the work a bookmark belongs to", () => {
-  it("shows Used in with a link to the work when the bookmark has a workId", () => {
+  it("shows no Used in section, even when the bookmark has a workId", () => {
     const first = BOOKMARK_ROWS.map(toItem)[0]
     render(<BookmarksPage id={first.id} bookmarks={[{ ...first, workId: 7 }]} status="ready" onChanged={() => {}} />)
     const detail = screen.getByRole("article")
-    expect(within(detail).getByText("Used in")).toBeTruthy()
-    expect(within(detail).getByRole("link", { name: "Every use of this work" }).getAttribute("href")).toBe("#/works/7")
-  })
-
-  it("shows no Used in section when the bookmark has no workId", () => {
-    const first = BOOKMARK_ROWS.map(toItem)[0]
-    render(<BookmarksPage id={first.id} bookmarks={[first]} status="ready" onChanged={() => {}} />)
-    const detail = screen.getByRole("article")
     expect(within(detail).queryByText("Used in")).toBeNull()
+    expect(within(detail).queryByRole("link", { name: "Every use of this work" })).toBeNull()
   })
 })
 
-// The bookmark is linked to passage 9 ("Coffee") of argument 7. Passage 10 ("Caffeine") is found and not yet linked;
-// passage 11 is lost, so it is not offered.
-const ARGUMENT_WITH_SPANS = {
-  id: 7,
-  title: "Coffee improves focus",
-  text: "Coffee improves focus. Caffeine blocks adenosine.",
-  claims: [],
-  spans: [
-    { id: 9, start: 0, end: 6, quote: "Coffee", status: "found", claims: [], bookmarks: [{ id: 2, title: "Caffeine and attention" }] },
-    { id: 10, start: 23, end: 31, quote: "Caffeine", status: "found", claims: [], bookmarks: [] },
-    { id: 11, start: 40, end: 44, quote: "Gone", status: "lost", claims: [], bookmarks: [] },
-  ],
-}
-
+// The bookmark is linked to passage 9 ("Coffee") of argument 7.
 const DETAIL_WITH_PASSAGE = {
   ...DETAIL,
   argumentId: 7,
   passages: [{ id: 9, start: 0, end: 6, quote: "Coffee", status: "found" }],
 }
 
-describe("criterion B5 and B6: passages of a bookmark", () => {
-  it("loads the argument of a bookmark that has one, and offers its found passages not yet linked", async () => {
+describe("passages and their link control are not on the bookmarks page", () => {
+  it("does not fetch the argument, and shows no Passages list or link control", async () => {
     const fetchMock = stubApi({
       "GET /api/bookmarks/:id": () => json(DETAIL_WITH_PASSAGE),
-      "GET /api/arguments/:id": () => json(ARGUMENT_WITH_SPANS),
+      "GET /api/arguments/:id": () => json({ id: 7, title: "Coffee improves focus", text: "", claims: [], spans: [] }),
     })
     render(<BookmarksPage id="2" bookmarks={BOOKMARK_ROWS.map(toItem)} status="ready" onChanged={() => {}} />)
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/arguments/7", expect.anything()))
-    const select = await screen.findByRole("combobox", { name: "Passage to link" })
-    const options = within(select).getAllByRole("option").map((o) => o.textContent)
-    expect(options).toEqual(["Choose a passage", "Caffeine"])
-  })
-
-  it("lists the passages of the bookmark by their quotes", async () => {
-    stubApi({
-      "GET /api/bookmarks/:id": () => json(DETAIL_WITH_PASSAGE),
-      "GET /api/arguments/:id": () => json(ARGUMENT_WITH_SPANS),
-    })
-    render(<BookmarksPage id="2" bookmarks={BOOKMARK_ROWS.map(toItem)} status="ready" onChanged={() => {}} />)
-    const list = await screen.findByRole("list", { name: "Passages" })
-    expect(within(list).getByText("Coffee")).toBeTruthy()
-  })
-
-  it("links the chosen passage to this bookmark with a POST to the span's links, then shows the reloaded detail", async () => {
-    const fetchMock = stubApi({
-      "GET /api/bookmarks/:id": () => json(DETAIL_WITH_PASSAGE),
-      "GET /api/arguments/:id": () => json(ARGUMENT_WITH_SPANS),
-      "POST /api/spans/:id/links": () => new Response(null, { status: 204 }),
-    })
-    render(<BookmarksPage id="2" bookmarks={BOOKMARK_ROWS.map(toItem)} status="ready" onChanged={() => {}} />)
-    fireEvent.change(await screen.findByRole("combobox", { name: "Passage to link" }), { target: { value: "10" } })
-    fireEvent.click(screen.getByRole("button", { name: "Link passage" }))
-    await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith(
-        "/api/spans/10/links",
-        expect.objectContaining({ method: "POST", body: JSON.stringify({ bookmarkId: 2 }) }),
-      ),
-    )
+    await screen.findByText("Check the sample size.")
+    expect(fetchMock).not.toHaveBeenCalledWith("/api/arguments/7", expect.anything())
+    expect(screen.queryByRole("list", { name: "Passages" })).toBeNull()
+    expect(screen.queryByText("Coffee")).toBeNull()
+    expect(screen.queryByRole("combobox", { name: "Passage to link" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Link passage" })).toBeNull()
   })
 })
