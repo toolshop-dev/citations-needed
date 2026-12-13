@@ -4,7 +4,8 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { App } from "@/App"
 import { BOOKMARK_ROWS } from "@/test/api-fixtures"
 import { json, stubApi } from "@/test/fake-api"
-import { layoutClasses, pageLayouts } from "@/lib/page-layouts"
+import { readFileSync } from "node:fs"
+import { EMITTED_LAYOUT_CLASSES, layoutClasses, pageLayouts } from "@/lib/page-layouts"
 
 // Snapshot of the class strings the pages render, taken at HEAD before the layouts moved into one map. Each string is
 // the element's full class attribute as the browser would see it. Viewport does not change these strings (the max-md
@@ -199,5 +200,41 @@ describe("layoutClasses returns the snapshot strings", () => {
     expect(layoutClasses("splitWorkspace", { paneOpen: false, presentation: "inline" })).toBe(SNAPSHOT.claimsInlinePaneClosed)
     expect(layoutClasses("splitWorkspace", { paneOpen: true, presentation: "dialog" })).toBe(SNAPSHOT.claimsDialog)
     expect(layoutClasses("splitWorkspace", { part: "pane" })).toBe(SNAPSHOT.readingPane)
+  })
+})
+
+// Every class token the layouts can emit, across every layout and every split option.
+function emittedTokens(): Set<string> {
+  const out = new Set<string>()
+  const add = (classes: string) => classes.split(" ").forEach((token) => out.add(token))
+  for (const name of Object.keys(pageLayouts) as Array<keyof typeof pageLayouts>) {
+    if (pageLayouts[name].kind === "split") {
+      for (const paneOpen of [true, false]) {
+        for (const presentation of ["inline", "dialog"] as const) add(layoutClasses(name, { paneOpen, presentation }))
+      }
+      add(layoutClasses(name, { part: "pane" }))
+    } else {
+      add(layoutClasses(name))
+    }
+  }
+  return out
+}
+
+// Tailwind v4 generates a utility only when its class name appears as literal text in a source file. The helper builds
+// its strings at runtime, so each token it can emit must be listed as a literal in page-layouts.ts.
+describe("every class a layout emits is a literal Tailwind can see", () => {
+  it("EMITTED_LAYOUT_CLASSES lists every token that layoutClasses emits", () => {
+    const listed = new Set<string>(EMITTED_LAYOUT_CLASSES)
+    expect([...emittedTokens()].filter((token) => !listed.has(token)).sort()).toEqual([])
+  })
+
+  it("EMITTED_LAYOUT_CLASSES lists no token that no layout emits", () => {
+    const emitted = emittedTokens()
+    expect(EMITTED_LAYOUT_CLASSES.filter((token) => !emitted.has(token))).toEqual([])
+  })
+
+  it("writes each listed token as a quoted literal in page-layouts.ts, not built from a template", () => {
+    const source = readFileSync(`${process.cwd()}/src/lib/page-layouts.ts`, "utf8")
+    expect(EMITTED_LAYOUT_CLASSES.filter((token) => !source.includes(`"${token}"`))).toEqual([])
   })
 })

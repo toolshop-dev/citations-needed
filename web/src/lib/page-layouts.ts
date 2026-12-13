@@ -130,6 +130,20 @@ const SPACING_TOKEN: Record<number, string> = { 0: "0", 12: "3", 16: "4", 20: "5
 const spacing = (prefix: string, px: number) =>
   SPACING_TOKEN[px] !== undefined ? `${prefix}-${SPACING_TOKEN[px]}` : `${prefix}-[${px}px]`
 
+// Every class token layoutClasses can emit, written out as literals. Tailwind v4 generates a utility only when its class
+// name appears as literal text in a source file, and the helper below builds its strings at runtime. A layout added to
+// pageLayouts must add its tokens here too: page-layouts.test.tsx fails when a token is missing or unused.
+export const EMITTED_LAYOUT_CLASSES = [
+  // shell
+  "mx-auto", "flex", "box-content", "max-w-[1240px]", "flex-col", "gap-6", "max-md:px-5", "md:px-0", "pb-9",
+  // listColumn, formColumn, bookmarksColumn, settingsColumn, argumentWithPaneClosed, argumentWithPaneOpen
+  "gap-4", "gap-3", "gap-5", "pt-6", "max-md:pt-[28px]", "max-md:pt-5", "max-md:gap-[22px]", "max-md:gap-5",
+  "md:mx-auto", "md:w-[948px]", "md:w-[810px]", "md:w-[1080px]", "md:w-[860px]", "md:w-[882px]",
+  "md:max-w-[calc(100%-80px)]",
+  // splitWorkspace: inline claim workspace, dialog, and the reading pane
+  "min-w-0", "flex-1", "gap-[15px]", "px-8", "pb-10", "w-[448px]", "shrink-0", "border-l", "border-parchment-rule",
+] as const
+
 export type LayoutOptions = {
   // split only: whether the reading pane is open.
   paneOpen?: boolean

@@ -58,6 +58,7 @@ To add a layout from a pen extraction:
 
 1. Add an entry to `pageLayouts` with a role name (for example `messagesColumn`), `kind: "column"`, the desktop `width`, `sideCap`, `top` and `gap` with `phone` and `desktop` values, and `penFrames` listing the pen frame names it came from.
 2. In the page, replace the page's layout classes with `layoutClasses("messagesColumn")`.
-3. Run `npx vitest run src/lib/page-layouts.test.tsx`. Add a line for the new layout to the pen-value tests if its numbers are a spec.
+3. Add every class token the new layout emits to `EMITTED_LAYOUT_CLASSES` in `src/lib/page-layouts.ts`, written out in full as a quoted literal. Tailwind only generates utilities it finds as literal text, and the helper builds its strings at runtime, so a token missing from that list may not exist in the production CSS.
+4. Run `npx vitest run src/lib/page-layouts.test.tsx`. The test fails if a token is missing from the list or the list has a token no layout emits. Add a line for the new layout to the pen-value tests if its numbers are a spec.
 
 Shell values (`pageShell`) and the split (`splitWorkspace`) are edited the same way. Classes that are not layout values (for example a page's inner spacing) stay in the component.
