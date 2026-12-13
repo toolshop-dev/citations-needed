@@ -130,6 +130,25 @@ describe("AC16: header at desktop and phone widths", () => {
   })
 })
 
+describe("sign-in page at /login", () => {
+  afterEach(() => {
+    window.history.replaceState(null, "", "/")
+  })
+
+  it("the pathname /login renders the sign-in form with no app header, whatever the hash", async () => {
+    window.history.replaceState(null, "", "/login")
+    stubApi(baseRoutes)
+    render(
+      <TooltipProvider>
+        <App />
+      </TooltipProvider>,
+    )
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy()
+    expect(screen.getByLabelText("Email")).toBeTruthy()
+    expect(screen.queryByRole("link", { name: "Arguments" })).toBeNull()
+  })
+})
+
 describe("malformed hashes", () => {
   it("renders the not-found screen, not a throw, for a bad percent escape", async () => {
     renderAt("#/arguments/%E0%A4%A")

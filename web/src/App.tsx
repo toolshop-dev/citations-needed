@@ -11,6 +11,7 @@ import { usePhone } from "@/lib/use-media-query"
 import { hashHref, navigate, useRoute } from "@/lib/router"
 import { signOut } from "@/lib/api"
 import { SignedOutScreen } from "@/components/auth/signed-out"
+import { SignInPage } from "@/components/auth/sign-in-page"
 import { layoutClasses } from "@/lib/page-layouts"
 
 export function App() {
@@ -18,6 +19,8 @@ export function App() {
   const bookmarks = useBookmarks()
   const phone = usePhone()
 
+  // /login is the one pathname-based page: the server serves the app shell there, and the sign-in form shows.
+  if (window.location.pathname === "/login") return <SignInPage />
   if (route.name === "design") return <DesignSystemPage />
   // The signed-out screen has no app header: the user is no longer signed in.
   if (route.name === "signed-out") return <SignedOutScreen state="AfterSignOut" />
