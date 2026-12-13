@@ -47,9 +47,10 @@ describe("criterion 8: routes, header and bookmark count", () => {
     expect(screen.getByRole("textbox")).toBeTruthy()
   })
 
-  it("#/arguments/:id renders the argument view with its title", async () => {
+  it("#/arguments/:id renders the argument view with its Claims section, and no title above the split", async () => {
     renderAt("#/arguments/7")
-    expect(await screen.findByRole("heading", { name: "Coffee improves focus" })).toBeTruthy()
+    expect(await screen.findByRole("region", { name: "Claims" })).toBeTruthy()
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull()
   })
 
   it("#/bookmarks renders the bookmarks screen and marks Bookmarks as current", async () => {
