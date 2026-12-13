@@ -16,10 +16,10 @@ export function BookmarkRow({ bookmark, selected, onSelect }: BookmarkRowProps) 
       onClick={() => onSelect(bookmark.id)}
       className={cn(
         "flex w-full min-w-0 flex-col gap-1 rounded-[var(--radius)] border border-border bg-card px-3 py-2.5 text-left text-parchment-accent hover:bg-accent",
-        selected && "border-parchment-accent bg-accent"
+        selected && "border-parchment-accent bg-parchment-selected-wash"
       )}
     >
-      <span className="text-sm font-semibold">{bookmark.title}</span>
+      <span className={cn("text-sm font-semibold", selected && "text-parchment-ink")}>{bookmark.title}</span>
       <span className="text-xs text-parchment-muted-ink">
         {[bookmark.authors, bookmark.year].filter(Boolean).join(" · ")}
       </span>

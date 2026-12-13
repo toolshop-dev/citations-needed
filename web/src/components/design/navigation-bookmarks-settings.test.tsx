@@ -196,11 +196,11 @@ describe('criterion 6: AbstractDisclosure', () => {
   it('is collapsed to about five lines by default, with a toggle', () => {
     render(<AbstractDisclosure abstract={text} />)
     expect(screen.getByText(text).className).toContain('line-clamp-5')
-    const toggle = screen.getByRole('button', { name: 'Show abstract' })
+    const toggle = screen.getByRole('button', { name: /Show full abstract/ })
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(toggle)
     expect(screen.getByText(text).className).not.toContain('line-clamp-5')
-    expect(screen.getByRole('button', { name: 'Hide abstract' }).getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('button', { name: /Hide full abstract/ }).getAttribute('aria-expanded')).toBe('true')
   })
 
   it('shows the no-abstract line and no toggle when abstract is null', () => {
@@ -496,14 +496,18 @@ describe('criterion 13: BookmarksView', () => {
     render(<BookmarksView {...baseProps} layout="stack" />)
     expect(screen.getAllByRole('button', { name: /For:/ })).toHaveLength(2)
     expect(titleLink()).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Back to bookmarks' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '←  Bookmarks' })).toBeNull()
   })
 
-  it('stack with a selection: the detail with a Back to bookmarks action', () => {
+  it('stack with a selection: the detail with a ←  Bookmarks back link at 13 px', () => {
     const onBack = vi.fn()
     render(<BookmarksView {...baseProps} selectedId="bm-1" onBack={onBack} layout="stack" />)
     expect(titleLink()).not.toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Back to bookmarks' }))
+    // The accessible name collapses the double space; the copy itself is checked on textContent.
+    const back = screen.getByRole('button', { name: '← Bookmarks' })
+    expect(back.textContent).toBe('←  Bookmarks')
+    expect(back.className).toContain('text-[13px]')
+    fireEvent.click(back)
     expect(onBack).toHaveBeenCalledTimes(1)
   })
 

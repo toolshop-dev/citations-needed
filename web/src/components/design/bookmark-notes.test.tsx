@@ -17,3 +17,12 @@ describe("BookmarkNotes delete action", () => {
     expect(onDeleteNote).toHaveBeenCalledWith("n1")
   })
 })
+
+describe("BookmarkNotes note text", () => {
+  it("sets the note body in 14 px ink", () => {
+    render(<BookmarkNotes notes={notes} onAddNote={vi.fn()} onDeleteNote={vi.fn()} />)
+    const body = screen.getByText("Check the pilot sites.")
+    expect(body.className).toContain("text-sm")
+    expect(body.className).toContain("text-parchment-ink")
+  })
+})

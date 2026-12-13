@@ -8,14 +8,11 @@ import {
   type BookmarkRecord,
   deleteBookmark,
   deleteBookmarkNote,
-  getArgument,
   getBookmark,
-  linkSpan,
   setBookmarkStatus,
 } from "@/lib/api"
 import { STATUS_VALUE, toBookmark } from "@/lib/bookmark-view"
 import { navigate } from "@/lib/router"
-import type { ArgumentSpan } from "@/lib/spans"
 import { usePhone } from "@/lib/use-media-query"
 
 type Props = {
@@ -29,9 +26,8 @@ const ACTION_ERROR = "Could not save that change. Try again."
 
 export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
   const phone = usePhone()
-  // The detail of the selected bookmark, with the id it was loaded for, and the passages of its argument.
-  // Reloaded after each change.
-  const [detail, setDetail] = useState<{ id: string; record: BookmarkDetailRecord; argumentSpans: ArgumentSpan[] } | null>(null)
+  // The detail of the selected bookmark, with the id it was loaded for. Reloaded after each change.
+  const [detail, setDetail] = useState<{ id: string; record: BookmarkDetailRecord } | null>(null)
   const [version, setVersion] = useState(0)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -39,10 +35,8 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
     if (id === null) return
     let active = true
     getBookmark(id)
-      .then(async (record) => {
-        // A bookmark whose run is gone has no argument, so it has no passages to offer.
-        const argumentSpans = record.argumentId === null ? [] : ((await getArgument(String(record.argumentId))).spans ?? [])
-        if (active) setDetail({ id, record, argumentSpans })
+      .then((record) => {
+        if (active) setDetail({ id, record })
       })
       .catch(() => {
         if (active) setActionError("Could not load this bookmark. Try again.")
@@ -115,10 +109,6 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
           onAddNote={(bookmarkId, text) => void change(() => addBookmarkNote(bookmarkId, text))}
           onDeleteNote={(bookmarkId, noteId) => void change(() => deleteBookmarkNote(bookmarkId, noteId))}
           onRemove={(bookmarkId) => void remove(bookmarkId)}
-          argumentSpans={detail && detail.id === id ? detail.argumentSpans : []}
-          onLinkPassage={(bookmarkId, spanId) =>
-            void change(() => linkSpan(Number(spanId), { bookmarkId: Number(bookmarkId) }))
-          }
         />
       ) : null}
     </section>
