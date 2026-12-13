@@ -4,10 +4,26 @@
 import express, { type Router } from 'express'
 import { clearSessionCookie, readCookie, sessionCookie } from './auth.ts'
 import { errorFields, logger } from './log.ts'
-import { classifySignInError, readCredentials } from './sign-in.ts'
+import { classifyResendError, classifySignInError, classifyVerifyError, readCredentials } from './sign-in.ts'
 import { SESSION_COOKIE, type SessionService } from './session.ts'
 
 const jsonBody = express.json()
+
+// The same JSON parse guard for every headless route: 413 when the body is over the limit, 400 when it is malformed.
+const parseJson = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  jsonBody(req, res, (parseError?: unknown) => {
+    if (!parseError) next()
+    else if ((parseError as { status?: unknown }).status === 413) res.status(413).json({ error: 'payload_too_large' })
+    else res.status(400).json({ error: 'invalid_request' })
+  })
+}
+
+// A non-empty string field from a parsed JSON body, or undefined.
+function stringField(body: unknown, field: string): string | undefined {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) return undefined
+  const value = (body as Record<string, unknown>)[field]
+  return typeof value === 'string' && value !== '' ? value : undefined
+}
 
 export function createAuthRouter({ session, secureCookie, appOrigin }: { session: SessionService; secureCookie: boolean; appOrigin: string }): Router {
   const router = express.Router()
@@ -36,14 +52,7 @@ export function createAuthRouter({ session, secureCookie, appOrigin }: { session
 
   // The request body is never logged. A refusal is answered with one error word, so the caller cannot tell
   // a wrong email from a wrong password. The SDK's message text is not logged either.
-  router.post('/api/sign-in', (req, res, next) => {
-    // express.json passes a parse error with a status: 413 when the body is over its limit, 400 when it is malformed.
-    jsonBody(req, res, (parseError?: unknown) => {
-      if (!parseError) next()
-      else if ((parseError as { status?: unknown }).status === 413) res.status(413).json({ error: 'payload_too_large' })
-      else res.status(400).json({ error: 'invalid_request' })
-    })
-  }, async (req, res) => {
+  router.post('/api/sign-in', parseJson, async (req, res) => {
     const credentials = readCredentials(req.body)
     if (!credentials) {
       res.status(400).json({ error: 'invalid_request' })
@@ -69,8 +78,75 @@ export function createAuthRouter({ session, secureCookie, appOrigin }: { session
         res.status(401).json({ error: 'invalid_credentials' })
       } else if (failure.error === 'unavailable') {
         res.status(503).json({ error: 'unavailable' })
+      } else if (failure.error === 'email_verification_required') {
+        // The pending token and user ID are not secret on their own: the token needs the code, and resend needs
+        // the user ID, which only a correct password reveals. Both go to the client so the verification screen can finish.
+        res.status(403).json({
+          error: failure.error,
+          pendingAuthenticationToken: failure.pendingAuthenticationToken,
+          userId: failure.userId,
+        })
       } else {
         res.status(403).json({ error: failure.error })
+      }
+    }
+  })
+
+  // The second step of an email-verification sign-in: the pending token from the 403 and the six-digit code.
+  // The code is never logged. A refusal is answered with invalid_code (the inferred mapping; see classifyVerifyError).
+  router.post('/api/sign-in/verify', parseJson, async (req, res) => {
+    const pendingAuthenticationToken = stringField(req.body, 'pendingAuthenticationToken')
+    const code = stringField(req.body, 'code')
+    if (!pendingAuthenticationToken || !code) {
+      res.status(400).json({ error: 'invalid_request' })
+      return
+    }
+    try {
+      const { sealedSession } = await session.verifyEmailCode(pendingAuthenticationToken, code)
+      res.appendHeader('Set-Cookie', sessionCookie(sealedSession, secureCookie))
+      res.json({ status: 'ok' })
+    } catch (error) {
+      const failure = classifyVerifyError(error)
+      logger[failure.error === 'unavailable' ? 'error' : 'warn']('verification refused', {
+        service: 'workos',
+        operation: 'authenticateWithEmailVerification',
+        outcome: failure.error,
+        ...errorFields(error),
+      })
+      if (failure.error === 'rate_limited') {
+        if (failure.retryAfter !== null) res.setHeader('Retry-After', String(failure.retryAfter))
+        res.status(429).json({ error: 'rate_limited', retryAfter: failure.retryAfter })
+      } else if (failure.error === 'invalid_code') {
+        res.status(400).json({ error: 'invalid_code' })
+      } else {
+        res.status(503).json({ error: 'unavailable' })
+      }
+    }
+  })
+
+  // Sends the verification email again for the user ID from the 403. The ID is never logged.
+  router.post('/api/sign-in/resend', parseJson, async (req, res) => {
+    const userId = stringField(req.body, 'userId')
+    if (!userId) {
+      res.status(400).json({ error: 'invalid_request' })
+      return
+    }
+    try {
+      await session.sendVerificationCode(userId)
+      res.json({ status: 'sent' })
+    } catch (error) {
+      const failure = classifyResendError(error)
+      logger[failure.error === 'unavailable' ? 'error' : 'warn']('verification resend refused', {
+        service: 'workos',
+        operation: 'sendVerificationEmail',
+        outcome: failure.error,
+        ...errorFields(error),
+      })
+      if (failure.error === 'rate_limited') {
+        if (failure.retryAfter !== null) res.setHeader('Retry-After', String(failure.retryAfter))
+        res.status(429).json({ error: 'rate_limited', retryAfter: failure.retryAfter })
+      } else {
+        res.status(503).json({ error: 'unavailable' })
       }
     }
   })

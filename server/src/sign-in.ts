@@ -8,8 +8,14 @@ export type SignInFailure =
   | { error: 'invalid_credentials' }
   | { error: 'rate_limited'; retryAfter: number | null }
   | { error: 'unavailable' }
-  | { error: 'email_verification_required' }
+  // The pending token and user ID are what the verification routes need. Each is null when WorkOS sent none.
+  | { error: 'email_verification_required'; pendingAuthenticationToken: string | null; userId: string | null }
   | { error: 'not_permitted' }
+
+export type EmailCodeFailure =
+  | { error: 'invalid_code' }
+  | { error: 'rate_limited'; retryAfter: number | null }
+  | { error: 'unavailable' }
 
 // WorkOS codes that mean the account must sign in another way. Read from OauthException.error and
 // AuthenticationException.code (or rawData), per the SDK's error shapes.
@@ -58,7 +64,7 @@ function workosReason(error: object): string | undefined {
 export function classifySignInError(error: unknown): SignInFailure {
   if (typeof error !== 'object' || error === null) return { error: 'unavailable' }
   const reason = workosReason(error)
-  if (reason === 'email_verification_required') return { error: 'email_verification_required' }
+  if (reason === 'email_verification_required') return verificationRequired(error)
   if (error instanceof AuthenticationException) return { error: 'not_permitted' }
   if (reason !== undefined && NOT_PERMITTED.has(reason)) return { error: 'not_permitted' }
   if (error instanceof RateLimitExceededException) return { error: 'rate_limited', retryAfter: saneRetryAfter(error.retryAfter) }
@@ -69,4 +75,45 @@ export function classifySignInError(error: unknown): SignInFailure {
   if (status === 401 || (reason !== undefined && MISCONFIGURED.has(reason))) return { error: 'unavailable' }
   if (status === 400) return { error: 'invalid_credentials' }
   return { error: 'unavailable' }
+}
+
+// The pending token and user ID WorkOS sends with email_verification_required. The SDK keeps the token on the
+// error and the user on rawData.user; both are read as strings only.
+function verificationRequired(error: object): SignInFailure {
+  const token = (error as { pendingAuthenticationToken?: unknown }).pendingAuthenticationToken
+  const user = (error as { rawData?: { user?: { id?: unknown } } }).rawData?.user
+  return {
+    error: 'email_verification_required',
+    pendingAuthenticationToken: typeof token === 'string' && token !== '' ? token : null,
+    userId: typeof user?.id === 'string' && user.id !== '' ? user.id : null,
+  }
+}
+
+function rateLimited(error: unknown): EmailCodeFailure | undefined {
+  if (error instanceof RateLimitExceededException) return { error: 'rate_limited', retryAfter: saneRetryAfter(error.retryAfter) }
+  if (numberField(error, 'status') === 429) return { error: 'rate_limited', retryAfter: null }
+  return undefined
+}
+
+/**
+ * The result for an error thrown by authenticateWithEmailVerification (the code the user typed).
+ * INFERRED, not checked against the live API: WorkOS refuses a wrong or expired code with an HTTP 400, and the
+ * SDK documents no separate expired-code error, so every 400 is read as invalid_code. A 401 or a client-level
+ * code means the app is misconfigured and is unavailable. Anything else, including a network error, is unavailable.
+ */
+export function classifyVerifyError(error: unknown): EmailCodeFailure {
+  if (typeof error !== 'object' || error === null) return { error: 'unavailable' }
+  const limit = rateLimited(error)
+  if (limit) return limit
+  const status = numberField(error, 'status')
+  const reason = workosReason(error)
+  if (status === 401 || (reason !== undefined && MISCONFIGURED.has(reason))) return { error: 'unavailable' }
+  if (status === 400) return { error: 'invalid_code' }
+  return { error: 'unavailable' }
+}
+
+/** The result for an error thrown by sendVerificationEmail: a WorkOS 429 is rate_limited, anything else unavailable. */
+export function classifyResendError(error: unknown): EmailCodeFailure {
+  if (typeof error !== 'object' || error === null) return { error: 'unavailable' }
+  return rateLimited(error) ?? { error: 'unavailable' }
 }

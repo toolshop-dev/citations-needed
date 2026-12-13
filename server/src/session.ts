@@ -7,7 +7,12 @@ export const SESSION_COOKIE = 'wos-session'
 
 export type UserManagement = Pick<
   WorkOS['userManagement'],
-  'getAuthorizationUrl' | 'authenticateWithCode' | 'authenticateWithPassword' | 'loadSealedSession'
+  | 'getAuthorizationUrl'
+  | 'authenticateWithCode'
+  | 'authenticateWithPassword'
+  | 'authenticateWithEmailVerification'
+  | 'sendVerificationEmail'
+  | 'loadSealedSession'
 >
 
 export type SessionUser = { workosUserId: string }
@@ -23,6 +28,10 @@ export type SessionService = {
   completeLogin(code: string): Promise<{ user: SessionUser; sealedSession: string }>
   // The headless password sign-in. Throws the SDK's error on refusal; sign-in.ts maps it.
   signIn(email: string, password: string): Promise<{ user: SessionUser; sealedSession: string }>
+  // The second step of a sign-in that WorkOS holds for email verification. Throws the SDK's error on refusal.
+  verifyEmailCode(pendingAuthenticationToken: string, code: string): Promise<{ user: SessionUser; sealedSession: string }>
+  // Sends WorkOS's verification email again. Throws the SDK's error on refusal.
+  sendVerificationCode(userId: string): Promise<void>
   // undefined when there is no cookie, or the session cannot be authenticated or refreshed.
   check(sealedSession: string | undefined): Promise<SessionCheck | undefined>
   // The URL that ends the WorkOS session, or undefined when the cookie holds no session.
@@ -65,6 +74,21 @@ export function createSessionService({ userManagement, clientId, redirectUri, co
       })
       if (!result.sealedSession) throw new Error('WorkOS returned no sealed session')
       return { user: toUser(result.user), sealedSession: result.sealedSession }
+    },
+
+    async verifyEmailCode(pendingAuthenticationToken, code) {
+      const result = await userManagement.authenticateWithEmailVerification({
+        clientId,
+        code,
+        pendingAuthenticationToken,
+        session: { sealSession: true, cookiePassword },
+      })
+      if (!result.sealedSession) throw new Error('WorkOS returned no sealed session')
+      return { user: toUser(result.user), sealedSession: result.sealedSession }
+    },
+
+    async sendVerificationCode(userId) {
+      await userManagement.sendVerificationEmail({ userId })
     },
 
     async check(sealedSession) {

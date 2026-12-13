@@ -295,3 +295,40 @@ export async function signOut(): Promise<void> {
   const res = await fetch("/logout", { method: "POST", redirect: "manual" })
   if (!res.ok && res.type !== "opaqueredirect") throw new ApiError(res.status)
 }
+
+// The headless password sign-in (POST /api/sign-in). A 200 is signed in. A 403 email_verification_required is
+// WorkOS asking for the email code: the answer carries the pending token and user ID the code step needs. Any other
+// answer throws ApiError. This does not go through request(), which logs the body of a failure: the verification
+// answer carries the token, and the request body carries the password, so neither is logged here.
+export type SignInResult =
+  | { status: "ok" }
+  | { status: "verification"; pendingAuthenticationToken: string; userId: string }
+
+export async function signInWithPassword(email: string, password: string): Promise<SignInResult> {
+  const res = await fetch("/api/sign-in", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  })
+  if (res.ok) return { status: "ok" }
+  const text = await res.text().catch(() => "")
+  const detail = failureDetail(text, res.headers.get("X-Request-Id"))
+  if (res.status === 403 && detail.serverMessage === "email_verification_required") {
+    const body = JSON.parse(text) as { pendingAuthenticationToken?: unknown; userId?: unknown }
+    if (typeof body.pendingAuthenticationToken === "string" && typeof body.userId === "string") {
+      return { status: "verification", pendingAuthenticationToken: body.pendingAuthenticationToken, userId: body.userId }
+    }
+  }
+  throw new ApiError(res.status, detail)
+}
+
+// The second step: POST /api/sign-in/verify with the pending token and the six digits. Resolves when WorkOS accepts
+// the code and the session cookie is set. A refused code rejects with ApiError whose serverMessage is invalid_code.
+export async function verifySignInCode(pendingAuthenticationToken: string, code: string): Promise<void> {
+  await call<{ status: "ok" }>("POST", "/api/sign-in/verify", { body: { pendingAuthenticationToken, code } })
+}
+
+// POST /api/sign-in/resend with the user ID from the 403. A WorkOS rate limit rejects with ApiError status 429.
+export async function resendSignInCode(userId: string): Promise<void> {
+  await call<{ status: "sent" }>("POST", "/api/sign-in/resend", { body: { userId } })
+}
