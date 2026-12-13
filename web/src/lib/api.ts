@@ -125,6 +125,17 @@ export type BookmarkDetailRecord = BookmarkRecord & {
 
 type Options = { body?: unknown; signal?: AbortSignal }
 
+// Listeners told when an app call answers 401: the session has ended. Subscribed by the app while it is signed in.
+type UnauthorizedListener = () => void
+const unauthorizedListeners = new Set<UnauthorizedListener>()
+
+export function onUnauthorized(listener: UnauthorizedListener): () => void {
+  unauthorizedListeners.add(listener)
+  return () => {
+    unauthorizedListeners.delete(listener)
+  }
+}
+
 async function request(method: string, path: string, options: Options = {}): Promise<Response> {
   let res: Response
   try {
@@ -145,6 +156,7 @@ async function request(method: string, path: string, options: Options = {}): Pro
     console.error(
       `request failed: ${method} ${path} HTTP ${res.status}; server message: ${detail.serverMessage ?? "none"}; request ID: ${detail.requestId ?? "none"}; body: ${text.slice(0, BODY_LOG_CHARS)}`,
     )
+    if (res.status === 401) for (const listener of unauthorizedListeners) listener()
     throw new ApiError(res.status, detail)
   }
   return res

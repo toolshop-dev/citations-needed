@@ -37,3 +37,12 @@ describe("AC17: the signed-out route", () => {
     expect(parseRoute("#/signed-out")).toEqual({ name: "signed-out" })
   })
 })
+
+describe("issue 75: the auth routes", () => {
+  it("parses the sign-in, session-expired, account-unavailable and service-unavailable hashes to their own routes", () => {
+    expect(parseRoute("#/sign-in")).toEqual({ name: "sign-in" })
+    expect(parseRoute("#/session-expired")).toEqual({ name: "session-expired" })
+    expect(parseRoute("#/account-unavailable")).toEqual({ name: "account-unavailable" })
+    expect(parseRoute("#/service-unavailable")).toEqual({ name: "service-unavailable" })
+  })
+})

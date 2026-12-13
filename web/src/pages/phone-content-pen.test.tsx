@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, render, screen, waitFor } from "@testing-library/react"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { App } from "@/App"
 import { BOOKMARK_ROWS } from "@/test/api-fixtures"
@@ -53,6 +53,7 @@ function renderPage(hash: string, width = 390) {
   window.location.hash = hash
   stubApi({
     "GET /api/bookmarks": () => json(BOOKMARK_ROWS),
+    "GET /api/session": () => json({ status: "ok" }),
     "GET /api/arguments": () => json([]),
     "GET /api/arguments/:id": () => json(ARGUMENT),
     "GET /api/settings": () => json(SETTINGS),
@@ -85,8 +86,9 @@ describe("pen: each page sets its own phone top padding and gap", () => {
     expect(classTokens(root)).toEqual(expect.arrayContaining(["max-md:pt-[28px]", "max-md:gap-[22px]"]))
   })
 
-  it("New Argument · draft · Phone: top 28, gap 22", () => {
+  it("New Argument · draft · Phone: top 28, gap 22", async () => {
     renderPage("#/arguments/new")
+    await waitFor(() => expect(document.querySelector("main")?.firstElementChild).toBeTruthy())
     const root = pageRoot()
     expect(classTokens(root)).toEqual(expect.arrayContaining(["max-md:pt-[28px]", "max-md:gap-[22px]"]))
   })

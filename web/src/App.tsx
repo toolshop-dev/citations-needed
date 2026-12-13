@@ -1,3 +1,4 @@
+import { useEffect } from "react"
 import { AppHeader, type NavDestinationId } from "@/components/design/app-header"
 import { DesignSystemPage } from "@/pages/DesignSystemPage"
 import { ArgumentPage } from "@/pages/ArgumentPage"
@@ -9,18 +10,46 @@ import { SettingsPage } from "@/pages/SettingsPage"
 import { useBookmarks } from "@/lib/use-bookmarks"
 import { usePhone } from "@/lib/use-media-query"
 import { hashHref, navigate, useRoute } from "@/lib/router"
-import { signOut } from "@/lib/api"
+import { onUnauthorized, signOut } from "@/lib/api"
+import { checkSession, type SessionStatus } from "@/lib/session"
+import { guardTarget } from "@/lib/session-guard"
+import { useRequest } from "@/lib/request"
 import { SignedOutScreen } from "@/components/auth/signed-out"
+import { AccountNotAvailableScreen } from "@/components/auth/account-not-available"
+import { ServiceUnavailableScreen } from "@/components/auth/service-unavailable"
+import { SignInScreen } from "@/components/auth/sign-in"
 import { layoutClasses } from "@/lib/page-layouts"
 
 export function App() {
   const route = useRoute()
   const bookmarks = useBookmarks()
   const phone = usePhone()
+  // The session is checked once on load. A failed check counts as unavailable, so the user is shown the service screen.
+  const session = useRequest((signal) => checkSession(signal), [])
+  const status: SessionStatus | "loading" = session.status === "ready" ? session.data : session.status === "error" ? "unavailable" : "loading"
+
+  // Once the check settles, a route the status does not allow is left for the one it points to.
+  useEffect(() => {
+    if (status === "loading") return
+    const target = guardTarget(route, status)
+    if (target) navigate(target)
+  }, [route, status])
+
+  // A 401 from an app call ends the session. Only a signed-in user is listened to: a public screen's 401 sends nowhere.
+  useEffect(() => {
+    if (status !== "signed-in") return
+    return onUnauthorized(() => navigate("/session-expired"))
+  }, [status])
 
   if (route.name === "design") return <DesignSystemPage />
-  // The signed-out screen has no app header: the user is no longer signed in.
+  // The auth screens have no app header: the user is not signed in on them.
   if (route.name === "signed-out") return <SignedOutScreen state="AfterSignOut" />
+  if (route.name === "session-expired") return <SignedOutScreen state="SessionExpired" />
+  if (route.name === "account-unavailable") return <AccountNotAvailableScreen state="AccountNotPermitted" />
+  if (route.name === "service-unavailable") return <ServiceUnavailableScreen state="SignInServiceUnreachable" onRetry={session.retry} />
+  if (route.name === "sign-in") return <SignInScreen state="Empty" />
+  // A protected route renders nothing until the check settles, and nothing while the guard is about to move the user.
+  if (status === "loading" || guardTarget(route, status) !== null) return null
 
   // Sign-out ends the session on the server, then shows the signed-out screen. If it fails, the user stays where they are.
   async function handleSignOut() {

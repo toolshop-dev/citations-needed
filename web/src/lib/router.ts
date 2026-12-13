@@ -10,6 +10,10 @@ export type Route =
   | { name: "settings" }
   | { name: "design" }
   | { name: "signed-out" }
+  | { name: "sign-in" }
+  | { name: "session-expired" }
+  | { name: "account-unavailable" }
+  | { name: "service-unavailable" }
   | { name: "not-found" }
 
 // Reads "#/arguments/7?structure=1" and "#/arguments/7?claim=12" style hashes. The query is only used by the argument view.
@@ -35,6 +39,10 @@ export function parseRoute(hash: string): Route {
   if (head === "settings" && parts.length === 1) return { name: "settings" }
   if (head === "design" && parts.length === 1) return { name: "design" }
   if (head === "signed-out" && parts.length === 1) return { name: "signed-out" }
+  if (head === "sign-in" && parts.length === 1) return { name: "sign-in" }
+  if (head === "session-expired" && parts.length === 1) return { name: "session-expired" }
+  if (head === "account-unavailable" && parts.length === 1) return { name: "account-unavailable" }
+  if (head === "service-unavailable" && parts.length === 1) return { name: "service-unavailable" }
   return { name: "not-found" }
 }
 
