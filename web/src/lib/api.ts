@@ -328,7 +328,8 @@ export async function verifySignInCode(pendingAuthenticationToken: string, code:
   await call<{ status: "ok" }>("POST", "/api/sign-in/verify", { body: { pendingAuthenticationToken, code } })
 }
 
-// POST /api/sign-in/resend with the user ID from the 403. A WorkOS rate limit rejects with ApiError status 429.
-export async function resendSignInCode(userId: string): Promise<void> {
-  await call<{ status: "sent" }>("POST", "/api/sign-in/resend", { body: { userId } })
+// POST /api/sign-in/resend with no body: the server knows the user from the wos-pending cookie that the 403 set, and the
+// browser sends that cookie on this same-origin request. A WorkOS rate limit rejects with ApiError status 429.
+export async function resendSignInCode(): Promise<void> {
+  await call<{ status: "sent" }>("POST", "/api/sign-in/resend")
 }

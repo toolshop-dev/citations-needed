@@ -2,10 +2,10 @@
 // session cookie, POST /api/sign-in takes an email and password for a headless client, and POST /logout
 // ends the session. They are mounted before the session gate.
 import express, { type Router } from 'express'
-import { clearSessionCookie, readCookie, sessionCookie } from './auth.ts'
+import { clearSessionCookie, pendingCookie, readCookie, sessionCookie } from './auth.ts'
 import { errorFields, logger } from './log.ts'
 import { classifyResendError, classifySignInError, classifyVerifyError, readCredentials } from './sign-in.ts'
-import { SESSION_COOKIE, type SessionService } from './session.ts'
+import { PENDING_COOKIE, SESSION_COOKIE, type SessionService } from './session.ts'
 
 const jsonBody = express.json()
 
@@ -79,8 +79,10 @@ export function createAuthRouter({ session, secureCookie, appOrigin }: { session
       } else if (failure.error === 'unavailable') {
         res.status(503).json({ error: 'unavailable' })
       } else if (failure.error === 'email_verification_required') {
-        // The pending token and user ID are not secret on their own: the token needs the code, and resend needs
-        // the user ID, which only a correct password reveals. Both go to the client so the verification screen can finish.
+        // The pending token goes to the client in the body, so the verification screen can finish. The user ID is also
+        // in the body for display, but resend does not trust it: resend reads the user ID only from the wos-pending cookie,
+        // which this answer sets (tamper-evident, and only when WorkOS sent a user ID).
+        if (failure.userId !== null) res.appendHeader('Set-Cookie', pendingCookie(session.pendingUserToken(failure.userId), secureCookie))
         res.status(403).json({
           error: failure.error,
           pendingAuthenticationToken: failure.pendingAuthenticationToken,
@@ -124,11 +126,12 @@ export function createAuthRouter({ session, secureCookie, appOrigin }: { session
     }
   })
 
-  // Sends the verification email again for the user ID from the 403. The ID is never logged.
+  // Sends the verification email again, to the user the wos-pending cookie was made for. The body is not read for a user
+  // ID, so a caller cannot name a user; a request with no valid cookie calls nothing on WorkOS. The ID is never logged.
   router.post('/api/sign-in/resend', parseJson, async (req, res) => {
-    const userId = stringField(req.body, 'userId')
+    const userId = session.pendingUserId(readCookie(req.headers.cookie, PENDING_COOKIE))
     if (!userId) {
-      res.status(400).json({ error: 'invalid_request' })
+      res.status(401).json({ error: 'unauthenticated' })
       return
     }
     try {
@@ -145,6 +148,8 @@ export function createAuthRouter({ session, secureCookie, appOrigin }: { session
       if (failure.error === 'rate_limited') {
         if (failure.retryAfter !== null) res.setHeader('Retry-After', String(failure.retryAfter))
         res.status(429).json({ error: 'rate_limited', retryAfter: failure.retryAfter })
+      } else if (failure.error === 'invalid_request') {
+        res.status(400).json({ error: 'invalid_request' })
       } else {
         res.status(503).json({ error: 'unavailable' })
       }

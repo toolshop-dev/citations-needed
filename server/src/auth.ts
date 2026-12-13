@@ -4,7 +4,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Database } from './db/client.ts'
 import { ownerForUser } from './data/users.ts'
-import { SESSION_COOKIE, type SessionService } from './session.ts'
+import { PENDING_COOKIE, SESSION_COOKIE, type SessionService } from './session.ts'
 
 /** The value of one cookie from a Cookie header, or undefined. */
 export function readCookie(header: string | undefined, name: string): string | undefined {
@@ -18,6 +18,11 @@ export function readCookie(header: string | undefined, name: string): string | u
 
 export function sessionCookie(value: string, secure: boolean): string {
   return `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`
+}
+
+// The pending-verification cookie: sent to the sign-in routes only, and gone ten minutes after the 403.
+export function pendingCookie(value: string, secure: boolean): string {
+  return `${PENDING_COOKIE}=${value}; Path=/api/sign-in; Max-Age=600; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`
 }
 
 export function clearSessionCookie(secure: boolean): string {

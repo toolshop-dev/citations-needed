@@ -64,7 +64,7 @@ export function EmailVerificationCodeFlow({
     if (busy || countdown > 0) return
     setPhase("resending")
     try {
-      await resendSignInCode(pendingVerification.userId)
+      await resendSignInCode()
       setPhase("resendSent")
       setCountdown(RESEND_SECONDS)
     } catch (error) {

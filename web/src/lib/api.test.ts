@@ -188,16 +188,16 @@ describe("headless email-verification sign-in (#74)", () => {
     expect((error as ApiError).serverMessage).toBe("invalid_code")
   })
 
-  it("resendSignInCode posts the user ID and resolves for a sent answer", async () => {
+  it("resendSignInCode sends no body (the wos-pending cookie names the user) and resolves for a sent answer", async () => {
     const fetchMock = stubApi({ "POST /api/sign-in/resend": () => json({ status: "sent" }) })
-    await expect(resendSignInCode("wos_alice")).resolves.toBeUndefined()
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ userId: "wos_alice" })
+    await expect(resendSignInCode()).resolves.toBeUndefined()
+    expect(fetchMock.mock.calls[0][1]?.body).toBeUndefined()
   })
 
   it("resendSignInCode rejects with ApiError status 429 when WorkOS rate-limits the resend", async () => {
     stubApi({ "POST /api/sign-in/resend": () => json({ error: "rate_limited", retryAfter: 45 }, 429) })
     vi.spyOn(console, "error").mockImplementation(() => {})
-    const error = await resendSignInCode("wos_alice").catch((e: unknown) => e)
+    const error = await resendSignInCode().catch((e: unknown) => e)
     expect(error).toBeInstanceOf(ApiError)
     expect((error as ApiError).status).toBe(429)
   })

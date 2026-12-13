@@ -262,7 +262,11 @@ describe('POST /api/sign-in (criteria 1-9)', () => {
       pendingAuthenticationToken: 'pat_from_workos',
       userId: 'wos_alice',
     })
-    expect(res.headers.get('set-cookie')).toBeNull()
+    // No session is set. The wos-pending cookie is set, and carries no plain user ID.
+    const cookies = res.headers.get('set-cookie') ?? ''
+    expect(cookies).toMatch(/^wos-pending=/)
+    expect(cookies).not.toContain('wos-session=')
+    expect(cookies).not.toContain('wos_alice')
   })
 
   // Criterion 7

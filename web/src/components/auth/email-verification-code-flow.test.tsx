@@ -91,7 +91,8 @@ describe("the resend call", () => {
     render(<EmailVerificationCodeFlow pendingVerification={PENDING} resendSeconds={0} onVerified={() => {}} />)
     fireEvent.click(resendButton())
     await waitFor(() => expect(screen.getByText("A new code has been sent.")).toBeTruthy())
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ userId: "wos_alice" })
+    // The user is named by the wos-pending cookie, which the browser sends on its own: the body carries nothing.
+    expect(fetchMock.mock.calls[0][1]?.body).toBeUndefined()
     expect(resendButton().disabled).toBe(true)
   })
 

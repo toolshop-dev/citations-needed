@@ -19,6 +19,8 @@ export function fakeSession(): SessionService {
       return { user: { workosUserId: 'wos_alice' }, sealedSession: 'alice' }
     },
     sendVerificationCode: async () => {},
+    pendingUserToken: (userId) => `pending-${userId}`,
+    pendingUserId: (value) => (value?.startsWith('pending-') ? value.slice('pending-'.length) : undefined),
     check: async (sealed) => {
       if (!sealed || !['alice', 'bob'].includes(sealed)) return undefined
       return { user: { workosUserId: `wos_${sealed}` } }

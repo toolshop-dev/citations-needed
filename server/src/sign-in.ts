@@ -17,6 +17,11 @@ export type EmailCodeFailure =
   | { error: 'rate_limited'; retryAfter: number | null }
   | { error: 'unavailable' }
 
+export type ResendFailure =
+  | { error: 'rate_limited'; retryAfter: number | null }
+  | { error: 'invalid_request' }
+  | { error: 'unavailable' }
+
 // WorkOS codes that mean the account must sign in another way. Read from OauthException.error and
 // AuthenticationException.code (or rawData), per the SDK's error shapes.
 const NOT_PERMITTED = new Set(['organization_authentication_methods_required', 'sso_required'])
@@ -89,7 +94,7 @@ function verificationRequired(error: object): SignInFailure {
   }
 }
 
-function rateLimited(error: unknown): EmailCodeFailure | undefined {
+function rateLimited(error: unknown): { error: 'rate_limited'; retryAfter: number | null } | undefined {
   if (error instanceof RateLimitExceededException) return { error: 'rate_limited', retryAfter: saneRetryAfter(error.retryAfter) }
   if (numberField(error, 'status') === 429) return { error: 'rate_limited', retryAfter: null }
   return undefined
@@ -112,8 +117,18 @@ export function classifyVerifyError(error: unknown): EmailCodeFailure {
   return { error: 'unavailable' }
 }
 
-/** The result for an error thrown by sendVerificationEmail: a WorkOS 429 is rate_limited, anything else unavailable. */
-export function classifyResendError(error: unknown): EmailCodeFailure {
+/**
+ * The result for an error thrown by sendVerificationEmail. A WorkOS 429 is rate_limited. Another 4xx (WorkOS answers 404
+ * for a user it does not know) is invalid_request, so the caller cannot tell which user exists. A 401 or a client-level
+ * code means the app is misconfigured and is unavailable, as in the other classifiers. Anything else is unavailable.
+ */
+export function classifyResendError(error: unknown): ResendFailure {
   if (typeof error !== 'object' || error === null) return { error: 'unavailable' }
-  return rateLimited(error) ?? { error: 'unavailable' }
+  const limit = rateLimited(error)
+  if (limit) return limit
+  const status = numberField(error, 'status')
+  const reason = workosReason(error)
+  if (status === 401 || (reason !== undefined && MISCONFIGURED.has(reason))) return { error: 'unavailable' }
+  if (status !== undefined && status >= 400 && status < 500) return { error: 'invalid_request' }
+  return { error: 'unavailable' }
 }
