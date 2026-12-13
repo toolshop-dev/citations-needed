@@ -307,3 +307,94 @@ describe("the structure source on a loaded argument (saved with the claim tree)"
     expect(screen.queryByText(/From cache, saved|Fresh call at/)).toBeNull()
   })
 })
+
+describe("#91: the argument page polls the reading progress while the pane is searching", () => {
+  it("passes the stage the server reports to the reading pane, rather than a fixed step", async () => {
+    renderApp("#/arguments/7", {
+      "GET /api/arguments/:id": () => json(ARGUMENT),
+      "POST /api/claims/:id/reading": () => new Promise(() => {}),
+      "GET /api/claims/:id/reading/progress": () => json({ stage: "selection" }),
+    })
+    await claimsRegion()
+    fireEvent.click(screen.getAllByRole("button", { name: "Find reading →" })[0])
+    expect(await screen.findByText("Choosing the best matches…", {}, { timeout: 3000 })).toBeTruthy()
+    expect(screen.queryByText("Searching OpenAlex…")).toBeNull()
+  })
+
+  it("stops polling once the search has finished", async () => {
+    const reading = deferred<typeof READING>()
+    const fetchMock = renderApp("#/arguments/7", {
+      "GET /api/arguments/:id": () => json(ARGUMENT),
+      "POST /api/claims/:id/reading": () => reading.promise.then((body) => json(body)),
+      "GET /api/claims/:id/reading/progress": () => json({ stage: "searching" }),
+    })
+    await claimsRegion()
+    fireEvent.click(screen.getAllByRole("button", { name: "Find reading →" })[0])
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/reading/progress"))).toBe(true))
+    reading.resolve(READING)
+    await screen.findByText("Caffeine and attention")
+    const polls = () => fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/reading/progress")).length
+    const settled = polls()
+    await new Promise((resolve) => setTimeout(resolve, 1200))
+    expect(polls()).toBe(settled)
+  })
+})
+
+describe("#91: a saved reading is loaded, not searched", () => {
+  it("never shows Planning searches… while only the saved-reading GET is pending", async () => {
+    const saved = deferred<typeof READING | null>()
+    renderApp("#/arguments/7", {
+      "GET /api/arguments/:id": () => json(ARGUMENT),
+      "GET /api/claims/:id/reading": () => saved.promise.then((body) => json(body)),
+    })
+    await claimsRegion()
+    const row = screen.getByText("Dose matters.").closest("[data-slot='claim-row']") as HTMLElement
+    fireEvent.click(within(row).getByRole("button", { name: "Find reading →" }))
+    await screen.findByRole("complementary", { name: "Reading" })
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByText("Planning searches…")).toBeNull()
+    expect(screen.getByText("Loading the reading…")).toBeTruthy()
+    saved.resolve(READING)
+    await screen.findByText("Caffeine and attention")
+  })
+})
+
+describe("#91 review round 2: replies and claim rows follow the current search", () => {
+  it("a poll sent before Search again does not overwrite the new search's stage", async () => {
+    const late = deferred<{ stage: string | null }>()
+    let progressCalls = 0
+    renderApp("#/arguments/7", {
+      "GET /api/arguments/:id": () => json(ARGUMENT),
+      "POST /api/claims/:id/reading": () => new Promise(() => {}),
+      "GET /api/claims/:id/reading/progress": () => {
+        progressCalls += 1
+        return progressCalls === 1 ? late.promise.then((body) => json(body)) : json({ stage: null })
+      },
+    })
+    await claimsRegion()
+    fireEvent.click(screen.getAllByRole("button", { name: "Find reading →" })[0])
+    await waitFor(() => expect(progressCalls).toBe(1))
+    fireEvent.click(screen.getByRole("button", { name: "Search again" }))
+    expect(screen.getByText("Planning searches…")).toBeTruthy()
+    late.resolve({ stage: "selection" })
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByText("Choosing the best matches…")).toBeNull()
+    expect(screen.getByText("Planning searches…")).toBeTruthy()
+  })
+
+  it("a saved-reading load does not mark the claim row as Reading in progress", async () => {
+    const saved = deferred<typeof READING | null>()
+    renderApp("#/arguments/7", {
+      "GET /api/arguments/:id": () => json(ARGUMENT),
+      "GET /api/claims/:id/reading": () => saved.promise.then((body) => json(body)),
+    })
+    await claimsRegion()
+    const row = screen.getByText("Dose matters.").closest("[data-slot='claim-row']") as HTMLElement
+    fireEvent.click(within(row).getByRole("button", { name: "Find reading →" }))
+    await screen.findByText("Loading the reading…")
+    expect(screen.queryByText("Reading in progress…")).toBeNull()
+    saved.resolve(READING)
+    await screen.findByText("Caffeine and attention")
+  })
+})
+

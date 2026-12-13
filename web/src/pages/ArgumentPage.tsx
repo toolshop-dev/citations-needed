@@ -2,6 +2,7 @@ import { layoutClasses } from "@/lib/page-layouts"
 import { useEffect, useRef, useState } from "react"
 import { ClaimTree } from "@/components/design/claim-tree"
 import { ReadingPane, ReadingWorkspace, type ReadingPaneState } from "@/components/design/reading-pane"
+import type { SearchStage } from "@/components/design/search-progress"
 import { PassageLinker } from "@/components/design/passage-linker"
 import { SourceArgumentCard } from "@/components/design/source-argument-card"
 import { Button } from "@/components/ui/button"
@@ -17,6 +18,7 @@ import {
   deleteBookmark,
   findReading,
   getArgument,
+  getReadingProgress,
   getSavedReading,
   linkSpan,
   type ReadingRun,
@@ -49,7 +51,11 @@ type View =
   | { kind: "ready"; argument: ArgumentDetail; claims: Claim[]; savedIds: string[]; structureSource?: StageSource }
 
 // detail is what a failed reading says about itself: the server's message and the request ID. Empty when there is none.
-type Pane = { claimId: string; status: "searching" | "ready" | "error"; reading?: ReadingRun; detail?: string } | null
+// stage is the reading stage a searching pane is in: planning until the server reports another.
+type Pane = { claimId: string; status: "loading" | "searching" | "ready" | "error"; reading?: ReadingRun; detail?: string; stage?: SearchStage } | null
+
+// How often the page asks the server which stage a running reading is in.
+const PROGRESS_INTERVAL_MS = 800
 
 // The server's message and request ID from a failed call, as the pane shows them. Other failures have neither.
 function failureDetail(error: unknown): string {
@@ -133,6 +139,35 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
     row?.scrollIntoView({ block: "center" })
   }, [claimId, view.kind])
 
+  // While a pane is searching, ask the server for the stage about every PROGRESS_INTERVAL_MS. Stops when the search ends,
+  // the pane closes or the page unmounts. A failed or empty reply keeps the last stage.
+  const searchingClaimId = pane?.status === "searching" ? pane.claimId : null
+  useEffect(() => {
+    if (searchingClaimId === null) return
+    let stopped = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const controller = new AbortController()
+    const poll = async () => {
+      // The search this request belongs to. A reply from an earlier search (Search again starts a new one) is ignored.
+      const search = latest.current
+      try {
+        const { stage } = await getReadingProgress(searchingClaimId, controller.signal)
+        if (!stopped && stage && search === latest.current) {
+          setPane((current) => (current?.status === "searching" && current.claimId === searchingClaimId ? { ...current, stage } : current))
+        }
+      } catch {
+        // Ignored: the pane keeps the stage it has.
+      }
+      if (!stopped) timer = setTimeout(poll, PROGRESS_INTERVAL_MS)
+    }
+    void poll()
+    return () => {
+      stopped = true
+      controller.abort()
+      clearTimeout(timer)
+    }
+  }, [searchingClaimId])
+
   if (view.kind === "loading") return <p role="status" className="text-sm text-parchment-muted-ink">Loading the argument…</p>
   if (view.kind === "load-error") {
     return <Failure message="Could not load this argument." onRetry={() => setAttempt((n) => n + 1)} />
@@ -144,13 +179,21 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
   const savedSet = new Set([...savedIds, ...readingIds])
   const claim = pane ? findClaim(claims, pane.claimId) : undefined
 
-  const startSearch = (claimId: string, load: (signal: AbortSignal) => Promise<ReadingRun>) => {
+  // load gets markSearching, which switches a loading pane to the search stages once a search really starts.
+  const startSearch = (
+    claimId: string,
+    load: (signal: AbortSignal, markSearching: () => void) => Promise<ReadingRun>,
+    { loading = false }: { loading?: boolean } = {},
+  ) => {
     inFlight.current?.abort()
     const controller = new AbortController()
     inFlight.current = controller
     const token = ++latest.current
-    setPane({ claimId, status: "searching" })
-    load(controller.signal).then(
+    setPane({ claimId, status: loading ? "loading" : "searching", stage: "planning" })
+    const markSearching = () => {
+      if (latest.current === token) setPane({ claimId, status: "searching", stage: "planning" })
+    }
+    load(controller.signal, markSearching).then(
       (reading) => {
         if (latest.current !== token) return
         setPane({ claimId, status: "ready", reading })
@@ -164,10 +207,17 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
 
   const openReading = (claimId: string) => {
     if (!savedSet.has(claimId)) return startSearch(claimId, (signal) => findReading(claimId, signal))
-    startSearch(claimId, async (signal) => {
-      const saved = await getSavedReading(claimId, signal)
-      return saved ?? findReading(claimId, signal)
-    })
+    // A saved reading is only loaded: the search stages show once a fresh find-reading POST starts.
+    startSearch(
+      claimId,
+      async (signal, markSearching) => {
+        const saved = await getSavedReading(claimId, signal)
+        if (saved) return saved
+        markSearching()
+        return findReading(claimId, signal)
+      },
+      { loading: true },
+    )
   }
 
   const closePane = () => {
@@ -216,11 +266,13 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
 
   const paneState: ReadingPaneState | null = !pane
     ? null
-    : pane.status === "searching"
-      ? { kind: "searching", step: "Searching OpenAlex…" }
-      : pane.status === "error"
-        ? { kind: "error", message: [ "Could not find reading: the catalogue did not respond.", pane.detail ].filter(Boolean).join(" "), onRetry: () => claim && openReading(claim.id) }
-        : { kind: "ready" }
+    : pane.status === "loading"
+      ? { kind: "loading" }
+      : pane.status === "searching"
+        ? { kind: "searching", stage: pane.stage ?? "planning" }
+        : pane.status === "error"
+          ? { kind: "error", message: [ "Could not find reading: the catalogue did not respond.", pane.detail ].filter(Boolean).join(" "), onRetry: () => claim && openReading(claim.id) }
+          : { kind: "ready" }
 
   const reading = pane?.reading
   const treeNode = view.kind === "ready" ? (

@@ -148,7 +148,7 @@ describe("page layout classes: snapshot at HEAD", () => {
   it("Argument with the pane open (phone): claim workspace in the dialog presentation", async () => {
     renderApp("#/arguments/7", 390)
     fireEvent.click(await screen.findByRole("button", { name: "Find reading →" }))
-    await screen.findByText("Searching OpenAlex…")
+    await screen.findByText("Planning searches…")
     expect(classOf(claimWorkspace())).toBe(SNAPSHOT.claimsDialog)
   })
 })

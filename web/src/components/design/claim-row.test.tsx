@@ -65,6 +65,21 @@ describe("ClaimRow", () => {
     expect(screen.queryByRole("button", { name: "Find reading →" })).toBeNull()
   })
 
+  it("sets the searching copy at 13 px semibold in accent, with a 16 px indeterminate icon", () => {
+    render(<ClaimRow {...base} state="searching" />)
+    const status = screen.getByRole("status")
+    expect(status.className).toContain("text-[13px]")
+    expect(status.className).toContain("font-semibold")
+    expect(status.className).toContain("text-parchment-accent")
+    expect(status.querySelector("svg")?.getAttribute("class")).toContain("size-4")
+  })
+
+  it("keeps the Find reading action in every other state (guard)", () => {
+    render(<ClaimRow {...base} state="flagged" />)
+    expect(screen.getByRole("button", { name: "Find reading →" })).toBeTruthy()
+    expect(screen.queryByRole("status")).toBeNull()
+  })
+
   it("shows no action when unflagged", () => {
     render(<ClaimRow {...base} state="unflagged" evidence="holds" />)
     expect(screen.queryByRole("button", { name: "Find reading →" })).toBeNull()

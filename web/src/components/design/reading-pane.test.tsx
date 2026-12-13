@@ -144,13 +144,36 @@ describe('criterion 7: status line', () => {
     render(
       <ReadingPane
         {...makeProps({
-          state: { kind: 'searching', step: 'Searching OpenAlex…' },
+          state: { kind: 'searching', stage: 'searching' },
           results: [makeResult({ title: 'Ferry emissions study' })],
         })}
       />,
     )
     expect(screen.queryByText('Searching OpenAlex…')).not.toBeNull()
     expect(screen.queryByText('Ferry emissions study')).toBeNull()
+  })
+
+  it('searching renders the progress panel (role=status) with the three steps and the current stage marked', () => {
+    render(<ReadingPane {...makeProps({ state: { kind: 'searching', stage: 'selection' } })} />)
+    const panel = screen.getByRole('status')
+    const steps = within(panel).getAllByRole('listitem')
+    expect(steps.map((s) => s.textContent)).toEqual(['Plan searches', 'Search OpenAlex', 'Choose matches'])
+    expect(within(panel).getByText('Choosing the best matches…')).toBeTruthy()
+    expect(steps[2].getAttribute('aria-current')).toBe('step')
+    expect(steps[0].hasAttribute('aria-current')).toBe(false)
+  })
+
+  it('loading a saved reading shows a plain loading line, not a search stage', () => {
+    render(<ReadingPane {...makeProps({ state: { kind: 'loading' } })} />)
+    expect(screen.getByRole('status').textContent).toBe('Loading the reading…')
+    expect(screen.queryByText('Planning searches…')).toBeNull()
+    expect(screen.queryByRole('listitem')).toBeNull()
+  })
+
+  it('searching shows the panel, not a single step line, so the stage is part of the status', () => {
+    const { container } = render(<ReadingPane {...makeProps({ state: { kind: 'searching', stage: 'planning' } })} />)
+    expect(container.querySelector('p[role="status"]')).toBeNull()
+    expect(screen.getByRole('status').querySelector('ol')).not.toBeNull()
   })
 
   it('error shows the message and a Try again button that calls onRetry', () => {

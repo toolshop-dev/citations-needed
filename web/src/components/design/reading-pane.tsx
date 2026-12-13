@@ -6,6 +6,7 @@ import { ReadingResultCard, type ReadingResult } from "@/components/design/readi
 import { Button } from "@/components/ui/button"
 import { FallbackSearchList } from "@/components/design/fallback-search-list"
 import { CatalogueHint } from "@/components/design/catalogue-hint"
+import { SearchProgress, type SearchStage } from "@/components/design/search-progress"
 import { EvidenceBadge } from "@/components/design/evidence-badge"
 import type { EvidenceType } from "@/lib/claims"
 import type { ReadingStages } from "@/lib/api"
@@ -14,7 +15,9 @@ import { SHOW_DEBUG_SOURCES } from "@/lib/debug"
 import { cn } from "@/lib/utils"
 
 export type ReadingPaneState =
-  | { kind: "searching"; step: string }
+  | { kind: "searching"; stage: SearchStage }
+  // A saved reading is being loaded: no search runs, so no search stage is shown.
+  | { kind: "loading" }
   | { kind: "error"; message: string; onRetry: () => void }
   | { kind: "ready" }
 
@@ -138,7 +141,10 @@ function PaneBody({
         </div>
       </div>
       {state.kind === "searching" ? (
-        <p role="status" className="text-[13px] text-parchment-muted-ink">{state.step}</p>
+        <SearchProgress stage={state.stage} />
+      ) : null}
+      {state.kind === "loading" ? (
+        <p role="status" className="text-[13px] text-parchment-muted-ink">Loading the reading…</p>
       ) : null}
       {state.kind === "ready" && stages !== undefined ? <StageSources stages={stages} /> : null}
       <CatalogueHint libraryHref={libraryHref} />

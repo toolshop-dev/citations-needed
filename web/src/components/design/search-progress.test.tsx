@@ -33,3 +33,51 @@ describe("SearchProgress card", () => {
     expect(explanation.className).toContain("text-parchment-progress-ink")
   })
 })
+
+// The pen's values for the searching panel (#91): gap 9, a 16 px indeterminate icon beside the 14 px heading,
+// a stage list with gap 4 and 4 px top padding, 16 px stage icons, the current stage bold in accent, pending stages in progress ink.
+describe("SearchProgress matches the pen (#91)", () => {
+  it("sets a 9 px gap between the panel's children", () => {
+    render(<SearchProgress stage="searching" />)
+    expect(screen.getByRole("status").className).toContain("gap-[9px]")
+  })
+
+  it("puts a 16 px indeterminate icon beside the 14 px bold heading", () => {
+    render(<SearchProgress stage="searching" />)
+    const heading = screen.getByText("Searching OpenAlex…")
+    expect(heading.className).toContain("text-[14px]")
+    expect(heading.className).toContain("font-bold")
+    const icon = heading.parentElement?.querySelector("svg")
+    expect(icon?.getAttribute("class")).toContain("size-4")
+    expect(icon?.getAttribute("class")).toContain("text-parchment-accent")
+  })
+
+  it("lists the stages in a gap-4 column with 4 px top padding", () => {
+    render(<SearchProgress stage="searching" />)
+    const list = screen.getByRole("list")
+    expect(list.className).toContain("gap-1")
+    expect(list.className).toContain("pt-1")
+  })
+
+  it("draws 16 px stage icons", () => {
+    render(<SearchProgress stage="searching" />)
+    for (const item of screen.getAllByRole("listitem")) {
+      expect(item.querySelector("svg")?.getAttribute("class")).toContain("size-4")
+    }
+  })
+
+  it("sets the current stage name bold in accent", () => {
+    render(<SearchProgress stage="searching" />)
+    const current = screen.getByText("Search OpenAlex").closest("li")
+    expect(current?.className).toContain("font-bold")
+    expect(current?.className).toContain("text-parchment-accent")
+  })
+
+  it("sets pending stage names in progress ink, not bold", () => {
+    render(<SearchProgress stage="searching" />)
+    const pending = screen.getByText("Choose matches").closest("li")
+    expect(pending?.className).toContain("text-parchment-progress-ink")
+    expect(pending?.className).not.toContain("font-bold")
+    expect(pending?.querySelector("svg")?.getAttribute("class")).toContain("text-parchment-pending-ink")
+  })
+})
