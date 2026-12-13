@@ -12,7 +12,7 @@ const tree = (
 const pane = (
   <ReadingPane
     claimText="Ferries cut emissions on short routes"
-    evidence="Peer-reviewed study"
+    evidence="source"
     recency="Published 2021 or later"
     presentation="inline"
     open

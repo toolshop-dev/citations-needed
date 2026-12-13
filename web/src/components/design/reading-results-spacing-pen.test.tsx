@@ -38,7 +38,7 @@ describe('pen: reading results spacing (desktop split)', () => {
 describe('pen: reading pane padding and gap (inline)', () => {
   const props: ReadingPaneProps = {
     claimText: 'Ferries cut emissions',
-    evidence: 'Peer-reviewed study',
+    evidence: 'source',
     recency: 'Published 2021',
     presentation: 'inline',
     open: true,

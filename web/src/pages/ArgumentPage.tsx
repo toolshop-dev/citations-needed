@@ -22,7 +22,7 @@ import {
   type ReadingRun,
   structureArgument,
 } from "@/lib/api"
-import { EVIDENCE_LABELS, RECENCY_LABELS, type Claim } from "@/lib/claims"
+import { RECENCY_LABELS, type Claim } from "@/lib/claims"
 import { libraryHref, resultsFrom } from "@/lib/reading"
 import { sourceText } from "@/lib/format"
 import { SHOW_DEBUG_SOURCES } from "@/lib/debug"
@@ -291,7 +291,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
           pane && claim && paneState ? (
             <ReadingPane
               claimText={claim.text}
-              evidence={EVIDENCE_LABELS[claim.evidence]}
+              evidence={claim.evidence}
               recency={claim.recency ? RECENCY_LABELS[claim.recency] : undefined}
               presentation={presentation}
               open

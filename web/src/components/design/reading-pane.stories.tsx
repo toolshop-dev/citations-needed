@@ -30,7 +30,7 @@ const meta = {
   component: ReadingPane,
   args: {
     claimText: 'Ferries cut emissions on short routes',
-    evidence: 'Peer-reviewed study',
+    evidence: 'source',
     recency: 'Published 2021 or later',
     presentation: 'inline',
     open: true,

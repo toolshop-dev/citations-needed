@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ReadingPane, type ReadingPaneProps } from '@/components/design/reading-pane'
 import type { ReadingResult } from '@/components/design/reading-result'
@@ -34,7 +34,7 @@ function makeResult(overrides: Partial<ReadingResult> = {}): ReadingResult {
 function makeProps(overrides: Partial<ReadingPaneProps> = {}): ReadingPaneProps {
   return {
     claimText: 'Ferries cut emissions',
-    evidence: 'Peer-reviewed study',
+    evidence: 'source',
     recency: 'Published 2021',
     presentation: 'inline',
     open: true,
@@ -63,7 +63,7 @@ describe('criterion 2: phone presentation', () => {
     render(<ReadingPane {...makeProps({ presentation: 'dialog' })} />)
     const dialog = screen.getByRole('dialog')
     expect(dialog.getAttribute('aria-modal')).toBe('true')
-    expect(dialog.contains(screen.getByRole('button', { name: '← Back to claims' }))).toBe(true)
+    expect(dialog.contains(screen.getByRole('button', { name: '× Close' }))).toBe(true)
   })
 })
 
@@ -103,7 +103,7 @@ describe('criterion 4: focus on open and close', () => {
       opener.focus()
       fireEvent.click(opener)
       // The dialog portal mounts after the click, so focus lands on the next tick.
-      const closeName = presentation === 'dialog' ? '← Back to claims' : '× Close'
+      const closeName = '× Close'
       await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: closeName })))
       fireEvent.click(screen.getByRole('button', { name: closeName }))
       await waitFor(() => expect(document.activeElement).toBe(opener))
@@ -113,10 +113,29 @@ describe('criterion 4: focus on open and close', () => {
 
 describe('criterion 6: heading and context', () => {
   it('shows the label, the claim as heading, and the evidence and recency line', () => {
-    render(<ReadingPane {...makeProps({ presentation: 'inline', evidence: 'Peer-reviewed study', recency: 'Published 2021' })} />)
+    render(<ReadingPane {...makeProps({ presentation: 'inline', evidence: 'source', recency: 'Published 2021' })} />)
     expect(screen.queryByText('READING')).not.toBeNull()
     expect(screen.queryByRole('heading', { level: 2, name: 'Ferries cut emissions' })).not.toBeNull()
-    expect(screen.queryByText('Peer-reviewed study · Published 2021')).not.toBeNull()
+    expect(screen.queryByText('Source needed')).not.toBeNull()
+    expect(screen.queryByText('Published 2021')).not.toBeNull()
+  })
+})
+
+describe('criterion B: header evidence chip, divider and recency', () => {
+  it('the header row holds the EvidenceBadge, then a divider, then the 12px recency line', () => {
+    const { container } = render(<ReadingPane {...makeProps({ presentation: 'inline', evidence: 'statistic', recency: 'Published 2021 or later' })} />)
+    const header = container.querySelector('aside header') as HTMLElement
+    const badge = header.querySelector('[data-slot="evidence-badge"]') as HTMLElement
+    const divider = header.querySelector('[data-slot="pane-divider"]') as HTMLElement
+    const recency = screen.getByText('Published 2021 or later')
+    expect(badge.getAttribute('data-evidence')).toBe('statistic')
+    expect(badge.textContent).toBe('Statistic needed')
+    expect(divider).not.toBeNull()
+    expect(recency.className).toContain('text-[12px]')
+    expect(recency.className).not.toContain('text-[13px]')
+    const order = Array.from(header.querySelectorAll('[data-slot="evidence-badge"], [data-slot="pane-divider"], p'))
+    expect(order.indexOf(badge)).toBeLessThan(order.indexOf(divider))
+    expect(order.indexOf(divider)).toBeLessThan(order.indexOf(recency))
   })
 })
 
@@ -155,6 +174,16 @@ describe('criterion 8: result cards', () => {
     render(<ReadingPane {...makeProps({ results })} />)
     const titles = screen.getAllByRole('article').map((card) => card.querySelector('h3')?.textContent?.replace(' ↗', ''))
     expect(titles).toEqual(['Work 1', 'Work 2', 'Work 3', 'Work 4', 'Work 5'])
+  })
+})
+
+describe('criterion H: thin-result note type', () => {
+  it('the note is 14 px semibold ink', () => {
+    render(<ReadingPane {...makeProps({ results: [], fallbackQueries: ['ferry emissions cut'] })} />)
+    const note = screen.getByText('No strong matches. Try these by hand.')
+    expect(note.className).toContain('text-[14px]')
+    expect(note.className).toContain('font-semibold')
+    expect(note.className).toContain('text-parchment-ink')
   })
 })
 
@@ -226,9 +255,80 @@ describe('phone pane is a full-screen surface', () => {
       expect(dialog.classList.contains(cls)).toBe(true)
     }
     expect(dialog.classList.contains('h-full') || dialog.classList.contains('h-dvh')).toBe(true)
-    expect(dialog.classList.contains('bg-parchment-sheet') || dialog.classList.contains('bg-parchment-paper')).toBe(true)
+    expect(dialog.classList.contains('bg-parchment-secondary-paper')).toBe(true)
+    expect(dialog.classList.contains('bg-parchment-sheet')).toBe(false)
     expect(dialog.getAttribute('aria-modal')).toBe('true')
     expect(dialog.getAttribute('aria-label')).toBe('Reading')
+  })
+})
+
+describe('criterion E: match count', () => {
+  const countText = /^\d+ matches?$/
+
+  it('two results: reads "2 matches" in 12 px bold accent, before Search again', () => {
+    const results = [makeResult({ id: 'a' }), makeResult({ id: 'b', title: 'Second study' })]
+    render(<ReadingPane {...makeProps({ results })} />)
+    const count = screen.getByText('2 matches')
+    expect(count.className).toContain('text-[12px]')
+    expect(count.className).toContain('font-bold')
+    expect(count.className).toContain('text-parchment-accent')
+    const again = screen.getByRole('button', { name: 'Search again' })
+    expect(count.compareDocumentPosition(again) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('one result: reads "1 match"', () => {
+    render(<ReadingPane {...makeProps({ results: [makeResult()] })} />)
+    expect(screen.getByText('1 match')).toBeTruthy()
+  })
+
+  it('counts the cards shown, so more than five results reads "5 matches"', () => {
+    const results = Array.from({ length: 7 }, (_, i) => makeResult({ id: `w${i + 1}`, title: `Work ${i + 1}` }))
+    render(<ReadingPane {...makeProps({ results })} />)
+    expect(screen.getByText('5 matches')).toBeTruthy()
+  })
+
+  it('zero results: no match count shows', () => {
+    render(<ReadingPane {...makeProps({ results: [] })} />)
+    expect(screen.queryByText(countText)).toBeNull()
+  })
+})
+
+describe('criterion D: phone header close control', () => {
+  it('the phone dialog close control is named × Close, carries data-close-reading, and no Back to claims text exists', () => {
+    const onClose = vi.fn()
+    const { container } = render(<ReadingPane {...makeProps({ presentation: 'dialog', onClose })} />)
+    const dialog = screen.getByRole('dialog')
+    const close = screen.getByRole('button', { name: '× Close' })
+    expect(dialog.contains(close)).toBe(true)
+    expect(close.hasAttribute('data-close-reading')).toBe(true)
+    expect(screen.queryByText(/Back to claims/)).toBeNull()
+    expect(container.textContent).not.toContain('Back to claims')
+    fireEvent.click(close)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('criterion C: Search again sits in the body, not the header', () => {
+  it('the header holds no Search again button; the body has one before the result cards', () => {
+    const results = [makeResult({ id: 'a' }), makeResult({ id: 'b', title: 'Second study' })]
+    const onSearchAgain = vi.fn()
+    const { container } = render(<ReadingPane {...makeProps({ presentation: 'inline', results, onSearchAgain })} />)
+    const header = container.querySelector('aside header') as HTMLElement
+    expect(within(header).queryByRole('button', { name: 'Search again' })).toBeNull()
+    const again = screen.getByRole('button', { name: 'Search again' })
+    const firstCard = screen.getAllByRole('article')[0]
+    expect(again.compareDocumentPosition(firstCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.click(again)
+    expect(onSearchAgain).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('criterion A: pane background is secondary paper', () => {
+  it('the inline aside carries bg-parchment-secondary-paper and not bg-parchment-sheet', () => {
+    render(<ReadingPane {...makeProps({ presentation: 'inline' })} />)
+    const aside = screen.getByRole('complementary', { name: 'Reading' })
+    expect(aside.classList.contains('bg-parchment-secondary-paper')).toBe(true)
+    expect(aside.classList.contains('bg-parchment-sheet')).toBe(false)
   })
 })
 
@@ -261,9 +361,9 @@ describe('criterion 10: reading pane copy and phone header', () => {
     expect(screen.getByText(/^Plan: Fresh call at/)).toBeTruthy()
   })
 
-  it('the phone header shows the back action, not the close icon', () => {
+  it('the phone header shows the × Close control', () => {
     render(<ReadingPane {...makeProps({ presentation: 'dialog' })} />)
-    expect(screen.getByRole('button', { name: '← Back to claims' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '× Close' })).toBeTruthy()
   })
 
   it('the phone heading is Source Serif 4 30 px, the desktop heading 18 px', () => {

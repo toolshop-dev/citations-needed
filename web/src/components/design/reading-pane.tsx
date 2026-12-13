@@ -6,6 +6,8 @@ import { ReadingResultCard, type ReadingResult } from "@/components/design/readi
 import { Button } from "@/components/ui/button"
 import { FallbackSearchList } from "@/components/design/fallback-search-list"
 import { CatalogueHint } from "@/components/design/catalogue-hint"
+import { EvidenceBadge } from "@/components/design/evidence-badge"
+import type { EvidenceType } from "@/lib/claims"
 import type { ReadingStages } from "@/lib/api"
 import { sourceText } from "@/lib/format"
 import { SHOW_DEBUG_SOURCES } from "@/lib/debug"
@@ -18,7 +20,7 @@ export type ReadingPaneState =
 
 export type ReadingPaneProps = {
   claimText: string
-  evidence: string
+  evidence: EvidenceType
   recency?: string
   presentation: "inline" | "dialog"
   open: boolean
@@ -89,6 +91,7 @@ function PaneBody({
   stages,
 }: ReadingPaneProps) {
   const note = state.kind === "ready" ? thinResultNote(results, noRecords) : null
+  const shown = state.kind === "ready" ? Math.min(results.length, MAX_RESULTS) : 0
   return (
     <div
       className={cn(
@@ -100,12 +103,7 @@ function PaneBody({
       <header className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-2">
           <p className="text-[11px] font-bold uppercase tracking-wide text-parchment-accent">READING</p>
-          <ReadingToolbar
-            onSearchAgain={onSearchAgain}
-            onSearchAgainWithoutCache={onSearchAgainWithoutCache}
-            onClose={onClose}
-            presentation={presentation}
-          />
+          <ReadingToolbar onClose={onClose} />
         </div>
         <h2
           className={
@@ -116,8 +114,29 @@ function PaneBody({
         >
           {claimText}
         </h2>
-        <p className="text-[13px] text-parchment-muted-ink">{[evidence, recency].filter(Boolean).join(" · ")}</p>
+        <div className="flex items-center gap-2">
+          <EvidenceBadge evidence={evidence} />
+          {recency ? (
+            <>
+              <span data-slot="pane-divider" aria-hidden="true" className="inline-block h-3 w-px bg-parchment-rule" />
+              <p className="text-[12px] text-parchment-muted-ink">{recency}</p>
+            </>
+          ) : null}
+        </div>
       </header>
+      <div className="flex items-center justify-between gap-2">
+        {shown > 0 ? (
+          <p className="text-[12px] font-bold text-parchment-accent">{`${shown} ${shown === 1 ? "match" : "matches"}`}</p>
+        ) : (
+          <span />
+        )}
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" onClick={onSearchAgain}>Search again</Button>
+          {SHOW_DEBUG_SOURCES ? (
+            <Button variant="ghost" onClick={onSearchAgainWithoutCache}>Search again without cache</Button>
+          ) : null}
+        </div>
+      </div>
       {state.kind === "searching" ? (
         <p role="status" className="text-[13px] text-parchment-muted-ink">{state.step}</p>
       ) : null}
@@ -130,7 +149,7 @@ function PaneBody({
         : null}
       {note ? (
         <>
-          <p className="text-[13px] text-parchment-muted-ink">{note}</p>
+          <p className="text-[14px] font-semibold text-parchment-ink">{note}</p>
           <FallbackSearchList queries={fallbackQueries} />
         </>
       ) : null}
@@ -171,7 +190,7 @@ export function ReadingPane(props: ReadingPaneProps) {
             ref={popupRef}
             aria-label="Reading"
             aria-modal="true"
-            className="fixed inset-0 z-50 flex h-dvh w-full flex-col overflow-y-auto bg-parchment-sheet p-4"
+            className="fixed inset-0 z-50 flex h-dvh w-full flex-col overflow-y-auto bg-parchment-secondary-paper p-4"
             initialFocus={() => closeControl(popupRef.current)}
           >
             <PaneBody {...props} />
@@ -182,7 +201,7 @@ export function ReadingPane(props: ReadingPaneProps) {
   }
   if (!open) return null
   return (
-    <aside ref={asideRef} aria-label="Reading">
+    <aside ref={asideRef} aria-label="Reading" className="bg-parchment-secondary-paper">
       <PaneBody {...props} />
     </aside>
   )

@@ -93,6 +93,23 @@ describe('criterion 15: also surfaced for', () => {
   })
 })
 
+describe('criterion G: result metadata and also surfaced type', () => {
+  it('the metadata line is 11 px', () => {
+    renderCard(makeResult())
+    const meta = screen.getByText('Journal article · A. One, B. Two · 2021 · Transport Journal · 12 citations')
+    expect(meta.className).toContain('text-[11px]')
+    expect(meta.className).not.toContain('text-[12px]')
+  })
+
+  it('the also surfaced line is 12 px semibold accent', () => {
+    renderCard(makeResult({ alsoSurfacedFor: ['Claim A'] }))
+    const line = screen.getByText('Also surfaced for 1 other claim: Claim A')
+    expect(line.className).toContain('text-[12px]')
+    expect(line.className).toContain('font-semibold')
+    expect(line.className).toContain('text-parchment-accent')
+  })
+})
+
 describe('criterion 16: bookmark action', () => {
   it('an unsaved result shows the bookmark icon button, and activating it calls onToggleBookmark with the id', () => {
     const onToggleBookmark = renderCard(makeResult({ saved: false }))
