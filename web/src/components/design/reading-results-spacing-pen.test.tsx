@@ -21,10 +21,10 @@ describe('pen: reading results spacing (desktop split)', () => {
     expect(classTokens(column)).not.toContain('max-w-[45%]')
   })
 
-  it('leaves a 32 px gutter between the claims and the pane rule (the claim workspace right padding)', () => {
+  it('pads the claim workspace 24 / 32 / 40 / 32, which leaves a 32 px gutter before the pane rule', () => {
     render(<ReadingWorkspace tree={<div>tree</div>} pane={<div>pane</div>} paneOpen presentation="inline" />)
     const claimColumn = screen.getByText('tree').parentElement as HTMLElement
-    expect(classTokens(claimColumn)).toContain('pr-8')
+    expect(classTokens(claimColumn)).toEqual(expect.arrayContaining(['pt-6', 'px-8', 'pb-10']))
   })
 
   it('the reading pane keeps its 1 px $parchment-rule left rule and no other edge', () => {

@@ -27,6 +27,7 @@ import { sourceText } from "@/lib/format"
 import { SHOW_DEBUG_SOURCES } from "@/lib/debug"
 import type { PassageRange } from "@/lib/spans"
 import { usePhone } from "@/lib/use-media-query"
+import { hashHref } from "@/lib/router"
 
 type Props = {
   id: string
@@ -230,9 +231,9 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
     />
   ) : null
 
-  return (
-    <article className="flex flex-col gap-6">
-      <h1 className="font-heading text-[38px] text-parchment-ink md:text-[48px]">{argument.title}</h1>
+  const claimColumn = (
+    <>
+      <a href={hashHref("/arguments")} className="self-start py-[5px] text-[13px] font-semibold text-parchment-accent">←  Arguments</a>
       <SourceArgumentCard
         text={argument.text}
         spans={argument.spans}
@@ -272,37 +273,44 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
             {bookmarkError ? (
               <p role="alert" className="text-[13px] text-parchment-destructive-ink">{bookmarkError}</p>
             ) : null}
-            <ReadingWorkspace
-              paneOpen={pane !== null}
-              presentation={presentation}
-              tree={treeNode}
-              pane={
-                pane && claim && paneState ? (
-                  <ReadingPane
-                    claimText={claim.text}
-                    evidence={EVIDENCE_LABELS[claim.evidence]}
-                    recency={claim.recency ? RECENCY_LABELS[claim.recency] : undefined}
-                    presentation={presentation}
-                    open
-                    onClose={closePane}
-                    onSearchAgain={() => startSearch(pane.claimId, (signal) => findReading(pane.claimId, signal))}
-                    onSearchAgainWithoutCache={() =>
-                      startSearch(pane.claimId, (signal) => findReading(pane.claimId, signal, { bypassCache: true }))
-                    }
-                    stages={reading ? reading.stages : undefined}
-                    libraryHref={libraryHref(claim.text)}
-                    state={paneState}
-                    results={reading ? resultsFrom(reading, isSaved(reading)) : []}
-                    noRecords={reading ? reading.candidates.length === 0 : false}
-                    fallbackQueries={reading?.fallbackSearches ?? []}
-                    onToggleBookmark={toggleBookmark}
-                  />
-                ) : null
-              }
-            />
+            {treeNode}
           </>
         ) : null}
       </section>
+    </>
+  )
+
+  return (
+    <article className="flex flex-col gap-6">
+      <h1 className="font-heading text-[38px] text-parchment-ink md:text-[48px]">{argument.title}</h1>
+      <ReadingWorkspace
+        paneOpen={pane !== null}
+        presentation={presentation}
+        tree={claimColumn}
+        pane={
+          pane && claim && paneState ? (
+            <ReadingPane
+              claimText={claim.text}
+              evidence={EVIDENCE_LABELS[claim.evidence]}
+              recency={claim.recency ? RECENCY_LABELS[claim.recency] : undefined}
+              presentation={presentation}
+              open
+              onClose={closePane}
+              onSearchAgain={() => startSearch(pane.claimId, (signal) => findReading(pane.claimId, signal))}
+              onSearchAgainWithoutCache={() =>
+                startSearch(pane.claimId, (signal) => findReading(pane.claimId, signal, { bypassCache: true }))
+              }
+              stages={reading ? reading.stages : undefined}
+              libraryHref={libraryHref(claim.text)}
+              state={paneState}
+              results={reading ? resultsFrom(reading, isSaved(reading)) : []}
+              noRecords={reading ? reading.candidates.length === 0 : false}
+              fallbackQueries={reading?.fallbackSearches ?? []}
+              onToggleBookmark={toggleBookmark}
+            />
+          ) : null
+        }
+      />
     </article>
   )
 }
