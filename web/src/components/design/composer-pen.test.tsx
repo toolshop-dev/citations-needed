@@ -30,3 +30,18 @@ describe('pen: argument composer copy', () => {
     expect(textarea.getAttribute('aria-describedby')?.split(' ')).toContain(helper.id)
   })
 })
+
+// Pen New Argument · draft · Desktop (SyiN1, aipkD): "Keyboard help" is 12px, muted ink, after the helper.
+// The phone draft (CpZEn) has no keyboard help, so it is hidden below the sm breakpoint.
+describe('pen: argument composer keyboard help', () => {
+  it('shows "Enter to send · Shift+Enter for a new line" after the helper, 12px muted ink, desktop only', () => {
+    render(<ArgumentComposer onSubmit={vi.fn()} />)
+    const hint = screen.getByText('Enter to send · Shift+Enter for a new line')
+    const helper = screen.getByText('Paste or describe an argument. Rough is fine.')
+    expect(helper.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(hint.className).toContain('text-xs')
+    expect(hint.className).toContain('text-parchment-muted-ink')
+    expect(hint.className).toContain('hidden')
+    expect(hint.className).toContain('sm:block')
+  })
+})

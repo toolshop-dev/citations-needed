@@ -24,6 +24,17 @@ describe('pen: selected claim', () => {
     expect(row.className).not.toContain('bg-parchment-selected-wash')
   })
 
+  it('a selected claim draws only a 3 px accent left edge and a 1 px accent bottom edge', () => {
+    const { container } = render(<ClaimRow {...base} state="selected" />)
+    const row = container.querySelector('[data-slot="claim-row"]') as HTMLElement
+    const classes = row.className.split(' ')
+    expect(classes).toContain('border-l-[3px]')
+    expect(classes).toContain('border-l-parchment-accent')
+    expect(classes).toContain('border-b-parchment-accent')
+    expect(classes).toContain('border-t-0')
+    expect(classes).toContain('border-r-0')
+  })
+
   it('an unselected claim has no accent border', () => {
     const { container } = render(<ClaimRow {...base} state="flagged" />)
     const row = container.querySelector('[data-slot="claim-row"]') as HTMLElement

@@ -175,7 +175,7 @@ describe('criterion 9: notices and fallback', () => {
 
   it('noRecords: shows the no-records note and the fallback list', () => {
     render(<ReadingPane {...makeProps({ results: [], noRecords: true, fallbackQueries })} />)
-    expect(screen.queryByText('The OpenAlex index had no records for these terms. Try these by hand.')).not.toBeNull()
+    expect(screen.queryByText('No OpenAlex records matched. Try these by hand.')).not.toBeNull()
     expect(screen.queryByRole('link', { name: 'ferry emissions cut' })).not.toBeNull()
   })
 

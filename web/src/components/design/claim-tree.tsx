@@ -23,7 +23,7 @@ export function ClaimTree({
   className,
 }: ClaimTreeProps) {
   return (
-    <div data-slot="claim-tree" aria-label="Claims" className={cn("flex flex-col gap-2", className)}>
+    <div data-slot="claim-tree" aria-label="Claims" className={cn("flex flex-col gap-3", className)}>
       {claims.map((claim, index) => (
         <ClaimRow
           key={index}

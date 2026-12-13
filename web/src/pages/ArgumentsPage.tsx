@@ -1,3 +1,4 @@
+import { layoutClasses } from "@/lib/page-layouts"
 import { ArgumentListRow } from "@/components/design/argument-list-row"
 import { ArgumentSkeletonRow } from "@/components/design/argument-skeleton-row"
 import { FeedbackMessage } from "@/components/design/feedback-message"
@@ -13,14 +14,14 @@ export function ArgumentsPage() {
   const list = useRequest((signal) => listArguments(signal), [])
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className={layoutClasses("listColumn")}>
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-col gap-1">
           <p className="text-[11px] font-bold uppercase tracking-wide text-parchment-accent">WORKSPACE</p>
           <h1 className="font-heading text-[38px] text-parchment-ink md:text-[48px]">Arguments</h1>
         </div>
         <a href={hashHref("/arguments/new")} className={buttonVariants()}>
-          <span aria-hidden="true">+ </span>New argument
+          <span aria-hidden="true">＋  </span>New argument
         </a>
       </div>
 

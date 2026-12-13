@@ -1,3 +1,4 @@
+import { layoutClasses } from "@/lib/page-layouts"
 import { useEffect, useMemo, useState } from "react"
 import { BookmarksView } from "@/components/design/bookmarks-view"
 import type { ReadingStatus } from "@/components/design/reading-status"
@@ -93,7 +94,7 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
   }
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className={layoutClasses("bookmarksColumn")}>
       <h1 className="font-heading text-[38px] text-parchment-ink md:text-[48px]">Bookmarks</h1>
       {status === "loading" ? <p className="text-sm text-parchment-muted-ink">Loading bookmarks…</p> : null}
       {status === "error" ? (

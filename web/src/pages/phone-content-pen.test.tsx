@@ -1,0 +1,118 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { cleanup, render, screen } from "@testing-library/react"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import { App } from "@/App"
+import { BOOKMARK_ROWS } from "@/test/api-fixtures"
+import { json, stubApi } from "@/test/fake-api"
+
+// Pen phone content areas. Each page sets its own top padding and gap on its content; the shell sets only the
+// shared sides (20) and bottom (36).
+//   Arguments · List · Phone XfrS4 (CI2JK, cTDzJ): top 28, gap 22.  New Argument · draft · Phone CpZEn (tmQRQ, xg2QH): top 28, gap 22.
+//   Settings · Phone cmY77 (SS3Nh, JCrNO): top 24, gap 20.           Bookmarks · list · Phone BCwSg (qJbWD, Kca6C): top 24, gap 20.
+//   Argument · Reading results · Phone PMhbh (agapl, A3G8D): top 20, gap 16.  Argument · found · Phone AgZew (d875G4, QPYxv): top 20, gap 16.
+// Desktop keeps the top of 24 that the shell gave before, on every page.
+
+const SETTINGS = {
+  stages: {
+    structure: { model: "anthropic:claude-haiku-5-5", effort: "low" },
+    plan: { model: "anthropic:claude-haiku-5-5", effort: "low" },
+    select: { model: "anthropic:claude-sonnet-5-5", effort: "medium" },
+  },
+  models: ["anthropic:claude-haiku-5-5", "anthropic:claude-sonnet-5-5"],
+}
+
+const ARGUMENT = {
+  id: 7,
+  title: "Coffee improves focus",
+  text: "Coffee improves focus.",
+  claims: [{ id: "1", text: "Coffee improves focus.", evidence: "source", note: "", recency: "either" }],
+}
+
+const classTokens = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean)
+
+function setViewport(width: number) {
+  window.matchMedia = ((query: string) => {
+    const max = /max-width:\s*(\d+)px/.exec(query)
+    const min = /min-width:\s*(\d+)px/.exec(query)
+    const matches = max ? width <= Number(max[1]) : min ? width >= Number(min[1]) : false
+    return {
+      matches,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }
+  }) as unknown as typeof window.matchMedia
+}
+
+function renderPage(hash: string, width = 390) {
+  setViewport(width)
+  window.location.hash = hash
+  stubApi({
+    "GET /api/bookmarks": () => json(BOOKMARK_ROWS),
+    "GET /api/arguments": () => json([]),
+    "GET /api/arguments/:id": () => json(ARGUMENT),
+    "GET /api/settings": () => json(SETTINGS),
+  })
+  render(
+    <TooltipProvider>
+      <App />
+    </TooltipProvider>,
+  )
+}
+
+// The page's content root: the first element inside the shell's main.
+const pageRoot = () => (document.querySelector("main") as HTMLElement).firstElementChild as HTMLElement
+
+beforeEach(() => {
+  window.location.hash = ""
+})
+
+afterEach(() => {
+  cleanup()
+  delete (window as { matchMedia?: unknown }).matchMedia
+  window.location.hash = ""
+})
+
+describe("pen: each page sets its own phone top padding and gap", () => {
+  it("Arguments · List · Phone: top 28, gap 22", async () => {
+    renderPage("#/arguments")
+    await screen.findByRole("heading", { name: "Arguments" })
+    const root = pageRoot()
+    expect(classTokens(root)).toEqual(expect.arrayContaining(["max-md:pt-[28px]", "max-md:gap-[22px]"]))
+  })
+
+  it("New Argument · draft · Phone: top 28, gap 22", () => {
+    renderPage("#/arguments/new")
+    const root = pageRoot()
+    expect(classTokens(root)).toEqual(expect.arrayContaining(["max-md:pt-[28px]", "max-md:gap-[22px]"]))
+  })
+
+  it("Settings · Phone: top 24 (the desktop top), gap 20", async () => {
+    renderPage("#/settings")
+    await screen.findByRole("heading", { name: "Settings" })
+    const root = pageRoot()
+    expect(classTokens(root)).toEqual(expect.arrayContaining(["pt-6", "gap-5"]))
+    expect(classTokens(root)).not.toContain("max-md:pt-[28px]")
+  })
+
+  it("Bookmarks · list · Phone: top 24 (the desktop top), gap 20", async () => {
+    renderPage("#/bookmarks")
+    await screen.findByRole("heading", { name: "Bookmarks" })
+    const root = pageRoot()
+    expect(classTokens(root)).toEqual(expect.arrayContaining(["pt-6", "max-md:gap-5"]))
+  })
+
+  it("Argument · Reading results and found · Phone: top 20, gap 16", async () => {
+    renderPage("#/arguments/7")
+    await screen.findByRole("region", { name: "Claims" })
+    const root = pageRoot()
+    expect(classTokens(root)).toEqual(expect.arrayContaining(["max-md:pt-5", "pt-6"]))
+    const workspace = document.querySelector('[data-slot="claim-workspace"]') as HTMLElement
+    expect(classTokens(workspace)).toContain("gap-4")
+    expect(classTokens(workspace)).not.toContain("gap-6")
+  })
+})

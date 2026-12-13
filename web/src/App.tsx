@@ -9,6 +9,7 @@ import { SettingsPage } from "@/pages/SettingsPage"
 import { useBookmarks } from "@/lib/use-bookmarks"
 import { usePhone } from "@/lib/use-media-query"
 import { hashHref, useRoute } from "@/lib/router"
+import { layoutClasses } from "@/lib/page-layouts"
 
 export function App() {
   const route = useRoute()
@@ -23,7 +24,7 @@ export function App() {
   return (
     <div className="min-h-dvh bg-parchment-sheet text-parchment-ink">
       <AppHeader variant={phone ? "phone" : "desktop"} bookmarkCount={bookmarks.items.length} current={current} toHref={hashHref} />
-      <main className="mx-auto flex w-full max-w-[900px] flex-col gap-6 px-4 py-6">
+      <main className={layoutClasses("pageShell")}>
         {route.name === "arguments" ? <ArgumentsPage /> : null}
         {route.name === "new-argument" ? <NewArgumentPage /> : null}
         {route.name === "argument" ? (
@@ -41,7 +42,7 @@ export function App() {
         ) : null}
         {route.name === "work" ? <WorkPage key={route.id} id={route.id} /> : null}
         {route.name === "settings" ? <SettingsPage /> : null}
-        {route.name === "not-found" ? <p className="text-sm text-parchment-muted-ink">This page does not exist.</p> : null}
+        {route.name === "not-found" ? <p className={`${layoutClasses("textPage")} text-sm text-parchment-muted-ink`}>This page does not exist.</p> : null}
       </main>
     </div>
   )

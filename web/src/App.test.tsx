@@ -47,9 +47,10 @@ describe("criterion 8: routes, header and bookmark count", () => {
     expect(screen.getByRole("textbox")).toBeTruthy()
   })
 
-  it("#/arguments/:id renders the argument view with its title", async () => {
+  it("#/arguments/:id renders the argument view with its Claims section, and no title above the split", async () => {
     renderAt("#/arguments/7")
-    expect(await screen.findByRole("heading", { name: "Coffee improves focus" })).toBeTruthy()
+    expect(await screen.findByRole("region", { name: "Claims" })).toBeTruthy()
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull()
   })
 
   it("#/bookmarks renders the bookmarks screen and marks Bookmarks as current", async () => {
@@ -116,7 +117,7 @@ describe("AC16: header at desktop and phone widths", () => {
     expect(screen.queryByRole("button", { name: "Menu" })).toBeNull()
   })
 
-  it("shows a Menu with the same three items at phone width, with the current one marked", async () => {
+  it("shows a Menu with the three items at phone width, with Settings marked on #/settings", async () => {
     setViewport(390)
     const stage = { model: "anthropic:claude-haiku-5-5", effort: "low" }
     renderAt("#/settings", { ...baseRoutes, "GET /api/settings": () => json({ stages: { structure: stage, plan: stage, select: stage }, models: ["anthropic:claude-haiku-5-5"] }) })
@@ -124,7 +125,7 @@ describe("AC16: header at desktop and phone widths", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Menu" }))
     const items = await screen.findAllByRole("menuitem")
     expect(items.map((i) => i.textContent)).toEqual(["Arguments", "Bookmarks", "Settings"])
-    expect(items[2].getAttribute("aria-current")).toBe("page")
+    expect(items.map((i) => i.getAttribute("aria-current"))).toEqual([null, null, "page"])
   })
 })
 

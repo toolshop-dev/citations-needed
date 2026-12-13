@@ -1,3 +1,4 @@
+import { layoutClasses } from "@/lib/page-layouts"
 import { useEffect, useRef, useState } from "react"
 import { ClaimTree } from "@/components/design/claim-tree"
 import { ReadingPane, ReadingWorkspace, type ReadingPaneState } from "@/components/design/reading-pane"
@@ -27,6 +28,7 @@ import { sourceText } from "@/lib/format"
 import { SHOW_DEBUG_SOURCES } from "@/lib/debug"
 import type { PassageRange } from "@/lib/spans"
 import { usePhone } from "@/lib/use-media-query"
+import { hashHref } from "@/lib/router"
 
 type Props = {
   id: string
@@ -58,8 +60,10 @@ function failureDetail(error: unknown): string {
   return parts.join(" ")
 }
 
-function claimCountLine(n: number): string {
-  return `${n} ${n === 1 ? "claim" : "claims"}. Open a claim to see its detail, then Find reading on a flagged one.`
+// Pen (Argument / Claims status): "6 claims · 5 need evidence". A claim needs evidence unless it holds as stated.
+function claimCountLine(claims: Claim[]): string {
+  const needEvidence = claims.filter((c) => c.evidence !== "holds").length
+  return `${claims.length} ${claims.length === 1 ? "claim" : "claims"} · ${needEvidence} need evidence`
 }
 
 export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksChanged }: Props) {
@@ -228,9 +232,9 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
     />
   ) : null
 
-  return (
-    <article className="flex flex-col gap-6">
-      <h1 className="font-heading text-[38px] text-parchment-ink md:text-[48px]">{argument.title}</h1>
+  const claimColumn = (
+    <>
+      <a href={hashHref("/arguments")} className="self-start py-[5px] text-[13px] font-semibold text-parchment-accent">←  Arguments</a>
       <SourceArgumentCard
         text={argument.text}
         spans={argument.spans}
@@ -258,49 +262,55 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
         ) : null}
         {view.kind === "structure-error" ? (
           // The retry bypasses the cache: a reply stored for this argument is the one that failed, or none was stored.
-          <Failure message="Could not structure the argument." onRetry={() => runStructure(argument, true)} />
+          <Failure message="Could not structure this argument. Your text is still here." onRetry={() => runStructure(argument, true)} />
         ) : null}
         {view.kind === "no-claims" ? (
           <p className="text-[13px] text-parchment-muted-ink">No claims were found. Try adding more detail to the argument.</p>
         ) : null}
         {view.kind === "ready" ? (
           <>
-            <p className="text-[13px] text-parchment-muted-ink">{claimCountLine(claims.length)}</p>
+            <p className="text-[13px] text-parchment-muted-ink">{claimCountLine(claims)}</p>
             {SHOW_DEBUG_SOURCES && view.structureSource ? <p className="text-[12px] text-parchment-muted-ink">{sourceText(view.structureSource)}</p> : null}
             {bookmarkError ? (
               <p role="alert" className="text-[13px] text-parchment-destructive-ink">{bookmarkError}</p>
             ) : null}
-            <ReadingWorkspace
-              paneOpen={pane !== null}
-              presentation={presentation}
-              tree={treeNode}
-              pane={
-                pane && claim && paneState ? (
-                  <ReadingPane
-                    claimText={claim.text}
-                    evidence={EVIDENCE_LABELS[claim.evidence]}
-                    recency={claim.recency ? RECENCY_LABELS[claim.recency] : undefined}
-                    presentation={presentation}
-                    open
-                    onClose={closePane}
-                    onSearchAgain={() => startSearch(pane.claimId, (signal) => findReading(pane.claimId, signal))}
-                    onSearchAgainWithoutCache={() =>
-                      startSearch(pane.claimId, (signal) => findReading(pane.claimId, signal, { bypassCache: true }))
-                    }
-                    stages={reading ? reading.stages : undefined}
-                    libraryHref={libraryHref(claim.text)}
-                    state={paneState}
-                    results={reading ? resultsFrom(reading, isSaved(reading)) : []}
-                    noRecords={reading ? reading.candidates.length === 0 : false}
-                    fallbackQueries={reading?.fallbackSearches ?? []}
-                    onToggleBookmark={toggleBookmark}
-                  />
-                ) : null
-              }
-            />
+            {treeNode}
           </>
         ) : null}
       </section>
+    </>
+  )
+
+  return (
+    <article className={layoutClasses(pane ? "argumentWithPaneOpen" : "argumentWithPaneClosed")}>
+      <ReadingWorkspace
+        paneOpen={pane !== null}
+        presentation={presentation}
+        tree={claimColumn}
+        pane={
+          pane && claim && paneState ? (
+            <ReadingPane
+              claimText={claim.text}
+              evidence={EVIDENCE_LABELS[claim.evidence]}
+              recency={claim.recency ? RECENCY_LABELS[claim.recency] : undefined}
+              presentation={presentation}
+              open
+              onClose={closePane}
+              onSearchAgain={() => startSearch(pane.claimId, (signal) => findReading(pane.claimId, signal))}
+              onSearchAgainWithoutCache={() =>
+                startSearch(pane.claimId, (signal) => findReading(pane.claimId, signal, { bypassCache: true }))
+              }
+              stages={reading ? reading.stages : undefined}
+              libraryHref={libraryHref(claim.text)}
+              state={paneState}
+              results={reading ? resultsFrom(reading, isSaved(reading)) : []}
+              noRecords={reading ? reading.candidates.length === 0 : false}
+              fallbackQueries={reading?.fallbackSearches ?? []}
+              onToggleBookmark={toggleBookmark}
+            />
+          ) : null
+        }
+      />
     </article>
   )
 }

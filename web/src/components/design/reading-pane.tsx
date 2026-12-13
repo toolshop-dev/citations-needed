@@ -1,3 +1,4 @@
+import { layoutClasses } from "@/lib/page-layouts"
 import { useEffect, useRef, type ReactNode, type RefObject } from "react"
 import { Dialog } from "@base-ui/react/dialog"
 import { ReadingToolbar } from "@/components/design/reading-toolbar"
@@ -8,6 +9,7 @@ import { CatalogueHint } from "@/components/design/catalogue-hint"
 import type { ReadingStages } from "@/lib/api"
 import { sourceText } from "@/lib/format"
 import { SHOW_DEBUG_SOURCES } from "@/lib/debug"
+import { cn } from "@/lib/utils"
 
 export type ReadingPaneState =
   | { kind: "searching"; step: string }
@@ -52,7 +54,7 @@ const MAX_RESULTS = 5
 
 // Which note, if any, explains a thin result set. The fallback list appears with it.
 function thinResultNote(results: ReadingResult[], noRecords: boolean | undefined): string | null {
-  if (noRecords) return "The OpenAlex index had no records for these terms. Try these by hand."
+  if (noRecords) return "No OpenAlex records matched. Try these by hand."
   if (results.length === 0) return "No strong matches. Try these by hand."
   if (results.length < 2) return "Few strong matches. Try these by hand."
   return null
@@ -88,7 +90,13 @@ function PaneBody({
 }: ReadingPaneProps) {
   const note = state.kind === "ready" ? thinResultNote(results, noRecords) : null
   return (
-    <div className="flex flex-col gap-3 p-4">
+    <div
+      className={cn(
+        "flex flex-col",
+        // Pen (Reading pane): padding [24,24,36,24] and a 14 px gap on the inline pane; the dialog keeps its own spacing.
+        presentation === "inline" ? "gap-[14px] px-6 pt-6 pb-9" : "gap-3 p-4",
+      )}
+    >
       <header className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-2">
           <p className="text-[11px] font-bold uppercase tracking-wide text-parchment-accent">READING</p>
@@ -194,9 +202,9 @@ export function ReadingWorkspace({ tree, pane, paneOpen, presentation = "inline"
   const inline = presentation === "inline"
   return (
     <div className="flex items-stretch">
-      <div className="min-w-0 flex-1">{tree}</div>
+      <div data-slot="claim-workspace" className={layoutClasses("splitWorkspace", { paneOpen, presentation: inline ? "inline" : "dialog" })}>{tree}</div>
       {paneOpen && inline ? (
-        <div className="w-[448px] max-w-[45%] shrink-0 border-l border-parchment-rule">{pane}</div>
+        <div className={layoutClasses("splitWorkspace", { part: "pane" })}>{pane}</div>
       ) : null}
       {paneOpen && !inline ? pane : null}
     </div>

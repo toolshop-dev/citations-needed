@@ -47,3 +47,18 @@ Tests run with `npm test` (Vitest, jsdom). They mount every story and check that
 The app hides the debug status lines from users: "Fresh call at …" or "From cache, saved …" under the claims summary, the "Plan:" and "Select:" lines in the reading pane, and the "Search again without cache" control. To show them while developing, set `VITE_DEBUG_SOURCES=true` in `web/.env.local` and restart the dev server. The flag works only in `vite` dev, never in builds (`npm run build`, `vite build` or a preview of one): `src/lib/debug.ts` also requires `import.meta.env.DEV`. Any other value, or no value, hides them. The flag is read once in `src/lib/debug.ts`.
 
 `VITE_DEBUG_SOURCES` is deliberately not in the root `.env.example`: it is a web-only dev flag, read from the git-ignored `web/.env.local`.
+
+## Page layouts
+
+Every page's layout values (column widths, side caps, top padding, gaps) live in one map, `pageLayouts` in `src/lib/page-layouts.ts`. Each entry is a named layout. Pages do not write these classes; they call `layoutClasses(name)`, which returns the class string for that layout, for example `<section className={layoutClasses("listColumn")}>`. The split between the claim workspace and the reading pane takes its options: `layoutClasses("splitWorkspace", { paneOpen, presentation })` for the claims, and `layoutClasses("splitWorkspace", { part: "pane" })` for the pane.
+
+Values are in px. The `phone` values apply below the `md` breakpoint (`max-md`), and the `desktop` values from `md` up. `width` is the desktop column width (`null` fills the frame), and `sideCap` is the desktop side padding on each side.
+
+To add a layout from a pen extraction:
+
+1. Add an entry to `pageLayouts` with a role name (for example `messagesColumn`), `kind: "column"`, the desktop `width`, `sideCap`, `top` and `gap` with `phone` and `desktop` values, and `penFrames` listing the pen frame names it came from.
+2. In the page, replace the page's layout classes with `layoutClasses("messagesColumn")`.
+3. Add every class token the new layout emits to `EMITTED_LAYOUT_CLASSES` in `src/lib/page-layouts.ts`, written out in full as a quoted literal. Tailwind only generates utilities it finds as literal text, and the helper builds its strings at runtime, so a token missing from that list may not exist in the production CSS.
+4. Run `npx vitest run src/lib/page-layouts.test.tsx`. The test fails if a token is missing from the list or the list has a token no layout emits. Add a line for the new layout to the pen-value tests if its numbers are a spec.
+
+Shell values (`pageShell`) and the split (`splitWorkspace`) are edited the same way. Classes that are not layout values (for example a page's inner spacing) stay in the component.

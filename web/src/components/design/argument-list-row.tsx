@@ -23,11 +23,14 @@ export function ArgumentListRow({
   variant = "desktop",
   className,
 }: ArgumentListRowProps) {
+  // Pen (Argument list row): one counts line joined with " · ". The desktop date is followed by an
+  // arrow (s7AAOs); the phone date has none (XfrS4). The page renders one responsive list, so the
+  // desktop arrow is hidden below the sm breakpoint.
   const counts = [
     plural(claimCount, "claim", "claims"),
-    `${flaggedCount} flagged`,
+    plural(flaggedCount, "flagged claim", "flagged claims"),
     plural(bookmarkCount, "bookmark", "bookmarks"),
-  ]
+  ].join(" · ")
   return (
     <div
       data-slot="argument-list-row"
@@ -40,12 +43,9 @@ export function ArgumentListRow({
     >
       <span className="truncate text-[15px] font-semibold text-parchment-ink">{title}</span>
       <div className="flex flex-col gap-1.5 text-xs text-parchment-muted-ink sm:flex-row sm:items-center sm:gap-3">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {counts.map((c) => (
-            <span key={c}>{c}</span>
-          ))}
-        </div>
+        <span>{counts}</span>
         <span>{lastChanged}</span>
+        {variant === "desktop" && <span className="hidden sm:inline">{"    →"}</span>}
       </div>
     </div>
   )

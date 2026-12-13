@@ -1,0 +1,275 @@
+import { afterEach, describe, expect, it } from "vitest"
+import { cleanup, render, screen, fireEvent } from "@testing-library/react"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import { App } from "@/App"
+import { BOOKMARK_ROWS } from "@/test/api-fixtures"
+import { json, stubApi } from "@/test/fake-api"
+import { readFileSync } from "node:fs"
+import { EMITTED_LAYOUT_CLASSES, layoutClasses, pageLayouts } from "@/lib/page-layouts"
+
+// Snapshot of the class strings the pages render, taken at HEAD before the layouts moved into one map. Each string is
+// the element's full class attribute as the browser would see it. Viewport does not change these strings (the max-md
+// and md variants are classes, not media-dependent markup), except where noted.
+
+const SNAPSHOT = {
+  shell: "mx-auto flex box-content max-w-[1240px] flex-col gap-6 max-md:px-5 md:px-0 pb-9",
+  listColumn: "flex flex-col gap-4 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:w-[948px] md:max-w-[calc(100%-80px)]",
+  formColumn: "flex flex-col gap-3 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:w-[810px] md:max-w-[calc(100%-80px)]",
+  bookmarksColumn: "flex flex-col gap-4 pt-6 max-md:gap-5 md:mx-auto md:w-[1080px] md:max-w-[calc(100%-80px)]",
+  settingsColumn: "flex flex-col gap-5 pt-6 md:mx-auto md:w-[860px] md:max-w-[calc(100%-80px)]",
+  argumentWithPaneClosed: "flex flex-col gap-6 pt-6 max-md:pt-5 md:mx-auto md:w-[882px] md:max-w-[calc(100%-80px)]",
+  argumentWithPaneOpen: "flex flex-col gap-6 pt-6 max-md:pt-5",
+  claimsInlinePaneOpen: "flex min-w-0 flex-1 flex-col gap-[15px] px-8 pt-6 pb-10",
+  claimsInlinePaneClosed: "flex min-w-0 flex-1 flex-col gap-[15px] px-8 pt-6 pb-10 md:px-0",
+  claimsDialog: "flex min-w-0 flex-1 flex-col gap-4",
+  readingPane: "w-[448px] shrink-0 border-l border-parchment-rule",
+} as const
+
+const SETTINGS = {
+  stages: {
+    structure: { model: "anthropic:claude-haiku-5-5", effort: "low" },
+    plan: { model: "anthropic:claude-haiku-5-5", effort: "low" },
+    select: { model: "anthropic:claude-sonnet-5-5", effort: "medium" },
+  },
+  models: ["anthropic:claude-haiku-5-5", "anthropic:claude-sonnet-5-5"],
+}
+
+const WORK = {
+  id: 7,
+  title: "Caffeine and attention",
+  doi: "10.1000/W1",
+  openalexId: "W1",
+  arguments: [],
+  claims: [],
+  bookmarks: [],
+}
+
+const ARGUMENT = {
+  id: 7,
+  title: "Coffee improves focus",
+  text: "Coffee improves focus.",
+  claims: [{ id: "1", text: "Coffee improves focus.", evidence: "source", note: "", recency: "either" }],
+}
+
+function setViewport(width: number) {
+  window.matchMedia = ((query: string) => {
+    const max = /max-width:\s*(\d+)px/.exec(query)
+    const min = /min-width:\s*(\d+)px/.exec(query)
+    const matches = max ? width <= Number(max[1]) : min ? width >= Number(min[1]) : false
+    return {
+      matches,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }
+  }) as unknown as typeof window.matchMedia
+}
+
+function renderApp(hash: string, width = 1280) {
+  setViewport(width)
+  window.location.hash = hash
+  stubApi({
+    "GET /api/bookmarks": () => json(BOOKMARK_ROWS),
+    "GET /api/arguments": () => json([]),
+    "GET /api/arguments/:id": () => json(ARGUMENT),
+    "GET /api/settings": () => json(SETTINGS),
+    "GET /api/works/:id": () => json(WORK),
+    // A search that never resolves keeps the reading pane open in its searching state.
+    "POST /api/claims/:id/reading": () => new Promise(() => {}),
+  })
+  render(
+    <TooltipProvider>
+      <App />
+    </TooltipProvider>,
+  )
+}
+
+// The page's content root: the first element inside the shell's main.
+const pageRoot = () => (document.querySelector("main") as HTMLElement).firstElementChild as HTMLElement
+const claimWorkspace = () => document.querySelector('[data-slot="claim-workspace"]') as HTMLElement
+const classOf = (el: Element | null | undefined) => el?.getAttribute("class") ?? ""
+
+afterEach(() => {
+  cleanup()
+  delete (window as { matchMedia?: unknown }).matchMedia
+  window.location.hash = ""
+})
+
+describe("page layout classes: snapshot at HEAD", () => {
+  it("shell", async () => {
+    renderApp("#/arguments")
+    await screen.findByRole("heading", { name: "Arguments" })
+    expect(classOf(document.querySelector("main"))).toBe(SNAPSHOT.shell)
+  })
+
+  it("Arguments list", async () => {
+    renderApp("#/arguments")
+    await screen.findByRole("heading", { name: "Arguments" })
+    expect(classOf(pageRoot())).toBe(SNAPSHOT.listColumn)
+  })
+
+  it("New Argument", () => {
+    renderApp("#/arguments/new")
+    expect(classOf(pageRoot())).toBe(SNAPSHOT.formColumn)
+  })
+
+  it("Bookmarks", async () => {
+    renderApp("#/bookmarks")
+    await screen.findByRole("heading", { name: "Bookmarks" })
+    expect(classOf(pageRoot())).toBe(SNAPSHOT.bookmarksColumn)
+  })
+
+  it("Settings", async () => {
+    renderApp("#/settings")
+    await screen.findByRole("heading", { name: "Settings" })
+    expect(classOf(pageRoot())).toBe(SNAPSHOT.settingsColumn)
+  })
+
+  it("Argument with the pane closed, and its claim workspace", async () => {
+    renderApp("#/arguments/7")
+    await screen.findByRole("region", { name: "Claims" })
+    expect(classOf(pageRoot())).toBe(SNAPSHOT.argumentWithPaneClosed)
+    expect(classOf(claimWorkspace())).toBe(SNAPSHOT.claimsInlinePaneClosed)
+  })
+
+  it("Argument with the pane open (desktop): article, claim workspace and pane", async () => {
+    renderApp("#/arguments/7", 1280)
+    fireEvent.click(await screen.findByRole("button", { name: "Find reading →" }))
+    await screen.findByRole("complementary", { name: "Reading" })
+    expect(classOf(pageRoot())).toBe(SNAPSHOT.argumentWithPaneOpen)
+    expect(classOf(claimWorkspace())).toBe(SNAPSHOT.claimsInlinePaneOpen)
+    expect(classOf(screen.getByRole("complementary", { name: "Reading" }).parentElement)).toBe(SNAPSHOT.readingPane)
+  })
+
+  it("Argument with the pane open (phone): claim workspace in the dialog presentation", async () => {
+    renderApp("#/arguments/7", 390)
+    fireEvent.click(await screen.findByRole("button", { name: "Find reading →" }))
+    await screen.findByText("Searching OpenAlex…")
+    expect(classOf(claimWorkspace())).toBe(SNAPSHOT.claimsDialog)
+  })
+})
+
+// The pen values from results-w18.md (desktop widths and phone values) and fix5-adhoc-3.md (desktop side padding).
+describe("page layouts: the numbers match the pen", () => {
+  it("phone top and gap: Arguments 28/22, New Argument 28/22, Settings 24/20, Bookmarks 24/20", () => {
+    expect([pageLayouts.listColumn.top.phone, pageLayouts.listColumn.gap.phone]).toEqual([28, 22])
+    expect([pageLayouts.formColumn.top.phone, pageLayouts.formColumn.gap.phone]).toEqual([28, 22])
+    expect([pageLayouts.settingsColumn.top.phone, pageLayouts.settingsColumn.gap.phone]).toEqual([24, 20])
+    expect([pageLayouts.bookmarksColumn.top.phone, pageLayouts.bookmarksColumn.gap.phone]).toEqual([24, 20])
+  })
+
+  it("phone top and gap: Argument and Reading results 20/16", () => {
+    expect(pageLayouts.argumentWithPaneClosed.top.phone).toBe(20)
+    expect(pageLayouts.argumentWithPaneOpen.top.phone).toBe(20)
+    expect(pageLayouts.splitWorkspace.gap.phone).toBe(16)
+  })
+
+  it("shell: 20 px at the sides and 36 px at the bottom on phone, no side padding on desktop", () => {
+    expect(pageLayouts.pageShell.side).toEqual({ phone: 20, desktop: 0 })
+    expect(pageLayouts.pageShell.bottom).toBe(36)
+    expect(pageLayouts.pageShell.maxWidth).toBe(1240)
+  })
+
+  it("desktop widths: 948, 810, 882, 1080, 860", () => {
+    expect(pageLayouts.listColumn.width).toBe(948)
+    expect(pageLayouts.formColumn.width).toBe(810)
+    expect(pageLayouts.argumentWithPaneClosed.width).toBe(882)
+    expect(pageLayouts.bookmarksColumn.width).toBe(1080)
+    expect(pageLayouts.settingsColumn.width).toBe(860)
+  })
+
+  it("desktop side padding is 40 on every fixed column, and the split has none", () => {
+    for (const name of ["listColumn", "formColumn", "argumentWithPaneClosed", "bookmarksColumn", "settingsColumn"] as const) {
+      expect(pageLayouts[name].sideCap).toBe(40)
+    }
+    expect(pageLayouts.argumentWithPaneOpen.width).toBeNull()
+    expect(pageLayouts.splitWorkspace.width).toBeNull()
+    expect(pageLayouts.splitWorkspace.paneWidth).toBe(448)
+  })
+})
+
+// The helper returns exactly the class strings the pages rendered at HEAD (SNAPSHOT above).
+describe("layoutClasses returns the snapshot strings", () => {
+  it.each([
+    ["pageShell", SNAPSHOT.shell],
+    ["listColumn", SNAPSHOT.listColumn],
+    ["formColumn", SNAPSHOT.formColumn],
+    ["bookmarksColumn", SNAPSHOT.bookmarksColumn],
+    ["settingsColumn", SNAPSHOT.settingsColumn],
+    ["argumentWithPaneClosed", SNAPSHOT.argumentWithPaneClosed],
+    ["argumentWithPaneOpen", SNAPSHOT.argumentWithPaneOpen],
+  ] as const)("%s", (name, expected) => {
+    expect(layoutClasses(name)).toBe(expected)
+  })
+
+  it("splitWorkspace: claim workspace open, closed and in the dialog, and the pane", () => {
+    expect(layoutClasses("splitWorkspace", { paneOpen: true, presentation: "inline" })).toBe(SNAPSHOT.claimsInlinePaneOpen)
+    expect(layoutClasses("splitWorkspace", { paneOpen: false, presentation: "inline" })).toBe(SNAPSHOT.claimsInlinePaneClosed)
+    expect(layoutClasses("splitWorkspace", { paneOpen: true, presentation: "dialog" })).toBe(SNAPSHOT.claimsDialog)
+    expect(layoutClasses("splitWorkspace", { part: "pane" })).toBe(SNAPSHOT.readingPane)
+  })
+})
+
+// Every class token the layouts can emit, across every layout and every split option.
+function emittedTokens(): Set<string> {
+  const out = new Set<string>()
+  const add = (classes: string) => classes.split(" ").forEach((token) => out.add(token))
+  for (const name of Object.keys(pageLayouts) as Array<keyof typeof pageLayouts>) {
+    if (pageLayouts[name].kind === "split") {
+      for (const paneOpen of [true, false]) {
+        for (const presentation of ["inline", "dialog"] as const) add(layoutClasses(name, { paneOpen, presentation }))
+      }
+      add(layoutClasses(name, { part: "pane" }))
+    } else {
+      add(layoutClasses(name))
+    }
+  }
+  return out
+}
+
+// Tailwind v4 generates a utility only when its class name appears as literal text in a source file. The helper builds
+// its strings at runtime, so each token it can emit must be listed as a literal in page-layouts.ts.
+describe("every class a layout emits is a literal Tailwind can see", () => {
+  it("EMITTED_LAYOUT_CLASSES lists every token that layoutClasses emits", () => {
+    const listed = new Set<string>(EMITTED_LAYOUT_CLASSES)
+    expect([...emittedTokens()].filter((token) => !listed.has(token)).sort()).toEqual([])
+  })
+
+  it("EMITTED_LAYOUT_CLASSES lists no token that no layout emits", () => {
+    const emitted = emittedTokens()
+    expect(EMITTED_LAYOUT_CLASSES.filter((token) => !emitted.has(token))).toEqual([])
+  })
+
+  it("writes each listed token as a quoted literal in page-layouts.ts, not built from a template", () => {
+    const source = readFileSync(`${process.cwd()}/src/lib/page-layouts.ts`, "utf8")
+    expect(EMITTED_LAYOUT_CLASSES.filter((token) => !source.includes(`"${token}"`))).toEqual([])
+  })
+})
+
+// The not-found paragraph and the work page are full-width text, with no pen frame. They take the same desktop side
+// inset as the fixed columns (40 px each side), so their text does not run to the shell's edge.
+describe("the not-found and work pages have the desktop side inset", () => {
+  const INSET = ["md:mx-auto", "md:max-w-[calc(100%-80px)]"]
+
+  it("the textPage layout is 40 px on each side on desktop", () => {
+    expect(pageLayouts.textPage.sideCap).toBe(40)
+  })
+
+  it("the not-found paragraph", async () => {
+    renderApp("#/nope")
+    const paragraph = await screen.findByText("This page does not exist.")
+    expect(paragraph).toBe(pageRoot())
+    for (const token of INSET) expect(paragraph.classList).toContain(token)
+  })
+
+  it("the work article", async () => {
+    renderApp("#/works/7")
+    const article = (await screen.findByRole("heading", { name: "Caffeine and attention" })).closest("article")
+    expect(article).toBe(pageRoot())
+    for (const token of INSET) expect(article!.classList).toContain(token)
+  })
+})

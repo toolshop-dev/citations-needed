@@ -28,14 +28,21 @@ describe('criterion 1: ui/dropdown-menu exports', () => {
 
 afterEach(() => cleanup())
 
-// criterion 2: one destination list, Arguments, Bookmarks, Settings
+// criterion 2: one destination list shared by the desktop nav and the phone menu.
+// The pen's header lists only Arguments and Bookmarks; the user chose to keep a Settings nav link (fix round 2, item A).
 describe('criterion 2: AppHeader destinations', () => {
-  it('lists Arguments, Bookmarks, Settings in that order with labels and hrefs', () => {
+  it('lists Arguments, Bookmarks and Settings, in that order, with labels and hrefs', () => {
     expect(NAV_DESTINATIONS.map((d) => [d.label, d.href])).toEqual([
       ['Arguments', '/arguments'],
       ['Bookmarks', '/bookmarks'],
       ['Settings', '/settings'],
     ])
+  })
+
+  it('keeps a Settings nav link in the header nav, pointing at the settings page', () => {
+    render(<AppHeader variant="desktop" bookmarkCount={0} />)
+    const settings = screen.getByRole('link', { name: 'Settings' })
+    expect(settings.getAttribute('href')).toBe('/settings')
   })
 })
 
@@ -49,7 +56,6 @@ describe('criterion 3: desktop header', () => {
     expect(bookmarks.textContent).toContain('4')
     expect(bookmarks.getAttribute('aria-current')).toBe('page')
     expect(screen.getByRole('link', { name: 'Arguments' }).getAttribute('aria-current')).toBeNull()
-    expect(screen.getByRole('link', { name: 'Settings' }).getAttribute('href')).toBe('/settings')
   })
 
   it('links the product name to Arguments', () => {
@@ -60,18 +66,10 @@ describe('criterion 3: desktop header', () => {
   it('calls onNavigate with the href when a destination is clicked', () => {
     const onNavigate = vi.fn()
     render(<AppHeader variant="desktop" bookmarkCount={0} onNavigate={onNavigate} />)
-    fireEvent.click(screen.getByRole('link', { name: 'Settings' }))
-    expect(onNavigate).toHaveBeenCalledWith('/settings')
+    fireEvent.click(screen.getByRole('link', { name: /Bookmarks/ }))
+    expect(onNavigate).toHaveBeenCalledWith('/bookmarks')
   })
 
-  it('styles Settings in the same pen style as Bookmarks, with no count', () => {
-    render(<AppHeader variant="desktop" bookmarkCount={4} current="arguments" />)
-    const settings = screen.getByRole('link', { name: 'Settings' })
-    const bookmarks = screen.getByRole('link', { name: /Bookmarks/ })
-    expect(settings.getAttribute('class')).toBe(bookmarks.getAttribute('class'))
-    expect(settings.textContent).toBe('Settings')
-    expect(settings.querySelector('span')).toBeNull()
-  })
 })
 
 // pen parity for the header (App header / desktop, Product home)
@@ -114,9 +112,9 @@ describe('pen parity 9: current destination', () => {
 
 // pen parity 10: other destinations
 describe('pen parity 10: other destinations', () => {
-  it('are medium weight in the muted ink, Settings included', () => {
+  it('are medium weight in the muted ink', () => {
     render(<AppHeader variant="desktop" bookmarkCount={4} current="bookmarks" />)
-    for (const name of ['Arguments', 'Settings']) {
+    for (const name of ['Arguments']) {
       expectTokens(screen.getByRole('link', { name: new RegExp(name) }), ['font-medium', 'text-parchment-muted-ink'])
     }
   })
@@ -511,8 +509,7 @@ describe('criterion 13: BookmarksView', () => {
 
   it('no bookmarks: says so and how to make one', () => {
     render(<BookmarksView {...baseProps} bookmarks={[]} layout="split" />)
-    expect(screen.getByText('No bookmarks yet.')).toBeTruthy()
-    expect(screen.getByText('Open Find reading on a claim, then bookmark a result.')).toBeTruthy()
+    expect(screen.getByText('No bookmarks yet. Open Find reading on a claim, then bookmark a result.')).toBeTruthy()
   })
 
   it('filtered to nothing: says so, and Clear filters restores the list', () => {
@@ -638,7 +635,7 @@ describe('ProvenanceDisclosure: no sub-claims sent', () => {
 describe('R2-1 nav links: size, padding, radius, gap and label size', () => {
   it('each destination is a 40px flex row with 9px side padding, 6px radius, 7px gap and a 14px label', () => {
     render(<AppHeader variant="desktop" bookmarkCount={4} current="bookmarks" />)
-    for (const name of ['Arguments', 'Bookmarks', 'Settings']) {
+    for (const name of ['Arguments', 'Bookmarks']) {
       const link = screen.getByRole('link', { name: new RegExp(name) })
       expectTokens(link, [
         'flex',

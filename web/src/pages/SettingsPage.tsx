@@ -1,3 +1,4 @@
+import { layoutClasses } from "@/lib/page-layouts"
 import { useEffect, useState } from "react"
 import { SettingsStageRow, type EffortLevel } from "@/components/design/settings-stage-row"
 import type { SelectOption } from "@/components/design/select-field"
@@ -52,7 +53,7 @@ export function SettingsPage() {
   }
 
   return (
-    <section className="flex flex-col gap-5">
+    <section className={layoutClasses("settingsColumn")}>
       <h1 className="font-heading text-[38px] text-parchment-ink md:text-[48px]">Settings</h1>
       <p className="text-sm text-parchment-muted-ink">These choices apply to new runs. Each run records the choices it used.</p>
       {status === "loading" ? <p className="text-sm text-parchment-muted-ink">Loading settings…</p> : null}
