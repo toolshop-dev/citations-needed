@@ -1,4 +1,4 @@
-import { CheckIcon, CircleDotIcon, CircleIcon } from "lucide-react"
+import { CheckIcon, CircleDotIcon, CircleIcon, LoaderCircleIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export const SEARCH_STAGES = ["planning", "searching", "selection"] as const
@@ -29,18 +29,23 @@ type SearchProgressProps = {
 export function SearchProgress({ stage }: SearchProgressProps) {
   const current = SEARCH_STAGES.indexOf(stage)
   return (
-    <div role="status" className="flex flex-col gap-2 rounded-[6px] border border-parchment-progress-rule bg-parchment-active-wash p-3.5">
-      <p className="text-[14px] font-bold text-parchment-accent">{CURRENT_STEP[stage]}</p>
-      <ol className="flex flex-col gap-1.5 text-parchment-muted-ink">
+    <div role="status" className="flex flex-col gap-[9px] rounded-[6px] border border-parchment-progress-rule bg-parchment-active-wash p-3.5">
+      <div className="flex items-center gap-2">
+        <LoaderCircleIcon className="size-4 shrink-0 text-parchment-accent motion-safe:animate-spin" aria-hidden="true" />
+        <p className="text-[14px] font-bold text-parchment-accent">{CURRENT_STEP[stage]}</p>
+      </div>
+      <ol className="flex flex-col gap-1 pt-1">
         {SEARCH_STAGES.map((s, i) => {
           const Icon = i < current ? CheckIcon : i === current ? CircleDotIcon : CircleIcon
+          const ink = i < current ? "text-parchment-muted-ink" : i === current ? "font-bold text-parchment-accent" : "text-parchment-progress-ink"
+          const iconInk = i === current ? "text-parchment-accent" : i > current ? "text-parchment-pending-ink" : undefined
           return (
             <li
               key={s}
               aria-current={s === stage ? "step" : undefined}
-              className={cn("flex items-center gap-2 text-[12px]", s === stage && "font-semibold text-parchment-accent")}
+              className={cn("flex items-center gap-2 text-[12px]", ink)}
             >
-              <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+              <Icon className={cn("size-4 shrink-0", iconInk)} aria-hidden="true" />
               {STAGE_NAMES[s]}
             </li>
           )

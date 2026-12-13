@@ -57,7 +57,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Searching: Story = {
-  args: { state: { kind: 'searching', step: 'Searching OpenAlex…' }, results: [] },
+  args: { state: { kind: 'searching', stage: 'searching' }, results: [] },
 }
 export const Results: Story = {
   args: { results: [...twoResults, result('w3', 'Ferry fleets and fuel use'), result('w4', 'Short sea crossings')] },

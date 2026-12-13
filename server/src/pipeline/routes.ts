@@ -12,7 +12,7 @@ import { OpenAlexError } from '../openalex/client.ts'
 import type { Database } from '../db/client.ts'
 import type { Claim, Evidence, Recency } from './claims.ts'
 import type { PipelineConfig } from './config.ts'
-import { findReading, type Search } from './find-reading.ts'
+import { findReading, type ReadingStage, type Search } from './find-reading.ts'
 import { EVIDENCE } from './prompts.ts'
 import { stageCall, type ModelRegistry, type StageSettings } from './stage.ts'
 import { runStructure } from './structure.ts'
@@ -21,6 +21,11 @@ export type PipelineServices = { config: PipelineConfig; registry: ModelRegistry
 
 export const MAX_SUB_CLAIMS = 8
 const MAX_ROW_ID = 2_147_483_647
+
+// The stage each running reading is in, keyed by owner and claim. In memory only: it is set while a reading runs
+// and deleted when the run ends, so a restart or another process shows no progress (the page then shows the first stage).
+const readingProgress = new Map<string, ReadingStage>()
+const progressKey = (ownerId: number, claimId: number) => `${ownerId}:${claimId}`
 
 // Digits only: Number() would also read 1e2, 0x10 and 1.0 as ids.
 function parseId(raw: string): number | undefined {
@@ -137,16 +142,37 @@ export function createPipelineRouter({ db, pipeline }: { db: Database; pipeline:
       if (!row) return sendNotFound(res)
       const claim = toClaim(row)
       const settings = await settingsFor(db, ownerId, pipeline, bypassRequested(req))
-      const reading = await findReading(claim, {
-        plan: stageCall('plan', settings),
-        select: stageCall('select', settings),
-        search: pipeline.search,
-      })
+      const key = progressKey(ownerId, claimId)
+      let reading: Awaited<ReturnType<typeof findReading>>
+      try {
+        reading = await findReading(claim, {
+          plan: stageCall('plan', settings),
+          select: stageCall('select', settings),
+          search: pipeline.search,
+          onStage: (stage) => readingProgress.set(key, stage),
+        })
+      } finally {
+        readingProgress.delete(key)
+      }
       const runId = await storeReading(db, ownerId, claimId, reading, modelsUsed(settings.config), claim.sub_claims)
       const selected = await withAlsoSurfacedFor(db, ownerId, claimId, reading.selected)
       res.json({ runId, ...reading, selected })
     } catch (error) {
       sendFailure(res, 'reading', error)
+    }
+  })
+
+  // The stage a running reading for this claim is in, or null when none is running. Owner-scoped like the reading route.
+  router.get('/claims/:id/reading/progress', async (req, res) => {
+    const claimId = parseId(req.params.id)
+    if (claimId === undefined) return sendNotFound(res)
+    try {
+      const ownerId = ownerOf(res)
+      const row = await getClaim(db, ownerId, claimId)
+      if (!row) return sendNotFound(res)
+      res.json({ stage: readingProgress.get(progressKey(ownerId, claimId)) ?? null })
+    } catch (error) {
+      sendFailure(res, 'reading progress', error)
     }
   })
 

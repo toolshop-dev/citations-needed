@@ -6,13 +6,14 @@ import { ReadingResultCard, type ReadingResult } from "@/components/design/readi
 import { Button } from "@/components/ui/button"
 import { FallbackSearchList } from "@/components/design/fallback-search-list"
 import { CatalogueHint } from "@/components/design/catalogue-hint"
+import { SearchProgress, type SearchStage } from "@/components/design/search-progress"
 import type { ReadingStages } from "@/lib/api"
 import { sourceText } from "@/lib/format"
 import { SHOW_DEBUG_SOURCES } from "@/lib/debug"
 import { cn } from "@/lib/utils"
 
 export type ReadingPaneState =
-  | { kind: "searching"; step: string }
+  | { kind: "searching"; stage: SearchStage }
   | { kind: "error"; message: string; onRetry: () => void }
   | { kind: "ready" }
 
@@ -119,7 +120,7 @@ function PaneBody({
         <p className="text-[13px] text-parchment-muted-ink">{[evidence, recency].filter(Boolean).join(" · ")}</p>
       </header>
       {state.kind === "searching" ? (
-        <p role="status" className="text-[13px] text-parchment-muted-ink">{state.step}</p>
+        <SearchProgress stage={state.stage} />
       ) : null}
       {state.kind === "ready" && stages !== undefined ? <StageSources stages={stages} /> : null}
       <CatalogueHint libraryHref={libraryHref} />

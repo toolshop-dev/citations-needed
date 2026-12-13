@@ -197,6 +197,10 @@ export const structureArgument = (id: string, options: { bypassCache?: boolean }
 export const findReading = (claimId: string, signal?: AbortSignal, options: { bypassCache?: boolean } = {}) =>
   call<ReadingRun>("POST", `/api/claims/${encodeURIComponent(claimId)}/reading${bypassQuery(options.bypassCache)}`, { signal })
 
+// The stage a running reading for a claim is in, or null when none is running. Answered by the server while the run is in flight.
+export const getReadingProgress = (claimId: string, signal?: AbortSignal) =>
+  call<{ stage: "planning" | "searching" | "selection" | null }>("GET", `/api/claims/${encodeURIComponent(claimId)}/reading/progress`, { signal })
+
 // The saved reading for a claim, or null when none has been found yet.
 export async function getSavedReading(claimId: string, signal?: AbortSignal): Promise<ReadingRun | null> {
   try {

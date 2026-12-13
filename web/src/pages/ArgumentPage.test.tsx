@@ -307,3 +307,35 @@ describe("the structure source on a loaded argument (saved with the claim tree)"
     expect(screen.queryByText(/From cache, saved|Fresh call at/)).toBeNull()
   })
 })
+
+describe("#91: the argument page polls the reading progress while the pane is searching", () => {
+  it("passes the stage the server reports to the reading pane, rather than a fixed step", async () => {
+    renderApp("#/arguments/7", {
+      "GET /api/arguments/:id": () => json(ARGUMENT),
+      "POST /api/claims/:id/reading": () => new Promise(() => {}),
+      "GET /api/claims/:id/reading/progress": () => json({ stage: "selection" }),
+    })
+    await claimsRegion()
+    fireEvent.click(screen.getAllByRole("button", { name: "Find reading →" })[0])
+    expect(await screen.findByText("Choosing the best matches…", {}, { timeout: 3000 })).toBeTruthy()
+    expect(screen.queryByText("Searching OpenAlex…")).toBeNull()
+  })
+
+  it("stops polling once the search has finished", async () => {
+    const reading = deferred<typeof READING>()
+    const fetchMock = renderApp("#/arguments/7", {
+      "GET /api/arguments/:id": () => json(ARGUMENT),
+      "POST /api/claims/:id/reading": () => reading.promise.then((body) => json(body)),
+      "GET /api/claims/:id/reading/progress": () => json({ stage: "searching" }),
+    })
+    await claimsRegion()
+    fireEvent.click(screen.getAllByRole("button", { name: "Find reading →" })[0])
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/reading/progress"))).toBe(true))
+    reading.resolve(READING)
+    await screen.findByText("Caffeine and attention")
+    const polls = () => fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/reading/progress")).length
+    const settled = polls()
+    await new Promise((resolve) => setTimeout(resolve, 1200))
+    expect(polls()).toBe(settled)
+  })
+})

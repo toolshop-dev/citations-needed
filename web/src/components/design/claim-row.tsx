@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button"
 import { EvidenceBadge } from "@/components/design/evidence-badge"
 import { type ClaimRowState } from "@/components/design/claim-row-state"
 import { RECENCY_LABELS, type EvidenceType, type Recency } from "@/lib/claims"
+import { LoaderCircleIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export type ClaimRowProps = {
@@ -47,8 +48,9 @@ export function ClaimRow({
       {recency && <p className="text-xs text-parchment-muted-ink">{RECENCY_LABELS[recency]}</p>}
       <div className="flex flex-wrap items-center gap-3">
         {state === "searching" ? (
-          <span role="status" className="text-xs text-parchment-muted-ink">
-            Searching…
+          <span role="status" className="flex items-center gap-1.5 rounded-[5px] py-[5px] text-[13px] font-semibold text-parchment-accent">
+            <LoaderCircleIcon className="size-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
+            Reading in progress…
           </span>
         ) : (
           showFindReading && (

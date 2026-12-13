@@ -56,16 +56,31 @@ describe("ClaimRow", () => {
     expect(onFindReading).toHaveBeenCalledOnce()
   })
 
-  it("shows Searching… in place of the action while searching", () => {
+  it("shows Reading in progress… in place of the action while searching", () => {
     render(<ClaimRow {...base} state="searching" />)
-    expect(screen.getByText("Searching…")).toBeTruthy()
+    expect(screen.getByRole("status").textContent).toBe("Reading in progress…")
     expect(screen.queryByRole("button", { name: "Find reading →" })).toBeNull()
+  })
+
+  it("sets the searching copy at 13 px semibold in accent, with a 16 px indeterminate icon", () => {
+    render(<ClaimRow {...base} state="searching" />)
+    const status = screen.getByRole("status")
+    expect(status.className).toContain("text-[13px]")
+    expect(status.className).toContain("font-semibold")
+    expect(status.className).toContain("text-parchment-accent")
+    expect(status.querySelector("svg")?.getAttribute("class")).toContain("size-4")
+  })
+
+  it("keeps the Find reading action in every other state (guard)", () => {
+    render(<ClaimRow {...base} state="flagged" />)
+    expect(screen.getByRole("button", { name: "Find reading →" })).toBeTruthy()
+    expect(screen.queryByRole("status")).toBeNull()
   })
 
   it("shows no action when unflagged", () => {
     render(<ClaimRow {...base} state="unflagged" evidence="holds" />)
     expect(screen.queryByRole("button", { name: "Find reading →" })).toBeNull()
-    expect(screen.queryByText("Searching…")).toBeNull()
+    expect(screen.queryByText("Reading in progress…")).toBeNull()
   })
 
   it("has no sub-claim count, nested rows or expand control, whatever props it is given", () => {

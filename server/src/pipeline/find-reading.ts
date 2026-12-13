@@ -27,7 +27,10 @@ export type SearchMode = 'keyword' | 'semantic'
 export type SearchOperation = SearchMode | 'claimSemantic'
 export type Search = (query: string, mode: SearchMode, fromYear?: number, operation?: SearchOperation) => Promise<Work[]>
 
-export type ReadingDeps = { plan: Call; select: Call; search: Search }
+// The stages of a find-reading run, in order. onStage reports each one as it starts.
+export type ReadingStage = 'planning' | 'searching' | 'selection'
+
+export type ReadingDeps = { plan: Call; select: Call; search: Search; onStage?: (stage: ReadingStage) => void }
 
 export type Reading = {
   queries: string[]
@@ -111,10 +114,12 @@ export async function selectCandidates(
 // Find reading for one claim. Its sub-claim wording goes into the plan prompt and the claim search, as it did when sub-claims were separate.
 // The reading carries the source of each model reply it used, so the stored run can say which replies came from the cache.
 export async function findReading(claim: Claim, deps: ReadingDeps): Promise<StagedReading> {
+  deps.onStage?.('planning')
   const planned = await planSearches(claim, { call: deps.plan })
   const queries = planned.queries
   const fromYear = claim.recency === 'recent' ? new Date().getFullYear() - 5 : undefined
 
+  deps.onStage?.('searching')
   const perQuery = await Promise.all(queries.map((q) => retrieve(q, fromYear, deps.search)))
   const byClaim = await deps.search([claim.text, subClaimsText(claim)].filter(Boolean).join('. '), 'semantic', fromYear, 'claimSemantic')
   const candidates = dedupe([...perQuery.flat(), ...byClaim])
@@ -123,6 +128,7 @@ export async function findReading(claim: Claim, deps: ReadingDeps): Promise<Stag
     return { queries, candidates, selected: [], fallbackSearches: queries, stages: { plan: planned.source, select: null } }
   }
 
+  deps.onStage?.('selection')
   const chosen = await selectCandidates(claim, candidates, { call: deps.select })
   return {
     queries,

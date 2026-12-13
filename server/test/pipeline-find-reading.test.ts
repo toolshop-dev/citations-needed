@@ -153,3 +153,27 @@ describe('selectCandidates', () => {
     expect(result.fallbackSearches).toEqual(['one', 'two', 'three'])
   })
 })
+
+describe('findReading stage reports (#91)', () => {
+  it('calls onStage with planning, searching and selection in that order, as each stage starts', async () => {
+    const stages: string[] = []
+    const { call: plan } = fakeCall('{"searches":[{"query":"alpha"}]}')
+    const { call: select } = fakeCall('{"selected":[]}')
+    const search = async () => [work('A one')]
+    await findReading(claim, {
+      plan,
+      select,
+      search,
+      onStage: (stage) => stages.push(stage),
+    })
+    expect(stages).toEqual(['planning', 'searching', 'selection'])
+  })
+
+  it('does not call select, so reports no selection stage, when there are no candidates', async () => {
+    const stages: string[] = []
+    const { call: plan } = fakeCall('{"searches":[{"query":"alpha"}]}')
+    const { call: select } = fakeCall('{"selected":[]}')
+    await findReading(claim, { plan, select, search: async () => [], onStage: (stage) => stages.push(stage) })
+    expect(stages).toEqual(['planning', 'searching'])
+  })
+})

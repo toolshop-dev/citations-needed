@@ -612,3 +612,42 @@ describe('pipeline routes: an uppercased provider key is redacted', () => {
     }
   })
 })
+
+describe('GET /api/claims/:id/reading/progress (#91)', () => {
+  it('answers the stage a running reading is in, and null once the run has finished', async () => {
+    let reachedSearch!: () => void
+    const searchReached = new Promise<void>((resolve) => (reachedSearch = resolve))
+    let release!: () => void
+    const released = new Promise<void>((resolve) => (release = resolve))
+    const gated = await startApp({
+      ...servicesFor(model),
+      search: async () => {
+        reachedSearch()
+        await released
+        return []
+      },
+    })
+    try {
+      const running = fetch(`${gated.base}/api/claims/${claimId}/reading`, { method: 'POST', headers: { Cookie: sessionCookie(ALICE) } })
+      await searchReached
+      const during = await fetch(`${gated.base}/api/claims/${claimId}/reading/progress`, { headers: { Cookie: sessionCookie(ALICE) } })
+      expect(during.status).toBe(200)
+      expect(await during.json()).toEqual({ stage: 'searching' })
+
+      release()
+      expect((await running).status).toBe(200)
+      const after = await fetch(`${gated.base}/api/claims/${claimId}/reading/progress`, { headers: { Cookie: sessionCookie(ALICE) } })
+      expect(await after.json()).toEqual({ stage: null })
+    } finally {
+      release()
+      await new Promise<void>((resolve) => gated.server.close(() => resolve()))
+    }
+  })
+
+  it('answers 404 for a claim the caller does not hold, and for a malformed id', async () => {
+    const other = await fetch(`${base}/api/claims/${claimId}/reading/progress`, { headers: { Cookie: sessionCookie(BOB) } })
+    expect(other.status).toBe(404)
+    const malformed = await fetch(`${base}/api/claims/1e2/reading/progress`, { headers: { Cookie: sessionCookie(ALICE) } })
+    expect(malformed.status).toBe(404)
+  })
+})
