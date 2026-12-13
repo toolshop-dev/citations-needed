@@ -8,12 +8,28 @@ import { NewArgumentPage } from "@/pages/NewArgumentPage"
 import { SettingsPage } from "@/pages/SettingsPage"
 import { useBookmarks } from "@/lib/use-bookmarks"
 import { usePhone } from "@/lib/use-media-query"
-import { hashHref, navigate, useRoute } from "@/lib/router"
+import { hashHref, navigate, useRoute, usePathname } from "@/lib/router"
 import { signOut } from "@/lib/api"
 import { SignedOutScreen } from "@/components/auth/signed-out"
+import { ForgotPasswordPage } from "@/components/auth/forgot-password"
+import { CheckYourEmailScreen } from "@/components/auth/check-your-email"
+import { SetNewPasswordPage } from "@/components/auth/set-new-password"
 import { layoutClasses } from "@/lib/page-layouts"
 
+// The reset pages are reached with no session, so they are chosen by pathname before the signed-in app (and its
+// bookmark fetch) is mounted. The reset link from WorkOS carries its token in ?token=.
 export function App() {
+  const pathname = usePathname()
+  if (pathname === "/forgot-password") return <ForgotPasswordPage />
+  if (pathname === "/check-your-email") return <CheckYourEmailScreen state="ResetLinkRequested" />
+  if (pathname === "/set-password") {
+    const token = new URLSearchParams(window.location.search).get("token")
+    return <SetNewPasswordPage token={token} />
+  }
+  return <SignedInApp />
+}
+
+function SignedInApp() {
   const route = useRoute()
   const bookmarks = useBookmarks()
   const phone = usePhone()
