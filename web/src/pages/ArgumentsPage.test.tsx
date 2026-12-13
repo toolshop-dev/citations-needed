@@ -21,11 +21,22 @@ describe("criterion 9: arguments list", () => {
     expect(screen.getByText("Cities should build more housing")).toBeTruthy()
   })
 
-  it("shows an empty state with a New argument action", async () => {
+  it("empty state shows only the message; the header New argument link is the one action (A2)", async () => {
     stubApi({ "GET /api/arguments": () => json([]) })
     render(<ArgumentsPage />)
-    expect(await screen.findByText("No arguments yet. Start by creating a new argument.")).toBeTruthy()
-    expect(screen.getByRole("button", { name: "New argument" })).toBeTruthy()
+    await screen.findByText("No arguments yet. Start by creating a new argument.")
+    expect(screen.queryAllByRole("button").length).toBe(0)
+    const links = screen.getAllByRole("link", { name: "New argument" })
+    expect(links.length).toBe(1)
+    expect(links[0].getAttribute("href")).toBe("#/arguments/new")
+  })
+
+  it("empty state message is 14px on the page (A4)", async () => {
+    stubApi({ "GET /api/arguments": () => json([]) })
+    render(<ArgumentsPage />)
+    const message = await screen.findByText("No arguments yet. Start by creating a new argument.")
+    expect(message.className).toContain("text-sm")
+    expect(message.className).not.toContain("text-[13px]")
   })
 
   it("shows placeholder rows while loading", () => {
@@ -34,7 +45,7 @@ describe("criterion 9: arguments list", () => {
     expect(container.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThanOrEqual(3)
   })
 
-  it("shows an error line with Retry, and Retry loads the list again", async () => {
+  it("shows an error line with Try again, and Try again loads the list again", async () => {
     const attempt = deferred<Response>()
     let calls = 0
     stubApi({
@@ -44,8 +55,10 @@ describe("criterion 9: arguments list", () => {
       },
     })
     render(<ArgumentsPage />)
-    expect(await screen.findByText("Could not load your arguments.")).toBeTruthy()
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }))
+    const message = await screen.findByText("Could not load your arguments.")
+    expect(message.className).toContain("text-sm")
+    expect(message.className).not.toContain("text-[13px]")
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }))
     await waitFor(() => expect(calls).toBe(2))
     attempt.resolve(json(ARGUMENT_ROWS))
     expect(await screen.findByText("Coffee improves focus")).toBeTruthy()

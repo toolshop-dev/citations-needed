@@ -178,36 +178,91 @@ describe('criterion 16: no colour literals in the new component and story files'
   })
 })
 
-describe('criterion 12: FeedbackMessage renders one message and one button per variant', () => {
-  const CASES: { variant: FeedbackVariant; message: string; action: string; colour: string }[] = [
+describe('criterion 12: FeedbackMessage renders one message per variant, with a button only where the state has one', () => {
+  const CASES: {
+    variant: FeedbackVariant
+    message: string
+    action: string | null
+    size: string
+    colour: string
+  }[] = [
     {
       variant: 'empty',
       message: 'No arguments yet. Start by creating a new argument.',
-      action: 'New argument',
+      action: null,
+      size: 'text-sm',
       colour: 'text-parchment-muted-ink',
     },
-    { variant: 'error', message: 'Could not load your arguments.', action: 'Retry', colour: 'text-parchment-destructive-ink' },
+    {
+      variant: 'error',
+      message: 'Could not load your arguments.',
+      action: 'Try again',
+      size: 'text-sm',
+      colour: 'text-parchment-destructive-ink',
+    },
     {
       variant: 'noClaims',
       message: 'No claims were found. Try adding more detail to the argument.',
       action: 'Edit argument',
+      size: 'text-[13px]',
       colour: 'text-parchment-muted-ink',
     },
   ]
 
   for (const c of CASES) {
-    it(`${c.variant}: one message, one button, colour ${c.colour}`, () => {
+    it(`${c.variant}: one message at ${c.size}, colour ${c.colour}, action ${c.action ?? 'none'}`, () => {
       const onAction = vi.fn()
       const { container } = render(<FeedbackMessage variant={c.variant} onAction={onAction} />)
       const text = screen.getByText(c.message)
       expect(text.className).toContain(c.colour)
-      expect(text.className).toContain('text-[13px]')
-      const buttons = screen.getAllByRole('button')
+      expect(text.className).toContain(c.size)
+      expect(container.querySelectorAll('p').length).toBe(1)
+      const buttons = screen.queryAllByRole('button')
+      if (c.action === null) {
+        expect(buttons.length).toBe(0)
+        return
+      }
       expect(buttons.length).toBe(1)
       expect(buttons[0].textContent).toBe(c.action)
       buttons[0].click()
       expect(onAction).toHaveBeenCalledTimes(1)
-      expect(container.querySelectorAll('p').length).toBe(1)
     })
   }
+})
+
+describe('criterion A1: empty variant renders one message and no button', () => {
+  it('has no button and exactly one paragraph', () => {
+    const { container } = render(<FeedbackMessage variant="empty" onAction={vi.fn()} />)
+    expect(screen.queryAllByRole('button').length).toBe(0)
+    expect(container.querySelectorAll('p').length).toBe(1)
+  })
+})
+
+describe('criterion A3: error variant button reads Try again and calls onAction', () => {
+  it('renders Try again and calls onAction once', () => {
+    const onAction = vi.fn()
+    render(<FeedbackMessage variant="error" onAction={onAction} />)
+    const button = screen.getByRole('button', { name: 'Try again' })
+    button.click()
+    expect(onAction).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('criterion A4: empty and error messages are 14px, not 13px', () => {
+  for (const variant of ['empty', 'error'] as const) {
+    it(`${variant} message paragraph carries text-sm and not text-[13px]`, () => {
+      const { container } = render(<FeedbackMessage variant={variant} />)
+      const p = container.querySelector('p')!
+      expect(p.className).toContain('text-sm')
+      expect(p.className).not.toContain('text-[13px]')
+    })
+  }
+})
+
+describe('criterion A5: noClaims keeps its 13px message and its Edit argument button', () => {
+  it('message is text-[13px] and the button reads Edit argument', () => {
+    const { container } = render(<FeedbackMessage variant="noClaims" onAction={vi.fn()} />)
+    expect(container.querySelector('p')!.className).toContain('text-[13px]')
+    expect(screen.getByRole('button', { name: 'Edit argument' })).toBeTruthy()
+  })
 })
