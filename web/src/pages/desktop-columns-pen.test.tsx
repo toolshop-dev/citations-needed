@@ -79,6 +79,13 @@ describe("pen: each desktop content column has its frame's width, centred, with 
     )
   })
 
+  it("Bookmarks · Desktop: column 1080", async () => {
+    renderPage("#/bookmarks")
+    await screen.findByRole("heading", { name: "Bookmarks" })
+    expect(classTokens(pageRoot())).toEqual(
+      expect.arrayContaining(["md:mx-auto", "md:w-[1080px]", "md:max-w-[calc(100%-80px)]"]),
+    )
+  })
 
 
 
