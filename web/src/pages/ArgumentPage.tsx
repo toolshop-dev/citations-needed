@@ -282,7 +282,6 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
 
   return (
     <article className="flex flex-col gap-6 pt-6 max-md:pt-5">
-      <h1 className="font-heading text-[38px] text-parchment-ink md:text-[48px]">{argument.title}</h1>
       <ReadingWorkspace
         paneOpen={pane !== null}
         presentation={presentation}

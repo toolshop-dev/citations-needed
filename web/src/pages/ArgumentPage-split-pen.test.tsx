@@ -101,4 +101,11 @@ describe("pen: the claim workspace holds the back control and the argument card"
     const card = workspace.querySelector('[data-slot="source-argument-card"]') as HTMLElement
     expect(back.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
+
+  it("has no argument title above the split: the pen shows no h1, only the Claims title", async () => {
+    renderArgument(1280)
+    await claimWorkspace()
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull()
+    expect(screen.getByRole("heading", { level: 2, name: "Claims" })).toBeTruthy()
+  })
 })

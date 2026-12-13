@@ -4,13 +4,12 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 // Pen: page titles are Source Serif 4, 38 px on phone and 48 px from the desktop breakpoint.
-// The "Claims" section head is Source Serif 4 31 px (not an uppercase label).
+// The "Claims" section head is Source Serif 4 31 px (not an uppercase label). The argument view has no h1: the pen shows none.
 const here = dirname(fileURLToPath(import.meta.url))
 const page = (name: string) => readFileSync(join(here, name), 'utf8')
 
 const TITLE_PAGES = [
   'ArgumentsPage.tsx',
-  'ArgumentPage.tsx',
   'WorkPage.tsx',
   'BookmarksPage.tsx',
   'SettingsPage.tsx',
