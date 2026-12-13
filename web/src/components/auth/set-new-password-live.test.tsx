@@ -123,3 +123,16 @@ describe("criterion 3: a page without a token is the expired or used link state"
     expect(screen.getByText("This link has expired. Request a new one.")).toBeTruthy()
   })
 })
+
+describe("the length rule counts characters, not UTF-16 code units", () => {
+  it("does not count five emoji as ten characters: the hint is not met, the field is invalid, submit stays disabled", () => {
+    stubApi({})
+    render(<SetNewPasswordPage token="tok_1" />)
+    const fiveEmoji = "\u{1F409}\u{1F984}\u{1F30B}\u{1F3B2}\u{1F680}"
+    type(fiveEmoji, fiveEmoji)
+    expect(screen.queryByText("At least 10 characters · met")).toBeNull()
+    expect(screen.getByText("At least 10 characters · not met")).toBeTruthy()
+    expect(newPassword().getAttribute("aria-invalid")).toBe("true")
+    expect(submit().disabled).toBe(true)
+  })
+})

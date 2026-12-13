@@ -1,6 +1,13 @@
 import { useState } from 'react'
 import { ApiError, confirmPasswordReset } from '@/lib/api'
-import { canSubmitPassword, MIN_PASSWORD_LENGTH, MIN_SCORE, strengthLevel, type StrengthScore } from '@/lib/password-strength'
+import {
+  canSubmitPassword,
+  MIN_PASSWORD_LENGTH,
+  MIN_SCORE,
+  passwordLength,
+  strengthLevel,
+  type StrengthScore,
+} from '@/lib/password-strength'
 import { AuthAlert, AuthField, AuthForm, AuthLink, AuthShell, AuthSubmit } from './auth-shell'
 import { PasswordStrengthMeter } from './password-strength-meter'
 
@@ -156,7 +163,7 @@ export function SetNewPasswordPage({ token }: { token: string | null }) {
   if (phase === 'accepted') return <PasswordAcceptedView />
 
   const score = password === '' ? undefined : strengthLevel(password).score
-  const lengthMet = password.length >= MIN_PASSWORD_LENGTH
+  const lengthMet = passwordLength(password) >= MIN_PASSWORD_LENGTH
   const weak = score !== undefined && score < MIN_SCORE
   const guidance = refusedAsWeak || (lengthMet && weak) ? 'error' : password !== '' && !lengthMet && weak ? 'paragraph' : 'none'
 
