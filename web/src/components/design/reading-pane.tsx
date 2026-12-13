@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils"
 
 export type ReadingPaneState =
   | { kind: "searching"; stage: SearchStage }
+  // A saved reading is being loaded: no search runs, so no search stage is shown.
+  | { kind: "loading" }
   | { kind: "error"; message: string; onRetry: () => void }
   | { kind: "ready" }
 
@@ -121,6 +123,9 @@ function PaneBody({
       </header>
       {state.kind === "searching" ? (
         <SearchProgress stage={state.stage} />
+      ) : null}
+      {state.kind === "loading" ? (
+        <p role="status" className="text-[13px] text-parchment-muted-ink">Loading the reading…</p>
       ) : null}
       {state.kind === "ready" && stages !== undefined ? <StageSources stages={stages} /> : null}
       <CatalogueHint libraryHref={libraryHref} />

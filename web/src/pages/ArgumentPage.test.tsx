@@ -339,3 +339,23 @@ describe("#91: the argument page polls the reading progress while the pane is se
     expect(polls()).toBe(settled)
   })
 })
+
+describe("#91: a saved reading is loaded, not searched", () => {
+  it("never shows Planning searches… while only the saved-reading GET is pending", async () => {
+    const saved = deferred<typeof READING | null>()
+    renderApp("#/arguments/7", {
+      "GET /api/arguments/:id": () => json(ARGUMENT),
+      "GET /api/claims/:id/reading": () => saved.promise.then((body) => json(body)),
+    })
+    await claimsRegion()
+    const row = screen.getByText("Dose matters.").closest("[data-slot='claim-row']") as HTMLElement
+    fireEvent.click(within(row).getByRole("button", { name: "Find reading →" }))
+    await screen.findByRole("complementary", { name: "Reading" })
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByText("Planning searches…")).toBeNull()
+    expect(screen.getByText("Loading the reading…")).toBeTruthy()
+    saved.resolve(READING)
+    await screen.findByText("Caffeine and attention")
+  })
+})
+

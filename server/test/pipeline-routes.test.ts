@@ -24,6 +24,12 @@ import { createTestDb, type TestDb } from './support/pglite.ts'
 import { setKnownSecrets } from '../src/redact.ts'
 
 const ALICE = { name: 'alice', password: 'alice-test-password' }
+
+function deferredVoid() {
+  let resolve!: () => void
+  const promise = new Promise<void>((r) => (resolve = r))
+  return { promise, resolve }
+}
 const BOB = { name: 'bob', password: 'bob-test-password' }
 
 const webDistDir = mkdtempSync(path.join(tmpdir(), 'cn-web-'))
@@ -614,6 +620,47 @@ describe('pipeline routes: an uppercased provider key is redacted', () => {
 })
 
 describe('GET /api/claims/:id/reading/progress (#91)', () => {
+  it('keeps reporting the second run while the first of two overlapping runs for one claim finishes', async () => {
+    // Each run makes two searches: its keyword search, then its claim search. Calls 0-1 are run A, 2-3 run B.
+    const reached = [0, 1, 2, 3].map(() => deferredVoid())
+    const gate = [0, 1, 2, 3].map(() => deferredVoid())
+    let calls = 0
+    const twoRecords = [recorded2, { ...recorded2, title: 'Caffeine and sleep', openalexId: 'W9' }]
+    const gated = await startApp({
+      ...servicesFor(model),
+      search: async () => {
+        const n = calls++
+        reached[n].resolve()
+        await gate[n].promise
+        return twoRecords
+      },
+    })
+    try {
+      const headers = { Cookie: sessionCookie(ALICE) }
+      const progressUrl = `${gated.base}/api/claims/${claimId}/reading/progress`
+      const first = fetch(`${gated.base}/api/claims/${claimId}/reading`, { method: 'POST', headers })
+      await reached[0].promise
+      gate[0].resolve()
+      await reached[1].promise
+      const second = fetch(`${gated.base}/api/claims/${claimId}/reading`, { method: 'POST', headers })
+      await reached[2].promise
+
+      gate[1].resolve()
+      expect((await first).status).toBe(200)
+      const midway = await fetch(progressUrl, { headers })
+      expect(await midway.json()).toEqual({ stage: 'searching' })
+
+      gate[2].resolve()
+      gate[3].resolve()
+      expect((await second).status).toBe(200)
+      const done = await fetch(progressUrl, { headers })
+      expect(await done.json()).toEqual({ stage: null })
+    } finally {
+      gate.forEach((g) => g.resolve())
+      await new Promise<void>((resolve) => gated.server.close(() => resolve()))
+    }
+  })
+
   it('answers the stage a running reading is in, and null once the run has finished', async () => {
     let reachedSearch!: () => void
     const searchReached = new Promise<void>((resolve) => (reachedSearch = resolve))

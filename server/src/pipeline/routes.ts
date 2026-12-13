@@ -22,9 +22,11 @@ export type PipelineServices = { config: PipelineConfig; registry: ModelRegistry
 export const MAX_SUB_CLAIMS = 8
 const MAX_ROW_ID = 2_147_483_647
 
-// The stage each running reading is in, keyed by owner and claim. In memory only: it is set while a reading runs
-// and deleted when the run ends, so a restart or another process shows no progress (the page then shows the first stage).
-const readingProgress = new Map<string, ReadingStage>()
+// The runs in flight for each owner and claim, oldest first. Each run has its own token: it updates only its own
+// entry and removes only that entry when it ends, so one run finishing never clears another run still searching.
+// The progress reply is the newest run's stage. In memory only: a restart or another process shows no progress.
+type RunProgress = { token: symbol; stage: ReadingStage }
+const readingProgress = new Map<string, RunProgress[]>()
 const progressKey = (ownerId: number, claimId: number) => `${ownerId}:${claimId}`
 
 // Digits only: Number() would also read 1e2, 0x10 and 1.0 as ids.
@@ -143,16 +145,22 @@ export function createPipelineRouter({ db, pipeline }: { db: Database; pipeline:
       const claim = toClaim(row)
       const settings = await settingsFor(db, ownerId, pipeline, bypassRequested(req))
       const key = progressKey(ownerId, claimId)
+      const run: RunProgress = { token: Symbol('reading run'), stage: 'planning' }
+      readingProgress.set(key, [...(readingProgress.get(key) ?? []), run])
       let reading: Awaited<ReturnType<typeof findReading>>
       try {
         reading = await findReading(claim, {
           plan: stageCall('plan', settings),
           select: stageCall('select', settings),
           search: pipeline.search,
-          onStage: (stage) => readingProgress.set(key, stage),
+          onStage: (stage) => {
+            run.stage = stage
+          },
         })
       } finally {
-        readingProgress.delete(key)
+        const others = (readingProgress.get(key) ?? []).filter((entry) => entry.token !== run.token)
+        if (others.length > 0) readingProgress.set(key, others)
+        else readingProgress.delete(key)
       }
       const runId = await storeReading(db, ownerId, claimId, reading, modelsUsed(settings.config), claim.sub_claims)
       const selected = await withAlsoSurfacedFor(db, ownerId, claimId, reading.selected)
@@ -170,7 +178,8 @@ export function createPipelineRouter({ db, pipeline }: { db: Database; pipeline:
       const ownerId = ownerOf(res)
       const row = await getClaim(db, ownerId, claimId)
       if (!row) return sendNotFound(res)
-      res.json({ stage: readingProgress.get(progressKey(ownerId, claimId)) ?? null })
+      const runs = readingProgress.get(progressKey(ownerId, claimId)) ?? []
+      res.json({ stage: runs.length > 0 ? runs[runs.length - 1].stage : null })
     } catch (error) {
       sendFailure(res, 'reading progress', error)
     }

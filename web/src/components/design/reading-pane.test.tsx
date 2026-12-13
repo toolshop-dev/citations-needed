@@ -144,6 +144,13 @@ describe('criterion 7: status line', () => {
     expect(steps[0].hasAttribute('aria-current')).toBe(false)
   })
 
+  it('loading a saved reading shows a plain loading line, not a search stage', () => {
+    render(<ReadingPane {...makeProps({ state: { kind: 'loading' } })} />)
+    expect(screen.getByRole('status').textContent).toBe('Loading the reading…')
+    expect(screen.queryByText('Planning searches…')).toBeNull()
+    expect(screen.queryByRole('listitem')).toBeNull()
+  })
+
   it('searching shows the panel, not a single step line, so the stage is part of the status', () => {
     const { container } = render(<ReadingPane {...makeProps({ state: { kind: 'searching', stage: 'planning' } })} />)
     expect(container.querySelector('p[role="status"]')).toBeNull()

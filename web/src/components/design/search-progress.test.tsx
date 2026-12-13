@@ -77,7 +77,7 @@ describe("SearchProgress matches the pen (#91)", () => {
     render(<SearchProgress stage="searching" />)
     const pending = screen.getByText("Choose matches").closest("li")
     expect(pending?.className).toContain("text-parchment-progress-ink")
-    expect(pending?.className).not.toContain("font-semibold")
+    expect(pending?.className).not.toContain("font-bold")
     expect(pending?.querySelector("svg")?.getAttribute("class")).toContain("text-parchment-pending-ink")
   })
 })

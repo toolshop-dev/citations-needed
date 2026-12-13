@@ -52,7 +52,7 @@ type View =
 
 // detail is what a failed reading says about itself: the server's message and the request ID. Empty when there is none.
 // stage is the reading stage a searching pane is in: planning until the server reports another.
-type Pane = { claimId: string; status: "searching" | "ready" | "error"; reading?: ReadingRun; detail?: string; stage?: SearchStage } | null
+type Pane = { claimId: string; status: "loading" | "searching" | "ready" | "error"; reading?: ReadingRun; detail?: string; stage?: SearchStage } | null
 
 // How often the page asks the server which stage a running reading is in.
 const PROGRESS_INTERVAL_MS = 800
@@ -177,13 +177,21 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
   const savedSet = new Set([...savedIds, ...readingIds])
   const claim = pane ? findClaim(claims, pane.claimId) : undefined
 
-  const startSearch = (claimId: string, load: (signal: AbortSignal) => Promise<ReadingRun>) => {
+  // load gets markSearching, which switches a loading pane to the search stages once a search really starts.
+  const startSearch = (
+    claimId: string,
+    load: (signal: AbortSignal, markSearching: () => void) => Promise<ReadingRun>,
+    { loading = false }: { loading?: boolean } = {},
+  ) => {
     inFlight.current?.abort()
     const controller = new AbortController()
     inFlight.current = controller
     const token = ++latest.current
-    setPane({ claimId, status: "searching", stage: "planning" })
-    load(controller.signal).then(
+    setPane({ claimId, status: loading ? "loading" : "searching", stage: "planning" })
+    const markSearching = () => {
+      if (latest.current === token) setPane({ claimId, status: "searching", stage: "planning" })
+    }
+    load(controller.signal, markSearching).then(
       (reading) => {
         if (latest.current !== token) return
         setPane({ claimId, status: "ready", reading })
@@ -197,10 +205,17 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
 
   const openReading = (claimId: string) => {
     if (!savedSet.has(claimId)) return startSearch(claimId, (signal) => findReading(claimId, signal))
-    startSearch(claimId, async (signal) => {
-      const saved = await getSavedReading(claimId, signal)
-      return saved ?? findReading(claimId, signal)
-    })
+    // A saved reading is only loaded: the search stages show once a fresh find-reading POST starts.
+    startSearch(
+      claimId,
+      async (signal, markSearching) => {
+        const saved = await getSavedReading(claimId, signal)
+        if (saved) return saved
+        markSearching()
+        return findReading(claimId, signal)
+      },
+      { loading: true },
+    )
   }
 
   const closePane = () => {
@@ -249,18 +264,20 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
 
   const paneState: ReadingPaneState | null = !pane
     ? null
-    : pane.status === "searching"
-      ? { kind: "searching", stage: pane.stage ?? "planning" }
-      : pane.status === "error"
-        ? { kind: "error", message: [ "Could not find reading: the catalogue did not respond.", pane.detail ].filter(Boolean).join(" "), onRetry: () => claim && openReading(claim.id) }
-        : { kind: "ready" }
+    : pane.status === "loading"
+      ? { kind: "loading" }
+      : pane.status === "searching"
+        ? { kind: "searching", stage: pane.stage ?? "planning" }
+        : pane.status === "error"
+          ? { kind: "error", message: [ "Could not find reading: the catalogue did not respond.", pane.detail ].filter(Boolean).join(" "), onRetry: () => claim && openReading(claim.id) }
+          : { kind: "ready" }
 
   const reading = pane?.reading
   const treeNode = view.kind === "ready" ? (
     <ClaimTree
       claims={claims}
       selectedClaimId={pane?.claimId ?? null}
-      searchingClaimId={pane?.status === "searching" ? pane.claimId : null}
+      searchingClaimId={pane?.status === "searching" || pane?.status === "loading" ? pane.claimId : null}
       onFindReading={openReading}
     />
   ) : null
