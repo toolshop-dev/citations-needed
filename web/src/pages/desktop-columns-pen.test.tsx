@@ -71,4 +71,15 @@ describe("pen: each desktop content column has its frame's width, centred, with 
       expect.arrayContaining(["md:mx-auto", "md:w-[948px]", "md:max-w-[calc(100%-80px)]"]),
     )
   })
+
+  it("New Argument · draft · Desktop: column 810", () => {
+    renderPage("#/arguments/new")
+    expect(classTokens(pageRoot())).toEqual(
+      expect.arrayContaining(["md:mx-auto", "md:w-[810px]", "md:max-w-[calc(100%-80px)]"]),
+    )
+  })
+
+
+
+
 })
