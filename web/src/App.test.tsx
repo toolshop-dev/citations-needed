@@ -74,7 +74,7 @@ describe("AC10: settings and bookmark detail routes", () => {
   it("#/settings renders the settings page", async () => {
     const stage = { model: "anthropic:claude-haiku-5-5", effort: "low" }
     renderAt("#/settings", { ...baseRoutes, "GET /api/settings": () => json({ stages: { structure: stage, plan: stage, select: stage }, models: ["anthropic:claude-haiku-5-5"] }) })
-    expect(await screen.findByRole("heading", { name: "Settings" })).toBeTruthy()
+    expect(await screen.findByRole("heading", { name: "Model settings" })).toBeTruthy()
   })
 
   it("#/bookmarks/:id opens that bookmark's detail", async () => {
@@ -124,7 +124,8 @@ describe("AC16: header at desktop and phone widths", () => {
     expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull()
     fireEvent.click(await screen.findByRole("button", { name: "Menu" }))
     const items = await screen.findAllByRole("menuitem")
-    expect(items.map((i) => i.textContent)).toEqual(["Arguments", "Bookmarks", "Settings"])
+    // Issue 95: the current item carries a check mark and Bookmarks carries its count in the text.
+    expect(items.map((i) => i.textContent)).toEqual(["Arguments", expect.stringMatching(/^Bookmarks  ·  \d+$/), "Settings  ✓"])
     expect(items.map((i) => i.getAttribute("aria-current"))).toEqual([null, null, "page"])
   })
 })

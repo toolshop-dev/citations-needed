@@ -33,7 +33,7 @@ export function BookmarkNotes({ notes, onAddNote, onDeleteNote }: BookmarkNotesP
             >
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="text-xs text-parchment-muted-ink">{note.savedAt.slice(0, 10)}</span>
-                <span className="break-words">{note.text}</span>
+                <span className="break-words text-sm text-parchment-ink">{note.text}</span>
               </span>
               <Button variant="ghost" className="text-parchment-accent" onClick={() => onDeleteNote(note.id)}>
                 Delete note

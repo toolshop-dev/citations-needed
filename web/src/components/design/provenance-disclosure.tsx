@@ -16,8 +16,8 @@ export const NOT_RECORDED = "Not recorded for this bookmark"
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <dt className="text-[11px] uppercase tracking-wider text-parchment-muted-ink">{label}</dt>
-      <dd className="break-words text-sm text-parchment-accent">{children}</dd>
+      <dt className="text-[11px] font-bold uppercase tracking-wider text-parchment-accent">{label}</dt>
+      <dd className="break-words text-[13px] text-parchment-muted-ink">{children}</dd>
     </div>
   )
 }
@@ -38,7 +38,8 @@ export function ProvenanceDisclosure({ provenance: p, crossReferences, onOpenBoo
     <CollapsibleSection
       title="How this was found"
       defaultOpen={defaultOpen}
-      className="rounded-[var(--radius)] bg-parchment-active-wash p-3"
+      variant="provenance"
+      className="rounded-[var(--radius)] bg-parchment-annotation-paper p-3"
     >
       <dl className="flex flex-col gap-3">
         <Row label="Why recommended">{text(p?.why)}</Row>

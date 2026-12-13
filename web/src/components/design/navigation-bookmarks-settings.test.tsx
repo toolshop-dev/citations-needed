@@ -154,10 +154,23 @@ describe('criterion 4: phone header menu', () => {
     const items = screen.getAllByRole('menuitem')
     expect(items.map((i) => [i.textContent?.trim(), i.getAttribute('href')])).toEqual([
       ['Arguments', '/arguments'],
-      ['Bookmarks', '/bookmarks'],
+      ['Bookmarks  ·  2', '/bookmarks'],
       ['Settings', '/settings'],
     ])
+    // The visible text keeps the pen's separator; the accessible name must read the count as a separate word.
+    expect(screen.getByRole('menuitem', { name: 'Bookmarks 2' }).getAttribute('href')).toBe('/bookmarks')
     expect(within(screen.getByRole('menu')).getAllByRole('menuitem')).toHaveLength(3)
+  })
+})
+
+// issue 95 A7: the phone menu keeps Settings. The pen's menu lists only Arguments and Bookmarks,
+// so this is a known deviation from the pen (decided earlier), not a regression.
+describe('issue 95 A7: phone menu keeps Settings (known deviation from the pen)', () => {
+  it('lists Settings as the third destination in the phone menu', () => {
+    render(<AppHeader variant="phone" bookmarkCount={0} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
+    const settings = within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Settings' })
+    expect(settings.getAttribute('href')).toBe('/settings')
   })
 })
 
@@ -196,11 +209,11 @@ describe('criterion 6: AbstractDisclosure', () => {
   it('is collapsed to about five lines by default, with a toggle', () => {
     render(<AbstractDisclosure abstract={text} />)
     expect(screen.getByText(text).className).toContain('line-clamp-5')
-    const toggle = screen.getByRole('button', { name: 'Show abstract' })
+    const toggle = screen.getByRole('button', { name: /Show full abstract/ })
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(toggle)
     expect(screen.getByText(text).className).not.toContain('line-clamp-5')
-    expect(screen.getByRole('button', { name: 'Hide abstract' }).getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('button', { name: /Hide full abstract/ }).getAttribute('aria-expanded')).toBe('true')
   })
 
   it('shows the no-abstract line and no toggle when abstract is null', () => {
@@ -496,14 +509,18 @@ describe('criterion 13: BookmarksView', () => {
     render(<BookmarksView {...baseProps} layout="stack" />)
     expect(screen.getAllByRole('button', { name: /For:/ })).toHaveLength(2)
     expect(titleLink()).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Back to bookmarks' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '←  Bookmarks' })).toBeNull()
   })
 
-  it('stack with a selection: the detail with a Back to bookmarks action', () => {
+  it('stack with a selection: the detail with a ←  Bookmarks back link at 13 px', () => {
     const onBack = vi.fn()
     render(<BookmarksView {...baseProps} selectedId="bm-1" onBack={onBack} layout="stack" />)
     expect(titleLink()).not.toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Back to bookmarks' }))
+    // The accessible name collapses the double space; the copy itself is checked on textContent.
+    const back = screen.getByRole('button', { name: '← Bookmarks' })
+    expect(back.textContent).toBe('←  Bookmarks')
+    expect(back.className).toContain('text-[13px]')
+    fireEvent.click(back)
     expect(onBack).toHaveBeenCalledTimes(1)
   })
 
