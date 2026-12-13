@@ -54,7 +54,7 @@ export function SettingsPage() {
 
   return (
     <section className={layoutClasses("settingsColumn")}>
-      <h1 className="font-heading text-[38px] text-parchment-ink md:text-[48px]">Settings</h1>
+      <h1 className="font-heading text-[38px] text-parchment-ink md:text-[48px]">Model settings</h1>
       <p className="text-sm text-parchment-muted-ink">These choices apply to new runs. Each run records the choices it used.</p>
       {status === "loading" ? <p className="text-sm text-parchment-muted-ink">Loading settings…</p> : null}
       {status === "error" ? (

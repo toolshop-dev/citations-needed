@@ -40,8 +40,9 @@ export function SettingsStageRow({
         variant === "desktop" ? "flex-row items-end" : "flex-col"
       )}
     >
-      <h3 className={cn("text-sm font-semibold text-parchment-accent", variant === "desktop" && "min-w-40 self-center")}>
-        {number} {stage}
+      <h3 className={cn("flex flex-col gap-1", variant === "desktop" && "min-w-40 self-center")}>
+        <span className="font-sans text-[11px] font-bold text-parchment-accent">{number}</span>{" "}
+        <span className="font-sans text-base font-semibold text-parchment-ink">{stage}</span>
       </h3>
       <div className={cn("gap-3", variant === "desktop" ? "flex flex-1" : "grid grid-cols-2")}>
         <SelectField label="Model" value={model} onValueChange={onModelChange} options={modelOptions} />

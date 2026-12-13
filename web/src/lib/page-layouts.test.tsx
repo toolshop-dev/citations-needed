@@ -125,7 +125,7 @@ describe("page layout classes: snapshot at HEAD", () => {
 
   it("Settings", async () => {
     renderApp("#/settings")
-    await screen.findByRole("heading", { name: "Settings" })
+    await screen.findByRole("heading", { name: "Model settings" })
     expect(classOf(pageRoot())).toBe(SNAPSHOT.settingsColumn)
   })
 

@@ -43,3 +43,25 @@ describe("criterion 12: Model and Effort share a row on phone", () => {
     expect(row!.className).toMatch(/grid-cols-2|flex-row/)
   })
 })
+
+describe("pen: stage number and name are separate", () => {
+  it("renders the number as an 11px bold accent eyebrow", () => {
+    render(<SettingsStageRow {...props({ number: "01", stage: "Structuring" })} />)
+    const number = screen.getByText("01")
+    expect(number.className).toContain("text-[11px]")
+    expect(number.className).toContain("font-bold")
+    expect(number.className).toContain("text-parchment-accent")
+    expect(number.className).toContain("font-sans")
+  })
+
+  it("renders the stage name as 16px semibold ink, apart from the number", () => {
+    render(<SettingsStageRow {...props({ number: "02", stage: "Search planning" })} />)
+    const name = screen.getByText("Search planning")
+    expect(name.tagName).not.toBe("H3")
+    expect(name.className).toContain("text-base")
+    expect(name.className).toContain("font-semibold")
+    expect(name.className).toContain("text-parchment-ink")
+    expect(name.className).toContain("font-sans")
+    expect(screen.getByText("02").contains(name)).toBe(false)
+  })
+})
