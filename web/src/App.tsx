@@ -9,6 +9,7 @@ import { SettingsPage } from "@/pages/SettingsPage"
 import { useBookmarks } from "@/lib/use-bookmarks"
 import { usePhone } from "@/lib/use-media-query"
 import { hashHref, useRoute } from "@/lib/router"
+import { layoutClasses } from "@/lib/page-layouts"
 
 export function App() {
   const route = useRoute()
@@ -23,7 +24,7 @@ export function App() {
   return (
     <div className="min-h-dvh bg-parchment-sheet text-parchment-ink">
       <AppHeader variant={phone ? "phone" : "desktop"} bookmarkCount={bookmarks.items.length} current={current} toHref={hashHref} />
-      <main className="mx-auto flex box-content max-w-[1240px] flex-col gap-6 max-md:px-5 md:px-0 pb-9">
+      <main className={layoutClasses("pageShell")}>
         {route.name === "arguments" ? <ArgumentsPage /> : null}
         {route.name === "new-argument" ? <NewArgumentPage /> : null}
         {route.name === "argument" ? (

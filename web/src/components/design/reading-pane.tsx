@@ -1,3 +1,4 @@
+import { layoutClasses } from "@/lib/page-layouts"
 import { useEffect, useRef, type ReactNode, type RefObject } from "react"
 import { Dialog } from "@base-ui/react/dialog"
 import { ReadingToolbar } from "@/components/design/reading-toolbar"
@@ -201,9 +202,9 @@ export function ReadingWorkspace({ tree, pane, paneOpen, presentation = "inline"
   const inline = presentation === "inline"
   return (
     <div className="flex items-stretch">
-      <div data-slot="claim-workspace" className={cn("flex min-w-0 flex-1 flex-col", inline ? (paneOpen ? "gap-[15px] px-8 pt-6 pb-10" : "gap-[15px] px-8 pt-6 pb-10 md:px-0") : "gap-4")}>{tree}</div>
+      <div data-slot="claim-workspace" className={layoutClasses("splitWorkspace", { paneOpen, presentation: inline ? "inline" : "dialog" })}>{tree}</div>
       {paneOpen && inline ? (
-        <div className="w-[448px] shrink-0 border-l border-parchment-rule">{pane}</div>
+        <div className={layoutClasses("splitWorkspace", { part: "pane" })}>{pane}</div>
       ) : null}
       {paneOpen && !inline ? pane : null}
     </div>

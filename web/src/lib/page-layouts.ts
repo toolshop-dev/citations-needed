@@ -1,0 +1,181 @@
+// Every page's layout values, in one place. A page asks for a layout by name with layoutClasses(name) and does not
+// write the layout's classes itself. To add a layout from a pen extraction, see the "Page layouts" section of
+// web/README.md.
+//
+// Units are px. `phone` values apply below the md breakpoint (max-md), `desktop` values from md up. Padding and gap
+// values map onto Tailwind's spacing scale where the build already uses a token for that value (for example 24 is
+// `6`); any other value is written as an arbitrary value (for example 28 is `[28px]`).
+
+type Spacing = { phone: number; desktop: number }
+
+export type PageLayout = {
+  kind: "shell" | "column" | "split"
+  // Desktop column width. null: the layout fills its frame.
+  width: number | null
+  // Desktop side padding of the column, on each side. The column's max width is the frame minus twice this. null: no cap.
+  sideCap: number | null
+  // padding-top. null: the layout sets no top padding.
+  top: Spacing | null
+  // gap between the layout's children.
+  gap: Spacing
+  // Pen frames this layout was read from, for traceability. Names, with node ids where the pen gives them.
+  penFrames: readonly string[]
+  // shell only: the frame's max width, its side padding and its bottom padding.
+  maxWidth?: number
+  side?: Spacing
+  bottom?: number
+  // split only: the claim workspace's side padding (desktop, inline), its bottom padding, and the reading pane's width.
+  inset?: number
+  paneWidth?: number
+}
+
+export const pageLayouts = {
+  pageShell: {
+    kind: "shell",
+    width: null,
+    sideCap: null,
+    top: null,
+    gap: { phone: 24, desktop: 24 },
+    maxWidth: 1240,
+    side: { phone: 20, desktop: 0 },
+    bottom: 36,
+    penFrames: [
+      "Every desktop frame (1240 wide)",
+      "Every phone content area: XfrS4, cmY77, BCwSg, PMhbh, AgZew",
+    ],
+  },
+  listColumn: {
+    kind: "column",
+    width: 948,
+    sideCap: 40,
+    top: { phone: 28, desktop: 24 },
+    gap: { phone: 22, desktop: 16 },
+    penFrames: [
+      "Arguments · List · Desktop (s7AAOs)",
+      "Arguments · Empty, Loading, Error · Desktop (y1aeYq, GcCW2, FgpZk)",
+      "Arguments · List · Phone (XfrS4)",
+    ],
+  },
+  formColumn: {
+    kind: "column",
+    width: 810,
+    sideCap: 40,
+    top: { phone: 28, desktop: 24 },
+    gap: { phone: 22, desktop: 12 },
+    penFrames: ["New Argument · draft · Desktop (JVztI)", "New Argument · draft · Phone (CpZEn)"],
+  },
+  bookmarksColumn: {
+    kind: "column",
+    width: 1080,
+    sideCap: 40,
+    top: { phone: 24, desktop: 24 },
+    gap: { phone: 20, desktop: 16 },
+    penFrames: [
+      "Bookmarks · selected · Desktop (xiPHw)",
+      "Bookmarks · unselected · Desktop (OB5NA)",
+      "Bookmarks · list · Phone (BCwSg)",
+    ],
+  },
+  settingsColumn: {
+    kind: "column",
+    width: 860,
+    sideCap: 40,
+    top: { phone: 24, desktop: 24 },
+    gap: { phone: 20, desktop: 20 },
+    penFrames: ["Settings · Desktop (P0QAMy)", "Settings · Phone (cmY77)"],
+  },
+  argumentWithPaneClosed: {
+    kind: "column",
+    width: 882,
+    sideCap: 40,
+    top: { phone: 20, desktop: 24 },
+    gap: { phone: 24, desktop: 24 },
+    penFrames: [
+      "Argument · found · Desktop (mF11N)",
+      "Argument · Structuring · Desktop (Xu31M)",
+      "Argument · no claims · Desktop (hueZW)",
+      "Argument · error · Desktop (yeH2y)",
+      "Argument · found · Phone (AgZew)",
+    ],
+  },
+  argumentWithPaneOpen: {
+    kind: "column",
+    width: null,
+    sideCap: null,
+    top: { phone: 20, desktop: 24 },
+    gap: { phone: 24, desktop: 24 },
+    penFrames: ["Argument · Reading results · Desktop (A4jsw5)", "Argument · Reading results · Phone (PMhbh)"],
+  },
+  splitWorkspace: {
+    kind: "split",
+    width: null,
+    sideCap: null,
+    top: { phone: 24, desktop: 24 },
+    gap: { phone: 16, desktop: 15 },
+    inset: 32,
+    bottom: 40,
+    paneWidth: 448,
+    penFrames: [
+      "Argument · Reading results · Desktop (A4jsw5): claim workspace D8kM7, pane KDXMp",
+      "Argument · Reading results · Phone (PMhbh): claim workspace in the reading dialog",
+    ],
+  },
+} as const satisfies Record<string, PageLayout>
+
+export type LayoutName = keyof typeof pageLayouts
+
+// Tailwind spacing tokens the build uses, keyed by px. Any other px is written as an arbitrary value.
+const SPACING_TOKEN: Record<number, string> = { 0: "0", 12: "3", 16: "4", 20: "5", 24: "6", 32: "8", 36: "9", 40: "10" }
+
+const spacing = (prefix: string, px: number) =>
+  SPACING_TOKEN[px] !== undefined ? `${prefix}-${SPACING_TOKEN[px]}` : `${prefix}-[${px}px]`
+
+export type LayoutOptions = {
+  // split only: whether the reading pane is open.
+  paneOpen?: boolean
+  // split only: inline beside the tree on desktop, or the full-screen dialog on phone.
+  presentation?: "inline" | "dialog"
+  // split only: the classes of the pane's wrapper rather than the claim workspace.
+  part?: "pane"
+}
+
+function shellClasses(l: PageLayout): string {
+  return [
+    "mx-auto flex box-content",
+    `max-w-[${l.maxWidth}px]`,
+    "flex-col",
+    spacing("gap", l.gap.desktop),
+    `max-md:${spacing("px", l.side!.phone)}`,
+    `md:${spacing("px", l.side!.desktop)}`,
+    spacing("pb", l.bottom!),
+  ].join(" ")
+}
+
+function columnClasses(l: PageLayout): string {
+  const out = ["flex flex-col", spacing("gap", l.gap.desktop)]
+  if (l.top) {
+    out.push(spacing("pt", l.top.desktop))
+    if (l.top.phone !== l.top.desktop) out.push(`max-md:${spacing("pt", l.top.phone)}`)
+  }
+  if (l.gap.phone !== l.gap.desktop) out.push(`max-md:${spacing("gap", l.gap.phone)}`)
+  if (l.width !== null) {
+    out.push("md:mx-auto", `md:w-[${l.width}px]`)
+    if (l.sideCap !== null) out.push(`md:max-w-[calc(100%-${2 * l.sideCap}px)]`)
+  }
+  return out.join(" ")
+}
+
+function splitClasses(l: PageLayout, options: LayoutOptions): string {
+  if (options.part === "pane") return `w-[${l.paneWidth}px] shrink-0 border-l border-parchment-rule`
+  if (options.presentation === "dialog") return `flex min-w-0 flex-1 flex-col ${spacing("gap", l.gap.phone)}`
+  const base = `flex min-w-0 flex-1 flex-col ${spacing("gap", l.gap.desktop)} ${spacing("px", l.inset!)} ${spacing("pt", l.top!.desktop)} ${spacing("pb", l.bottom!)}`
+  return options.paneOpen ? base : `${base} md:px-0`
+}
+
+// The class string a page uses for the named layout. Column layouts take no options.
+export function layoutClasses(name: LayoutName, options: LayoutOptions = {}): string {
+  const layout: PageLayout = pageLayouts[name]
+  if (layout.kind === "shell") return shellClasses(layout)
+  if (layout.kind === "split") return splitClasses(layout, options)
+  return columnClasses(layout)
+}

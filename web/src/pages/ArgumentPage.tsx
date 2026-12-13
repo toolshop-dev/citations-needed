@@ -1,3 +1,4 @@
+import { layoutClasses } from "@/lib/page-layouts"
 import { useEffect, useRef, useState } from "react"
 import { ClaimTree } from "@/components/design/claim-tree"
 import { ReadingPane, ReadingWorkspace, type ReadingPaneState } from "@/components/design/reading-pane"
@@ -281,7 +282,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
   )
 
   return (
-    <article className={pane ? "flex flex-col gap-6 pt-6 max-md:pt-5" : "flex flex-col gap-6 pt-6 max-md:pt-5 md:mx-auto md:w-[882px] md:max-w-[calc(100%-80px)]"}>
+    <article className={layoutClasses(pane ? "argumentWithPaneOpen" : "argumentWithPaneClosed")}>
       <ReadingWorkspace
         paneOpen={pane !== null}
         presentation={presentation}

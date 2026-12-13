@@ -1,3 +1,4 @@
+import { layoutClasses } from "@/lib/page-layouts"
 import { useRef, useState } from "react"
 import { ArgumentComposer } from "@/components/design/argument-composer"
 import { createArgument } from "@/lib/api"
@@ -26,7 +27,7 @@ export function NewArgumentPage() {
   }
 
   return (
-    <section className="flex flex-col gap-3 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:w-[810px] md:max-w-[calc(100%-80px)]">
+    <section className={layoutClasses("formColumn")}>
       <h1 className="font-heading text-[38px] text-parchment-ink md:text-[48px]">New argument</h1>
       {/* A disabled fieldset disables the composer's textarea and send button while the POST runs. */}
       <fieldset disabled={saving} className="contents">

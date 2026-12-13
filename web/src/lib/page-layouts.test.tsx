@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { App } from "@/App"
 import { BOOKMARK_ROWS } from "@/test/api-fixtures"
 import { json, stubApi } from "@/test/fake-api"
+import { layoutClasses, pageLayouts } from "@/lib/page-layouts"
 
 // Snapshot of the class strings the pages render, taken at HEAD before the layouts moved into one map. Each string is
 // the element's full class attribute as the browser would see it. Viewport does not change these strings (the max-md
@@ -137,5 +138,66 @@ describe("page layout classes: snapshot at HEAD", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Find reading →" }))
     await screen.findByText("Searching OpenAlex…")
     expect(classOf(claimWorkspace())).toBe(SNAPSHOT.claimsDialog)
+  })
+})
+
+// The pen values from results-w18.md (desktop widths and phone values) and fix5-adhoc-3.md (desktop side padding).
+describe("page layouts: the numbers match the pen", () => {
+  it("phone top and gap: Arguments 28/22, New Argument 28/22, Settings 24/20, Bookmarks 24/20", () => {
+    expect([pageLayouts.listColumn.top.phone, pageLayouts.listColumn.gap.phone]).toEqual([28, 22])
+    expect([pageLayouts.formColumn.top.phone, pageLayouts.formColumn.gap.phone]).toEqual([28, 22])
+    expect([pageLayouts.settingsColumn.top.phone, pageLayouts.settingsColumn.gap.phone]).toEqual([24, 20])
+    expect([pageLayouts.bookmarksColumn.top.phone, pageLayouts.bookmarksColumn.gap.phone]).toEqual([24, 20])
+  })
+
+  it("phone top and gap: Argument and Reading results 20/16", () => {
+    expect(pageLayouts.argumentWithPaneClosed.top.phone).toBe(20)
+    expect(pageLayouts.argumentWithPaneOpen.top.phone).toBe(20)
+    expect(pageLayouts.splitWorkspace.gap.phone).toBe(16)
+  })
+
+  it("shell: 20 px at the sides and 36 px at the bottom on phone, no side padding on desktop", () => {
+    expect(pageLayouts.pageShell.side).toEqual({ phone: 20, desktop: 0 })
+    expect(pageLayouts.pageShell.bottom).toBe(36)
+    expect(pageLayouts.pageShell.maxWidth).toBe(1240)
+  })
+
+  it("desktop widths: 948, 810, 882, 1080, 860", () => {
+    expect(pageLayouts.listColumn.width).toBe(948)
+    expect(pageLayouts.formColumn.width).toBe(810)
+    expect(pageLayouts.argumentWithPaneClosed.width).toBe(882)
+    expect(pageLayouts.bookmarksColumn.width).toBe(1080)
+    expect(pageLayouts.settingsColumn.width).toBe(860)
+  })
+
+  it("desktop side padding is 40 on every fixed column, and the split has none", () => {
+    for (const name of ["listColumn", "formColumn", "argumentWithPaneClosed", "bookmarksColumn", "settingsColumn"] as const) {
+      expect(pageLayouts[name].sideCap).toBe(40)
+    }
+    expect(pageLayouts.argumentWithPaneOpen.width).toBeNull()
+    expect(pageLayouts.splitWorkspace.width).toBeNull()
+    expect(pageLayouts.splitWorkspace.paneWidth).toBe(448)
+  })
+})
+
+// The helper returns exactly the class strings the pages rendered at HEAD (SNAPSHOT above).
+describe("layoutClasses returns the snapshot strings", () => {
+  it.each([
+    ["pageShell", SNAPSHOT.shell],
+    ["listColumn", SNAPSHOT.listColumn],
+    ["formColumn", SNAPSHOT.formColumn],
+    ["bookmarksColumn", SNAPSHOT.bookmarksColumn],
+    ["settingsColumn", SNAPSHOT.settingsColumn],
+    ["argumentWithPaneClosed", SNAPSHOT.argumentWithPaneClosed],
+    ["argumentWithPaneOpen", SNAPSHOT.argumentWithPaneOpen],
+  ] as const)("%s", (name, expected) => {
+    expect(layoutClasses(name)).toBe(expected)
+  })
+
+  it("splitWorkspace: claim workspace open, closed and in the dialog, and the pane", () => {
+    expect(layoutClasses("splitWorkspace", { paneOpen: true, presentation: "inline" })).toBe(SNAPSHOT.claimsInlinePaneOpen)
+    expect(layoutClasses("splitWorkspace", { paneOpen: false, presentation: "inline" })).toBe(SNAPSHOT.claimsInlinePaneClosed)
+    expect(layoutClasses("splitWorkspace", { paneOpen: true, presentation: "dialog" })).toBe(SNAPSHOT.claimsDialog)
+    expect(layoutClasses("splitWorkspace", { part: "pane" })).toBe(SNAPSHOT.readingPane)
   })
 })
