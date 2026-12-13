@@ -41,3 +41,47 @@ describe('pen: selected claim', () => {
     expect(row.className).not.toContain('border-l-[3px]')
   })
 })
+
+describe('pen: claim row order is heading, badge, action, note, recency', () => {
+  it('lays the children out in that order', () => {
+    const { container } = render(
+      <ClaimRow {...base} evidence="statistic" note="Give the vacancy rate." recency="recent" onFindReading={() => {}} />,
+    )
+    const row = container.querySelector('[data-slot="claim-row"]') as HTMLElement
+    const kids = [...row.children] as HTMLElement[]
+    const at = (needle: string) => kids.findIndex((k) => k.textContent?.includes(needle))
+    expect([at(base.text), at('Statistic needed'), at('Find reading →'), at('Give the vacancy rate.'), at('Needs recent sources')]).toEqual([0, 1, 2, 3, 4])
+  })
+})
+
+describe('pen: note and recency are 12 px', () => {
+  it('the note and the recency line are text-xs, not 13 px', () => {
+    render(<ClaimRow {...base} note="Give the vacancy rate." recency="recent" />)
+    for (const text of ['Give the vacancy rate.', 'Needs recent sources']) {
+      const el = screen.getByText(text)
+      expect(el.className).toContain('text-xs')
+      expect(el.className).not.toContain('text-[13px]')
+    }
+  })
+})
+
+describe('pen: searching row', () => {
+  it('a searching row has the active wash and a 3 px accent left edge', () => {
+    const { container } = render(<ClaimRow {...base} state="searching" />)
+    const row = container.querySelector('[data-slot="claim-row"]') as HTMLElement
+    expect(row.getAttribute('data-state')).toBe('searching')
+    expect(row.className).toContain('bg-parchment-active-wash')
+    expect(row.className).toContain('border-l-[3px]')
+    expect(row.className).toContain('border-l-parchment-accent')
+  })
+})
+
+describe('pen: statistic row', () => {
+  it('a flagged statistic row has the active wash and a 3 px accent left edge', () => {
+    const { container } = render(<ClaimRow {...base} evidence="statistic" state="flagged" />)
+    const row = container.querySelector('[data-slot="claim-row"]') as HTMLElement
+    expect(row.className).toContain('bg-parchment-active-wash')
+    expect(row.className).toContain('border-l-[3px]')
+    expect(row.className).toContain('border-l-parchment-accent')
+  })
+})

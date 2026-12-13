@@ -56,16 +56,19 @@ describe("ClaimRow", () => {
     expect(onFindReading).toHaveBeenCalledOnce()
   })
 
-  it("shows Searching… in place of the action while searching", () => {
+  it("shows Reading in progress… in 13 px semibold accent in place of the action while searching", () => {
     render(<ClaimRow {...base} state="searching" />)
-    expect(screen.getByText("Searching…")).toBeTruthy()
+    const text = screen.getByText("Reading in progress…")
+    expect(text.className).toContain("text-[13px]")
+    expect(text.className).toContain("font-semibold")
+    expect(text.className).toContain("text-parchment-accent")
     expect(screen.queryByRole("button", { name: "Find reading →" })).toBeNull()
   })
 
   it("shows no action when unflagged", () => {
     render(<ClaimRow {...base} state="unflagged" evidence="holds" />)
     expect(screen.queryByRole("button", { name: "Find reading →" })).toBeNull()
-    expect(screen.queryByText("Searching…")).toBeNull()
+    expect(screen.queryByText("Reading in progress…")).toBeNull()
   })
 
   it("has no sub-claim count, nested rows or expand control, whatever props it is given", () => {

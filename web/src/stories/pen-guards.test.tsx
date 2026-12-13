@@ -31,10 +31,9 @@ describe('pen: criterion 1, parchment tokens match the pen', () => {
   }
 })
 
-describe('pen: criterion 2, claims are not numbered', () => {
+describe('pen: criterion 2, argument rows are not numbered', () => {
+  // Claim rows are numbered by the pen (claim-tree.tsx, claim-row.tsx); claim-row-pen.test.tsx and claim-tree-numbering.test.tsx cover them.
   const files = [
-    'components/design/claim-tree.tsx',
-    'components/design/claim-row.tsx',
     'components/design/argument-list-row.tsx',
     'pages/ArgumentsPage.tsx',
     'pages/ArgumentPage.tsx',

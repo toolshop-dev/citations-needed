@@ -32,6 +32,7 @@ export const Selected: Story = { args: { state: 'selected' } }
 export const Searching: Story = { args: { state: 'searching' } }
 export const Unflagged: Story = { args: { state: 'unflagged', evidence: 'holds', note: undefined, recency: undefined } }
 export const Flagged: Story = {}
+export const Statistic: Story = { args: { state: 'flagged', evidence: 'statistic' } }
 
 // Phone width (390 px): the same story in the narrow layout.
 export const Phone: Story = { decorators: [phoneWidth], parameters: phonePreview }
