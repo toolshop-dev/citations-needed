@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { MIN_PASSWORD_LENGTH, MIN_SCORE, canSubmitPassword, strengthLevel } from "@/lib/password-strength"
+import { MAX_SCORED_CHARACTERS, MIN_PASSWORD_LENGTH, MIN_SCORE, canSubmitPassword, strengthLevel } from "@/lib/password-strength"
 
 // A password zxcvbn scores 4 and that is 10 or more characters long.
 const STRONG = "correct-horse-battery-staple-9Q"
@@ -49,5 +49,47 @@ describe("canSubmitPassword (criterion 3: the submit rule)", () => {
 
   it("refuses an empty confirmation", () => {
     expect(canSubmitPassword(STRONG, "")).toBe(false)
+  })
+})
+
+describe("the length counts characters, not UTF-16 code units", () => {
+  // Five emoji: 5 characters, 10 UTF-16 code units.
+  const FIVE_EMOJI = "\u{1F409}\u{1F984}\u{1F30B}\u{1F3B2}\u{1F680}"
+  const TEN_EMOJI = FIVE_EMOJI.repeat(2)
+
+  it("refuses five emoji (5 characters) under the 10-character rule", () => {
+    expect(canSubmitPassword(FIVE_EMOJI, FIVE_EMOJI)).toBe(false)
+  })
+
+  it("does not refuse ten emoji (10 characters) for length", () => {
+    // Ten emoji pass the length rule, so only the score decides.
+    expect(canSubmitPassword(TEN_EMOJI, TEN_EMOJI)).toBe(strengthLevel(TEN_EMOJI).score >= MIN_SCORE)
+  })
+})
+
+describe("the score uses the same 72-character prefix as the server", () => {
+  it("pins MAX_SCORED_CHARACTERS to 72", () => {
+    expect(MAX_SCORED_CHARACTERS).toBe(72)
+  })
+
+  it("refuses a 72-character weak prefix followed by a strong tail, as the server does", () => {
+    const LONG = `${"a".repeat(72)}${STRONG}`
+    expect(LONG.length).toBe(103)
+    expect(canSubmitPassword(LONG, LONG)).toBe(false)
+    expect(strengthLevel(LONG).score).toBe(0)
+  })
+
+  it("agrees with the server on a few inputs, long ones included", () => {
+    // Expected results are the server's (server/test/password-reset.test.ts): passwordProblem undefined = accepted.
+    const cases: Array<[string, boolean]> = [
+      [STRONG, true],
+      ["Zq8!vT2#k", false],
+      ["password12", false],
+      [`${"a".repeat(72)}${STRONG}`, false],
+      [`${STRONG}${"x".repeat(100)}`, true],
+    ]
+    for (const [password, accepted] of cases) {
+      expect(canSubmitPassword(password, password), password).toBe(accepted)
+    }
   })
 })

@@ -8,7 +8,8 @@ import { RateLimitExceededException } from '@workos-inc/node'
 export const MIN_PASSWORD_LENGTH = 10
 export const MIN_SCORE = 3
 // zxcvbn takes time that grows fast with the length of its input (about 10 s for 1,000 characters), so only this many
-// leading characters are scored. The length rule still applies to the whole password.
+// leading characters are scored. The length rule still applies to the whole password. The web uses the same cap
+// (web/src/lib/password-strength.ts); a test on each side pins it to 72.
 export const MAX_SCORED_CHARACTERS = 72
 
 export type PasswordProblem = 'too_short' | 'too_weak'
@@ -18,8 +19,8 @@ export type PasswordProblem = 'too_short' | 'too_weak'
  * short password is too_short whatever its score. The score is zxcvbn's, from 0 to 4; the rule is 3 or more.
  */
 export function passwordProblem(password: string): PasswordProblem | undefined {
-  if (password.length < MIN_PASSWORD_LENGTH) return 'too_short'
-  if (zxcvbn(password.slice(0, MAX_SCORED_CHARACTERS)).score < MIN_SCORE) return 'too_weak'
+  if (Array.from(password).length < MIN_PASSWORD_LENGTH) return 'too_short'
+  if (zxcvbn(Array.from(password).slice(0, MAX_SCORED_CHARACTERS).join('')).score < MIN_SCORE) return 'too_weak'
   return undefined
 }
 

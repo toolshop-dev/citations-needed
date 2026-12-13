@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { AuthenticationException, BadRequestException, GenericServerException, RateLimitExceededException } from '@workos-inc/node'
 import {
   MIN_PASSWORD_LENGTH,
+  MAX_SCORED_CHARACTERS,
   MIN_SCORE,
   classifyResetConfirmError,
   classifyResetRequestError,
@@ -42,6 +43,31 @@ describe('the password rule (criterion 5, real zxcvbn)', () => {
     expect(passwordProblem('a'.repeat(100_000))).toBe('too_weak')
     expect(passwordProblem(`${STRONG}${'x'.repeat(100_000)}`)).toBeUndefined()
     expect(Date.now() - start).toBeLessThan(5_000)
+  })
+})
+
+describe('the length rule counts characters, not UTF-16 code units', () => {
+  // Five emoji: 5 characters, but 10 UTF-16 code units.
+  const FIVE_EMOJI = '\u{1F409}\u{1F984}\u{1F30B}\u{1F3B2}\u{1F680}'
+  // Ten emoji: 10 characters, 20 UTF-16 code units. Long enough under the rule.
+  const TEN_EMOJI = FIVE_EMOJI.repeat(2)
+
+  it('rejects five emoji (5 characters) as too_short under the 10-character rule', () => {
+    expect(passwordProblem(FIVE_EMOJI)).toBe('too_short')
+  })
+
+  it('does not reject ten emoji (10 characters) for length', () => {
+    expect(passwordProblem(TEN_EMOJI)).not.toBe('too_short')
+  })
+})
+
+describe('the score is taken from the same 72-character prefix the web scores', () => {
+  it('pins MAX_SCORED_CHARACTERS to 72', () => {
+    expect(MAX_SCORED_CHARACTERS).toBe(72)
+  })
+
+  it('rejects a 72-character weak prefix followed by a strong tail as too_weak', () => {
+    expect(passwordProblem(`${'a'.repeat(72)}${STRONG}`)).toBe('too_weak')
   })
 })
 

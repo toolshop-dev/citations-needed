@@ -4,6 +4,9 @@ import zxcvbn from "zxcvbn"
 
 export const MIN_PASSWORD_LENGTH = 10
 export const MIN_SCORE = 3
+// Only this many leading characters are scored, as on the server (server/src/password-reset.ts). The length rule
+// counts the whole password. Both sides count characters (code points), not UTF-16 code units.
+export const MAX_SCORED_CHARACTERS = 72
 
 export type StrengthScore = 0 | 1 | 2 | 3 | 4
 
@@ -15,12 +18,18 @@ export const STRENGTH_LABELS: Record<StrengthScore, string> = {
   4: "Very strong",
 }
 
+/** The number of characters in the password, counting an emoji or other astral character as one. */
+export function passwordLength(password: string): number {
+  return Array.from(password).length
+}
+
 export function strengthLevel(password: string): { score: StrengthScore; label: string } {
-  const score = zxcvbn(password).score as StrengthScore
+  const scored = Array.from(password).slice(0, MAX_SCORED_CHARACTERS).join("")
+  const score = zxcvbn(scored).score as StrengthScore
   return { score, label: STRENGTH_LABELS[score] }
 }
 
 /** True when the password is long enough and strong enough, and the confirmation repeats it exactly. */
 export function canSubmitPassword(password: string, confirmation: string): boolean {
-  return password.length >= MIN_PASSWORD_LENGTH && zxcvbn(password).score >= MIN_SCORE && password === confirmation
+  return passwordLength(password) >= MIN_PASSWORD_LENGTH && strengthLevel(password).score >= MIN_SCORE && password === confirmation
 }
