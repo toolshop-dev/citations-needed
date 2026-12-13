@@ -308,6 +308,14 @@ describe('classifySignInError (pure mapping, no network)', () => {
     expect(classifySignInError('not an error')).toEqual({ error: 'unavailable' })
   })
 
+  it('maps the live WorkOS wrong-password reply (HTTP 400, code invalid_credentials) to invalid_credentials', () => {
+    // Shape confirmed against the live API: {"code":"invalid_credentials","message":"Invalid credentials for ..."}.
+    const body = { code: 'invalid_credentials', message: "Invalid credentials for 'someone@example.test'." }
+    expect(classifySignInError(new GenericServerException(400, body.message, body, 'req_live'))).toEqual({
+      error: 'invalid_credentials',
+    })
+  })
+
   it('maps a 400 BadRequestException to invalid_credentials', () => {
     expect(classifySignInError(new BadRequestException({ requestID: 'req_400', message: 'bad' }))).toEqual({
       error: 'invalid_credentials',
