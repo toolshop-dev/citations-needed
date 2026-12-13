@@ -1,4 +1,8 @@
+import { useState } from 'react'
+import { ApiError, confirmPasswordReset } from '@/lib/api'
+import { canSubmitPassword, MIN_PASSWORD_LENGTH, MIN_SCORE, strengthLevel, type StrengthScore } from '@/lib/password-strength'
 import { AuthAlert, AuthField, AuthForm, AuthLink, AuthShell, AuthSubmit } from './auth-shell'
+import { PasswordStrengthMeter } from './password-strength-meter'
 
 export type SetNewPasswordState =
   | 'Empty'
@@ -15,91 +19,184 @@ export type SetNewPasswordState =
   | 'PasswordAccepted'
 
 const GUIDANCE = 'Choose a stronger password. Avoid common words and patterns.'
+const NOT_SET = 'Could not set the password. Check your connection and try again.'
+const EXPIRED = 'This link has expired. Request a new one.'
+const LENGTH_HINT = `At least ${MIN_PASSWORD_LENGTH} characters`
 
-// The strength level for each state, from 0 (none) to 4 (very strong). Empty has no meter.
-const LEVEL: Partial<Record<SetNewPasswordState, { text: string; level: number }>> = {
-  PasswordUnder10Characters: { text: 'Too weak', level: 1 },
-  TooWeak: { text: 'Too weak', level: 1 },
-  Weak: { text: 'Weak', level: 2 },
-  Fair: { text: 'Fair', level: 3 },
-  Strong: { text: 'Strong', level: 4 },
-  VeryStrong: { text: 'Very strong', level: 4 },
-  ConfirmPasswordDoesNotMatch: { text: 'Strong', level: 4 },
-  Submitting: { text: 'Strong', level: 4 },
-  NetworkOrServiceError: { text: 'Strong', level: 4 },
+// The meter's score for each pen state. Empty has no meter.
+const METER: Partial<Record<SetNewPasswordState, StrengthScore>> = {
+  PasswordUnder10Characters: 0,
+  TooWeak: 0,
+  Weak: 1,
+  Fair: 2,
+  Strong: 3,
+  VeryStrong: 4,
+  ConfirmPasswordDoesNotMatch: 3,
+  Submitting: 3,
+  NetworkOrServiceError: 3,
 }
 
-function StrengthMeter({ text, level }: { text: string; level: number }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between text-[12px]">
-        <span className="text-parchment-muted-ink">Password strength</span>
-        <span className="font-semibold text-parchment-ink">{text}</span>
-      </div>
-      <div className="flex gap-1">
-        {[1, 2, 3, 4].map((segment) => (
-          <span
-            key={segment}
-            className={`h-1 flex-1 rounded-full ${segment <= level ? 'bg-parchment-accent' : 'bg-parchment-rule'}`}
-          />
-        ))}
-      </div>
-    </div>
-  )
+type FormProps = {
+  busy?: boolean
+  networkError?: boolean
+  submitLabel?: string
+  meterScore?: StrengthScore
+  lengthHint: string
+  passwordInvalid?: boolean
+  // The guidance under the field, shown as the field's error (guidanceAsError) or as a paragraph below the meter.
+  guidance?: 'none' | 'error' | 'paragraph'
+  confirmError?: string
+  password?: string
+  confirmation?: string
+  onPasswordChange?: (value: string) => void
+  onConfirmationChange?: (value: string) => void
+  onSubmit?: () => void
+  submitDisabled?: boolean
 }
 
-export function SetNewPasswordScreen({ state }: { state: SetNewPasswordState }) {
-  if (state === 'ExpiredOrUsedLink') {
-    return (
-      <AuthShell heading="Set a new password">
-        <AuthAlert>This link has expired. Request a new one.</AuthAlert>
-        <AuthLink>Forgot password</AuthLink>
-      </AuthShell>
-    )
-  }
-  if (state === 'PasswordAccepted') {
-    return (
-      <AuthShell heading="Password set">
-        <p className="text-[14px] text-parchment-ink">Password set. Sign in.</p>
-        <AuthLink>Sign in</AuthLink>
-      </AuthShell>
-    )
-  }
-
-  const length = state === 'Empty' ? 'At least 10 characters' : state === 'PasswordUnder10Characters'
-    ? 'At least 10 characters · not met'
-    : 'At least 10 characters · met'
-  const meter = LEVEL[state]
-  const showGuidance = state === 'PasswordUnder10Characters' || state === 'TooWeak' || state === 'Weak' || state === 'Fair'
-  const mismatch = state === 'ConfirmPasswordDoesNotMatch'
-  const passwordInvalid = state === 'PasswordUnder10Characters'
-
+// The form as the pen draws it. The state-driven screen and the live page both render this.
+function SetNewPasswordForm({
+  busy,
+  networkError,
+  submitLabel = 'Set password',
+  meterScore,
+  lengthHint,
+  passwordInvalid,
+  guidance = 'none',
+  confirmError,
+  password,
+  confirmation,
+  onPasswordChange,
+  onConfirmationChange,
+  onSubmit,
+  submitDisabled,
+}: FormProps) {
   return (
     <AuthShell heading="Set a new password">
-      {state === 'NetworkOrServiceError' ? (
-        <AuthAlert>Could not set the password. Check your connection and try again.</AuthAlert>
-      ) : null}
-      <AuthForm busy={state === 'Submitting'}>
+      {networkError ? <AuthAlert>{NOT_SET}</AuthAlert> : null}
+      <AuthForm busy={busy} onSubmit={onSubmit ? () => onSubmit() : undefined}>
         <AuthField
           id="new-password"
           label="New password"
           type="password"
           autoComplete="new-password"
-          hint={length}
+          hint={lengthHint}
           invalid={passwordInvalid}
-          error={state === 'TooWeak' ? GUIDANCE : undefined}
+          error={guidance === 'error' ? GUIDANCE : undefined}
+          value={password}
+          onChange={onPasswordChange ? (event) => onPasswordChange(event.target.value) : undefined}
         />
-        {meter ? <StrengthMeter text={meter.text} level={meter.level} /> : null}
-        {showGuidance && state !== 'TooWeak' ? <p className="text-[12px] text-parchment-muted-ink">{GUIDANCE}</p> : null}
+        {meterScore !== undefined ? <PasswordStrengthMeter score={meterScore} /> : null}
+        {guidance === 'paragraph' ? <p className="text-[12px] text-parchment-muted-ink">{GUIDANCE}</p> : null}
         <AuthField
           id="confirm-password"
           label="Confirm password"
           type="password"
           autoComplete="new-password"
-          error={mismatch ? 'Passwords do not match.' : undefined}
+          error={confirmError}
+          value={confirmation}
+          onChange={onConfirmationChange ? (event) => onConfirmationChange(event.target.value) : undefined}
         />
-        <AuthSubmit disabled={state === 'Submitting'}>Set password</AuthSubmit>
+        <AuthSubmit disabled={submitDisabled ?? busy}>{submitLabel}</AuthSubmit>
       </AuthForm>
     </AuthShell>
+  )
+}
+
+function ExpiredOrUsedLinkView() {
+  return (
+    <AuthShell heading="Set a new password">
+      <AuthAlert>{EXPIRED}</AuthAlert>
+      <AuthLink href="/forgot-password">Forgot password</AuthLink>
+    </AuthShell>
+  )
+}
+
+function PasswordAcceptedView() {
+  return (
+    <AuthShell heading="Password set">
+      <p className="text-[14px] text-parchment-ink">Password set. Sign in.</p>
+      <AuthLink href="/login">Sign in</AuthLink>
+    </AuthShell>
+  )
+}
+
+export function SetNewPasswordScreen({ state }: { state: SetNewPasswordState }) {
+  if (state === 'ExpiredOrUsedLink') return <ExpiredOrUsedLinkView />
+  if (state === 'PasswordAccepted') return <PasswordAcceptedView />
+
+  const meterScore = METER[state]
+  const lengthHint =
+    state === 'Empty' ? LENGTH_HINT : state === 'PasswordUnder10Characters' ? `${LENGTH_HINT} · not met` : `${LENGTH_HINT} · met`
+  const guidance =
+    state === 'TooWeak' ? 'error' : state === 'PasswordUnder10Characters' || state === 'Weak' || state === 'Fair' ? 'paragraph' : 'none'
+
+  return (
+    <SetNewPasswordForm
+      busy={state === 'Submitting'}
+      networkError={state === 'NetworkOrServiceError'}
+      meterScore={meterScore}
+      lengthHint={lengthHint}
+      passwordInvalid={state === 'PasswordUnder10Characters'}
+      guidance={guidance}
+      confirmError={state === 'ConfirmPasswordDoesNotMatch' ? 'Passwords do not match.' : undefined}
+    />
+  )
+}
+
+// The live page at /set-password?token=. The token comes from the reset link. The submit is enabled only when the
+// password is 10 characters or more, scores 3 or 4, and the confirmation repeats it.
+export function SetNewPasswordPage({ token }: { token: string | null }) {
+  const [password, setPassword] = useState('')
+  const [confirmation, setConfirmation] = useState('')
+  const [phase, setPhase] = useState<'editing' | 'submitting' | 'networkError' | 'expired' | 'accepted'>('editing')
+  const [refusedAsWeak, setRefusedAsWeak] = useState(false)
+
+  if (!token || phase === 'expired') return <ExpiredOrUsedLinkView />
+  if (phase === 'accepted') return <PasswordAcceptedView />
+
+  const score = password === '' ? undefined : strengthLevel(password).score
+  const lengthMet = password.length >= MIN_PASSWORD_LENGTH
+  const weak = score !== undefined && score < MIN_SCORE
+  const guidance = refusedAsWeak || (lengthMet && weak) ? 'error' : password !== '' && !lengthMet && weak ? 'paragraph' : 'none'
+
+  async function submit() {
+    if (!token || phase === 'submitting' || !canSubmitPassword(password, confirmation)) return
+    setPhase('submitting')
+    setRefusedAsWeak(false)
+    try {
+      await confirmPasswordReset(token, password)
+    } catch (error) {
+      if (error instanceof ApiError && error.serverMessage === 'expired_or_used_link') setPhase('expired')
+      else if (error instanceof ApiError && error.serverMessage === 'weak_password') {
+        setRefusedAsWeak(true)
+        setPhase('editing')
+      } else setPhase('networkError')
+      return
+    }
+    setPhase('accepted')
+  }
+
+  const busy = phase === 'submitting'
+  return (
+    <SetNewPasswordForm
+      busy={busy}
+      networkError={phase === 'networkError'}
+      submitLabel={busy ? 'Setting password…' : 'Set password'}
+      meterScore={score}
+      lengthHint={password === '' ? LENGTH_HINT : `${LENGTH_HINT} · ${lengthMet ? 'met' : 'not met'}`}
+      passwordInvalid={password !== '' && !lengthMet}
+      guidance={guidance}
+      confirmError={confirmation !== '' && confirmation !== password ? 'Passwords do not match.' : undefined}
+      password={password}
+      confirmation={confirmation}
+      onPasswordChange={(value) => {
+        setPassword(value)
+        setRefusedAsWeak(false)
+      }}
+      onConfirmationChange={setConfirmation}
+      onSubmit={submit}
+      submitDisabled={busy || !canSubmitPassword(password, confirmation)}
+    />
   )
 }
