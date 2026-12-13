@@ -28,6 +28,7 @@ export function ClaimTree({
         <ClaimRow
           key={index}
           claimId={claim.id}
+          number={String(index + 1).padStart(2, "0")}
           text={claim.text}
           evidence={claim.evidence}
           note={claim.note}
