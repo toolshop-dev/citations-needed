@@ -21,7 +21,7 @@ describe("criterion 4: SourceArgumentCard", () => {
 
   it("toggles between Show full argument and Show less", () => {
     render(<SourceArgumentCard text={TEXT} />)
-    const toggle = screen.getByRole("button", { name: "Show full argument" })
+    const toggle = screen.getByRole("button", { name: /Show full argument/ })
     expect(toggle.getAttribute("aria-expanded")).toBe("false")
     fireEvent.click(toggle)
     const after = screen.getByRole("button", { name: "Show less" })
@@ -99,7 +99,7 @@ describe("criterion B2: a selected passage is reported", () => {
     const paragraph = screen.getByText(TEXT)
     selectText(paragraph.firstChild!, 3, 3)
     fireEvent.mouseUp(paragraph)
-    fireEvent.mouseUp(screen.getByRole("button", { name: "Show full argument" }))
+    fireEvent.mouseUp(screen.getByRole("button", { name: /Show full argument/ }))
     expect(onPassageSelected).not.toHaveBeenCalled()
   })
 })

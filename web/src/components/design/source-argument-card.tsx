@@ -39,7 +39,7 @@ export function SourceArgumentCard({
   return (
     <div
       data-slot="source-argument-card"
-      className={cn("flex flex-col gap-2 rounded-[var(--radius)] border border-border bg-card p-4", className)}
+      className={cn("flex flex-col gap-[11px] rounded-[var(--radius)] border border-parchment-rule bg-parchment-sheet p-[18px]", className)}
     >
       <span className="block text-[11px] font-bold uppercase tracking-wide text-parchment-accent">SOURCE ARGUMENT</span>
       <p
@@ -79,9 +79,9 @@ export function SourceArgumentCard({
           variant="ghost"
           aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
-          className="text-parchment-accent"
+          className="text-[13px] font-semibold text-parchment-accent"
         >
-          {expanded ? "Show less" : "Show full argument"}
+          {expanded ? "Show less" : "⌄  Show full argument"}
         </Button>
         {structuring && (
           <span role="status" className="text-xs text-parchment-muted-ink">
