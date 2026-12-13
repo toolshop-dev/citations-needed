@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { App } from "@/App"
+import { listArguments } from "@/lib/api"
 import { ARGUMENT_ROWS, BOOKMARK_ROWS } from "@/test/api-fixtures"
 import { deferred, json, stubApi, type Routes } from "@/test/fake-api"
 import { vi } from "vitest"
@@ -288,14 +289,59 @@ describe("issue 75: a 401 from an app call while signed in", () => {
     await vi.waitFor(() => expect(window.location.hash).toBe("#/session-expired"))
   })
 
-  it("does not send a user on a public screen anywhere", async () => {
-    renderAt("#/session-expired", {
+})
+
+const settle = () => new Promise((r) => setTimeout(r, 20))
+
+describe("issue 75: the session after sign-out or expiry", () => {
+  it("after sign-out, Sign in again reaches #/sign-in and the guard does not bounce it", async () => {
+    renderAt("#/arguments", {
       ...baseRoutes,
       ...SESSION_OK,
-      "GET /api/bookmarks": () => new Response("", { status: 401 }),
+      "POST /logout": () => ({ type: "opaqueredirect", ok: false, status: 0 }) as unknown as Response,
+    })
+    await screen.findByRole("heading", { name: "Arguments" })
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Sign out/ }))
+    expect(await screen.findByRole("heading", { name: "Signed out" })).toBeTruthy()
+
+    window.location.hash = "#/sign-in"
+    await settle()
+    expect(window.location.hash).toBe("#/sign-in")
+  })
+
+  it("after a 401 on Arguments, Sign in again reaches #/sign-in and the guard does not bounce it", async () => {
+    renderAt("#/arguments", {
+      ...baseRoutes,
+      ...SESSION_OK,
+      "GET /api/arguments": () => new Response("", { status: 401 }),
     })
     vi.spyOn(console, "error").mockImplementation(() => {})
-    await new Promise((r) => setTimeout(r, 20))
-    expect(window.location.hash).toBe("#/session-expired")
+    await vi.waitFor(() => expect(window.location.hash).toBe("#/session-expired"))
+    expect(await screen.findByRole("heading", { name: "Signed out" })).toBeTruthy()
+
+    window.location.hash = "#/sign-in"
+    await settle()
+    expect(window.location.hash).toBe("#/sign-in")
+  })
+
+  it("after sign-out, a 401 from an app call leaves the user on #/signed-out", async () => {
+    let expired = false
+    renderAt("#/arguments", {
+      ...baseRoutes,
+      ...SESSION_OK,
+      "GET /api/arguments": () => (expired ? new Response("", { status: 401 }) : json(ARGUMENT_ROWS)),
+      "POST /logout": () => ({ type: "opaqueredirect", ok: false, status: 0 }) as unknown as Response,
+    })
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    await screen.findByRole("heading", { name: "Arguments" })
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Sign out/ }))
+    expect(await screen.findByRole("heading", { name: "Signed out" })).toBeTruthy()
+
+    expired = true
+    await listArguments().catch(() => {})
+    await settle()
+    expect(window.location.hash).toBe("#/signed-out")
   })
 })
