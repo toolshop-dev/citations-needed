@@ -5,6 +5,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { AccountMenu } from "@/components/design/account-menu"
 import { BrandLockup } from "@/components/design/logo"
 import { cn } from "@/lib/utils"
 
@@ -26,6 +27,8 @@ type AppHeaderProps = {
   toHref?: (href: string) => string
   // Stories use this to show the phone menu already open.
   defaultMenuOpen?: boolean
+  // Called when Sign out is chosen in the account menu.
+  onSignOut?: () => void
 }
 
 // Pen (App header / desktop): the current destination is bold in the accent ink; the others are
@@ -37,7 +40,7 @@ const linkClass =
 const currentLinkClass = "font-bold text-parchment-accent"
 const otherLinkClass = "font-medium text-parchment-muted-ink"
 
-export function AppHeader({ variant, bookmarkCount, current, onNavigate, toHref = (href) => href, defaultMenuOpen }: AppHeaderProps) {
+export function AppHeader({ variant, bookmarkCount, current, onNavigate, toHref = (href) => href, defaultMenuOpen, onSignOut }: AppHeaderProps) {
   const countFor = (id: NavDestinationId) => (id === "bookmarks" ? bookmarkCount : null)
 
   return (
@@ -56,47 +59,56 @@ export function AppHeader({ variant, bookmarkCount, current, onNavigate, toHref 
       </a>
 
       {variant === "desktop" ? (
-        <nav aria-label="Main" className="flex items-center gap-6">
-          {NAV_DESTINATIONS.map((d) => {
-            const count = countFor(d.id)
-            return (
-              <a
-                key={d.id}
-                href={toHref(d.href)}
-                aria-current={current === d.id ? "page" : undefined}
-                onClick={() => onNavigate?.(d.href)}
-                className={cn(linkClass, current === d.id ? currentLinkClass : otherLinkClass)}
-              >
-                {d.label}
-                {count !== null && (
-                  <span className="rounded-[4px] bg-parchment-count-wash px-1.5 py-[3px] text-[11px] font-semibold text-parchment-accent group-hover:bg-parchment-selected-wash">
-                    {count}
-                  </span>
-                )}
-              </a>
-            )
-          })}
-        </nav>
+        <>
+          <nav aria-label="Main" className="flex items-center gap-6">
+            {NAV_DESTINATIONS.map((d) => {
+              const count = countFor(d.id)
+              return (
+                <a
+                  key={d.id}
+                  href={toHref(d.href)}
+                  aria-current={current === d.id ? "page" : undefined}
+                  onClick={() => onNavigate?.(d.href)}
+                  className={cn(linkClass, current === d.id ? currentLinkClass : otherLinkClass)}
+                >
+                  {d.label}
+                  {count !== null && (
+                    <span className="rounded-[4px] bg-parchment-count-wash px-1.5 py-[3px] text-[11px] font-semibold text-parchment-accent group-hover:bg-parchment-selected-wash">
+                      {count}
+                    </span>
+                  )}
+                </a>
+              )
+            })}
+          </nav>
+          {/* The account avatar sits after the primary navigation, not inside it (pen: Account navigation specimen). */}
+          <div className="flex items-center">
+            <AccountMenu onNavigate={onNavigate} onSignOut={onSignOut} toHref={toHref} />
+          </div>
+        </>
       ) : (
-        <DropdownMenu defaultOpen={defaultMenuOpen}>
-          <DropdownMenuTrigger
-            aria-label="Menu"
-            className="flex items-center rounded-[var(--radius)] border border-border bg-card p-2 text-parchment-accent"
-          >
-            <MenuIcon className="size-5" aria-hidden="true" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            {NAV_DESTINATIONS.map((d) => (
-              <DropdownMenuItem
-                key={d.id}
-                render={<a href={toHref(d.href)} onClick={() => onNavigate?.(d.href)} />}
-                aria-current={current === d.id ? "page" : undefined}
-              >
-                {d.label}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <div className="flex items-center gap-3">
+          <DropdownMenu defaultOpen={defaultMenuOpen}>
+            <DropdownMenuTrigger
+              aria-label="Menu"
+              className="flex items-center rounded-[var(--radius)] border border-border bg-card p-2 text-parchment-accent"
+            >
+              <MenuIcon className="size-5" aria-hidden="true" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              {NAV_DESTINATIONS.map((d) => (
+                <DropdownMenuItem
+                  key={d.id}
+                  render={<a href={toHref(d.href)} onClick={() => onNavigate?.(d.href)} />}
+                  aria-current={current === d.id ? "page" : undefined}
+                >
+                  {d.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <AccountMenu onNavigate={onNavigate} onSignOut={onSignOut} toHref={toHref} />
+        </div>
       )}
     </header>
   )

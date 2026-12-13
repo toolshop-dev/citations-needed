@@ -283,3 +283,11 @@ export const getSettings = () => call<SettingsResponse>("GET", "/api/settings")
 
 export const saveStageChoice = (stage: Stage, choice: StageChoice) =>
   call<StageChoice>("PUT", `/api/settings/${stage}`, { body: choice })
+
+// Ends the session with the server's POST /logout (not under /api, and no JSON). The server answers with a redirect
+// (to WorkOS end-session, or /login). With redirect "manual" the browser hands that redirect back as an opaque answer
+// (type "opaqueredirect", status 0), which is success. Any other non-OK answer, and a network failure, rejects.
+export async function signOut(): Promise<void> {
+  const res = await fetch("/logout", { method: "POST", redirect: "manual" })
+  if (!res.ok && res.type !== "opaqueredirect") throw new ApiError(res.status)
+}

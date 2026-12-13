@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { ApiError, findReading, structureArgument } from "@/lib/api"
+import { ApiError, findReading, signOut, structureArgument } from "@/lib/api"
 import { json, stubApi } from "@/test/fake-api"
 
 afterEach(() => vi.unstubAllGlobals())
@@ -95,5 +95,38 @@ describe("a failed request (criterion 10)", () => {
     expect(line).toContain("/api/claims/3/reading")
     expect(line).toContain("TypeError")
     expect(line).not.toContain("secret-host")
+  })
+})
+
+describe("AC16: signOut", () => {
+  it("sends POST /logout with redirect manual and resolves on the opaque redirect", async () => {
+    const fetchMock = vi.fn(async () => ({ type: "opaqueredirect", ok: false, status: 0 }) as unknown as Response)
+    vi.stubGlobal("fetch", fetchMock)
+
+    await expect(signOut()).resolves.toBeUndefined()
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [path, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(path).toBe("/logout")
+    expect(init.method).toBe("POST")
+    expect(init.redirect).toBe("manual")
+  })
+
+  it("rejects on an HTTP 500 answer from POST /logout", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("boom", { status: 500 })))
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
+
+    await expect(signOut()).rejects.toBeInstanceOf(ApiError)
+    spy.mockRestore()
+  })
+
+  it("rejects when the network fails", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      throw new TypeError("Failed to fetch")
+    }))
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
+
+    await expect(signOut()).rejects.toBeInstanceOf(TypeError)
+    spy.mockRestore()
   })
 })
