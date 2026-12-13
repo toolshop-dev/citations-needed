@@ -120,7 +120,7 @@ describe('criterion 8: StructuringProgress shows the heading and the read-only l
     const region = screen.getByRole('status')
     expect(within(region).getByText('Structuring argument…')).toBeTruthy()
     expect(
-      within(region).getByText("Your text is read-only for now. Claims will appear below when they're ready."),
+      within(region).getByText("Your text is read-only for now. Claims will appear below when they’re ready."),
     ).toBeTruthy()
   })
 })

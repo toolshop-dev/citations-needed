@@ -1,4 +1,5 @@
 import { useRef, useState } from "react"
+import { StructuringProgress } from "@/components/design/structuring-progress"
 import { Button } from "@/components/ui/button"
 import { type ArgumentSpan, highlightSegments, passageRangeFromSelection } from "@/lib/spans"
 import { cn } from "@/lib/utils"
@@ -73,6 +74,7 @@ export function SourceArgumentCard({
             )
           : text}
       </p>
+      {structuring && <StructuringProgress />}
       {spans.length > 0 && <LinkedPassages spans={spans} />}
       <div className="flex items-center justify-between gap-3">
         <Button
@@ -83,11 +85,6 @@ export function SourceArgumentCard({
         >
           {expanded ? "Show less" : "⌄  Show full argument"}
         </Button>
-        {structuring && (
-          <span role="status" className="text-xs text-parchment-muted-ink">
-            Structuring…
-          </span>
-        )}
       </div>
     </div>
   )

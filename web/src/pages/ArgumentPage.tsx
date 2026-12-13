@@ -265,7 +265,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
           <Failure message="Could not structure this argument. Your text is still here." onRetry={() => runStructure(argument, true)} />
         ) : null}
         {view.kind === "no-claims" ? (
-          <p className="text-[13px] text-parchment-muted-ink">No claims were found. Try adding more detail to the argument.</p>
+          <p className="text-[14px] text-parchment-muted-ink">No claims were found. Try adding more detail to the argument.</p>
         ) : null}
         {view.kind === "ready" ? (
           <>
@@ -318,7 +318,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
 function Failure({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="flex flex-col items-start gap-2">
-      <p role="alert" className="text-[13px] text-parchment-destructive-ink">{message}</p>
+      <p role="alert" className="text-[14px] text-parchment-destructive-ink">{message}</p>
       <Button variant="outline" onClick={onRetry}>Try again</Button>
     </div>
   )

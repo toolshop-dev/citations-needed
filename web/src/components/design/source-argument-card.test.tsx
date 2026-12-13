@@ -29,9 +29,9 @@ describe("criterion 4: SourceArgumentCard", () => {
     expect(screen.getByText(TEXT).className).not.toContain("line-clamp-7")
   })
 
-  it("shows Structuring… and keeps the text read-only while structuring", () => {
+  it("shows the structuring panel and keeps the text read-only while structuring", () => {
     const { container } = render(<SourceArgumentCard text={TEXT} structuring />)
-    expect(screen.getByRole("status").textContent).toBe("Structuring…")
+    expect(screen.getByRole("status").textContent).toContain("Structuring argument…")
     expect(container.querySelector("textarea, input, [contenteditable]")).toBeNull()
     expect(screen.getByText(TEXT)).toBeTruthy()
   })
