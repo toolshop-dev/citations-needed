@@ -95,7 +95,7 @@ export function AppHeader({ variant, bookmarkCount, current, onNavigate, toHref 
           <DropdownMenu defaultOpen={defaultMenuOpen}>
             <DropdownMenuTrigger
               aria-label="Menu"
-              className="flex items-center rounded-[var(--radius)] p-2 text-parchment-accent"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius)] p-2 text-parchment-accent"
             >
               <MenuIcon className="size-[18px]" aria-hidden="true" />
             </DropdownMenuTrigger>
@@ -110,7 +110,10 @@ export function AppHeader({ variant, bookmarkCount, current, onNavigate, toHref 
                   {d.label}
                   {countFor(d.id) !== null && (
                     <>
-                      <span aria-hidden="true">{"  ·  "}</span>
+                      {/* The spaces stay outside aria-hidden so the name reads "Bookmarks 2"; only the dot is hidden. */}
+                      {"  "}
+                      <span aria-hidden="true">{"·"}</span>
+                      {"  "}
                       {countFor(d.id)}
                     </>
                   )}

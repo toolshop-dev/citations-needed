@@ -157,6 +157,8 @@ describe('criterion 4: phone header menu', () => {
       ['Bookmarks  ·  2', '/bookmarks'],
       ['Settings', '/settings'],
     ])
+    // The visible text keeps the pen's separator; the accessible name must read the count as a separate word.
+    expect(screen.getByRole('menuitem', { name: 'Bookmarks 2' }).getAttribute('href')).toBe('/bookmarks')
     expect(within(screen.getByRole('menu')).getAllByRole('menuitem')).toHaveLength(3)
   })
 })

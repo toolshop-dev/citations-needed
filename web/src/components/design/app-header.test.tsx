@@ -101,10 +101,15 @@ describe('issue 95 A8: decorative marks are not announced', () => {
 
   it('the item names keep the count and no separator or check text', () => {
     openPhoneMenu(2, 'bookmarks')
-    const bookmarks = screen.getByRole('menuitem', { name: (n) => /^Bookmarks\s*2$/.test(n) })
+    const bookmarks = screen.getByRole('menuitem', { name: 'Bookmarks 2' })
     expect(bookmarks.getAttribute('href')).toBe('/bookmarks')
     expect(screen.getByRole('menuitem', { name: 'Settings' })).toBeTruthy()
     expect(screen.getByRole('menuitem', { name: 'Arguments' })).toBeTruthy()
+  })
+
+  it('the Bookmarks accessible name is "Bookmarks 5" for a count of 5', () => {
+    openPhoneMenu(5, 'settings')
+    expect(screen.getByRole('menuitem', { name: 'Bookmarks 5' }).getAttribute('href')).toBe('/bookmarks')
   })
 })
 
@@ -118,9 +123,22 @@ describe('issue 95 A5: the phone trigger has no border or card background, and a
     expect(tokens).toContain('text-parchment-accent')
     expect(trigger.querySelector('svg')?.getAttribute('class')).toContain('size-[18px]')
   })
+
+  it('has a 44px hit area (min-h-11 and min-w-11) around the 18px icon, with no border or card background', () => {
+    render(<AppHeader variant="phone" bookmarkCount={0} />)
+    const trigger = screen.getByRole('button', { name: 'Menu' })
+    const tokens = phoneTokens(trigger)
+    expect(tokens).toContain('min-h-11')
+    expect(tokens).toContain('min-w-11')
+    expect(tokens.some((t) => t === 'border' || t.startsWith('border-'))).toBe(false)
+    expect(tokens).not.toContain('bg-card')
+    expect(trigger.querySelector('svg')?.getAttribute('class')).toContain('size-[18px]')
+  })
 })
 
-describe('issue 95 A6: the phone trigger keeps its keyboard focus ring and name', () => {
+// Guard, not a new behaviour: the focus ring comes from the ui/dropdown-menu primitive that the
+// trigger wraps, so this passes on the original header too. It keeps the ring from being lost.
+describe('issue 95 A6 (guard, passes on the original): the phone trigger keeps its keyboard focus ring and name', () => {
   it('still has a focus-visible ring and is named Menu', () => {
     render(<AppHeader variant="phone" bookmarkCount={0} />)
     const trigger = screen.getByRole('button', { name: 'Menu' })
