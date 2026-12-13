@@ -124,7 +124,8 @@ describe("AC16: header at desktop and phone widths", () => {
     expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull()
     fireEvent.click(await screen.findByRole("button", { name: "Menu" }))
     const items = await screen.findAllByRole("menuitem")
-    expect(items.map((i) => i.textContent)).toEqual(["Arguments", "Bookmarks", "Settings"])
+    // Issue 95: the current item carries a check mark and Bookmarks carries its count in the text.
+    expect(items.map((i) => i.textContent)).toEqual(["Arguments", expect.stringMatching(/^Bookmarks  ·  \d+$/), "Settings  ✓"])
     expect(items.map((i) => i.getAttribute("aria-current"))).toEqual([null, null, "page"])
   })
 })
