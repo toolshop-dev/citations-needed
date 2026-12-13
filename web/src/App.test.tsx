@@ -147,7 +147,7 @@ describe("AC5 and AC17: sign-out and the signed-out screen", () => {
   it("Sign out posts to /logout, then lands on the Signed out screen", async () => {
     const routes: Routes = {
       ...baseRoutes,
-      "POST /logout": () => new Response(null, { status: 302 }),
+      "POST /logout": () => ({ type: "opaqueredirect", ok: false, status: 0 }) as unknown as Response,
     }
     renderAt("#/arguments", routes)
     const fetchMock = vi.mocked(fetch)
@@ -173,6 +173,24 @@ describe("AC5 and AC17: sign-out and the signed-out screen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
     fireEvent.click(await screen.findByRole("menuitem", { name: /Sign out/ }))
 
+    await vi.waitFor(() => expect(screen.queryByRole("menu")).toBeNull())
+    expect(window.location.hash).toBe("#/arguments")
+    expect(screen.queryByRole("heading", { name: "Signed out" })).toBeNull()
+    spy.mockRestore()
+  })
+
+  it("when POST /logout answers HTTP 500, the user stays on #/arguments and no Signed out screen appears", async () => {
+    const routes: Routes = {
+      ...baseRoutes,
+      "POST /logout": () => new Response("server error", { status: 500 }),
+    }
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
+    renderAt("#/arguments", routes)
+    await screen.findByRole("heading", { name: "Arguments" })
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Sign out/ }))
+
+    await vi.waitFor(() => expect(vi.mocked(fetch).mock.calls.map((c) => String(c[0]))).toContain("/logout"))
     await vi.waitFor(() => expect(screen.queryByRole("menu")).toBeNull())
     expect(window.location.hash).toBe("#/arguments")
     expect(screen.queryByRole("heading", { name: "Signed out" })).toBeNull()

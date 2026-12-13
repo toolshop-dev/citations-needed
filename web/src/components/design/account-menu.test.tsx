@@ -97,3 +97,55 @@ describe("AC20: keyboard behaviour of the account menu", () => {
     expect(document.activeElement).toBe(trigger)
   })
 })
+
+// Pen (Account dropdown and its items): values are carried by classes, asserted here in jsdom.
+describe("F2: dropdown items match the pen", () => {
+  it("Model settings is the active item: it carries the active-wash fill and a 4px radius", () => {
+    render(<AccountMenu onNavigate={vi.fn()} onSignOut={vi.fn()} defaultOpen />)
+    const item = screen.getByRole("menuitem", { name: /Model settings/ })
+    expect(item.className).toContain("bg-parchment-active-wash")
+    expect(item.className).toContain("rounded-[4px]")
+  })
+
+  it("the other items have no active-wash fill", () => {
+    render(<AccountMenu onNavigate={vi.fn()} onSignOut={vi.fn()} defaultOpen />)
+    expect(screen.getByRole("menuitem", { name: /User preferences/ }).className).not.toContain("bg-parchment-active-wash")
+    expect(screen.getByRole("menuitem", { name: /Sign out/ }).className).not.toContain("bg-parchment-active-wash")
+  })
+
+  it("items use 9px horizontal padding, 8px vertical, a 9px gap, a 4px radius and 13px labels", () => {
+    render(<AccountMenu onNavigate={vi.fn()} onSignOut={vi.fn()} defaultOpen />)
+    for (const name of [/Model settings/, /User preferences/, /Sign out/]) {
+      const item = screen.getByRole("menuitem", { name })
+      expect(item.className).toContain("px-[9px]")
+      expect(item.className).toContain("py-2")
+      expect(item.className).toContain("gap-[9px]")
+      expect(item.className).toContain("rounded-[4px]")
+      expect(item.className).toContain("text-[13px]")
+      expect(item.className).not.toContain("text-[14px]")
+    }
+  })
+
+  it("Coming later renders at 11px", () => {
+    render(<AccountMenu onNavigate={vi.fn()} onSignOut={vi.fn()} defaultOpen />)
+    expect(screen.getByText("Coming later").className).toContain("text-[11px]")
+  })
+
+  it("the ACCOUNT heading has 9px horizontal padding", () => {
+    render(<AccountMenu onNavigate={vi.fn()} onSignOut={vi.fn()} defaultOpen />)
+    const heading = screen.getByText("ACCOUNT")
+    expect(heading.className).toContain("px-[9px]")
+    expect(heading.className).not.toContain("px-2.5")
+  })
+})
+
+// F3: the account trigger shows only the 2px accent border on focus, not the base ring.
+describe("F3: the trigger's focus-visible state", () => {
+  it("drops the base 3px focus ring so only the 2px accent border shows", () => {
+    render(<AccountMenu onNavigate={vi.fn()} onSignOut={vi.fn()} />)
+    const trigger = screen.getByRole("button", { name: "Account menu" })
+    expect(trigger.className).not.toContain("focus-visible:ring-3")
+    expect(trigger.className).toContain("focus-visible:border-2")
+    expect(trigger.className).toContain("focus-visible:border-parchment-accent")
+  })
+})

@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils"
 // Pen (Account navigation specimen, "Account avatar trigger"): a 40px circle with the sheet fill and rule stroke.
 // Open: active-wash fill and accent stroke. Focus-visible: a 2px accent stroke drawn inside the circle.
 const triggerClass =
-  "flex size-10 shrink-0 items-center justify-center rounded-full border border-parchment-rule bg-parchment-sheet text-parchment-accent outline-none data-popup-open:border-parchment-accent data-popup-open:bg-parchment-active-wash focus-visible:border-2 focus-visible:border-parchment-accent"
+  "flex size-10 shrink-0 items-center justify-center rounded-full border border-parchment-rule bg-parchment-sheet text-parchment-accent outline-none data-popup-open:border-parchment-accent data-popup-open:bg-parchment-active-wash focus-visible:border-2 focus-visible:border-parchment-accent focus-visible:ring-0"
 
 // Storybook only: these classes force the open and focus-visible looks. The app never sets previewState.
 const previewOpenClass = "border-parchment-accent bg-parchment-active-wash"
@@ -20,7 +20,7 @@ const previewFocusClass = "border-2 border-parchment-accent"
 
 // Pen (Account dropdown): 240px wide, sheet fill, rule stroke, 7px radius, padding 6, gap 3.
 const contentClass = "flex w-60 flex-col gap-[3px] rounded-[7px] p-1.5"
-const itemClass = "h-auto min-h-9 gap-2.5 rounded-[6px] px-2.5 py-2 text-[14px] font-semibold text-parchment-ink"
+const itemClass = "h-auto min-h-9 gap-[9px] rounded-[4px] px-[9px] py-2 text-[13px] font-semibold text-parchment-ink"
 
 export type AccountMenuPreview = "closed" | "open" | "focus-visible"
 
@@ -66,11 +66,11 @@ export function AccountMenu({ onNavigate, onSignOut, toHref = hashHref, defaultO
         <UserRound className="size-4" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className={contentClass} onKeyDownCapture={moveToEnabledItem}>
-        <div role="presentation" className="px-2.5 pt-1.5 pb-1 text-[10px] font-bold tracking-[1.2px] text-parchment-muted-ink">
+        <div role="presentation" className="px-[9px] pt-1.5 pb-1 text-[10px] font-bold tracking-[1.2px] text-parchment-muted-ink">
           ACCOUNT
         </div>
         <DropdownMenuItem
-          className={itemClass}
+          className={cn(itemClass, "bg-parchment-active-wash")}
           render={<a href={toHref("/settings")} onClick={() => onNavigate?.("/settings")} />}
         >
           <SlidersHorizontal className="size-4" aria-hidden="true" />
@@ -80,7 +80,7 @@ export function AccountMenu({ onNavigate, onSignOut, toHref = hashHref, defaultO
           <Settings className="size-4" aria-hidden="true" />
           <span className="flex flex-col">
             <span>User preferences</span>
-            <span className="text-[12px] font-normal text-parchment-muted-ink">Coming later</span>
+            <span className="text-[11px] font-normal text-parchment-muted-ink">Coming later</span>
           </span>
         </DropdownMenuItem>
         <div role="separator" className="my-1 h-px bg-parchment-rule" />

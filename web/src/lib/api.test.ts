@@ -112,6 +112,14 @@ describe("AC16: signOut", () => {
     expect(init.redirect).toBe("manual")
   })
 
+  it("rejects on an HTTP 500 answer from POST /logout", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("boom", { status: 500 })))
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
+
+    await expect(signOut()).rejects.toBeInstanceOf(ApiError)
+    spy.mockRestore()
+  })
+
   it("rejects when the network fails", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => {
       throw new TypeError("Failed to fetch")
