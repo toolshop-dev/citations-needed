@@ -23,7 +23,7 @@ export function App() {
   return (
     <div className="min-h-dvh bg-parchment-sheet text-parchment-ink">
       <AppHeader variant={phone ? "phone" : "desktop"} bookmarkCount={bookmarks.items.length} current={current} toHref={hashHref} />
-      <main className="mx-auto flex w-full max-w-[900px] flex-col gap-6 px-4 py-6">
+      <main className="mx-auto flex box-content max-w-[1240px] flex-col gap-6 px-4 py-6">
         {route.name === "arguments" ? <ArgumentsPage /> : null}
         {route.name === "new-argument" ? <NewArgumentPage /> : null}
         {route.name === "argument" ? (
