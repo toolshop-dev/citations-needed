@@ -56,9 +56,12 @@ describe("ClaimRow", () => {
     expect(onFindReading).toHaveBeenCalledOnce()
   })
 
-  it("shows Reading in progress… in place of the action while searching", () => {
+  it("shows Reading in progress… in 13 px semibold accent in place of the action while searching", () => {
     render(<ClaimRow {...base} state="searching" />)
-    expect(screen.getByRole("status").textContent).toBe("Reading in progress…")
+    const text = screen.getByText("Reading in progress…")
+    expect(text.className).toContain("text-[13px]")
+    expect(text.className).toContain("font-semibold")
+    expect(text.className).toContain("text-parchment-accent")
     expect(screen.queryByRole("button", { name: "Find reading →" })).toBeNull()
   })
 

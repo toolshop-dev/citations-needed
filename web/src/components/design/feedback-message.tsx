@@ -4,23 +4,29 @@ import { cn } from "@/lib/utils"
 export const FEEDBACK_VARIANTS = ["empty", "error", "noClaims"] as const
 export type FeedbackVariant = (typeof FEEDBACK_VARIANTS)[number]
 
-// One place for each state's copy. The noClaims action is a recommendation,
+// One place for each state's copy. The empty state has no action: the page's
+// header link is the only action there. The noClaims action is a recommendation,
 // not in the design master; change it here if the copy is revised.
-const FEEDBACK_COPY: Record<FeedbackVariant, { message: string; action: string; colour: string }> = {
+const FEEDBACK_COPY: Record<
+  FeedbackVariant,
+  { message: string; action?: string; colour: string; size: string }
+> = {
   empty: {
     message: "No arguments yet. Start by creating a new argument.",
-    action: "New argument",
     colour: "text-parchment-muted-ink",
+    size: "text-sm",
   },
   error: {
     message: "Could not load your arguments.",
-    action: "Retry",
+    action: "Try again",
     colour: "text-parchment-destructive-ink",
+    size: "text-sm",
   },
   noClaims: {
     message: "No claims were found. Try adding more detail to the argument.",
     action: "Edit argument",
     colour: "text-parchment-muted-ink",
+    size: "text-[13px]",
   },
 }
 
@@ -34,10 +40,12 @@ export function FeedbackMessage({ variant, onAction, className }: FeedbackMessag
   const copy = FEEDBACK_COPY[variant]
   return (
     <div className={cn("flex flex-col items-start gap-1.5", className)}>
-      <p className={cn("text-[13px]", copy.colour)}>{copy.message}</p>
-      <Button variant="outline" onClick={onAction}>
-        {copy.action}
-      </Button>
+      <p className={cn(copy.size, copy.colour)}>{copy.message}</p>
+      {copy.action && (
+        <Button variant="outline" onClick={onAction}>
+          {copy.action}
+        </Button>
+      )}
     </div>
   )
 }

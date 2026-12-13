@@ -77,7 +77,7 @@ export function ArgumentComposer({ onSubmit, className }: ArgumentComposerProps)
           <SubmitButton disabled={isEmpty} onClick={submit} />
         </div>
       </div>
-      <p id={helperId} className="text-[13px] text-parchment-muted-ink">Paste or describe an argument. Rough is fine.</p>
+      <p id={helperId} className="text-[14px] text-parchment-muted-ink">Paste or describe an argument. Rough is fine.</p>
       <p className="hidden text-xs text-parchment-muted-ink sm:block">Enter to send · Shift+Enter for a new line</p>
       {error && (
         <p id={errorId} role="alert" className="text-[13px] text-parchment-destructive-ink">

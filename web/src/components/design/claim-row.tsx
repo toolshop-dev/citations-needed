@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils"
 export type ClaimRowProps = {
   // The claim's id, set on the row so a page can find it (data-claim-id).
   claimId?: string
+  // The claim's position, two digits ("01"), shown before the text.
+  number?: string
   text: string
   evidence: EvidenceType
   state: ClaimRowState
@@ -19,6 +21,7 @@ export type ClaimRowProps = {
 
 export function ClaimRow({
   claimId,
+  number,
   text,
   evidence,
   state,
@@ -29,6 +32,8 @@ export function ClaimRow({
 }: ClaimRowProps) {
   // Holds-as-stated claims never get Find reading (spec 5.4).
   const showFindReading = state !== "searching" && state !== "unflagged" && evidence !== "holds"
+  // Pen (Claim row / selected, searching, statistic): a 3px accent left edge, a 1px accent bottom edge and the active wash.
+  const accented = state === "selected" || state === "searching" || evidence === "statistic"
 
   return (
     <div
@@ -37,15 +42,19 @@ export function ClaimRow({
       data-state={state}
       className={cn(
         "flex flex-col gap-[7px] rounded-[var(--radius)] border border-border bg-card p-3",
-        // Pen (Claim row / selected): a 3px accent left edge and a 1px accent bottom edge, nothing else.
-        state === "selected" && "border-t-0 border-r-0 border-b-parchment-accent border-l-[3px] border-l-parchment-accent bg-parchment-active-wash",
+        accented && "border-t-0 border-r-0 border-b-parchment-accent border-l-[3px] border-l-parchment-accent bg-parchment-active-wash",
         className,
       )}
     >
-      <p className="text-sm font-semibold leading-[1.46] text-parchment-ink">{text}</p>
+      <div data-slot="claim-heading" className="flex items-baseline gap-2">
+        {number && (
+          <span data-slot="claim-index" className="text-[11px] font-bold text-parchment-accent">
+            {number}
+          </span>
+        )}
+        <p className="text-sm font-semibold leading-[1.46] text-parchment-ink">{text}</p>
+      </div>
       <EvidenceBadge evidence={evidence} />
-      {note && <p className="text-[13px] text-parchment-muted-ink">{note}</p>}
-      {recency && <p className="text-xs text-parchment-muted-ink">{RECENCY_LABELS[recency]}</p>}
       <div className="flex flex-wrap items-center gap-3">
         {state === "searching" ? (
           <span role="status" className="flex items-center gap-1.5 rounded-[5px] py-[5px] text-[13px] font-semibold text-parchment-accent">
@@ -60,6 +69,8 @@ export function ClaimRow({
           )
         )}
       </div>
+      {note && <p className="text-xs text-parchment-muted-ink">{note}</p>}
+      {recency && <p className="text-xs text-parchment-muted-ink">{RECENCY_LABELS[recency]}</p>}
     </div>
   )
 }
