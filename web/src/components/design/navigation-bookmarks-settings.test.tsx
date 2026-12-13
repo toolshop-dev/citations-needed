@@ -154,10 +154,21 @@ describe('criterion 4: phone header menu', () => {
     const items = screen.getAllByRole('menuitem')
     expect(items.map((i) => [i.textContent?.trim(), i.getAttribute('href')])).toEqual([
       ['Arguments', '/arguments'],
-      ['Bookmarks', '/bookmarks'],
+      ['Bookmarks  ·  2', '/bookmarks'],
       ['Settings', '/settings'],
     ])
     expect(within(screen.getByRole('menu')).getAllByRole('menuitem')).toHaveLength(3)
+  })
+})
+
+// issue 95 A7: the phone menu keeps Settings. The pen's menu lists only Arguments and Bookmarks,
+// so this is a known deviation from the pen (decided earlier), not a regression.
+describe('issue 95 A7: phone menu keeps Settings (known deviation from the pen)', () => {
+  it('lists Settings as the third destination in the phone menu', () => {
+    render(<AppHeader variant="phone" bookmarkCount={0} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
+    const settings = within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Settings' })
+    expect(settings.getAttribute('href')).toBe('/settings')
   })
 })
 

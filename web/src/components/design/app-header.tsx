@@ -39,6 +39,10 @@ const linkClass =
   "group flex h-10 items-center gap-[7px] rounded-[6px] px-[9px] text-[14px] hover:bg-parchment-active-wash hover:text-parchment-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-parchment-accent"
 const currentLinkClass = "font-bold text-parchment-accent"
 const otherLinkClass = "font-medium text-parchment-muted-ink"
+// Pen (phone menu): 15px items; the current one is bold accent with a check mark, the others medium ink.
+const phoneItemClass = "text-[15px]"
+const phoneCurrentItemClass = "font-bold text-parchment-accent"
+const phoneOtherItemClass = "font-medium text-parchment-ink"
 
 export function AppHeader({ variant, bookmarkCount, current, onNavigate, toHref = (href) => href, defaultMenuOpen, onSignOut }: AppHeaderProps) {
   const countFor = (id: NavDestinationId) => (id === "bookmarks" ? bookmarkCount : null)
@@ -91,9 +95,9 @@ export function AppHeader({ variant, bookmarkCount, current, onNavigate, toHref 
           <DropdownMenu defaultOpen={defaultMenuOpen}>
             <DropdownMenuTrigger
               aria-label="Menu"
-              className="flex items-center rounded-[var(--radius)] border border-border bg-card p-2 text-parchment-accent"
+              className="flex items-center rounded-[var(--radius)] p-2 text-parchment-accent"
             >
-              <MenuIcon className="size-5" aria-hidden="true" />
+              <MenuIcon className="size-[18px]" aria-hidden="true" />
             </DropdownMenuTrigger>
             <DropdownMenuContent>
               {NAV_DESTINATIONS.map((d) => (
@@ -101,8 +105,16 @@ export function AppHeader({ variant, bookmarkCount, current, onNavigate, toHref 
                   key={d.id}
                   render={<a href={toHref(d.href)} onClick={() => onNavigate?.(d.href)} />}
                   aria-current={current === d.id ? "page" : undefined}
+                  className={cn(phoneItemClass, current === d.id ? phoneCurrentItemClass : phoneOtherItemClass)}
                 >
                   {d.label}
+                  {countFor(d.id) !== null && (
+                    <>
+                      <span aria-hidden="true">{"  ·  "}</span>
+                      {countFor(d.id)}
+                    </>
+                  )}
+                  {current === d.id && <span aria-hidden="true">{"  ✓"}</span>}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
