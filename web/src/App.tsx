@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { AppHeader, type NavDestinationId } from "@/components/design/app-header"
+import { AppSidebar } from "@/components/design/app-sidebar"
 import { DesignSystemPage } from "@/pages/DesignSystemPage"
 import { ArgumentPage } from "@/pages/ArgumentPage"
 import { ArgumentsPage } from "@/pages/ArgumentsPage"
@@ -109,38 +110,40 @@ function SignedInApp() {
     navigate("/signed-out")
   }
 
+  // Settings is not a destination (issue 116): /settings marks no destination current.
   const current: NavDestinationId | undefined =
-    route.name === "bookmarks" ? "bookmarks" : route.name === "settings" ? "settings" : route.name === "work" || route.name === "not-found" ? undefined : "arguments"
+    route.name === "bookmarks" ? "bookmarks" : route.name === "arguments" || route.name === "new-argument" || route.name === "argument" ? "arguments" : undefined
 
+  // Phone: the header sits above the page. From md up: the sidebar sits beside the page column.
   return (
-    <div className="min-h-dvh bg-parchment-sheet text-parchment-ink">
-      <AppHeader
-        variant={phone ? "phone" : "desktop"}
-        bookmarkCount={bookmarks.items.length}
-        current={current}
-        toHref={hashHref}
-        onSignOut={handleSignOut}
-      />
-      <main className={layoutClasses("pageShell")}>
-        {route.name === "arguments" ? <ArgumentsPage /> : null}
-        {route.name === "new-argument" ? <NewArgumentPage /> : null}
-        {route.name === "argument" ? (
-          <ArgumentPage
-            key={route.id}
-            id={route.id}
-            structure={route.structure}
-            claimId={route.claim}
-            bookmarks={bookmarks.items}
-            onBookmarksChanged={bookmarks.reload}
-          />
-        ) : null}
-        {route.name === "bookmarks" ? (
-          <BookmarksPage id={route.id} bookmarks={bookmarks.items} status={bookmarks.status} onChanged={bookmarks.reload} />
-        ) : null}
-        {route.name === "work" ? <WorkPage key={route.id} id={route.id} /> : null}
-        {route.name === "settings" ? <SettingsPage /> : null}
-        {route.name === "not-found" ? <p className={`${layoutClasses("textPage")} text-sm text-parchment-muted-ink`}>This page does not exist.</p> : null}
-      </main>
+    <div className={phone ? "min-h-dvh bg-parchment-sheet text-parchment-ink" : "flex min-h-dvh bg-parchment-sheet text-parchment-ink"}>
+      {phone ? (
+        <AppHeader variant="phone" bookmarkCount={bookmarks.items.length} current={current} toHref={hashHref} onSignOut={handleSignOut} />
+      ) : (
+        <AppSidebar bookmarkCount={bookmarks.items.length} current={current} toHref={hashHref} onSignOut={handleSignOut} />
+      )}
+      <div className={phone ? undefined : "min-w-0 flex-1"}>
+        <main className={layoutClasses("pageShell")}>
+          {route.name === "arguments" ? <ArgumentsPage /> : null}
+          {route.name === "new-argument" ? <NewArgumentPage /> : null}
+          {route.name === "argument" ? (
+            <ArgumentPage
+              key={route.id}
+              id={route.id}
+              structure={route.structure}
+              claimId={route.claim}
+              bookmarks={bookmarks.items}
+              onBookmarksChanged={bookmarks.reload}
+            />
+          ) : null}
+          {route.name === "bookmarks" ? (
+            <BookmarksPage id={route.id} bookmarks={bookmarks.items} status={bookmarks.status} onChanged={bookmarks.reload} />
+          ) : null}
+          {route.name === "work" ? <WorkPage key={route.id} id={route.id} /> : null}
+          {route.name === "settings" ? <SettingsPage /> : null}
+          {route.name === "not-found" ? <p className={`${layoutClasses("textPage")} text-sm text-parchment-muted-ink`}>This page does not exist.</p> : null}
+        </main>
+      </div>
     </div>
   )
 }

@@ -6,7 +6,7 @@ afterEach(() => cleanup())
 
 describe("AppHeader brand", () => {
   it("renders the compact lockup as the brand link, with no book icon or Source Serif 4 span", () => {
-    render(<AppHeader variant="desktop" bookmarkCount={0} />)
+    render(<AppHeader variant="phone" bookmarkCount={0} />)
     const brand = screen.getByRole("link", { name: "Citations Needed" })
     const img = brand.querySelector("img")
     expect(img?.getAttribute("src")).toContain("OlrYT.svg")
@@ -28,15 +28,6 @@ describe("AppHeader phone menu", () => {
 })
 
 describe("AC18: the account avatar is separate from primary navigation", () => {
-  it("desktop: renders the avatar after the Main nav, not inside it, at the end of the row", () => {
-    render(<AppHeader variant="desktop" bookmarkCount={0} />)
-    const avatar = screen.getByRole("button", { name: "Account menu" })
-    const nav = screen.getByRole("navigation", { name: "Main" })
-    expect(nav.contains(avatar)).toBe(false)
-    expect(nav.compareDocumentPosition(avatar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.getByRole("link", { name: "Settings" }).compareDocumentPosition(avatar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  })
-
   it("phone: renders the avatar beside the Menu button, outside the menu", () => {
     render(<AppHeader variant="phone" bookmarkCount={0} />)
     const avatar = screen.getByRole("button", { name: "Account menu" })
@@ -48,16 +39,26 @@ describe("AC18: the account avatar is separate from primary navigation", () => {
 
 // Issue 95: phone navigation menu, pen parity (plan-95 A1 to A6, A8).
 const phoneTokens = (el: Element) => (el.getAttribute('class') ?? '').split(/\s+/).filter(Boolean)
-const openPhoneMenu = (bookmarkCount = 3, current?: 'arguments' | 'bookmarks' | 'settings') => {
+const openPhoneMenu = (bookmarkCount = 3, current?: 'arguments' | 'bookmarks') => {
   render(<AppHeader variant="phone" bookmarkCount={bookmarkCount} current={current} />)
   fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
   return screen.getAllByRole('menuitem')
 }
 
+// Settings left the header and the sidebar (issue 116): the phone menu lists only Arguments and Bookmarks.
+describe('issue 116: phone menu has no Settings', () => {
+  it('lists Arguments and Bookmarks only, and no link named Settings anywhere in the header', () => {
+    const items = openPhoneMenu(2, 'arguments')
+    expect(items.map((i) => i.getAttribute('href'))).toEqual(['/arguments', '/bookmarks'])
+    expect(screen.queryByRole('menuitem', { name: 'Settings' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull()
+  })
+})
+
 describe('issue 95 A1: phone menu items are 15px', () => {
   it('every destination carries text-[15px]', () => {
     const items = openPhoneMenu(3, 'arguments')
-    expect(items).toHaveLength(3)
+    expect(items).toHaveLength(2)
     for (const item of items) expect(phoneTokens(item)).toContain('text-[15px]')
   })
 })
@@ -73,9 +74,9 @@ describe('issue 95 A2: the current destination is bold, accent, and ends with a 
 })
 
 describe('issue 95 A3: other destinations are medium weight in the ink', () => {
-  it('Settings and Bookmarks use font-medium text-parchment-ink, not the muted ink', () => {
+  it('Bookmarks uses font-medium text-parchment-ink, not the muted ink', () => {
     openPhoneMenu(3, 'arguments')
-    for (const name of [/^Bookmarks/, 'Settings']) {
+    for (const name of [/^Bookmarks/]) {
       const item = screen.getByRole('menuitem', { name })
       expect(phoneTokens(item)).toEqual(expect.arrayContaining(['font-medium', 'text-parchment-ink']))
       expect(phoneTokens(item)).not.toContain('text-parchment-muted-ink')
@@ -103,12 +104,11 @@ describe('issue 95 A8: decorative marks are not announced', () => {
     openPhoneMenu(2, 'bookmarks')
     const bookmarks = screen.getByRole('menuitem', { name: 'Bookmarks 2' })
     expect(bookmarks.getAttribute('href')).toBe('/bookmarks')
-    expect(screen.getByRole('menuitem', { name: 'Settings' })).toBeTruthy()
     expect(screen.getByRole('menuitem', { name: 'Arguments' })).toBeTruthy()
   })
 
   it('the Bookmarks accessible name is "Bookmarks 5" for a count of 5', () => {
-    openPhoneMenu(5, 'settings')
+    openPhoneMenu(5, 'bookmarks')
     expect(screen.getByRole('menuitem', { name: 'Bookmarks 5' }).getAttribute('href')).toBe('/bookmarks')
   })
 })

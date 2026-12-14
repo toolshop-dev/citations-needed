@@ -11,6 +11,7 @@ const EXPECTED: Record<string, string[]> = {
   'components/ui/button.stories.tsx': ['Default', 'Outline', 'Ghost', 'DestructiveGhost', 'Submit', 'Disabled', 'Hover', 'FocusVisible', 'Pressed', 'Phone'],
   'components/design/submit-button.stories.tsx': ['Enabled', 'Disabled', 'Phone'],
   'components/design/account-menu.stories.tsx': ['Closed', 'Open', 'FocusVisible', 'ClosedPhone', 'OpenPhone', 'FocusVisiblePhone'],
+  'components/design/app-sidebar.stories.tsx': ['Expanded', 'Collapsed'],
   'components/design/bookmark-toggle.stories.tsx': ['Saved', 'Unsaved', 'Phone', 'Hover', 'FocusVisible', 'Pressed', 'Disabled'],
   'components/design/reading-status.stories.tsx': ['ToRead', 'Read', 'Used', 'Rejected', 'Phone'],
   'components/design/note-input.stories.tsx': ['Default', 'Phone'],
