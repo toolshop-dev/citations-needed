@@ -19,9 +19,10 @@ describe('pen: bookmark detail title', () => {
       />,
     )
     const title = screen.getByRole('link', { name: BOOKMARK_FIXTURE.title })
-    expect(title.className).not.toContain('underline')
-    expect(title.className).toContain('text-[33px]')
-    expect(title.className).toContain('md:text-[39px]')
+    const tokens = title.className.split(/\s+/)
+    expect(tokens).not.toContain('underline')
+    expect(tokens).toContain('text-[33px]')
+    expect(tokens).toContain('md:text-[39px]')
   })
 
   it('the external link carries a decorative ↗ outside its accessible name', () => {
@@ -52,8 +53,9 @@ describe('pen: bookmark detail title', () => {
       />,
     )
     const title = screen.getByText(BOOKMARK_FIXTURE.title)
-    expect(title.className).toContain('text-[33px]')
-    expect(title.className).toContain('md:text-[39px]')
-    expect(title.className).toContain('text-parchment-accent')
+    const tokens = title.className.split(/\s+/)
+    expect(tokens).toContain('text-[33px]')
+    expect(tokens).toContain('md:text-[39px]')
+    expect(tokens).toContain('text-parchment-accent')
   })
 })

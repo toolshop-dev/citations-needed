@@ -21,27 +21,48 @@ function h1Lines(source: string): string[] {
   return source.split('\n').filter((line) => line.includes('<h1'))
 }
 
+// Match whole class tokens, not substrings: md:text-[39px] contains text-[39px],
+// so a substring check passes even when the phone size is missing.
+function hasClass(line: string, token: string): boolean {
+  const className = line.match(/className="([^"]*)"/)?.[1] ?? ''
+  return className.split(/\s+/).includes(token)
+}
+
+function expectTitleLine(line: string, phone: number, desktop: number) {
+  expect(hasClass(line, 'font-heading')).toBe(true)
+  expect(hasClass(line, `text-[${phone}px]`)).toBe(true)
+  expect(hasClass(line, `md:text-[${desktop}px]`)).toBe(true)
+  expect(hasClass(line, 'text-2xl')).toBe(false)
+}
+
 describe('pen: page titles', () => {
   for (const [name, [phone, desktop]] of Object.entries(TITLE_PAGES)) {
     it(`${name} sets its h1 in Source Serif 4, ${phone} px on phone and ${desktop} px from the desktop breakpoint`, () => {
       const lines = h1Lines(page(name))
       expect(lines.length, name).toBeGreaterThan(0)
       for (const line of lines) {
-        expect(line, name).toContain('font-heading')
-        expect(line, name).toContain(`text-[${phone}px]`)
-        expect(line, name).toContain(`md:text-[${desktop}px]`)
-        expect(line, name).not.toContain('text-2xl')
+        expectTitleLine(line, phone, desktop)
       }
     })
   }
+
+  // Guard: a desktop size must not stand in for a missing phone size.
+  it('fails when the phone size token is missing, even though the desktop token is present', () => {
+    expect(() =>
+      expectTitleLine('<h1 className="font-heading md:text-[39px] md:text-[48px]">Arguments</h1>', 39, 48),
+    ).toThrow()
+    expect(() =>
+      expectTitleLine('<h1 className="font-heading md:text-[38px] md:text-[46px]">New argument</h1>', 38, 46),
+    ).toThrow()
+  })
 })
 
 describe('pen: Claims section head', () => {
   it('is Source Serif 4 31 px, not an uppercase label', () => {
     const line = page('ArgumentPage.tsx').split('\n').find((l) => l.includes('>Claims</h2>'))
     expect(line).toBeDefined()
-    expect(line).toContain('font-heading')
-    expect(line).toContain('text-[31px]')
-    expect(line).not.toContain('uppercase')
+    expect(hasClass(line!, 'font-heading')).toBe(true)
+    expect(hasClass(line!, 'text-[31px]')).toBe(true)
+    expect(hasClass(line!, 'uppercase')).toBe(false)
   })
 })
