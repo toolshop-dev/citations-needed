@@ -46,6 +46,8 @@ export function App() {
   useEffect(() => {
     if (status !== "signed-in") return
     return onUnauthorized(() => {
+      // A re-check already in flight must not commit an answer after the session has ended.
+      latestCheck.current++
       setOverride("signed-out")
       navigate("/session-expired")
     })
@@ -82,6 +84,8 @@ export function App() {
     } catch {
       return
     }
+    // A re-check already in flight must not commit an answer after the session has ended.
+    latestCheck.current++
     setOverride("signed-out")
     navigate("/signed-out")
   }
