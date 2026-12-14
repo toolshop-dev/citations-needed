@@ -12,7 +12,7 @@ export function SignedOutScreen({ state }: { state: SignedOutState }) {
           : 'You’ve signed out of Citations Needed.'
       }
     >
-      <AuthLink>Sign in again</AuthLink>
+      <AuthLink href="#/login">Sign in again</AuthLink>
     </AuthShell>
   )
 }

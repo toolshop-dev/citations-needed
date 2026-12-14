@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import type { SessionStatus } from "@/lib/session"
 import { SignInView, type SignInAlert } from "@/components/auth/sign-in"
 import { navigate } from "@/lib/router"
 import { signIn, validEmail } from "@/lib/sign-in"
@@ -14,7 +15,8 @@ function clock(total: number): string {
 }
 
 // The live sign-in page: it holds both fields, posts them, and maps the answer to the view.
-export function SignInPage() {
+// onSignedIn, when given, takes over after a 200 answer: it re-checks the session and moves the user on, or says the session did not take.
+export function SignInPage({ onSignedIn }: { onSignedIn?: () => Promise<SessionStatus | "stale"> } = {}) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [emailError, setEmailError] = useState<string>()
@@ -50,7 +52,8 @@ export function SignInPage() {
     const result = await signIn(email.trim(), password)
     setBusy(false)
     if (result.status === "ok") {
-      navigate("/arguments")
+      if (!onSignedIn) navigate("/arguments")
+      else if ((await onSignedIn()) === "signed-out") setAlert("network")
     } else if (result.status === "invalid") {
       setAlert("wrong")
       setPassword("")

@@ -121,6 +121,7 @@ describe("pen: structure error and no-claims messages are 14px", () => {
     const ARG = { id: 7, title: "Coffee", text: TEXT, claims: [] }
     stubApi({
       "GET /api/bookmarks": () => json(BOOKMARK_ROWS),
+      "GET /api/session": () => json({ status: "ok" }),
       "GET /api/arguments/:id": () => json(ARG),
       "POST /api/arguments/:id/structure": () => json({ claims: [], stage: { cached: false, calledAt: "2026-12-09T09:30:00.000Z" } }),
     })
@@ -139,6 +140,7 @@ describe("pen: structure error and no-claims messages are 14px", () => {
     window.location.hash = "#/arguments/7"
     stubApi({
       "GET /api/bookmarks": () => json(BOOKMARK_ROWS),
+      "GET /api/session": () => json({ status: "ok" }),
       "GET /api/arguments/:id": () => json({ id: 7, title: "Coffee", text: TEXT, claims: [] }),
     })
     render(

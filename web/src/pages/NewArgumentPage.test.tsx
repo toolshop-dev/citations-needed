@@ -34,6 +34,7 @@ describe("criterion 10: New argument", () => {
       "GET /api/arguments/:id": () => json({ id: 9, title: "Rough thought", text: "Rough thought about coffee", claims: [] }),
       "POST /api/arguments/:id/structure": () => structure.promise.then(() => json({ claims: [], stage: { cached: false, calledAt: "2026-12-09T09:30:00.000Z" } })),
       "GET /api/bookmarks": () => json(BOOKMARK_ROWS),
+      "GET /api/session": () => json({ status: "ok" }),
       "GET /api/arguments": () => json([]),
     })
     window.location.hash = "#/arguments/new"
@@ -42,6 +43,7 @@ describe("criterion 10: New argument", () => {
         <App />
       </TooltipProvider>,
     )
+    await screen.findByRole("textbox")
     typeAndSubmit("Rough thought about coffee")
 
     await waitFor(() => expect(window.location.hash).toBe("#/arguments/9?structure=1"))
@@ -65,6 +67,7 @@ describe("criterion 10: New argument", () => {
     const fetchMock = stubApi({
       "POST /api/arguments": () => create.promise,
       "GET /api/bookmarks": () => json(BOOKMARK_ROWS),
+      "GET /api/session": () => json({ status: "ok" }),
     })
     render(<NewArgumentPage />)
     const box = screen.getByRole("textbox")
