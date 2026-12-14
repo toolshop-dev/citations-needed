@@ -35,6 +35,7 @@ function renderApp(routes: Routes, bookmarks: unknown[] = BOOKMARK_ROWS) {
   window.location.hash = "#/arguments/7"
   const fetchMock = stubApi({
     "GET /api/bookmarks": () => json(bookmarks),
+    "GET /api/session": () => json({ status: "ok" }),
     "GET /api/arguments/:id": () => json(ARGUMENT),
     ...routes,
   })

@@ -3544,6 +3544,7 @@
                   "strokeWidth": {
                     "left": 1
                   },
+                  "height": "fill_container",
                   "descendants": {
                     "oEN4v/LcW3X": {
                       "content": "READING",
@@ -4274,6 +4275,7 @@
                   "id": "mMeA8",
                   "name": "Reading pane",
                   "width": 448,
+                  "height": "fill_container",
                   "fill": "$parchment-secondary-paper",
                   "stroke": "$parchment-rule",
                   "strokeWidth": {
@@ -5023,6 +5025,7 @@
                   "id": "BuBXx",
                   "name": "Reading pane",
                   "width": 448,
+                  "height": "fill_container",
                   "fill": "$parchment-secondary-paper",
                   "stroke": "$parchment-rule",
                   "strokeWidth": {
@@ -5772,6 +5775,7 @@
                   "id": "SeXe7",
                   "name": "Reading pane",
                   "width": 448,
+                  "height": "fill_container",
                   "fill": "$parchment-secondary-paper",
                   "stroke": "$parchment-rule",
                   "strokeWidth": {

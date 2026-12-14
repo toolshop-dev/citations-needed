@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest"
-import { cleanup, render } from "@testing-library/react"
+import { cleanup, render, waitFor } from "@testing-library/react"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { App } from "@/App"
 import { BOOKMARK_ROWS } from "@/test/api-fixtures"
@@ -18,6 +18,7 @@ function renderShell(hash: string) {
   window.location.hash = hash
   stubApi({
     "GET /api/bookmarks": () => json(BOOKMARK_ROWS),
+    "GET /api/session": () => json({ status: "ok" }),
     "GET /api/arguments": () => json([]),
     "GET /api/settings": () => json({}),
   })
@@ -29,17 +30,27 @@ function renderShell(hash: string) {
   return document.querySelector("main") as HTMLElement
 }
 
+// The shell renders once the session check has settled.
+async function renderSettledShell(hash: string) {
+  renderShell(hash)
+  return waitFor(() => {
+    const main = document.querySelector("main")
+    expect(main?.firstElementChild).toBeTruthy()
+    return main as HTMLElement
+  })
+}
+
 const classTokens = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean)
 
 describe("pen: shell content width", () => {
-  it("caps the shell at the pen's 1240 px desktop width, not the old 900 px", () => {
-    const main = renderShell("#/arguments")
+  it("caps the shell at the pen's 1240 px desktop width, not the old 900 px", async () => {
+    const main = await renderSettledShell("#/arguments")
     expect(classTokens(main)).toContain("max-w-[1240px]")
     expect(classTokens(main)).not.toContain("max-w-[900px]")
   })
 
-  it("counts the side padding outside the 1240 px width, so the split content box is 1240 px", () => {
-    const main = renderShell("#/arguments")
+  it("counts the side padding outside the 1240 px width, so the split content box is 1240 px", async () => {
+    const main = await renderSettledShell("#/arguments")
     expect(classTokens(main)).toContain("box-content")
   })
 })

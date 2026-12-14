@@ -9,6 +9,13 @@ export function fakeSession(): SessionService {
       if (password !== 'good-password') throw new Error('bad password')
       return { user: { workosUserId: 'wos_alice' }, sealedSession: 'alice' }
     },
+    verifyEmailCode: async (pendingAuthenticationToken, code) => {
+      if (pendingAuthenticationToken !== 'pat_good' || code !== '483206') throw new Error('bad code')
+      return { user: { workosUserId: 'wos_alice' }, sealedSession: 'alice' }
+    },
+    sendVerificationCode: async () => {},
+    pendingUserToken: (userId) => `pending-${userId}`,
+    pendingUserId: (value) => (value?.startsWith('pending-') ? value.slice('pending-'.length) : undefined),
     check: async (sealed) => {
       if (!sealed || !['alice', 'bob'].includes(sealed)) return undefined
       return { user: { workosUserId: `wos_${sealed}` } }

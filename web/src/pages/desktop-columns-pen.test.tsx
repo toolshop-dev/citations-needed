@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest"
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, render, screen, waitFor } from "@testing-library/react"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { App } from "@/App"
 import { ReadingWorkspace } from "@/components/design/reading-pane"
@@ -32,6 +32,7 @@ function renderPage(hash: string) {
   window.location.hash = hash
   stubApi({
     "GET /api/bookmarks": () => json(BOOKMARK_ROWS),
+    "GET /api/session": () => json({ status: "ok" }),
     "GET /api/arguments": () => json([]),
     "GET /api/arguments/:id": () => json(ARGUMENT),
     "GET /api/settings": () => json({
@@ -56,8 +57,9 @@ afterEach(() => {
 })
 
 describe("pen: the shell is the 1240 px frame with no side padding on desktop, and keeps 20 px on phone", () => {
-  it("pads the shell 20 px on phone only", () => {
+  it("pads the shell 20 px on phone only", async () => {
     renderPage("#/arguments")
+    await waitFor(() => expect(document.querySelector("main")?.firstElementChild).toBeTruthy())
     const tokens = classTokens(document.querySelector("main") as HTMLElement)
     expect(tokens).toEqual(expect.arrayContaining(["max-md:px-5", "md:px-0"]))
     expect(tokens).not.toContain("px-5")
@@ -73,8 +75,9 @@ describe("pen: each desktop content column has its frame's width, centred, with 
     )
   })
 
-  it("New Argument · draft · Desktop: column 810", () => {
+  it("New Argument · draft · Desktop: column 810", async () => {
     renderPage("#/arguments/new")
+    await waitFor(() => expect(document.querySelector("main")?.firstElementChild).toBeTruthy())
     expect(classTokens(pageRoot())).toEqual(
       expect.arrayContaining(["md:mx-auto", "md:w-[810px]", "md:max-w-[calc(100%-80px)]"]),
     )

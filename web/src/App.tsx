@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 import { AppHeader, type NavDestinationId } from "@/components/design/app-header"
 import { DesignSystemPage } from "@/pages/DesignSystemPage"
 import { ArgumentPage } from "@/pages/ArgumentPage"
@@ -9,8 +11,13 @@ import { SettingsPage } from "@/pages/SettingsPage"
 import { useBookmarks } from "@/lib/use-bookmarks"
 import { usePhone } from "@/lib/use-media-query"
 import { hashHref, navigate, useRoute, usePathname } from "@/lib/router"
-import { signOut } from "@/lib/api"
+import { onUnauthorized, signOut } from "@/lib/api"
+import { checkSession, type SessionStatus } from "@/lib/session"
+import { guardTarget } from "@/lib/session-guard"
+import { useRequest } from "@/lib/request"
 import { SignedOutScreen } from "@/components/auth/signed-out"
+import { AccountNotAvailableScreen } from "@/components/auth/account-not-available"
+import { ServiceUnavailableScreen } from "@/components/auth/service-unavailable"
 import { ForgotPasswordPage } from "@/components/auth/forgot-password"
 import { CheckYourEmailScreen } from "@/components/auth/check-your-email"
 import { SetNewPasswordPage } from "@/components/auth/set-new-password"
@@ -18,7 +25,7 @@ import { SignInPage } from "@/pages/SignInPage"
 import { layoutClasses } from "@/lib/page-layouts"
 
 // The reset pages are reached with no session, so they are chosen by pathname before the signed-in app (and its
-// bookmark fetch) is mounted. The reset link from WorkOS carries its token in ?token=.
+// session check and bookmark fetch) is mounted. The reset link from WorkOS carries its token in ?token=.
 export function App() {
   const pathname = usePathname()
   if (pathname === "/forgot-password") return <ForgotPasswordPage />
@@ -34,15 +41,60 @@ function SignedInApp() {
   const route = useRoute()
   const bookmarks = useBookmarks()
   const phone = usePhone()
+  // The session is checked once on load. A failed check counts as unavailable, so the user is shown the service screen.
+  const session = useRequest((signal) => checkSession(signal), [])
+  const checked: SessionStatus | "loading" = session.status === "ready" ? session.data : session.status === "error" ? "unavailable" : "loading"
+  // The server has already ended the session on sign-out, or expired it on a 401, and a sign-in has just answered: the
+  // override takes the place of the check's answer, so the check is not run again for those.
+  const [override, setOverride] = useState<SessionStatus | null>(null)
+  // The number of the newest re-check started. An older re-check that answers later is dropped.
+  const latestCheck = useRef(0)
+  const status: SessionStatus | "loading" = override ?? checked
+
+  // Once the check settles, a route the status does not allow is left for the one it points to.
+  useEffect(() => {
+    if (status === "loading") return
+    const target = guardTarget(route, status)
+    if (target) navigate(target)
+  }, [route, status])
+
+  // A 401 from an app call ends the session. Only a signed-in user is listened to: a public screen's 401 sends nowhere.
+  useEffect(() => {
+    if (status !== "signed-in") return
+    return onUnauthorized(() => {
+      // A re-check already in flight must not commit an answer after the session has ended.
+      latestCheck.current++
+      setOverride("signed-out")
+      navigate("/session-expired")
+    })
+  }, [status])
+
+  // Each re-check takes a number. Only the newest one commits its answer and navigates, so an older answer that lands
+  // later cannot overwrite it. The commit comes before any navigation, so the guard never sees a status from before it.
+  // Arguments is reached only on a signed-in answer. "stale" means a newer check has the say.
+  async function recheck(): Promise<SessionStatus | "stale"> {
+    const id = ++latestCheck.current
+    const result = await checkSession()
+    if (id !== latestCheck.current) return "stale"
+    flushSync(() => setOverride(result))
+    if (result === "signed-in") navigate("/arguments")
+    return result
+  }
 
   // The server serves the app shell at a bare /login (no hash), and that shows the sign-in form. Once the form has
   // navigated into the app by a hash route, the same path renders the app.
   if (window.location.pathname === "/login" && window.location.hash === "") return <SignInPage />
   if (route.name === "design") return <DesignSystemPage />
-  // The signed-out screen has no app header: the user is no longer signed in.
+  // The auth screens have no app header: the user is not signed in on them.
   if (route.name === "signed-out") return <SignedOutScreen state="AfterSignOut" />
-  // The sign-in page also has no app header: the user has no session yet.
-  if (route.name === "login") return <SignInPage />
+  if (route.name === "session-expired") return <SignedOutScreen state="SessionExpired" />
+  if (route.name === "account-unavailable") return <AccountNotAvailableScreen state="AccountNotPermitted" />
+  if (route.name === "service-unavailable") return <ServiceUnavailableScreen state="SignInServiceUnreachable" onRetry={recheck} />
+  // The sign-in page also has no app header: the user has no session yet. A successful sign-in re-checks the session, so
+  // the guard sees the new session before the page moves to Arguments.
+  if (route.name === "login") return <SignInPage onSignedIn={recheck} />
+  // A protected route renders nothing until the check settles, and nothing while the guard is about to move the user.
+  if (status === "loading" || guardTarget(route, status) !== null) return null
 
   // Sign-out ends the session on the server, then shows the signed-out screen. If it fails, the user stays where they are.
   async function handleSignOut() {
@@ -51,6 +103,9 @@ function SignedInApp() {
     } catch {
       return
     }
+    // A re-check already in flight must not commit an answer after the session has ended.
+    latestCheck.current++
+    setOverride("signed-out")
     navigate("/signed-out")
   }
 

@@ -14,6 +14,26 @@ export type EmailVerificationCodeState =
   | 'Submitting'
   | 'Resending'
   | 'NetworkOrServiceError'
+  // Not in the pen yet (#74): a failed resend, with an alert and a retry control. The pen change is a separate task.
+  | 'ResendFailed'
+
+// The props the container adds. All are optional, so a story that passes only `state` renders as the pen draws it.
+export type EmailVerificationCodeProps = {
+  state: EmailVerificationCodeState
+  // The six digits. Without them the screen holds its own values, as the pen states do.
+  values?: string[]
+  onValuesChange?: (next: string[]) => void
+  onSubmit?: () => void
+  onResend?: () => void
+  // Seconds until a new code can be requested. Without it the pen's fixed 00:24 is shown.
+  resendSeconds?: number
+}
+
+// mm:ss for the resend countdown.
+function formatCountdown(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds))
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
+}
 
 const INTRO = 'Enter the six-digit code we sent to your email address.'
 const COUNTDOWN_ID = 'resend-countdown'
@@ -123,16 +143,19 @@ function CodeBoxes({
   )
 }
 
-export function EmailVerificationCodeScreen({ state }: { state: EmailVerificationCodeState }) {
-  const [values, setValues] = useState<string[]>(() => (FILLED.includes(state) ? PEN_CODE : EMPTY))
+export function EmailVerificationCodeScreen({ state, values: valuesProp, onValuesChange, onSubmit, onResend, resendSeconds }: EmailVerificationCodeProps) {
+  const [ownValues, setOwnValues] = useState<string[]>(() => (FILLED.includes(state) ? PEN_CODE : EMPTY))
+  const values = valuesProp ?? ownValues
+  const setValues = onValuesChange ?? setOwnValues
   const codeComplete = values.every((v) => v !== '')
+  const waiting = (resendSeconds ?? 0) > 0
   const error =
     state === 'WrongCode'
       ? 'That code is not right. Check the email and try again.'
       : state === 'ExpiredCode'
         ? 'This code has expired. Resend it.'
         : undefined
-  const resendTooSoon = state === 'ResendTooSoon' || state === 'ResendSent'
+  const resendTooSoon = state === 'ResendTooSoon' || state === 'ResendSent' || waiting
   const tone =
     state === 'CodeFocused'
       ? 'focused'
@@ -147,7 +170,8 @@ export function EmailVerificationCodeScreen({ state }: { state: EmailVerificatio
         <AuthAlert>Could not verify the code. Check your connection and try again.</AuthAlert>
       ) : null}
       {state === 'ResendSent' ? <AuthAlert tone="info">A new code has been sent.</AuthAlert> : null}
-      <AuthForm busy={state === 'Submitting'}>
+      {state === 'ResendFailed' ? <AuthAlert>We could not send a new code. Try again.</AuthAlert> : null}
+      <AuthForm busy={state === 'Submitting'} onSubmit={onSubmit ? () => onSubmit() : undefined}>
         <CodeBoxes error={error} autoFocus={state === 'CodeFocused'} values={values} setValues={setValues} tone={tone} />
         {state === 'Resending' ? (
           <p className="text-[13px] text-parchment-muted-ink">Resending…</p>
@@ -155,13 +179,15 @@ export function EmailVerificationCodeScreen({ state }: { state: EmailVerificatio
           <>
             {resendTooSoon ? (
               <p id={COUNTDOWN_ID} className="text-[12px] text-parchment-muted-ink">
-                Resend available in 00:24
+                Resend available in {resendSeconds === undefined ? '00:24' : formatCountdown(resendSeconds)}
               </p>
             ) : null}
             <Button
               variant="ghost"
               className="self-start focus-visible:ring-2 focus-visible:ring-ring/50"
-              disabled={state === 'ResendTooSoon'}
+              type="button"
+              onClick={onResend}
+              disabled={state === 'ResendTooSoon' || waiting}
               aria-describedby={resendTooSoon ? COUNTDOWN_ID : undefined}
             >
               Resend code

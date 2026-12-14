@@ -46,7 +46,7 @@ const structured = (stage = STAGE_FRESH) => ({ claims: CLAIMS.map(({ hasReading:
 
 function renderApp(hash: string, routes: Routes) {
   window.location.hash = hash
-  const fetchMock = stubApi({ "GET /api/bookmarks": () => json(BOOKMARK_ROWS), ...routes })
+  const fetchMock = stubApi({ "GET /api/session": () => json({ status: "ok" }), "GET /api/bookmarks": () => json(BOOKMARK_ROWS), ...routes })
   render(
     <TooltipProvider>
       <App />

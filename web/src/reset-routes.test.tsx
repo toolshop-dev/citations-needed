@@ -57,7 +57,7 @@ describe("criterion (reset pages): the three pathnames render the reset screens 
     cleanup()
     window.history.replaceState({}, "", "/")
     window.location.hash = "#/bookmarks"
-    stubApi({ "GET /api/bookmarks": () => json([]) })
+    stubApi({ "GET /api/bookmarks": () => json([]), "GET /api/session": () => json({ status: "ok" }) })
     render(
       <TooltipProvider>
         <App />

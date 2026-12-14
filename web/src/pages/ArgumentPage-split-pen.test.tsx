@@ -42,6 +42,7 @@ function renderArgument(width: number) {
   window.location.hash = "#/arguments/7"
   stubApi({
     "GET /api/bookmarks": () => json(BOOKMARK_ROWS),
+    "GET /api/session": () => json({ status: "ok" }),
     "GET /api/arguments/:id": () => json(ARGUMENT),
   })
   render(
