@@ -8,7 +8,7 @@ Needs Node 24 and Docker (for the local Postgres).
 2. `docker compose -f compose.yaml -f compose.dev.yaml up -d db` starts Postgres 17 on localhost:5432 (local development only). The Tilt stack reads `compose.yaml` alone, so it has no host port for the database.
 3. `npm run setup` installs the web and server dependencies (once).
 4. `npm --prefix server run migrate` creates the tables in `DATABASE_URL` (safe to run again).
-5. `npm run dev` starts the server on http://localhost:3000 and the front end on http://localhost:5173. Open http://localhost:5173: without a session you are sent to the WorkOS sign-in page. Port 3000 is also the Tilt app port, so stop one before starting the other.
+5. `npm run dev` starts the server on http://localhost:3000 and the front end on http://localhost:5173. Open http://localhost:5173: without a session you are sent to the sign-in form at /login. Port 3000 is also the Tilt app port, so stop one before starting the other.
 
 ## Running with Tilt
 
