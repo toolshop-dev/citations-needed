@@ -1492,7 +1492,7 @@
           "id": "HSSc8",
           "x": 0,
           "y": 0,
-          "name": "Argument Workspace · Document and claims",
+          "name": "Argument Workspace · Source and claims",
           "clip": true,
           "width": 1440,
           "height": 960,
@@ -1518,7 +1518,7 @@
                 {
                   "type": "frame",
                   "id": "SXuAK",
-                  "name": "Source document",
+                  "name": "Source arguments",
                   "width": 684,
                   "height": "fill_container",
                   "fill": "$parchment-sheet",
@@ -1554,7 +1554,7 @@
                     {
                       "type": "frame",
                       "id": "Ib5Et",
-                      "name": "Document toolbar",
+                      "name": "Source toolbar",
                       "width": "fill_container",
                       "height": 28,
                       "stroke": "$parchment-rule",
@@ -1568,9 +1568,9 @@
                         {
                           "type": "text",
                           "id": "N4xhB",
-                          "name": "Document label",
+                          "name": "Source label",
                           "fill": "$parchment-accent",
-                          "content": "SOURCE DOCUMENT",
+                          "content": "SOURCE ARGUMENTS",
                           "fontFamily": "Inter",
                           "fontSize": 10,
                           "fontWeight": "700",
@@ -2305,7 +2305,7 @@
                 {
                   "type": "frame",
                   "id": "BeDln",
-                  "name": "Source document",
+                  "name": "Source arguments",
                   "width": 684,
                   "height": "fill_container",
                   "fill": "$parchment-sheet",
@@ -2341,7 +2341,7 @@
                     {
                       "type": "frame",
                       "id": "maqZj",
-                      "name": "Document toolbar",
+                      "name": "Source toolbar",
                       "width": "fill_container",
                       "height": 28,
                       "stroke": "$parchment-rule",
@@ -2355,9 +2355,9 @@
                         {
                           "type": "text",
                           "id": "Z76NB",
-                          "name": "Document label",
+                          "name": "Source label",
                           "fill": "$parchment-accent",
-                          "content": "SOURCE DOCUMENT",
+                          "content": "SOURCE ARGUMENTS",
                           "fontFamily": "Inter",
                           "fontSize": 10,
                           "fontWeight": "700",
@@ -2683,7 +2683,7 @@
                 {
                   "type": "frame",
                   "id": "Qjp47",
-                  "name": "Source document",
+                  "name": "Source arguments",
                   "width": 684,
                   "height": "fill_container",
                   "fill": "$parchment-sheet",
@@ -2719,7 +2719,7 @@
                     {
                       "type": "frame",
                       "id": "X0znc",
-                      "name": "Document toolbar",
+                      "name": "Source toolbar",
                       "width": "fill_container",
                       "height": 28,
                       "stroke": "$parchment-rule",
@@ -2733,9 +2733,9 @@
                         {
                           "type": "text",
                           "id": "jg8jj",
-                          "name": "Document label",
+                          "name": "Source label",
                           "fill": "$parchment-accent",
-                          "content": "SOURCE DOCUMENT",
+                          "content": "SOURCE ARGUMENTS",
                           "fontFamily": "Inter",
                           "fontSize": 10,
                           "fontWeight": "700",
@@ -2852,7 +2852,7 @@
                 {
                   "type": "frame",
                   "id": "IZtuf",
-                  "name": "Source document",
+                  "name": "Source arguments",
                   "width": 684,
                   "height": "fill_container",
                   "fill": "$parchment-sheet",
@@ -2888,7 +2888,7 @@
                     {
                       "type": "frame",
                       "id": "Z2jxT3",
-                      "name": "Document toolbar",
+                      "name": "Source toolbar",
                       "width": "fill_container",
                       "height": 28,
                       "stroke": "$parchment-rule",
@@ -2902,9 +2902,9 @@
                         {
                           "type": "text",
                           "id": "Ap6jb",
-                          "name": "Document label",
+                          "name": "Source label",
                           "fill": "$parchment-accent",
-                          "content": "SOURCE DOCUMENT",
+                          "content": "SOURCE ARGUMENTS",
                           "fontFamily": "Inter",
                           "fontSize": 10,
                           "fontWeight": "700",
@@ -3025,7 +3025,7 @@
           "id": "UhWnC",
           "x": 0,
           "y": 0,
-          "name": "Reading · Document overlay · Desktop",
+          "name": "Reading · Source overlay · Desktop",
           "clip": true,
           "width": 1440,
           "height": 960,
@@ -3054,7 +3054,7 @@
                   "layoutPosition": "absolute",
                   "x": 0,
                   "y": 0,
-                  "name": "Source document",
+                  "name": "Source arguments",
                   "width": 684,
                   "height": 960,
                   "fill": "$parchment-sheet",
@@ -3090,7 +3090,7 @@
                     {
                       "type": "frame",
                       "id": "vcPwb",
-                      "name": "Document toolbar",
+                      "name": "Source toolbar",
                       "width": "fill_container",
                       "height": 28,
                       "stroke": "$parchment-rule",
@@ -3104,9 +3104,9 @@
                         {
                           "type": "text",
                           "id": "v63SJH",
-                          "name": "Document label",
+                          "name": "Source label",
                           "fill": "$parchment-accent",
-                          "content": "SOURCE DOCUMENT",
+                          "content": "SOURCE ARGUMENTS",
                           "fontFamily": "Inter",
                           "fontSize": 10,
                           "fontWeight": "700",
@@ -3114,15 +3114,15 @@
                         },
                         {
                           "type": "frame",
-                          "id": "YinCD",
+                          "id": "BxQla",
                           "layoutPosition": "absolute",
                           "x": 370,
                           "y": 0,
-                          "name": "Reveal document control",
+                          "name": "Reveal source arguments control",
                           "metadata": {
                             "type": "button",
-                            "ariaLabel": "Reveal source document",
-                            "tooltip": "Reveal source document"
+                            "ariaLabel": "Reveal source arguments",
+                            "tooltip": "Reveal source arguments"
                           },
                           "width": 28,
                           "height": 28,
@@ -3131,7 +3131,7 @@
                           "children": [
                             {
                               "type": "icon",
-                              "id": "qfhzZ",
+                              "id": "hnQvw",
                               "name": "Reveal source icon",
                               "width": 16,
                               "height": 16,
@@ -3161,7 +3161,7 @@
                 {
                   "type": "frame",
                   "id": "p3OXVY",
-                  "name": "Document visible track",
+                  "name": "Source visible track",
                   "width": 446,
                   "height": "fill_container"
                 },
@@ -3857,7 +3857,7 @@
                   "layoutPosition": "absolute",
                   "x": 0,
                   "y": 0,
-                  "name": "Source document",
+                  "name": "Source arguments",
                   "width": 684,
                   "height": 960,
                   "fill": "$parchment-sheet",
@@ -3893,7 +3893,7 @@
                     {
                       "type": "frame",
                       "id": "k5hPRM",
-                      "name": "Document toolbar",
+                      "name": "Source toolbar",
                       "width": "fill_container",
                       "height": 28,
                       "stroke": "$parchment-rule",
@@ -3907,9 +3907,9 @@
                         {
                           "type": "text",
                           "id": "xysK8",
-                          "name": "Document label",
+                          "name": "Source label",
                           "fill": "$parchment-accent",
-                          "content": "SOURCE DOCUMENT",
+                          "content": "SOURCE ARGUMENTS",
                           "fontFamily": "Inter",
                           "fontSize": 10,
                           "fontWeight": "700",
@@ -3917,15 +3917,15 @@
                         },
                         {
                           "type": "frame",
-                          "id": "foZJV",
+                          "id": "dYwOq",
                           "layoutPosition": "absolute",
                           "x": 370,
                           "y": 0,
-                          "name": "Reveal document control",
+                          "name": "Reveal source arguments control",
                           "metadata": {
                             "type": "button",
-                            "ariaLabel": "Reveal source document",
-                            "tooltip": "Reveal source document"
+                            "ariaLabel": "Reveal source arguments",
+                            "tooltip": "Reveal source arguments"
                           },
                           "width": 28,
                           "height": 28,
@@ -3934,7 +3934,7 @@
                           "children": [
                             {
                               "type": "icon",
-                              "id": "BiEGE",
+                              "id": "cjujD",
                               "name": "Reveal source icon",
                               "width": 16,
                               "height": 16,
@@ -3964,7 +3964,7 @@
                 {
                   "type": "frame",
                   "id": "RvyWA",
-                  "name": "Document visible track",
+                  "name": "Source visible track",
                   "width": 446,
                   "height": "fill_container"
                 },
@@ -4667,7 +4667,7 @@
                   "layoutPosition": "absolute",
                   "x": 0,
                   "y": 0,
-                  "name": "Source document",
+                  "name": "Source arguments",
                   "width": 684,
                   "height": 960,
                   "fill": "$parchment-sheet",
@@ -4703,7 +4703,7 @@
                     {
                       "type": "frame",
                       "id": "gjXxx",
-                      "name": "Document toolbar",
+                      "name": "Source toolbar",
                       "width": "fill_container",
                       "height": 28,
                       "stroke": "$parchment-rule",
@@ -4717,9 +4717,9 @@
                         {
                           "type": "text",
                           "id": "Lhuae",
-                          "name": "Document label",
+                          "name": "Source label",
                           "fill": "$parchment-accent",
-                          "content": "SOURCE DOCUMENT",
+                          "content": "SOURCE ARGUMENTS",
                           "fontFamily": "Inter",
                           "fontSize": 10,
                           "fontWeight": "700",
@@ -4727,15 +4727,15 @@
                         },
                         {
                           "type": "frame",
-                          "id": "NAJL3",
+                          "id": "rjWfg",
                           "layoutPosition": "absolute",
                           "x": 370,
                           "y": 0,
-                          "name": "Reveal document control",
+                          "name": "Reveal source arguments control",
                           "metadata": {
                             "type": "button",
-                            "ariaLabel": "Reveal source document",
-                            "tooltip": "Reveal source document"
+                            "ariaLabel": "Reveal source arguments",
+                            "tooltip": "Reveal source arguments"
                           },
                           "width": 28,
                           "height": 28,
@@ -4744,7 +4744,7 @@
                           "children": [
                             {
                               "type": "icon",
-                              "id": "PBkex",
+                              "id": "Tu2RO",
                               "name": "Reveal source icon",
                               "width": 16,
                               "height": 16,
@@ -4774,7 +4774,7 @@
                 {
                   "type": "frame",
                   "id": "JVTdu",
-                  "name": "Document visible track",
+                  "name": "Source visible track",
                   "width": 446,
                   "height": "fill_container"
                 },
@@ -5477,7 +5477,7 @@
                   "layoutPosition": "absolute",
                   "x": 0,
                   "y": 0,
-                  "name": "Source document",
+                  "name": "Source arguments",
                   "width": 684,
                   "height": 960,
                   "fill": "$parchment-sheet",
@@ -5513,7 +5513,7 @@
                     {
                       "type": "frame",
                       "id": "JE02F",
-                      "name": "Document toolbar",
+                      "name": "Source toolbar",
                       "width": "fill_container",
                       "height": 28,
                       "stroke": "$parchment-rule",
@@ -5527,9 +5527,9 @@
                         {
                           "type": "text",
                           "id": "HkWB0",
-                          "name": "Document label",
+                          "name": "Source label",
                           "fill": "$parchment-accent",
-                          "content": "SOURCE DOCUMENT",
+                          "content": "SOURCE ARGUMENTS",
                           "fontFamily": "Inter",
                           "fontSize": 10,
                           "fontWeight": "700",
@@ -5537,15 +5537,15 @@
                         },
                         {
                           "type": "frame",
-                          "id": "n58jv",
+                          "id": "v8b5e",
                           "layoutPosition": "absolute",
                           "x": 370,
                           "y": 0,
-                          "name": "Reveal document control",
+                          "name": "Reveal source arguments control",
                           "metadata": {
                             "type": "button",
-                            "ariaLabel": "Reveal source document",
-                            "tooltip": "Reveal source document"
+                            "ariaLabel": "Reveal source arguments",
+                            "tooltip": "Reveal source arguments"
                           },
                           "width": 28,
                           "height": 28,
@@ -5554,7 +5554,7 @@
                           "children": [
                             {
                               "type": "icon",
-                              "id": "J75Ogh",
+                              "id": "l3dfCz",
                               "name": "Reveal source icon",
                               "width": 16,
                               "height": 16,
@@ -5584,7 +5584,7 @@
                 {
                   "type": "frame",
                   "id": "N8a2j",
-                  "name": "Document visible track",
+                  "name": "Source visible track",
                   "width": 446,
                   "height": "fill_container"
                 },
@@ -7223,7 +7223,7 @@
           "id": "a83Tz",
           "x": 1982,
           "y": 0,
-          "name": "Document Workspace · Transition notes",
+          "name": "Argument Workspace · Transition notes",
           "width": 1440,
           "height": 196,
           "fill": "$parchment-sheet",
@@ -7243,7 +7243,7 @@
               "fill": "$parchment-ink",
               "textGrowth": "fixed-width",
               "width": "fill_container",
-              "content": "From document to reading",
+              "content": "From arguments to reading",
               "fontFamily": "Source Serif 4",
               "fontSize": 26,
               "fontWeight": "normal"
@@ -7255,7 +7255,7 @@
               "fill": "$parchment-muted-ink",
               "textGrowth": "fixed-width",
               "width": "fill_container",
-              "content": "01  ·  Reading slides in from the right and moves the claims pane left over the source. The document stays at its original width and does not reflow.",
+              "content": "01  ·  Reading slides in from the right and moves the claims pane left over the source. The source arguments pane stays at its original width and does not reflow.",
               "fontFamily": "Inter",
               "fontSize": 14,
               "fontWeight": "normal"
@@ -7279,7 +7279,7 @@
               "fill": "$parchment-muted-ink",
               "textGrowth": "fixed-width",
               "width": "fill_container",
-              "content": "03  ·  Close reading or reveal the document to slide claims back and uncover the source. With reduced motion enabled, switch states without the slide.",
+              "content": "03  ·  Close reading or reveal the source arguments to slide claims back and uncover the source. With reduced motion enabled, switch states without the slide.",
               "fontFamily": "Inter",
               "fontSize": 14,
               "fontWeight": "normal"
@@ -20193,7 +20193,7 @@
           "id": "XFpTQ",
           "x": 5406,
           "y": 0,
-          "name": "Desktop Layout · Document and claims",
+          "name": "Desktop Layout · Source and claims",
           "theme": {
             "viewport": "desktop"
           },
@@ -20223,7 +20223,7 @@
                 {
                   "type": "frame",
                   "id": "V7wIBP",
-                  "name": "Source document slot",
+                  "name": "Source arguments slot",
                   "slot": [],
                   "width": 684,
                   "height": "fill_container",
@@ -20242,7 +20242,7 @@
                       "id": "tcIhP",
                       "name": "Source slot label",
                       "fill": "$parchment-muted-ink",
-                      "content": "Source document · one plain-text field",
+                      "content": "Source arguments · one plain-text field",
                       "fontFamily": "Inter",
                       "fontSize": 13,
                       "fontWeight": "600"
@@ -20464,7 +20464,7 @@
           "id": "WAyDY",
           "x": 3886,
           "y": 1040,
-          "name": "Desktop Layout · Document overlay and reading",
+          "name": "Desktop Layout · Source overlay and reading",
           "theme": {
             "viewport": "desktop"
           },
@@ -20497,7 +20497,7 @@
                   "layoutPosition": "absolute",
                   "x": 0,
                   "y": 0,
-                  "name": "Source document slot",
+                  "name": "Source arguments slot",
                   "slot": [],
                   "width": 684,
                   "height": 960,
@@ -20516,7 +20516,7 @@
                       "id": "uenaB",
                       "name": "Source slot label",
                       "fill": "$parchment-muted-ink",
-                      "content": "Source document · one plain-text field",
+                      "content": "Source arguments · one plain-text field",
                       "fontFamily": "Inter",
                       "fontSize": 13,
                       "fontWeight": "600"
@@ -20526,7 +20526,7 @@
                 {
                   "type": "frame",
                   "id": "wBA1d",
-                  "name": "Document visible track",
+                  "name": "Source visible track",
                   "width": 446,
                   "height": "fill_container"
                 },
@@ -21004,7 +21004,7 @@
               "fill": "$parchment-muted-ink",
               "textGrowth": "fixed-width",
               "width": "fill_container",
-              "content": "Use a full-width shell with a 248 px sidebar or 72 px icon rail. Use the rail in document layouts to leave room for the source, claims, and reading.",
+              "content": "Use a full-width shell with a 248 px sidebar or 72 px icon rail. Use the rail in the argument workspace to leave room for the source, claims, and reading.",
               "fontFamily": "Inter",
               "fontSize": 14,
               "fontWeight": "normal"
@@ -21028,7 +21028,7 @@
               "fill": "$parchment-muted-ink",
               "textGrowth": "fixed-width",
               "width": "fill_container",
-              "content": "Document workspace: start 50:50. With reading open, keep the source track fixed beneath the sliding single-column claims pane; reading uses a 476 px track.",
+              "content": "Argument workspace: start 50:50. With reading open, keep the source track fixed beneath the sliding single-column claims pane; reading uses a 476 px track.",
               "fontFamily": "Inter",
               "fontSize": 14,
               "fontWeight": "normal"
