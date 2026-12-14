@@ -172,6 +172,41 @@ describe("headless email-verification sign-in (#74)", () => {
     expect((error as ApiError).status).toBe(401)
   })
 
+  it("signInWithPassword's 429 ApiError carries retryAfter from the body", async () => {
+    stubApi({ "POST /api/sign-in": () => json({ error: "rate_limited", retryAfter: 45 }, 429) })
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const error = await signInWithPassword("owner@example.test", "pw").catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect((error as ApiError).retryAfter).toBe(45)
+  })
+
+  it("signInWithPassword's 429 ApiError takes retryAfter from the Retry-After header when the body has none", async () => {
+    stubApi({
+      "POST /api/sign-in": () =>
+        new Response(JSON.stringify({ error: "rate_limited" }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": "60" } }),
+    })
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const error = await signInWithPassword("owner@example.test", "pw").catch((e: unknown) => e)
+    expect((error as ApiError).retryAfter).toBe(60)
+  })
+
+  it.each([[""], ["   "]])("signInWithPassword's 429 ApiError has retryAfter null for an empty or blank Retry-After header (%j)", async (value) => {
+    stubApi({
+      "POST /api/sign-in": () =>
+        new Response(JSON.stringify({ error: "rate_limited" }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": value } }),
+    })
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const error = await signInWithPassword("owner@example.test", "pw").catch((e: unknown) => e)
+    expect((error as ApiError).retryAfter).toBe(null)
+  })
+
+  it("signInWithPassword's 429 ApiError has retryAfter null when neither the body nor the header gives a whole number of seconds", async () => {
+    stubApi({ "POST /api/sign-in": () => json({ error: "rate_limited", retryAfter: "soon" }, 429) })
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const error = await signInWithPassword("owner@example.test", "pw").catch((e: unknown) => e)
+    expect((error as ApiError).retryAfter).toBe(null)
+  })
+
   it("verifySignInCode posts the pending token and the code, and resolves for an ok answer", async () => {
     const fetchMock = stubApi({
       "POST /api/sign-in/verify": (req) => (req.body as { code: string }).code === "483206" ? json({ status: "ok" }) : json({}, 500),

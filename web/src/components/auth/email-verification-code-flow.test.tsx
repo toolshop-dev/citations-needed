@@ -53,6 +53,22 @@ describe("the verify call", () => {
     expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ pendingAuthenticationToken: "pat_1", code: "483206" })
   })
 
+  it("a second Verify while onVerified is pending posts the code only once", async () => {
+    const fetchMock = stubApi({ "POST /api/sign-in/verify": () => json({ status: "ok" }) })
+    let finish: () => void = () => {}
+    const onVerified = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)))
+    render(<EmailVerificationCodeFlow pendingVerification={PENDING} onVerified={onVerified} />)
+    typeCode("483206")
+    fireEvent.click(verifyButton())
+    await waitFor(() => expect(onVerified).toHaveBeenCalledTimes(1))
+    fireEvent.click(verifyButton())
+    await act(async () => {
+      for (let i = 0; i < 10; i++) await Promise.resolve()
+    })
+    expect(fetchMock.mock.calls.filter(([path]) => String(path) === "/api/sign-in/verify")).toHaveLength(1)
+    finish()
+  })
+
   it("shows WrongCode for an invalid_code answer", async () => {
     stubApi({ "POST /api/sign-in/verify": () => json({ error: "invalid_code", requestId: "req-1" }, 400) })
     vi.spyOn(console, "error").mockImplementation(() => {})

@@ -20,8 +20,9 @@ export function EmailVerificationCodeFlow({
   resendSeconds = RESEND_SECONDS,
 }: {
   pendingVerification?: PendingVerification
-  // Called once, when WorkOS accepts the code and the session cookie is set.
-  onVerified: () => void
+  // Called once, when WorkOS accepts the code and the session cookie is set. The screen stays in Submitting until it
+  // settles. Resolving false means the sign-in did not complete, and the screen shows the connection error.
+  onVerified: () => boolean | void | Promise<boolean | void>
   // Seconds until the first resend is allowed. Defaults to the countdown that starts when the code is sent.
   resendSeconds?: number
 }) {
@@ -51,13 +52,14 @@ export function EmailVerificationCodeFlow({
     setPhase("verifying")
     try {
       await verifySignInCode(pendingVerification.pendingAuthenticationToken, values.join(""))
-      setPhase("idle")
-      onVerified()
     } catch (error) {
       // The server answers invalid_code for a code WorkOS refuses (inferred; see classifyVerifyError on the server).
       // Anything else, including a network failure, is shown as a service or connection error.
       setPhase(error instanceof ApiError && error.serverMessage === "invalid_code" ? "wrongCode" : "networkError")
+      return
     }
+    // An accepted code stays in Submitting while the completion runs, so Verify cannot post the code again.
+    if ((await onVerified()) === false) setPhase("networkError")
   }
 
   const resend = async () => {

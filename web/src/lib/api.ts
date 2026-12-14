@@ -12,12 +12,15 @@ export class ApiError extends Error {
   readonly serverMessage?: string
   // The request ID the server answered with: the requestId of its JSON answer, else the X-Request-Id header.
   readonly requestId?: string
-  constructor(status: number, detail: { serverMessage?: string; requestId?: string } = {}) {
+  // The wait the server gave for a 429, in seconds; null when it gave none that is a whole number.
+  readonly retryAfter?: number | null
+  constructor(status: number, detail: { serverMessage?: string; requestId?: string; retryAfter?: number | null } = {}) {
     super(`request failed with HTTP ${status}`)
     this.name = "ApiError"
     this.status = status
     this.serverMessage = detail.serverMessage
     this.requestId = detail.requestId
+    this.retryAfter = detail.retryAfter
   }
 }
 
@@ -319,6 +322,7 @@ export type SignInResult =
 export async function signInWithPassword(email: string, password: string): Promise<SignInResult> {
   const res = await fetch("/api/sign-in", {
     method: "POST",
+    credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
   })
@@ -331,7 +335,20 @@ export async function signInWithPassword(email: string, password: string): Promi
       return { status: "verification", pendingAuthenticationToken: body.pendingAuthenticationToken, userId: body.userId }
     }
   }
-  throw new ApiError(res.status, detail)
+  throw new ApiError(res.status, res.status === 429 ? { ...detail, retryAfter: retryWait(text, res.headers.get("Retry-After")) } : detail)
+}
+
+// A wait in seconds from the body's retryAfter, else the Retry-After header: a non-negative whole number, else null.
+function retryWait(text: string, header: string | null): number | null {
+  const whole = (value: unknown): number | null => (typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null)
+  let parsed: unknown = null
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    // Not JSON: the header is the only source.
+  }
+  const fromBody = typeof parsed === "object" && parsed !== null ? whole((parsed as { retryAfter?: unknown }).retryAfter) : null
+  return fromBody ?? (header === null || header.trim() === "" ? null : whole(Number(header)))
 }
 
 // The second step: POST /api/sign-in/verify with the pending token and the six digits. Resolves when WorkOS accepts

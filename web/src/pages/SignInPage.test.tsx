@@ -1,7 +1,14 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { SignInPage } from "@/pages/SignInPage"
+import { signIn } from "@/lib/sign-in"
+import type { SessionStatus } from "@/lib/session"
 import { json, stubApi } from "@/test/fake-api"
+
+vi.mock("@/lib/sign-in", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/sign-in")>()
+  return { ...actual, signIn: vi.fn(actual.signIn) }
+})
 
 const email = () => screen.getByLabelText("Email") as HTMLInputElement
 const password = () => screen.getByLabelText("Password") as HTMLInputElement
@@ -211,5 +218,146 @@ describe("criterion G: any other failure shows the connection message and keeps 
     fireEvent.click(submit())
     await settle()
     expect(screen.getByText("Could not sign in. Check your connection and try again.")).toBeTruthy()
+  })
+})
+
+const VERIFY_403 = { error: "email_verification_required", pendingAuthenticationToken: "pat_1", userId: "wos_alice", requestId: "req-1" }
+const codeBoxes = () => within(screen.getByRole("group", { name: "Verification code" })).getAllByRole("textbox") as HTMLInputElement[]
+const verifyButton = () => screen.getByRole("button", { name: /^Verify/ }) as HTMLButtonElement
+const CONNECTION = "Could not sign in. Check your connection and try again."
+
+describe("the page posts through signInWithPassword, not signIn", () => {
+  beforeEach(() => {
+    vi.mocked(signIn).mockClear()
+  })
+
+  it("posts the trimmed email and the password without calling signIn", async () => {
+    const fn = stubApi({ "POST /api/sign-in": () => json({ status: "ok" }) })
+    render(<SignInPage />)
+    type(email(), "  name@example.com ")
+    type(password(), "secret")
+    fireEvent.click(submit())
+    await settle()
+    expect(signIn).not.toHaveBeenCalled()
+    expect(JSON.parse(String((fn.mock.calls[0] as unknown as [string, RequestInit])[1].body))).toEqual({ email: "name@example.com", password: "secret" })
+  })
+})
+
+describe("a 200 leaves the screen through onSignedIn", () => {
+  it("calls onSignedIn and does not navigate when a handler is given", async () => {
+    stubApi({ "POST /api/sign-in": () => json({ status: "ok" }) })
+    const onSignedIn = vi.fn(async (): Promise<SessionStatus> => "signed-in")
+    render(<SignInPage onSignedIn={onSignedIn} />)
+    fillBoth()
+    fireEvent.click(submit())
+    await settle()
+    expect(onSignedIn).toHaveBeenCalledTimes(1)
+    expect(window.location.hash).toBe("#/login")
+  })
+})
+
+describe("a verification answer shows the code screen in place of the sign-in form", () => {
+  it("renders the Email verification code screen and no longer the sign-in form", async () => {
+    stubApi({ "POST /api/sign-in": () => json(VERIFY_403, 403) })
+    render(<SignInPage />)
+    fillBoth()
+    fireEvent.click(submit())
+    await settle()
+    expect(screen.getByRole("heading", { name: "Email verification code" })).toBeTruthy()
+    expect(screen.queryByLabelText("Email")).toBeNull()
+    expect(screen.queryByText(CONNECTION)).toBeNull()
+  })
+
+  it("a correct code completes sign-in through onSignedIn, as the ok branch does", async () => {
+    const onSignedIn = vi.fn(async (): Promise<SessionStatus> => "signed-in")
+    const fn = stubApi({
+      "POST /api/sign-in": () => json(VERIFY_403, 403),
+      "POST /api/sign-in/verify": (req) => ((req.body as { code: string }).code === "483206" ? json({ status: "ok" }) : json({}, 500)),
+    })
+    render(<SignInPage onSignedIn={onSignedIn} />)
+    fillBoth()
+    fireEvent.click(submit())
+    await settle()
+    "483206".split("").forEach((digit, i) => fireEvent.change(codeBoxes()[i], { target: { value: digit } }))
+    fireEvent.click(verifyButton())
+    await settle()
+    const verifyCall = fn.mock.calls.find(([path]) => String(path) === "/api/sign-in/verify")
+    expect(JSON.parse(String(verifyCall?.[1]?.body))).toEqual({ pendingAuthenticationToken: "pat_1", code: "483206" })
+    expect(onSignedIn).toHaveBeenCalledTimes(1)
+  })
+
+  it("a verified code whose session check is unavailable shows the connection message on the code screen", async () => {
+    const onSignedIn = vi.fn(async (): Promise<SessionStatus> => "unavailable")
+    stubApi({
+      "POST /api/sign-in": () => json(VERIFY_403, 403),
+      "POST /api/sign-in/verify": () => json({ status: "ok" }),
+    })
+    render(<SignInPage onSignedIn={onSignedIn} />)
+    fillBoth()
+    fireEvent.click(submit())
+    await settle()
+    "483206".split("").forEach((digit, i) => fireEvent.change(codeBoxes()[i], { target: { value: digit } }))
+    fireEvent.click(verifyButton())
+    await settle()
+    expect(onSignedIn).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole("heading", { name: "Email verification code" })).toBeTruthy()
+    expect(screen.getByRole("alert").textContent).toBe("Could not verify the code. Check your connection and try again.")
+  })
+
+  it("a correct code that the session check finds signed-out keeps the code screen with the connection message", async () => {
+    const onSignedIn = vi.fn(async (): Promise<SessionStatus> => "signed-out")
+    stubApi({
+      "POST /api/sign-in": () => json(VERIFY_403, 403),
+      "POST /api/sign-in/verify": () => json({ status: "ok" }),
+    })
+    render(<SignInPage onSignedIn={onSignedIn} />)
+    fillBoth()
+    fireEvent.click(submit())
+    await settle()
+    "483206".split("").forEach((digit, i) => fireEvent.change(codeBoxes()[i], { target: { value: digit } }))
+    fireEvent.click(verifyButton())
+    await settle()
+    expect(screen.getByRole("alert").textContent).toBe("Could not verify the code. Check your connection and try again.")
+    expect(screen.queryByLabelText("Email")).toBeNull()
+  })
+})
+
+describe("a second submit while the completion is pending", () => {
+  it("posts sign-in once while onSignedIn has not finished", async () => {
+    const fn = stubApi({ "POST /api/sign-in": () => json({ status: "ok" }) })
+    let finish: (status: SessionStatus) => void = () => {}
+    const onSignedIn = vi.fn(() => new Promise<SessionStatus>((resolve) => (finish = resolve)))
+    render(<SignInPage onSignedIn={onSignedIn} />)
+    fillBoth()
+    fireEvent.click(submit())
+    await settle()
+    expect(onSignedIn).toHaveBeenCalledTimes(1)
+    enter(password())
+    await settle()
+    expect(fn).toHaveBeenCalledTimes(1)
+    finish("signed-in")
+  })
+})
+
+describe("other refusals keep their existing alerts", () => {
+  it("a 403 not_permitted shows the connection message", async () => {
+    stubApi({ "POST /api/sign-in": () => json({ error: "not_permitted" }, 403) })
+    render(<SignInPage />)
+    fillBoth()
+    fireEvent.click(submit())
+    await settle()
+    expect(screen.getByText(CONNECTION)).toBeTruthy()
+  })
+
+  it("a 429 with no wait in the body counts down from the Retry-After header", async () => {
+    stubApi({
+      "POST /api/sign-in": () =>
+        new Response(JSON.stringify({ error: "rate_limited" }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": "45" } }),
+    })
+    render(<SignInPage />)
+    fillBoth()
+    fireEvent.click(submit())
+    await settle()
+    expect(screen.getByText("Try again in 00:45")).toBeTruthy()
   })
 })
