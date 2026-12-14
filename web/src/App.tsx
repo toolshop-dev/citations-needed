@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { flushSync } from "react-dom"
 import { AppHeader, type NavDestinationId } from "@/components/design/app-header"
 import { DesignSystemPage } from "@/pages/DesignSystemPage"
 import { ArgumentPage } from "@/pages/ArgumentPage"
@@ -27,10 +28,10 @@ export function App() {
   // The session is checked once on load. A failed check counts as unavailable, so the user is shown the service screen.
   const session = useRequest((signal) => checkSession(signal), [])
   const checked: SessionStatus | "loading" = session.status === "ready" ? session.data : session.status === "error" ? "unavailable" : "loading"
-  // The server has already ended the session on sign-out, or expired it on a 401, so the check is not run again: this
-  // override takes its place. It is set only to "signed-out".
-  const [ended, setEnded] = useState(false)
-  const status: SessionStatus | "loading" = ended ? "signed-out" : checked
+  // The server has already ended the session on sign-out, or expired it on a 401, and a sign-in has just answered: the
+  // override takes the place of the check's answer, so the check is not run again for those.
+  const [override, setOverride] = useState<SessionStatus | null>(null)
+  const status: SessionStatus | "loading" = override ?? checked
 
   // Once the check settles, a route the status does not allow is left for the one it points to.
   useEffect(() => {
@@ -43,15 +44,18 @@ export function App() {
   useEffect(() => {
     if (status !== "signed-in") return
     return onUnauthorized(() => {
-      setEnded(true)
+      setOverride("signed-out")
       navigate("/session-expired")
     })
   }, [status])
 
-  // A successful sign-in clears the sign-out override and re-runs the check, so the guard sees the new session.
-  function handleSignedIn() {
-    setEnded(false)
-    session.retry()
+  // A successful sign-in re-checks the session. The answer is committed before any navigation, so the guard never sees
+  // the status from before the sign-in. Arguments is reached only on a signed-in answer.
+  async function handleSignedIn(): Promise<SessionStatus> {
+    const result = await checkSession()
+    flushSync(() => setOverride(result))
+    if (result === "signed-in") navigate("/arguments")
+    return result
   }
 
   if (route.name === "design") return <DesignSystemPage />
@@ -73,7 +77,7 @@ export function App() {
     } catch {
       return
     }
-    setEnded(true)
+    setOverride("signed-out")
     navigate("/signed-out")
   }
 

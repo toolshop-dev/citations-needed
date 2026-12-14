@@ -288,7 +288,6 @@ describe("issue 75: a 401 from an app call while signed in", () => {
     vi.spyOn(console, "error").mockImplementation(() => {})
     await vi.waitFor(() => expect(window.location.hash).toBe("#/session-expired"))
   })
-
 })
 
 const settle = () => new Promise((r) => setTimeout(r, 20))
@@ -400,5 +399,48 @@ describe("issue 75: a successful sign-in lands on Arguments", () => {
     expect(await screen.findByRole("heading", { name: "Arguments" })).toBeTruthy()
     await settle()
     expect(window.location.hash).toBe("#/arguments")
+  })
+  it("after a 200 sign-in, the hash never visits #/login on the way to Arguments", async () => {
+    let checks = 0
+    renderAt("#/login", {
+      ...baseRoutes,
+      ...SIGN_IN_OK,
+      "GET /api/session": () => {
+        checks += 1
+        return checks === 1 ? new Response("", { status: 401 }) : json({ status: "ok" })
+      },
+    })
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy()
+    const visited: string[] = []
+    const record = () => visited.push(window.location.hash)
+    window.addEventListener("hashchange", record)
+    try {
+      fillAndSubmit()
+      expect(await screen.findByRole("heading", { name: "Arguments" })).toBeTruthy()
+      await settle()
+      expect(visited).not.toContain("#/login")
+      expect(window.location.hash).toBe("#/arguments")
+    } finally {
+      window.removeEventListener("hashchange", record)
+    }
+  })
+
+  it("when the re-check after a 200 sign-in answers 401, the user stays on #/login with an alert", async () => {
+    let checks = 0
+    renderAt("#/login", {
+      ...baseRoutes,
+      ...SIGN_IN_OK,
+      "GET /api/session": () => {
+        checks += 1
+        return new Response("", { status: 401 })
+      },
+    })
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy()
+    fillAndSubmit()
+    expect(await screen.findByRole("alert")).toBeTruthy()
+    expect(screen.getByRole("alert").textContent).toBe("Could not sign in. Check your connection and try again.")
+    await settle()
+    expect(window.location.hash).toBe("#/login")
+    expect(checks).toBeGreaterThanOrEqual(2)
   })
 })
