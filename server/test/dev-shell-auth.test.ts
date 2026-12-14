@@ -115,6 +115,26 @@ describe('dev shell session gate', () => {
     }
   })
 
+  it('lets asset loads for files and Vite paths through with no session', async () => {
+    for (const pathname of ['/src/main.tsx', '/node_modules/.vite/deps/react.js', '/@vite/client', '/assets/app.js']) {
+      const res = await get(pathname, undefined, { 'Sec-Fetch-Dest': 'script' })
+      expect(res.status, pathname).toBe(200)
+      expect(await res.text(), pathname).toBe('vite')
+    }
+  })
+
+  it('sends a script load for a non-asset path to sign-in with no session', async () => {
+    const res = await get('/bookmarks', undefined, { 'Sec-Fetch-Dest': 'script' })
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('/login')
+  })
+
+  it('sends an image load for a non-asset path to sign-in with no session', async () => {
+    const res = await get('/bookmarks', undefined, { 'Sec-Fetch-Dest': 'image' })
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('/login')
+  })
+
   it('still sends a document request for a module path to sign-in with no session', async () => {
     const res = await get('/src/main.tsx', undefined, { 'Sec-Fetch-Dest': 'document' })
     expect(res.status).toBe(302)
