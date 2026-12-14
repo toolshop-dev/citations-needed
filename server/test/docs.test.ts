@@ -75,13 +75,20 @@ describe('environment variables', () => {
 
   it('.env.example names the portless Tilt callback, and not the old 127.0.0.1:3000 one', () => {
     const example = readFileSync(path.join(repoRoot, '.env.example'), 'utf8')
-    expect(example).toContain('citations-needed.localhost:1355/callback')
+    expect(example).toContain('https://app.citations-needed.localhost/callback')
     expect(example).not.toContain('127.0.0.1:3000/callback')
   })
 
-  it('.env.example says a worker callback is http://<worker>.app.citations-needed.localhost:1355/callback', () => {
+  it('.env.example says Tilt sets the main checkout callback itself, so the WORKOS_REDIRECT_URI value here is not used under Tilt', () => {
     const example = readFileSync(path.join(repoRoot, '.env.example'), 'utf8')
-    expect(example).toContain('http://<worker>.app.citations-needed.localhost:1355/callback')
+    expect(example).not.toMatch(/Tilt in the main checkout uses the value in \.env/)
+    expect(example).toMatch(/Tilt sets the main checkout's callback itself/)
+    expect(example).toMatch(/not used under Tilt/)
+  })
+
+  it('.env.example says a worker callback is https://<worker>.app.citations-needed.localhost/callback, with no port', () => {
+    const example = readFileSync(path.join(repoRoot, '.env.example'), 'utf8')
+    expect(example).toContain('https://<worker>.app.citations-needed.localhost/callback')
   })
 
   it('.env.example holds placeholders only', () => {
@@ -159,23 +166,34 @@ describe('README', () => {
 
   it('Running with Tilt gives the wP.app. and wP.storybook. URL pattern for a worker and app. and storybook. for the main checkout, and says a worker callback is a manual WorkOS redirect', () => {
     const body = sections.get('Running with Tilt') ?? ''
+    // Each name must be a whole table cell, so a URL with a port after its name does not count as a match.
     for (const url of [
-      'http://app.citations-needed.localhost:1355',
-      'http://storybook.citations-needed.localhost:1355',
-      'http://wP.app.citations-needed.localhost:1355',
-      'http://wP.storybook.citations-needed.localhost:1355',
+      'https://app.citations-needed.localhost',
+      'https://storybook.citations-needed.localhost',
+      'https://wP.app.citations-needed.localhost',
+      'https://wP.storybook.citations-needed.localhost',
     ]) {
-      expect(body, url).toContain(url)
+      expect(body, url).toMatch(new RegExp(`\\| ${url.replace(/[.]/g, '\\.')} \\|`))
     }
+    expect(body).not.toMatch(/https?:\/\/[A-Za-z0-9.*<>-]*citations-needed\.localhost:\d+/)
     expect(body).toMatch(/manual/i)
     expect(body).toMatch(/WorkOS/)
-    expect(body).toMatch(/wP\.app\.citations-needed\.localhost:1355\/callback/)
+    expect(body).toMatch(/wP\.app\.citations-needed\.localhost\/callback/)
   })
 
-  it('Authentication gives the WorkOS wildcard redirect pattern for workers, and the main callback separately', () => {
+  it('Running with Tilt says Tilt sets the main checkout callback, so WORKOS_REDIRECT_URI in .env is not used there, and the main callback is registered by hand', () => {
+    const body = sections.get('Running with Tilt') ?? ''
+    expect(body).not.toMatch(/For the main checkout, set `WORKOS_REDIRECT_URI`/)
+    expect(body).toMatch(/Tilt sets the main checkout's callback/)
+    expect(body).toMatch(/`WORKOS_REDIRECT_URI` in `\.env` is not used there/)
+    expect(body).toMatch(/`https:\/\/app\.citations-needed\.localhost\/callback` must be registered in WorkOS by hand/)
+  })
+
+  it('Authentication gives the WorkOS wildcard redirect pattern for workers, and the main callback separately, all https with no port', () => {
     const body = sections.get('Authentication') ?? ''
-    expect(body).toContain('http://*.app.citations-needed.localhost:1355/callback')
-    expect(body).toContain('http://app.citations-needed.localhost:1355/callback')
+    expect(body).not.toMatch(/for Tilt in the main checkout/)
+    expect(body).toContain('https://*.app.citations-needed.localhost/callback')
+    expect(body).toContain('https://app.citations-needed.localhost/callback')
   })
 
   it('no README, .env.example, Tiltfile or scripts file has the old app.<worker> or storybook.<worker> name order', () => {

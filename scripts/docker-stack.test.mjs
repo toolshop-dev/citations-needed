@@ -364,14 +364,14 @@ function resource(result, name) {
   return result[name]
 }
 
-test('main checkout: app and portless link to app.citations-needed, storybook to storybook.citations-needed, all on 1355', { skip: skipNoTilt }, () => {
+test('main checkout: app and portless link to app.citations-needed, storybook to storybook.citations-needed, all https, no port', { skip: skipNoTilt }, () => {
   const r = tiltResult()
-  assert.deepEqual(resource(r, 'app').links, ['http://app.citations-needed.localhost:1355'])
-  assert.deepEqual(resource(r, 'portless').links, ['http://app.citations-needed.localhost:1355'])
-  assert.deepEqual(resource(r, 'storybook').links, ['http://storybook.citations-needed.localhost:1355'])
+  assert.deepEqual(resource(r, 'app').links, ['https://app.citations-needed.localhost'])
+  assert.deepEqual(resource(r, 'portless').links, ['https://app.citations-needed.localhost'])
+  assert.deepEqual(resource(r, 'storybook').links, ['https://storybook.citations-needed.localhost'])
   assert.match(resource(r, 'portless').cmd, /scripts\/portless-alias\.sh app\.citations-needed$/)
   assert.match(resource(r, 'storybook').cmd, /scripts\/storybook\.sh storybook\.citations-needed$/)
-  for (const [name, m] of Object.entries(r)) for (const link of m.links) assert.match(link, /:1355$/, `${name} must link on port 1355`)
+  for (const [name, m] of Object.entries(r)) for (const link of m.links) assert.match(link, /^https:\/\/[^:\/]+$/, `${name} must link over https with no port`)
 })
 
 test('main checkout: storybook is auto-started, not auto_init=False', { skip: skipNoTilt }, () => {
@@ -381,15 +381,15 @@ test('main checkout: storybook is auto-started, not auto_init=False', { skip: sk
 
 test('worker wP: app and portless link to wP.app.citations-needed, and the app callback is its own', { skip: skipNoTilt }, () => {
   const r = tiltResult({ worktree: true, worker: 'wP' })
-  assert.deepEqual(resource(r, 'app').links, ['http://wP.app.citations-needed.localhost:1355'])
-  assert.deepEqual(resource(r, 'portless').links, ['http://wP.app.citations-needed.localhost:1355'])
-  assert.match(resource(r, 'app').serviceYAML, /WORKOS_REDIRECT_URI: http:\/\/wP\.app\.citations-needed\.localhost:1355\/callback$/m)
+  assert.deepEqual(resource(r, 'app').links, ['https://wP.app.citations-needed.localhost'])
+  assert.deepEqual(resource(r, 'portless').links, ['https://wP.app.citations-needed.localhost'])
+  assert.match(resource(r, 'app').serviceYAML, /WORKOS_REDIRECT_URI: https:\/\/wP\.app\.citations-needed\.localhost\/callback$/m)
   assert.match(resource(r, 'portless').cmd, /scripts\/portless-alias\.sh wP\.app\.citations-needed$/)
 })
 
-test('worker wP: storybook links to wP.storybook.citations-needed on 1355', { skip: skipNoTilt }, () => {
+test('worker wP: storybook links to wP.storybook.citations-needed over https, no port', { skip: skipNoTilt }, () => {
   const r = tiltResult({ worktree: true, worker: 'wP' })
-  assert.deepEqual(resource(r, 'storybook').links, ['http://wP.storybook.citations-needed.localhost:1355'])
+  assert.deepEqual(resource(r, 'storybook').links, ['https://wP.storybook.citations-needed.localhost'])
   assert.match(resource(r, 'storybook').cmd, /scripts\/storybook\.sh wP\.storybook\.citations-needed$/)
 })
 
@@ -401,9 +401,9 @@ test('a worktree with no HERDR_WORKSPACE_ID keeps the error portless resource an
   assert.deepEqual(resource(r, 'storybook').links, [])
 })
 
-const OLD_CALLBACK = 'http://citations-needed.localhost:1355/callback'
-const NEW_CALLBACK = 'http://app.citations-needed.localhost:1355/callback'
-const warningText = /WORKOS_REDIRECT_URI in \.env must be http:\/\/app\.citations-needed\.localhost:1355\/callback/
+const OLD_CALLBACK = 'https://citations-needed.localhost/callback'
+const NEW_CALLBACK = 'https://app.citations-needed.localhost/callback'
+const warningText = /WORKOS_REDIRECT_URI in \.env must be https:\/\/app\.citations-needed\.localhost\/callback/
 
 test('main checkout warns when .env still has the old callback name, and the load still succeeds', { skip: skipNoTilt }, () => {
   const run = tiltRun({ envText: envWith({ WORKOS_REDIRECT_URI: OLD_CALLBACK }), verbose: true })
@@ -518,8 +518,8 @@ test('production app gets the public https callback from SITE_ADDRESS, so the se
 })
 
 test('production ignores an http WORKOS_REDIRECT_URI in .env and a PORTLESS_CALLBACK in the shell', { skip: skipNoDocker }, () => {
-  const envText = read('.env.example').replace(/^WORKOS_REDIRECT_URI=.*$/m, 'WORKOS_REDIRECT_URI=http://citations-needed.localhost:1355/callback')
-  const cfg = prodConfig({ envText, shellEnv: { PORTLESS_CALLBACK: 'http://citations-needed.localhost:1355/callback' } })
+  const envText = read('.env.example').replace(/^WORKOS_REDIRECT_URI=.*$/m, 'WORKOS_REDIRECT_URI=http://citations-needed.localhost/callback')
+  const cfg = prodConfig({ envText, shellEnv: { PORTLESS_CALLBACK: 'http://citations-needed.localhost/callback' } })
   assert.equal(service(cfg, 'app').environment?.WORKOS_REDIRECT_URI, 'https://example.com/callback')
 })
 
