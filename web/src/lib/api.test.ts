@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { ApiError, confirmPasswordReset, findReading, listArguments, onUnauthorized, requestPasswordReset, signOut, structureArgument } from "@/lib/api"
+import { ApiError, confirmPasswordReset, findReading, listArguments, onUnauthorized, requestPasswordReset, resendSignInCode, signInWithPassword, signOut, structureArgument, verifySignInCode } from "@/lib/api"
 import { json, stubApi } from "@/test/fake-api"
 
 afterEach(() => vi.unstubAllGlobals())
@@ -128,6 +128,78 @@ describe("AC16: signOut", () => {
 
     await expect(signOut()).rejects.toBeInstanceOf(TypeError)
     spy.mockRestore()
+  })
+})
+
+describe("headless email-verification sign-in (#74)", () => {
+  const VERIFY_403 = { error: "email_verification_required", pendingAuthenticationToken: "pat_1", userId: "wos_alice", requestId: "req-1" }
+
+  it("signInWithPassword resolves to ok for a 200 answer", async () => {
+    stubApi({ "POST /api/sign-in": () => json({ status: "ok" }) })
+    await expect(signInWithPassword("owner@example.test", "pw")).resolves.toEqual({ status: "ok" })
+  })
+
+  it("signInWithPassword resolves to verification with the pending token and user ID for a 403 email_verification_required", async () => {
+    const fetchMock = stubApi({ "POST /api/sign-in": () => json(VERIFY_403, 403) })
+    vi.spyOn(console, "error").mockImplementation(() => {})
+
+    const result = await signInWithPassword("owner@example.test", "pw")
+
+    expect(result).toEqual({ status: "verification", pendingAuthenticationToken: "pat_1", userId: "wos_alice" })
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ email: "owner@example.test", password: "pw" })
+    expect(console.error).not.toHaveBeenCalled()
+  })
+
+  it("signInWithPassword throws ApiError for any other refusal, such as 403 not_permitted", async () => {
+    stubApi({ "POST /api/sign-in": () => json({ error: "not_permitted", requestId: "req-2" }, 403) })
+    const error = await signInWithPassword("owner@example.test", "pw").catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect((error as ApiError).status).toBe(403)
+    expect((error as ApiError).serverMessage).toBe("not_permitted")
+  })
+
+  it("signInWithPassword throws ApiError for a 403 email_verification_required that lacks the token or user ID", async () => {
+    stubApi({ "POST /api/sign-in": () => json({ error: "email_verification_required", pendingAuthenticationToken: null, userId: "wos_alice" }, 403) })
+    const error = await signInWithPassword("owner@example.test", "pw").catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ApiError)
+  })
+
+  it("signInWithPassword throws ApiError for a 401 invalid_credentials", async () => {
+    stubApi({ "POST /api/sign-in": () => json({ error: "invalid_credentials" }, 401) })
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const error = await signInWithPassword("owner@example.test", "wrong").catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect((error as ApiError).status).toBe(401)
+  })
+
+  it("verifySignInCode posts the pending token and the code, and resolves for an ok answer", async () => {
+    const fetchMock = stubApi({
+      "POST /api/sign-in/verify": (req) => (req.body as { code: string }).code === "483206" ? json({ status: "ok" }) : json({}, 500),
+    })
+    await expect(verifySignInCode("pat_1", "483206")).resolves.toBeUndefined()
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ pendingAuthenticationToken: "pat_1", code: "483206" })
+  })
+
+  it("verifySignInCode rejects with ApiError carrying invalid_code for a refused code", async () => {
+    stubApi({ "POST /api/sign-in/verify": () => json({ error: "invalid_code", requestId: "req-3" }, 400) })
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const error = await verifySignInCode("pat_1", "000000").catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect((error as ApiError).serverMessage).toBe("invalid_code")
+  })
+
+  it("resendSignInCode sends no body (the wos-pending cookie names the user) and resolves for a sent answer", async () => {
+    const fetchMock = stubApi({ "POST /api/sign-in/resend": () => json({ status: "sent" }) })
+    await expect(resendSignInCode()).resolves.toBeUndefined()
+    expect(fetchMock.mock.calls[0][1]?.body).toBeUndefined()
+  })
+
+  it("resendSignInCode rejects with ApiError status 429 when WorkOS rate-limits the resend", async () => {
+    stubApi({ "POST /api/sign-in/resend": () => json({ error: "rate_limited", retryAfter: 45 }, 429) })
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const error = await resendSignInCode().catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect((error as ApiError).status).toBe(429)
   })
 })
 

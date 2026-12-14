@@ -241,6 +241,34 @@ describe('POST /api/sign-in (criteria 1-9)', () => {
     expect(await res.json()).toMatchObject({ error: 'email_verification_required' })
   })
 
+  // Criterion 6, the fields the verification screen needs: the pending token and the user ID from the SDK error.
+  it('answers email_verification_required with the pending token and the user ID from the SDK error', async () => {
+    behaviour = async () => {
+      throw new AuthenticationException(
+        403,
+        {
+          code: 'email_verification_required',
+          message: 'SDK message text',
+          pending_authentication_token: 'pat_from_workos',
+          user: { id: 'wos_alice' },
+        } as never,
+        'req_verify',
+      )
+    }
+    const res = await signIn({ email: 'owner@example.test', password: 'pw' })
+    expect(res.status).toBe(403)
+    expect(await res.json()).toMatchObject({
+      error: 'email_verification_required',
+      pendingAuthenticationToken: 'pat_from_workos',
+      userId: 'wos_alice',
+    })
+    // No session is set. The wos-pending cookie is set, and carries no plain user ID.
+    const cookies = res.headers.get('set-cookie') ?? ''
+    expect(cookies).toMatch(/^wos-pending=/)
+    expect(cookies).not.toContain('wos-session=')
+    expect(cookies).not.toContain('wos_alice')
+  })
+
   // Criterion 7
   it('answers an account that must use SSO or an organisation method with 403 not_permitted', async () => {
     for (const error of ['organization_authentication_methods_required', 'sso_required']) {

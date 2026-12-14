@@ -32,3 +32,8 @@ export const Resending: Story = { args: { state: 'Resending' } }
 export const ResendingPhone: Story = { args: { state: 'Resending' }, decorators: [phoneWidth], parameters: { ...phonePreview, layout: 'fullscreen' } }
 export const NetworkOrServiceError: Story = { args: { state: 'NetworkOrServiceError' } }
 export const NetworkOrServiceErrorPhone: Story = { args: { state: 'NetworkOrServiceError' }, decorators: [phoneWidth], parameters: { ...phonePreview, layout: 'fullscreen' } }
+
+// Not in the pen yet (#74): a failed resend. Exported with a Phone variant like the pen states, but the pen-states
+// comparison leaves it out (see auth-stories.test.tsx, NOT_IN_PEN).
+export const ResendFailed: Story = { args: { state: 'ResendFailed' } }
+export const ResendFailedPhone: Story = { args: { state: 'ResendFailed' }, decorators: [phoneWidth], parameters: { ...phonePreview, layout: 'fullscreen' } }

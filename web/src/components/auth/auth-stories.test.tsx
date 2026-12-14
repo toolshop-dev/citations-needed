@@ -39,6 +39,14 @@ for (const row of pen) {
   ;(EXPECTED[rel] ??= []).push(exportName(row.state))
 }
 
+// Stories the pen does not draw (#74). They are left out of every comparison with the pen (pen-states.json and the
+// EXPECTED list above), and are checked by the same mount, phone-width and focus-ring tests as the pen states.
+const NOT_IN_PEN: Record<string, string[]> = { 'email-verification-code.stories.tsx': ['ResendFailed'] }
+const isNotInPen = (rel: string, exportKey: string) =>
+  (NOT_IN_PEN[rel] ?? []).some((name) => exportKey === name || exportKey === `${name}Phone`)
+const ALL_STORIES: Record<string, string[]> = { ...EXPECTED }
+for (const [rel, names] of Object.entries(NOT_IN_PEN)) ALL_STORIES[rel] = [...(ALL_STORIES[rel] ?? []), ...names]
+
 const modules = import.meta.glob<Record<string, unknown>>('./*.stories.tsx', { eager: true })
 const moduleFor = (rel: string) => {
   const key = Object.keys(modules).find((k) => k.endsWith(`/${rel}`))
@@ -69,14 +77,14 @@ describe('criterion 1: eight flow story files export the 48 pen states, each wit
 
   for (const [rel, names] of Object.entries(EXPECTED)) {
     it(`${rel} exports each state and its Phone variant`, () => {
-      const exported = Object.keys(moduleFor(rel)).filter((k) => k !== 'default').sort()
+      const exported = Object.keys(moduleFor(rel)).filter((k) => k !== 'default' && !isNotInPen(rel, k)).sort()
       expect(exported).toEqual(names.flatMap((n) => [n, `${n}Phone`]).sort())
     })
   }
 })
 
 describe('criterion 2: each Phone export runs at the 390 px viewport', () => {
-  for (const [rel, names] of Object.entries(EXPECTED)) {
+  for (const [rel, names] of Object.entries(ALL_STORIES)) {
     for (const name of names) {
       it(`${rel} > ${name}Phone sets phone390`, () => {
         expect(storyFor(rel, `${name}Phone`).parameters?.viewport?.defaultViewport).toBe('phone390')
@@ -86,7 +94,7 @@ describe('criterion 2: each Phone export runs at the 390 px viewport', () => {
 })
 
 describe('criterion 3: every story mounts without throwing or console errors', () => {
-  for (const [rel, names] of Object.entries(EXPECTED)) {
+  for (const [rel, names] of Object.entries(ALL_STORIES)) {
     for (const name of names.flatMap((n) => [n, `${n}Phone`])) {
       it(`${rel} > ${name}`, () => {
         const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -173,7 +181,7 @@ describe('round 1 finding 3: the submit control has a pressed (active:) style wi
 
 describe('round 1 finding 4: every enabled control uses a 2 px focus-visible ring', () => {
   const ALL: [string, string][] = []
-  for (const [rel, names] of Object.entries(EXPECTED)) for (const n of names) ALL.push([rel, n])
+  for (const [rel, names] of Object.entries(ALL_STORIES)) for (const n of names) ALL.push([rel, n])
   for (const [rel, name] of ALL) {
     it(`${rel} > ${name}`, () => {
       const Story = storyFor(rel, name)
@@ -339,7 +347,7 @@ describe('fix round 2, item 2: the phone column is 354 px and centred', () => {
   it('the page padding leaves 18 px each side at 390 px, so the column is centred', () => {
     expect(shell).toContain('px-[18px]')
   })
-  for (const [rel, names] of Object.entries(EXPECTED)) {
+  for (const [rel, names] of Object.entries(ALL_STORIES)) {
     for (const name of names) {
       it(`${rel} > ${name}Phone uses the fullscreen layout, so the body padding does not shift it`, () => {
         expect(storyFor(rel, `${name}Phone`).parameters?.layout).toBe('fullscreen')
@@ -438,5 +446,23 @@ describe('fix round 3, item 3: a filled box takes one digit', () => {
     fireEvent.change(boxes[0], { target: { value: '9' } })
     expect(boxes[0].value).toBe('9')
     expect(document.activeElement).toBe(boxes[1])
+  })
+})
+
+describe('ResendFailed (not in the pen; #74): an alert plus a retry control', () => {
+  for (const variant of ['ResendFailed', 'ResendFailedPhone']) {
+    it(`${variant} shows the alert and an enabled Resend code control`, () => {
+      renderStory(variant)
+      expect(screen.getByRole('alert').textContent).toBe('We could not send a new code. Try again.')
+      const resend = screen.getByRole('button', { name: 'Resend code' }) as HTMLButtonElement
+      expect(resend.disabled).toBe(false)
+    })
+  }
+
+  it('ResendFailed keeps the six code boxes, empty, with Verify disabled until all six are typed', () => {
+    renderStory('ResendFailed')
+    const boxes = within(screen.getByRole('group', { name: 'Verification code' })).getAllByRole('textbox') as HTMLInputElement[]
+    expect(boxes.map((b) => b.value)).toEqual(['', '', '', '', '', ''])
+    expect((screen.getByRole('button', { name: /^Verify/ }) as HTMLButtonElement).disabled).toBe(true)
   })
 })

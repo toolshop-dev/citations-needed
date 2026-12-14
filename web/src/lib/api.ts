@@ -308,6 +308,44 @@ export async function signOut(): Promise<void> {
   if (!res.ok && res.type !== "opaqueredirect") throw new ApiError(res.status)
 }
 
+// The headless password sign-in (POST /api/sign-in). A 200 is signed in. A 403 email_verification_required is
+// WorkOS asking for the email code: the answer carries the pending token and user ID the code step needs. Any other
+// answer throws ApiError. This does not go through request(), which logs the body of a failure: the verification
+// answer carries the token, and the request body carries the password, so neither is logged here.
+export type SignInResult =
+  | { status: "ok" }
+  | { status: "verification"; pendingAuthenticationToken: string; userId: string }
+
+export async function signInWithPassword(email: string, password: string): Promise<SignInResult> {
+  const res = await fetch("/api/sign-in", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  })
+  if (res.ok) return { status: "ok" }
+  const text = await res.text().catch(() => "")
+  const detail = failureDetail(text, res.headers.get("X-Request-Id"))
+  if (res.status === 403 && detail.serverMessage === "email_verification_required") {
+    const body = JSON.parse(text) as { pendingAuthenticationToken?: unknown; userId?: unknown }
+    if (typeof body.pendingAuthenticationToken === "string" && typeof body.userId === "string") {
+      return { status: "verification", pendingAuthenticationToken: body.pendingAuthenticationToken, userId: body.userId }
+    }
+  }
+  throw new ApiError(res.status, detail)
+}
+
+// The second step: POST /api/sign-in/verify with the pending token and the six digits. Resolves when WorkOS accepts
+// the code and the session cookie is set. A refused code rejects with ApiError whose serverMessage is invalid_code.
+export async function verifySignInCode(pendingAuthenticationToken: string, code: string): Promise<void> {
+  await call<{ status: "ok" }>("POST", "/api/sign-in/verify", { body: { pendingAuthenticationToken, code } })
+}
+
+// POST /api/sign-in/resend with no body: the server knows the user from the wos-pending cookie that the 403 set, and the
+// browser sends that cookie on this same-origin request. A WorkOS rate limit rejects with ApiError status 429.
+export async function resendSignInCode(): Promise<void> {
+  await call<{ status: "sent" }>("POST", "/api/sign-in/resend")
+}
+
 // Asks the server to email a reset link. The server answers 200 for any well-formed email, existing or not, so a
 // resolved call says nothing about the account. 429 (rate_limited) and 503 (unavailable) are thrown as ApiError.
 export const requestPasswordReset = (email: string) => call<{ status: string }>("POST", "/api/password-reset", { body: { email } })
