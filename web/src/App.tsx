@@ -49,9 +49,10 @@ export function App() {
     })
   }, [status])
 
-  // A successful sign-in re-checks the session. The answer is committed before any navigation, so the guard never sees
-  // the status from before the sign-in. Arguments is reached only on a signed-in answer.
-  async function handleSignedIn(): Promise<SessionStatus> {
+  // Every re-check commits its answer before any navigation, so the guard never sees a status from before it. The
+  // override always holds the latest answer, so a later re-check can replace an unavailable one. Arguments is reached
+  // only on a signed-in answer.
+  async function recheck(): Promise<SessionStatus> {
     const result = await checkSession()
     flushSync(() => setOverride(result))
     if (result === "signed-in") navigate("/arguments")
@@ -63,10 +64,10 @@ export function App() {
   if (route.name === "signed-out") return <SignedOutScreen state="AfterSignOut" />
   if (route.name === "session-expired") return <SignedOutScreen state="SessionExpired" />
   if (route.name === "account-unavailable") return <AccountNotAvailableScreen state="AccountNotPermitted" />
-  if (route.name === "service-unavailable") return <ServiceUnavailableScreen state="SignInServiceUnreachable" onRetry={session.retry} />
+  if (route.name === "service-unavailable") return <ServiceUnavailableScreen state="SignInServiceUnreachable" onRetry={recheck} />
   // The sign-in page also has no app header: the user has no session yet. A successful sign-in re-checks the session, so
   // the guard sees the new session before the page moves to Arguments.
-  if (route.name === "login") return <SignInPage onSignedIn={handleSignedIn} />
+  if (route.name === "login") return <SignInPage onSignedIn={recheck} />
   // A protected route renders nothing until the check settles, and nothing while the guard is about to move the user.
   if (status === "loading" || guardTarget(route, status) !== null) return null
 

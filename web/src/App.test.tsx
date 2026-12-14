@@ -443,4 +443,20 @@ describe("issue 75: a successful sign-in lands on Arguments", () => {
     expect(window.location.hash).toBe("#/login")
     expect(checks).toBeGreaterThanOrEqual(2)
   })
+  it("when the re-check after a 200 sign-in answers 503, Try again re-checks and can recover", async () => {
+    const answers = [401, 503, 200]
+    renderAt("#/login", {
+      ...baseRoutes,
+      ...SIGN_IN_OK,
+      "GET /api/session": () => new Response("", { status: answers.shift() ?? 200 }),
+    })
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy()
+    fillAndSubmit()
+    expect(await screen.findByRole("heading", { name: "Service unavailable" })).toBeTruthy()
+    expect(window.location.hash).toBe("#/service-unavailable")
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }))
+    expect(await screen.findByRole("heading", { name: "Arguments" })).toBeTruthy()
+    expect(window.location.hash).toBe("#/arguments")
+  })
 })
