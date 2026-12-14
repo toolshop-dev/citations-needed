@@ -376,14 +376,14 @@ function resource(result, name) {
   return result[name]
 }
 
-test('main checkout: app and portless link to app.citations-needed, storybook to storybook.citations-needed, all on 1355', { skip: skipNoTilt }, () => {
+test('main checkout: app and portless link to app.citations-needed, storybook to storybook.citations-needed, all https, no port', { skip: skipNoTilt }, () => {
   const r = tiltResult()
-  assert.deepEqual(resource(r, 'app').links, ['http://app.citations-needed.localhost:1355'])
-  assert.deepEqual(resource(r, 'portless').links, ['http://app.citations-needed.localhost:1355'])
-  assert.deepEqual(resource(r, 'storybook').links, ['http://storybook.citations-needed.localhost:1355'])
+  assert.deepEqual(resource(r, 'app').links, ['https://app.citations-needed.localhost'])
+  assert.deepEqual(resource(r, 'portless').links, ['https://app.citations-needed.localhost'])
+  assert.deepEqual(resource(r, 'storybook').links, ['https://storybook.citations-needed.localhost'])
   assert.match(resource(r, 'portless').cmd, /scripts\/portless-alias\.sh app\.citations-needed$/)
   assert.match(resource(r, 'storybook').cmd, /scripts\/storybook\.sh storybook\.citations-needed$/)
-  for (const [name, m] of Object.entries(r)) for (const link of m.links) assert.match(link, /:1355$/, `${name} must link on port 1355`)
+  for (const [name, m] of Object.entries(r)) for (const link of m.links) assert.match(link, /^https:\/\/[^:\/]+$/, `${name} must link over https with no port`)
 })
 
 test('main checkout: storybook is auto-started, not auto_init=False', { skip: skipNoTilt }, () => {
@@ -393,15 +393,15 @@ test('main checkout: storybook is auto-started, not auto_init=False', { skip: sk
 
 test('worker wP: app and portless link to wP.app.citations-needed, and the app callback is its own', { skip: skipNoTilt }, () => {
   const r = tiltResult({ worktree: true, worker: 'wP' })
-  assert.deepEqual(resource(r, 'app').links, ['http://wP.app.citations-needed.localhost:1355'])
-  assert.deepEqual(resource(r, 'portless').links, ['http://wP.app.citations-needed.localhost:1355'])
-  assert.match(resource(r, 'app').serviceYAML, /APP_ORIGIN: http:\/\/wP\.app\.citations-needed\.localhost:1355$/m)
+  assert.deepEqual(resource(r, 'app').links, ['https://wP.app.citations-needed.localhost'])
+  assert.deepEqual(resource(r, 'portless').links, ['https://wP.app.citations-needed.localhost'])
+  assert.match(resource(r, 'app').serviceYAML, /APP_ORIGIN: https:\/\/wP\.app\.citations-needed\.localhost$/m)
   assert.match(resource(r, 'portless').cmd, /scripts\/portless-alias\.sh wP\.app\.citations-needed$/)
 })
 
-test('worker wP: storybook links to wP.storybook.citations-needed on 1355', { skip: skipNoTilt }, () => {
+test('worker wP: storybook links to wP.storybook.citations-needed over https, no port', { skip: skipNoTilt }, () => {
   const r = tiltResult({ worktree: true, worker: 'wP' })
-  assert.deepEqual(resource(r, 'storybook').links, ['http://wP.storybook.citations-needed.localhost:1355'])
+  assert.deepEqual(resource(r, 'storybook').links, ['https://wP.storybook.citations-needed.localhost'])
   assert.match(resource(r, 'storybook').cmd, /scripts\/storybook\.sh wP\.storybook\.citations-needed$/)
 })
 

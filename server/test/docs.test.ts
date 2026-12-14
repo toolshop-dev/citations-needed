@@ -131,8 +131,8 @@ describe('README', () => {
   it('Authentication says the sign-in callback URIs are removed from WorkOS, including the wildcard and the main checkout callback', () => {
     const body = sections.get('Authentication') ?? ''
     expect(body).toMatch(/sign-in callback URIs are removed from WorkOS/)
-    expect(body).toContain('http://*.app.citations-needed.localhost:1355/callback')
-    expect(body).toContain('http://app.citations-needed.localhost:1355/callback')
+    expect(body).toContain('https://*.app.citations-needed.localhost/callback')
+    expect(body).toContain('https://app.citations-needed.localhost/callback')
   })
 
   it('no README section still describes basic auth or the AUTH_* variables', () => {
@@ -183,14 +183,16 @@ describe('README', () => {
 
   it('Running with Tilt gives the wP.app. and wP.storybook. URL pattern for a worker and app. and storybook. for the main checkout, and says sign-in needs no WorkOS callback', () => {
     const body = sections.get('Running with Tilt') ?? ''
+    // Each name must be a whole table cell, so a URL with a port after its name does not count as a match.
     for (const url of [
-      'http://app.citations-needed.localhost:1355',
-      'http://storybook.citations-needed.localhost:1355',
-      'http://wP.app.citations-needed.localhost:1355',
-      'http://wP.storybook.citations-needed.localhost:1355',
+      'https://app.citations-needed.localhost',
+      'https://storybook.citations-needed.localhost',
+      'https://wP.app.citations-needed.localhost',
+      'https://wP.storybook.citations-needed.localhost',
     ]) {
-      expect(body, url).toContain(url)
+      expect(body, url).toMatch(new RegExp(`\\| ${url.replace(/[.]/g, '\\.')} \\|`))
     }
+    expect(body).not.toMatch(/https?:\/\/[A-Za-z0-9.*<>-]*citations-needed\.localhost:\d+/)
     expect(body).toMatch(/no WorkOS redirect or callback/)
     expect(body).toMatch(/PORTLESS_ORIGIN/)
   })

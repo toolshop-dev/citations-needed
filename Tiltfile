@@ -47,9 +47,10 @@ for ch in password.elems():
 # The Portless names for this checkout. A worker's worktree uses its worker ID (HERDR_WORKSPACE_ID) as the first
 # label, so each worker gets its own names. The worker goes first so the WorkOS wildcard can be the furthest subdomain:
 #   main:   app.citations-needed and storybook.citations-needed
-#   worker: <worker>.app.citations-needed and <worker>.storybook.citations-needed (both on port 1355)
+#   worker: <worker>.app.citations-needed and <worker>.storybook.citations-needed
+# The names are served over https on the portless system service's port 443, so the URLs have no port.
 PORTLESS_BASE = 'citations-needed'
-PORTLESS_PORT = '1355'
+PORTLESS_PORT = '443'
 # A worker ID becomes part of a Portless name and of a shell command (Tilt runs serve_cmd through sh -c), so it
 # must start with a lowercase w, then uppercase letters or digits. Every live herdr ID has this form (w0, w1, wW,
 # wX, ...). Lowercase after the w is refused because Portless lowercases names, so 'wp' and 'wP' would collide.
@@ -71,8 +72,8 @@ elif worker:
     name_prefix = worker + '.'
 else:
     name_prefix = None
-# The main checkout's origin is the app. name on port 1355.
-MAIN_ORIGIN = 'http://app.citations-needed.localhost:1355'
+# The main checkout's origin is the app. name over https, with no port.
+MAIN_ORIGIN = 'https://app.citations-needed.localhost'
 app_name = (name_prefix + 'app.' + PORTLESS_BASE) if name_prefix != None else None
 storybook_name = (name_prefix + 'storybook.' + PORTLESS_BASE) if name_prefix != None else None
 # Every checkout's app takes its own origin through compose.yaml's APP_ORIGIN override, so .env's value is not used
@@ -80,18 +81,20 @@ storybook_name = (name_prefix + 'storybook.' + PORTLESS_BASE) if name_prefix != 
 if git_dir == git_common_dir:
     origin = MAIN_ORIGIN
 elif app_name:
-    origin = 'http://%s.localhost:%s' % (app_name, PORTLESS_PORT)
+    origin = 'https://%s.localhost' % app_name
 else:
     origin = ''
 os.putenv('PORTLESS_ORIGIN', origin)
+# The scripts read the proxy port from the environment, so Tilt sets it. Under Tilt, a stray PORTLESS_PORT in the shell cannot override it, because os.putenv applies only to the scripts Tilt starts.
+os.putenv('PORTLESS_PORT', PORTLESS_PORT)
 
 docker_compose('compose.yaml')
 
 dc_resource('db', labels=['data'])
 dc_resource('migrate', resource_deps=['db'], labels=['data'])
 if app_name:
-    app_url = 'http://%s.localhost:%s' % (app_name, PORTLESS_PORT)
-    storybook_url = 'http://%s.localhost:%s' % (storybook_name, PORTLESS_PORT)
+    app_url = 'https://%s.localhost' % app_name
+    storybook_url = 'https://%s.localhost' % storybook_name
     dc_resource('app', resource_deps=['migrate'], links=[app_url], labels=['app'])
     local_resource('portless', 'scripts/portless-alias.sh ' + app_name, resource_deps=['app'], links=[app_url], labels=['app'])
     # storybook.sh picks the first free port from 6006 and registers storybook_name at that port, so a restart

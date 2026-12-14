@@ -6,8 +6,8 @@
 # same port at the same moment leaves no alias rather than one that serves the other checkout's Storybook.
 # With no name, Storybook still runs on the free port, but no Portless alias is registered.
 # STORYBOOK_START_PORT changes the first port tried (the tests use it). STORYBOOK_READY_TIMEOUT (default 120) is how
-# many seconds Storybook has to start listening. Portless uses the proxy on 1355; this script does not start the proxy
-# (see scripts/portless-alias.sh).
+# many seconds Storybook has to start listening. Portless uses the system service's proxy on port 443; this script does not
+# start the proxy (see scripts/portless-alias.sh).
 # Storybook runs with --exact-port, so it never moves to a port other than the one the alias names.
 set -eu
 # Without nc every port would look free, so stop before any alias or npm call.
@@ -15,7 +15,7 @@ if ! command -v nc >/dev/null 2>&1; then
   echo "storybook.sh needs nc to find a free port, and nc is not on PATH" >&2
   exit 1
 fi
-export PORTLESS_PORT=${PORTLESS_PORT:-1355}
+export PORTLESS_PORT=${PORTLESS_PORT:-443}
 cd "$(dirname "$0")/.."
 start=${STORYBOOK_START_PORT:-6006}
 port=$start
