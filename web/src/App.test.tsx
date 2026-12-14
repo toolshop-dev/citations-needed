@@ -132,6 +132,25 @@ describe("AC16: header at desktop and phone widths", () => {
   })
 })
 
+describe("sign-in page at /login", () => {
+  afterEach(() => {
+    window.history.replaceState(null, "", "/")
+  })
+
+  it("the pathname /login renders the sign-in form with no app header, whatever the hash", async () => {
+    window.history.replaceState(null, "", "/login")
+    stubApi(baseRoutes)
+    render(
+      <TooltipProvider>
+        <App />
+      </TooltipProvider>,
+    )
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy()
+    expect(screen.getByLabelText("Email")).toBeTruthy()
+    expect(screen.queryByRole("link", { name: "Arguments" })).toBeNull()
+  })
+})
+
 describe("malformed hashes", () => {
   it("renders the not-found screen, not a throw, for a bad percent escape", async () => {
     renderAt("#/arguments/%E0%A4%A")
@@ -346,11 +365,33 @@ describe("issue 75: the session after sign-out or expiry", () => {
 })
 
 describe("criterion H: the login page has no app header", () => {
+  afterEach(() => {
+    window.history.replaceState(null, "", "/")
+  })
+
   it("#/login renders the sign-in form and no app navigation", async () => {
     renderAt("#/login", { ...baseRoutes, ...SESSION_OUT })
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy()
     expect(screen.queryByRole("link", { name: "Arguments" })).toBeNull()
     expect(screen.queryByRole("navigation")).toBeNull()
+  })
+
+  it("a bare /login (the server's shell, no hash) renders the sign-in form", async () => {
+    window.history.replaceState(null, "", "/login")
+    stubApi(baseRoutes)
+    render(
+      <TooltipProvider>
+        <App />
+      </TooltipProvider>,
+    )
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy()
+  })
+
+  it("/login with a hash after sign-in renders the app at the same path", async () => {
+    window.history.replaceState(null, "", "/login")
+    renderAt("#/settings")
+    expect(await screen.findByRole("navigation")).toBeTruthy()
+    expect(screen.queryByRole("heading", { name: "Sign in" })).toBeNull()
   })
 })
 

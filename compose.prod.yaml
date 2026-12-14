@@ -8,8 +8,8 @@ services:
   app:
     restart: unless-stopped
     environment:
-      # Always the public HTTPS callback, so the session cookie is Secure. .env's WORKOS_REDIRECT_URI and a PORTLESS_CALLBACK in the shell are not used here.
-      WORKOS_REDIRECT_URI: https://${SITE_ADDRESS:?set SITE_ADDRESS in .env}/callback
+      # Always the public HTTPS origin, so the session cookie is Secure. .env's APP_ORIGIN and a PORTLESS_ORIGIN in the shell are not used here.
+      APP_ORIGIN: https://${SITE_ADDRESS:?set SITE_ADDRESS in .env}
 
   caddy:
     image: caddy:2-alpine

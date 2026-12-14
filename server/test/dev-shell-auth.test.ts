@@ -145,7 +145,7 @@ describe('dev shell session gate', () => {
     const { PUBLIC_PAGE_PATHS } = await import('../../web/vite.config.ts')
     const { RESET_PAGE_PATHS } = await import('../src/app.ts')
     expect([...PUBLIC_PAGE_PATHS]).toEqual(expect.arrayContaining([...RESET_PAGE_PATHS]))
-    expect([...PUBLIC_PAGE_PATHS]).toEqual(expect.arrayContaining(['/login', '/callback', '/logout']))
+    expect([...PUBLIC_PAGE_PATHS]).toEqual(expect.arrayContaining(['/login', '/logout']))
     expect(PUBLIC_PAGE_PATHS.filter((p) => (RESET_PAGE_PATHS as readonly string[]).includes(p)).sort()).toEqual([...RESET_PAGE_PATHS].sort())
   })
 })

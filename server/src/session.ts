@@ -1,6 +1,6 @@
-// The WorkOS AuthKit session: the sign-in URL, the code exchange, and the check of a sealed session
-// cookie. Only this file and auth.ts know the SDK's shape. The SDK is passed in as userManagement,
-// so tests can supply a fake without a network call.
+// The WorkOS session: the headless password sign-in, the check of a sealed session cookie, and the logout
+// URL. Only this file and auth.ts know the SDK's shape. The SDK is passed in as userManagement, so tests
+// can supply a fake without a network call.
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import type { WorkOS } from '@workos-inc/node'
 
@@ -10,8 +10,6 @@ export const PENDING_COOKIE = 'wos-pending'
 
 export type UserManagement = Pick<
   WorkOS['userManagement'],
-  | 'getAuthorizationUrl'
-  | 'authenticateWithCode'
   | 'authenticateWithPassword'
   | 'authenticateWithEmailVerification'
   | 'sendVerificationEmail'
@@ -29,8 +27,6 @@ export type SessionCheck = {
 }
 
 export type SessionService = {
-  loginUrl(): string
-  completeLogin(code: string): Promise<{ user: SessionUser; sealedSession: string }>
   // The headless password sign-in. Throws the SDK's error on refusal; sign-in.ts maps it.
   signIn(email: string, password: string): Promise<{ user: SessionUser; sealedSession: string }>
   // The second step of a sign-in that WorkOS holds for email verification. Throws the SDK's error on refusal.
@@ -55,13 +51,11 @@ export type SessionService = {
 type Options = {
   userManagement: UserManagement
   clientId: string
-  redirectUri: string
   cookiePassword: string
 }
 
-export function createSessionService({ userManagement, clientId, redirectUri, cookiePassword }: Options): SessionService {
-  // Sign-up is not offered here: the authorization URL has no sign-up screen hint, and the
-  // WorkOS environment has public sign-up turned off. Accounts are created by the owner.
+export function createSessionService({ userManagement, clientId, cookiePassword }: Options): SessionService {
+  // Sign-up is not offered here: the WorkOS environment has public sign-up turned off. Accounts are created by the owner.
   const toUser = (user: { id: string }): SessionUser => ({ workosUserId: user.id })
   // The MAC key is derived from the cookie password, so a value cannot be made without it.
   const pendingKey = createHmac('sha256', cookiePassword).update('wos-pending-user').digest()
@@ -82,20 +76,6 @@ export function createSessionService({ userManagement, clientId, redirectUri, co
       const expected = Buffer.from(pendingMac(payload))
       if (mac.length !== expected.length || !timingSafeEqual(mac, expected)) return undefined
       return Buffer.from(payload, 'base64url').toString('utf8') || undefined
-    },
-
-    loginUrl() {
-      return userManagement.getAuthorizationUrl({ provider: 'authkit', redirectUri, clientId })
-    },
-
-    async completeLogin(code) {
-      const result = await userManagement.authenticateWithCode({
-        clientId,
-        code,
-        session: { sealSession: true, cookiePassword },
-      })
-      if (!result.sealedSession) throw new Error('WorkOS returned no sealed session')
-      return { user: toUser(result.user), sealedSession: result.sealedSession }
     },
 
     async signIn(email, password) {

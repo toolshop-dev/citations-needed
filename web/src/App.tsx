@@ -81,6 +81,9 @@ function SignedInApp() {
     return result
   }
 
+  // The server serves the app shell at a bare /login (no hash), and that shows the sign-in form. Once the form has
+  // navigated into the app by a hash route, the same path renders the app.
+  if (window.location.pathname === "/login" && window.location.hash === "") return <SignInPage />
   if (route.name === "design") return <DesignSystemPage />
   // The auth screens have no app header: the user is not signed in on them.
   if (route.name === "signed-out") return <SignedOutScreen state="AfterSignOut" />

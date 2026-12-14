@@ -67,28 +67,23 @@ describe('environment variables', () => {
     expect(constant, 'Tiltfile must define REQUIRED_KEYS').toBeDefined()
     const required = [...(constant ?? '').matchAll(/'([A-Z][A-Z0-9_]*)'/g)].map((m) => m[1])
     expect([...required].sort()).toEqual(
-      ['POSTGRES_PASSWORD', 'WORKOS_API_KEY', 'WORKOS_CLIENT_ID', 'WORKOS_COOKIE_PASSWORD', 'WORKOS_REDIRECT_URI'],
+      ['APP_ORIGIN', 'POSTGRES_PASSWORD', 'WORKOS_API_KEY', 'WORKOS_CLIENT_ID', 'WORKOS_COOKIE_PASSWORD'],
     )
     const example = readFileSync(path.join(repoRoot, '.env.example'), 'utf8')
     for (const key of required) expect(example, key).toMatch(new RegExp(`^${key}=`, 'm'))
   })
 
-  it('.env.example names the portless Tilt callback, and not the old 127.0.0.1:3000 one', () => {
+  it('.env.example has APP_ORIGIN for the dev server, and names neither WORKOS_REDIRECT_URI nor PORTLESS_CALLBACK', () => {
     const example = readFileSync(path.join(repoRoot, '.env.example'), 'utf8')
-    expect(example).toContain('https://app.citations-needed.localhost/callback')
-    expect(example).not.toContain('127.0.0.1:3000/callback')
+    expect(example).toMatch(/^APP_ORIGIN=http:\/\/localhost:5173$/m)
+    expect(example).not.toMatch(/WORKOS_REDIRECT_URI|PORTLESS_CALLBACK/)
   })
 
-  it('.env.example says Tilt sets the main checkout callback itself, so the WORKOS_REDIRECT_URI value here is not used under Tilt', () => {
+  it('.env.example says sign-out returns to <APP_ORIGIN>/login, which WorkOS must have registered, and that Tilt and production set the origin', () => {
     const example = readFileSync(path.join(repoRoot, '.env.example'), 'utf8')
-    expect(example).not.toMatch(/Tilt in the main checkout uses the value in \.env/)
-    expect(example).toMatch(/Tilt sets the main checkout's callback itself/)
-    expect(example).toMatch(/not used under Tilt/)
-  })
-
-  it('.env.example says a worker callback is https://<worker>.app.citations-needed.localhost/callback, with no port', () => {
-    const example = readFileSync(path.join(repoRoot, '.env.example'), 'utf8')
-    expect(example).toContain('https://<worker>.app.citations-needed.localhost/callback')
+    expect(example).toContain('<APP_ORIGIN>/login')
+    expect(example).toMatch(/Tilt sets it per checkout \(PORTLESS_ORIGIN/)
+    expect(example).toContain('https://SITE_ADDRESS')
   })
 
   it('.env.example holds placeholders only', () => {
@@ -115,7 +110,29 @@ describe('README', () => {
     expect(body).toMatch(/WorkOS AuthKit/)
     expect(body).toMatch(/sign-up is off/i)
     expect(body).toMatch(/Creating an account by hand/)
-    expect(body).toMatch(/WORKOS_REDIRECT_URI/)
+    expect(body).toMatch(/APP_ORIGIN/)
+  })
+
+  it('no README or .env.example names WORKOS_REDIRECT_URI or PORTLESS_CALLBACK', () => {
+    for (const file of ['README.md', '.env.example']) {
+      const text = readFileSync(path.join(repoRoot, file), 'utf8')
+      expect(text, file).not.toMatch(/WORKOS_REDIRECT_URI|PORTLESS_CALLBACK/)
+    }
+  })
+
+  it('Authentication says sign-in is the password form at /login, with no WorkOS redirect or callback, and names the sign-out redirect <APP_ORIGIN>/login', () => {
+    const body = sections.get('Authentication') ?? ''
+    expect(body).toMatch(/password form at `\/login`/)
+    expect(body).toMatch(/no WorkOS redirect or callback/)
+    expect(body).toContain('`<APP_ORIGIN>/login`')
+    expect(body).toMatch(/sign-out redirect/)
+  })
+
+  it('Authentication says the sign-in callback URIs are removed from WorkOS, including the wildcard and the main checkout callback', () => {
+    const body = sections.get('Authentication') ?? ''
+    expect(body).toMatch(/sign-in callback URIs are removed from WorkOS/)
+    expect(body).toContain('https://*.app.citations-needed.localhost/callback')
+    expect(body).toContain('https://app.citations-needed.localhost/callback')
   })
 
   it('no README section still describes basic auth or the AUTH_* variables', () => {
@@ -164,7 +181,7 @@ describe('README', () => {
     }
   })
 
-  it('Running with Tilt gives the wP.app. and wP.storybook. URL pattern for a worker and app. and storybook. for the main checkout, and says a worker callback is a manual WorkOS redirect', () => {
+  it('Running with Tilt gives the wP.app. and wP.storybook. URL pattern for a worker and app. and storybook. for the main checkout, and says sign-in needs no WorkOS callback', () => {
     const body = sections.get('Running with Tilt') ?? ''
     // Each name must be a whole table cell, so a URL with a port after its name does not count as a match.
     for (const url of [
@@ -176,24 +193,8 @@ describe('README', () => {
       expect(body, url).toMatch(new RegExp(`\\| ${url.replace(/[.]/g, '\\.')} \\|`))
     }
     expect(body).not.toMatch(/https?:\/\/[A-Za-z0-9.*<>-]*citations-needed\.localhost:\d+/)
-    expect(body).toMatch(/manual/i)
-    expect(body).toMatch(/WorkOS/)
-    expect(body).toMatch(/wP\.app\.citations-needed\.localhost\/callback/)
-  })
-
-  it('Running with Tilt says Tilt sets the main checkout callback, so WORKOS_REDIRECT_URI in .env is not used there, and the main callback is registered by hand', () => {
-    const body = sections.get('Running with Tilt') ?? ''
-    expect(body).not.toMatch(/For the main checkout, set `WORKOS_REDIRECT_URI`/)
-    expect(body).toMatch(/Tilt sets the main checkout's callback/)
-    expect(body).toMatch(/`WORKOS_REDIRECT_URI` in `\.env` is not used there/)
-    expect(body).toMatch(/`https:\/\/app\.citations-needed\.localhost\/callback` must be registered in WorkOS by hand/)
-  })
-
-  it('Authentication gives the WorkOS wildcard redirect pattern for workers, and the main callback separately, all https with no port', () => {
-    const body = sections.get('Authentication') ?? ''
-    expect(body).not.toMatch(/for Tilt in the main checkout/)
-    expect(body).toContain('https://*.app.citations-needed.localhost/callback')
-    expect(body).toContain('https://app.citations-needed.localhost/callback')
+    expect(body).toMatch(/no WorkOS redirect or callback/)
+    expect(body).toMatch(/PORTLESS_ORIGIN/)
   })
 
   it('no README, .env.example, Tiltfile or scripts file has the old app.<worker> or storybook.<worker> name order', () => {
@@ -214,7 +215,7 @@ describe('README', () => {
   it('has a Deploying to Scaleway section that names every variable, the deploy, update, rollback and backup commands', () => {
     const body = sections.get('Deploying to Scaleway') ?? ''
     expect(body).not.toBe('')
-    for (const name of ['SITE_ADDRESS', 'POSTGRES_PASSWORD', 'WORKOS_CLIENT_ID', 'WORKOS_API_KEY', 'WORKOS_REDIRECT_URI', 'WORKOS_COOKIE_PASSWORD', 'BACKUP_BUCKET', 'BACKUP_REGION', 'BACKUP_RETENTION_DAYS', 'SCW_ACCESS_KEY', 'SCW_SECRET_KEY']) {
+    for (const name of ['SITE_ADDRESS', 'POSTGRES_PASSWORD', 'WORKOS_CLIENT_ID', 'WORKOS_API_KEY', 'APP_ORIGIN', 'WORKOS_COOKIE_PASSWORD', 'BACKUP_BUCKET', 'BACKUP_REGION', 'BACKUP_RETENTION_DAYS', 'SCW_ACCESS_KEY', 'SCW_SECRET_KEY']) {
       expect(body, name).toContain(name)
     }
     expect(body).toContain('docker compose -f compose.yaml -f compose.prod.yaml up -d --build')

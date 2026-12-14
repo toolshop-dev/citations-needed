@@ -26,10 +26,6 @@ const alice = { id: 'wos_alice' }
 
 function fakeUserManagement(): UserManagement {
   const fake = {
-    getAuthorizationUrl: () => 'https://auth.example.test/authorize',
-    authenticateWithCode: async () => {
-      throw new Error('not used by these tests')
-    },
     authenticateWithPassword: async () => passwordBehaviour(),
     authenticateWithEmailVerification: async (options: { code: string; pendingAuthenticationToken: string; clientId: string; session: unknown }) => {
       const call = { code: options.code, pendingAuthenticationToken: options.pendingAuthenticationToken, options }
@@ -58,7 +54,6 @@ beforeAll(async () => {
   const session = createSessionService({
     userManagement: fakeUserManagement(),
     clientId: 'client_test',
-    redirectUri: 'http://127.0.0.1/callback',
     cookiePassword: 'cookie-password-of-at-least-thirty-two-chars',
   })
   const app = createApp({

@@ -28,17 +28,14 @@ setKnownSecrets(configuredSecrets(config, openAlex))
 
 const { pool, db } = createDatabase(config.databaseUrl)
 const workos = new WorkOS(config.workos.apiKey)
-const secureCookie = /^https:/i.test(config.workos.redirectUri)
-
 const app = createApp({
   session: createSessionService({
     userManagement: workos.userManagement,
     clientId: config.workos.clientId,
-    redirectUri: config.workos.redirectUri,
     cookiePassword: config.workos.cookiePassword,
   }),
-  secureCookie,
-  appOrigin: new URL(config.workos.redirectUri).origin,
+  secureCookie: config.secureCookie,
+  appOrigin: config.appOrigin,
   webDistDir: config.webDistDir,
   ping: () => pool.query('select 1'),
   db,

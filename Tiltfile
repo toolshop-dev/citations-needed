@@ -7,7 +7,7 @@ SAFE_PASSWORD_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz01234
 
 # Keys the stack needs from .env. Optional keys (ANTHROPIC_API_KEY, PIPELINE_*, PORT, WEB_DIST_DIR) are not listed.
 # scripts/docker-stack.test.mjs and server/test/docs.test.ts keep this list in step with .env.example.
-REQUIRED_KEYS = ['POSTGRES_PASSWORD', 'WORKOS_CLIENT_ID', 'WORKOS_API_KEY', 'WORKOS_REDIRECT_URI', 'WORKOS_COOKIE_PASSWORD']
+REQUIRED_KEYS = ['POSTGRES_PASSWORD', 'WORKOS_CLIENT_ID', 'WORKOS_API_KEY', 'APP_ORIGIN', 'WORKOS_COOKIE_PASSWORD']
 
 # Reads a .env value the way Compose does: a quoted value is taken up to its closing quote, and
 # an unquoted value loses an inline comment that starts after a space (" #").
@@ -72,19 +72,19 @@ elif worker:
     name_prefix = worker + '.'
 else:
     name_prefix = None
-# The main checkout's callback is the app. name over https, with no port. It must be registered in WorkOS by hand.
-MAIN_CALLBACK = 'https://app.citations-needed.localhost/callback'
+# The main checkout's origin is the app. name over https, with no port.
+MAIN_ORIGIN = 'https://app.citations-needed.localhost'
 app_name = (name_prefix + 'app.' + PORTLESS_BASE) if name_prefix != None else None
 storybook_name = (name_prefix + 'storybook.' + PORTLESS_BASE) if name_prefix != None else None
-# Every checkout's app returns to its own callback, through compose.yaml's WORKOS_REDIRECT_URI override, so
-# .env's value is not used under Tilt. Each callback must be registered in WorkOS by hand.
+# Every checkout's app takes its own origin through compose.yaml's APP_ORIGIN override, so .env's value is not used
+# under Tilt. The origin is also where sign-out returns (<origin>/login); the sign-out redirect must be registered in WorkOS.
 if git_dir == git_common_dir:
-    callback = MAIN_CALLBACK
+    origin = MAIN_ORIGIN
 elif app_name:
-    callback = 'https://%s.localhost/callback' % app_name
+    origin = 'https://%s.localhost' % app_name
 else:
-    callback = ''
-os.putenv('PORTLESS_CALLBACK', callback)
+    origin = ''
+os.putenv('PORTLESS_ORIGIN', origin)
 # The scripts read the proxy port from the environment, so Tilt sets it. Under Tilt, a stray PORTLESS_PORT in the shell cannot override it, because os.putenv applies only to the scripts Tilt starts.
 os.putenv('PORTLESS_PORT', PORTLESS_PORT)
 

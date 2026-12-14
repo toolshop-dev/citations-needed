@@ -66,6 +66,13 @@ export function createApp({ session, secureCookie, appOrigin, webDistDir, ping, 
   // a path that is not a file falls through to the gate below.
   app.use(express.static(webDistDir, { index: false }))
 
+  // The sign-in page is the web shell at /login, so it and its static assets are served before the session gate.
+  // index: false keeps the gate in charge of `/`, which still goes to /login without a session.
+  app.get('/login', (_req, res) => {
+    res.sendFile(path.join(webDistDir, 'index.html'))
+  })
+  app.use(express.static(webDistDir, { index: false }))
+
   // The one place a request gets its owner. Without a session, an API request gets 401 and any other
   // request (the app shell included) goes to the sign-in page.
   const ownerOf = createOwnerResolver(db, session, secureCookie)

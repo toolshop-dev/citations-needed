@@ -9,6 +9,7 @@ import {
   UnauthorizedException,
 } from '@workos-inc/node'
 import { createApp } from '../src/app.ts'
+import { loadConfig } from '../src/config.ts'
 import { classifySignInError } from '../src/sign-in.ts'
 import { createSessionService, type UserManagement } from '../src/session.ts'
 import { createTestDb, type TestDb } from './support/pglite.ts'
@@ -22,10 +23,6 @@ const alice = { id: 'wos_alice' }
 
 function fakeUserManagement(): UserManagement {
   const fake = {
-    getAuthorizationUrl: () => 'https://auth.example.test/authorize',
-    authenticateWithCode: async () => {
-      throw new Error('not used by these tests')
-    },
     authenticateWithPassword: async (options: Attempt & { clientId: string; session: unknown }) => {
       calls.push({ email: options.email, password: options.password, options })
       return behaviour({ email: options.email, password: options.password })
@@ -54,7 +51,6 @@ beforeAll(async () => {
   const session = createSessionService({
     userManagement: fakeUserManagement(),
     clientId: 'client_test',
-    redirectUri: 'http://127.0.0.1/callback',
     cookiePassword: 'cookie-password-of-at-least-thirty-two-chars',
   })
   const app = createApp({
@@ -108,6 +104,50 @@ function captureLogs() {
     },
   }
 }
+
+describe('the session cookie Secure flag comes from APP_ORIGIN', () => {
+  const env = (appOrigin: string) => ({
+    DATABASE_URL: 'postgres://app:not-a-real-password@localhost:5432/app',
+    WORKOS_CLIENT_ID: 'client_test',
+    WORKOS_API_KEY: 'sk_placeholder_key',
+    WORKOS_COOKIE_PASSWORD: 'cookie-password-of-at-least-thirty-two-chars',
+    APP_ORIGIN: appOrigin,
+  })
+
+  async function signInVia(appOrigin: string) {
+    const config = loadConfig(env(appOrigin))
+    const session = createSessionService({
+      userManagement: fakeUserManagement(),
+      clientId: config.workos.clientId,
+      cookiePassword: config.workos.cookiePassword,
+    })
+    const app = createApp({ session, secureCookie: config.secureCookie, appOrigin: config.appOrigin, webDistDir: '/nonexistent-web-dist', ping: async () => {}, db: ctx.db })
+    const local = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s))
+    })
+    try {
+      const { port } = local.address() as { port: number }
+      return await fetch(`http://127.0.0.1:${port}/api/sign-in`, {
+        method: 'POST',
+        redirect: 'manual',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'owner@example.test', password: 'pw' }),
+      })
+    } finally {
+      await new Promise<void>((resolve) => local.close(() => resolve()))
+    }
+  }
+
+  it('https APP_ORIGIN: the session cookie carries Secure', async () => {
+    const res = await signInVia('https://app.example.test')
+    expect(res.headers.get('set-cookie')).toMatch(/;\s*Secure/)
+  })
+
+  it('http APP_ORIGIN: the session cookie has no Secure flag', async () => {
+    const res = await signInVia('http://localhost:5173')
+    expect(res.headers.get('set-cookie')).not.toMatch(/Secure/)
+  })
+})
 
 describe('POST /api/sign-in (criteria 1-9)', () => {
   // Criterion 1

@@ -5,11 +5,6 @@ export const sessionCookie = (user: { name: string }) => `wos-session=${user.nam
 
 export function fakeSession(): SessionService {
   return {
-    loginUrl: () => 'https://auth.example.test/authorize?provider=authkit&client_id=client_test',
-    completeLogin: async (code) => {
-      if (code !== 'good-code') throw new Error('bad code')
-      return { user: { workosUserId: 'wos_alice' }, sealedSession: 'alice' }
-    },
     signIn: async (email, password) => {
       if (password !== 'good-password') throw new Error('bad password')
       return { user: { workosUserId: 'wos_alice' }, sealedSession: 'alice' }

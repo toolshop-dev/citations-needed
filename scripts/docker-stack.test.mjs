@@ -81,7 +81,7 @@ test('migrate and app read secrets from .env, and compose.yaml has no literal pa
   // Compose folds env_file into "environment" in its JSON output, so check that a value that
   // exists only in .env (the placeholder copy used here) reaches both services.
   for (const name of ['migrate', 'app']) {
-    assert.equal(service(cfg, name).environment?.WORKOS_REDIRECT_URI, 'http://localhost:5173/callback', `${name} must read .env`)
+    assert.equal(service(cfg, name).environment?.APP_ORIGIN, 'http://localhost:5173', `${name} must read .env`)
   }
   const text = read('compose.yaml')
   assert.doesNotMatch(text, /^\s*POSTGRES_PASSWORD:\s*(?!\$\{)\S/m, 'POSTGRES_PASSWORD must not have a literal value')
@@ -97,6 +97,18 @@ test('the image starts the server only; migrations run in the migrate service', 
 test('the image never copies .env, and .dockerignore excludes it (guard)', () => {
   assert.doesNotMatch(read('Dockerfile'), /^COPY .*\.env\b/m)
   assert.match(read('.dockerignore'), /^\.env$/m)
+})
+
+test('compose.yaml gives the app APP_ORIGIN from PORTLESS_ORIGIN, falling back to .env, and compose.prod.yaml uses https SITE_ADDRESS', () => {
+  assert.match(read('compose.yaml'), /^\s*APP_ORIGIN: \$\{PORTLESS_ORIGIN:-\$\{APP_ORIGIN\}\}$/m)
+  assert.match(read('compose.prod.yaml'), /^\s*APP_ORIGIN: https:\/\/\$\{SITE_ADDRESS:\?set SITE_ADDRESS in \.env\}$/m)
+  assert.doesNotMatch(read('compose.yaml') + read('compose.prod.yaml'), /WORKOS_REDIRECT_URI|PORTLESS_CALLBACK/)
+})
+
+test('the Tiltfile REQUIRED_KEYS are exactly the five keys the stack needs', () => {
+  const constant = /^REQUIRED_KEYS = \[([^\]]*)\]/m.exec(read('Tiltfile'))?.[1] ?? ''
+  const keys = [...constant.matchAll(/'([A-Z][A-Z0-9_]*)'/g)].map((m) => m[1])
+  assert.deepEqual([...keys].sort(), ['APP_ORIGIN', 'POSTGRES_PASSWORD', 'WORKOS_API_KEY', 'WORKOS_CLIENT_ID', 'WORKOS_COOKIE_PASSWORD'])
 })
 
 test('Tiltfile runs compose.yaml and orders db, migrate, app', () => {
@@ -206,9 +218,9 @@ function tiltfileRunEnv(envText) {
   }
 }
 
-const REQUIRED_KEYS = ['POSTGRES_PASSWORD', 'WORKOS_CLIENT_ID', 'WORKOS_API_KEY', 'WORKOS_REDIRECT_URI', 'WORKOS_COOKIE_PASSWORD']
+const REQUIRED_KEYS = ['POSTGRES_PASSWORD', 'WORKOS_CLIENT_ID', 'WORKOS_API_KEY', 'APP_ORIGIN', 'WORKOS_COOKIE_PASSWORD']
 const envWith = (overrides) => {
-  const values = { POSTGRES_PASSWORD: 'Safe-pass_1', WORKOS_CLIENT_ID: 'user-one', WORKOS_API_KEY: 'change-me', WORKOS_REDIRECT_URI: 'user-two', WORKOS_COOKIE_PASSWORD: 'change-me', ...overrides }
+  const values = { POSTGRES_PASSWORD: 'Safe-pass_1', WORKOS_CLIENT_ID: 'user-one', WORKOS_API_KEY: 'change-me', APP_ORIGIN: 'http://localhost:5173', WORKOS_COOKIE_PASSWORD: 'change-me', ...overrides }
   return REQUIRED_KEYS.map((key) => (values[key] === undefined ? '' : `${key}=${values[key]}`)).filter(Boolean).join('\n') + '\n'
 }
 
@@ -383,7 +395,7 @@ test('worker wP: app and portless link to wP.app.citations-needed, and the app c
   const r = tiltResult({ worktree: true, worker: 'wP' })
   assert.deepEqual(resource(r, 'app').links, ['https://wP.app.citations-needed.localhost'])
   assert.deepEqual(resource(r, 'portless').links, ['https://wP.app.citations-needed.localhost'])
-  assert.match(resource(r, 'app').serviceYAML, /WORKOS_REDIRECT_URI: https:\/\/wP\.app\.citations-needed\.localhost\/callback$/m)
+  assert.match(resource(r, 'app').serviceYAML, /APP_ORIGIN: https:\/\/wP\.app\.citations-needed\.localhost$/m)
   assert.match(resource(r, 'portless').cmd, /scripts\/portless-alias\.sh wP\.app\.citations-needed$/)
 })
 
@@ -399,24 +411,6 @@ test('a worktree with no HERDR_WORKSPACE_ID keeps the error portless resource an
   assert.deepEqual(resource(r, 'portless').links, [])
   assert.deepEqual(resource(r, 'app').links, [])
   assert.deepEqual(resource(r, 'storybook').links, [])
-})
-
-const OLD_CALLBACK = 'https://citations-needed.localhost/callback'
-const NEW_CALLBACK = 'https://app.citations-needed.localhost/callback'
-const warningText = /WORKOS_REDIRECT_URI in \.env must be https:\/\/app\.citations-needed\.localhost\/callback/
-
-test('main checkout warns when .env still has the old callback name, and the load still succeeds', { skip: skipNoTilt }, () => {
-  const run = tiltRun({ envText: envWith({ WORKOS_REDIRECT_URI: OLD_CALLBACK }), verbose: true })
-  assert.equal(run.status, 0, run.output)
-  assert.match(run.output, warningText)
-  assert.match(run.output, /registered in WorkOS/)
-  assert.equal(run.stderr.includes(OLD_CALLBACK), false, 'the warning must not print the value from .env')
-})
-
-test('main checkout gives no callback warning when .env already has the new name', { skip: skipNoTilt }, () => {
-  const run = tiltRun({ envText: envWith({ WORKOS_REDIRECT_URI: NEW_CALLBACK }), verbose: true })
-  assert.equal(run.status, 0, run.output)
-  assert.doesNotMatch(run.output, warningText)
 })
 
 test('a worker ID that is not a lowercase w then uppercase letters or digits fails the load and names HERDR_WORKSPACE_ID', { skip: skipNoTilt }, () => {
@@ -512,15 +506,15 @@ test('backup waits for a healthy db, takes the same DATABASE_URL as migrate, run
   }
 })
 
-test('production app gets the public https callback from SITE_ADDRESS, so the session cookie is Secure', { skip: skipNoDocker }, () => {
+test('production app gets APP_ORIGIN from SITE_ADDRESS over https, so the session cookie is Secure', { skip: skipNoDocker }, () => {
   const env = service(prodConfig(), 'app').environment ?? {}
-  assert.equal(env.WORKOS_REDIRECT_URI, 'https://example.com/callback')
+  assert.equal(env.APP_ORIGIN, 'https://example.com')
 })
 
-test('production ignores an http WORKOS_REDIRECT_URI in .env and a PORTLESS_CALLBACK in the shell', { skip: skipNoDocker }, () => {
-  const envText = read('.env.example').replace(/^WORKOS_REDIRECT_URI=.*$/m, 'WORKOS_REDIRECT_URI=http://citations-needed.localhost/callback')
-  const cfg = prodConfig({ envText, shellEnv: { PORTLESS_CALLBACK: 'http://citations-needed.localhost/callback' } })
-  assert.equal(service(cfg, 'app').environment?.WORKOS_REDIRECT_URI, 'https://example.com/callback')
+test('production ignores an http APP_ORIGIN in .env and a PORTLESS_ORIGIN in the shell', { skip: skipNoDocker }, () => {
+  const envText = read('.env.example').replace(/^APP_ORIGIN=.*$/m, 'APP_ORIGIN=http://citations-needed.localhost')
+  const cfg = prodConfig({ envText, shellEnv: { PORTLESS_ORIGIN: 'http://citations-needed.localhost' } })
+  assert.equal(service(cfg, 'app').environment?.APP_ORIGIN, 'https://example.com')
 })
 
 test('backup gets POSTGRES_DB=citations_needed, so the live-name guard in restore.sh does not rely on its default', { skip: skipNoDocker }, () => {

@@ -6,7 +6,7 @@ const complete = {
   DATABASE_URL: 'postgres://app:not-a-real-password@localhost:5432/app',
   WORKOS_CLIENT_ID: 'client_placeholder',
   WORKOS_API_KEY: 'sk_placeholder_key',
-  WORKOS_REDIRECT_URI: 'http://localhost:5173/callback',
+  APP_ORIGIN: 'http://localhost:5173',
   WORKOS_COOKIE_PASSWORD: COOKIE,
 }
 
@@ -45,10 +45,36 @@ describe('loadConfig', () => {
     expect(message).not.toContain('sk_placeholder_key')
   })
 
-  it('no longer needs the basic-auth variables', () => {
+  it('starts with only the keys it reads: no WORKOS_REDIRECT_URI is needed or read', () => {
     const config = loadConfig({ ...complete })
     expect(config.workos.clientId).toBe('client_placeholder')
-    expect(config.workos.redirectUri).toBe('http://localhost:5173/callback')
+    expect(config.appOrigin).toBe('http://localhost:5173')
+  })
+
+  it('ignores a WORKOS_REDIRECT_URI left in the environment', () => {
+    const config = loadConfig({ ...complete, WORKOS_REDIRECT_URI: 'http://elsewhere.test/callback' })
+    expect(JSON.stringify(config)).not.toContain('elsewhere.test')
+  })
+
+  it('reads the Secure cookie flag from APP_ORIGIN: https gives Secure, http does not', () => {
+    expect(loadConfig({ ...complete, APP_ORIGIN: 'https://app.example.test' }).secureCookie).toBe(true)
+    expect(loadConfig({ ...complete, APP_ORIGIN: 'HTTPS://app.example.test' }).secureCookie).toBe(true)
+    expect(loadConfig(complete).secureCookie).toBe(false)
+  })
+
+  it('keeps only the origin of APP_ORIGIN, so a trailing slash or path is dropped', () => {
+    expect(loadConfig({ ...complete, APP_ORIGIN: 'https://app.example.test/' }).appOrigin).toBe('https://app.example.test')
+  })
+
+  it.each(['localhost:5173', 'javascript:alert(1)', 'mailto:a@b.c'])('refuses APP_ORIGIN %s, which is not an http or https origin, and names APP_ORIGIN without its value', (value) => {
+    let message = ''
+    try {
+      loadConfig({ ...complete, APP_ORIGIN: value })
+    } catch (error) {
+      message = String(error)
+    }
+    expect(message).toContain('APP_ORIGIN')
+    expect(message).not.toContain(value)
   })
 
   it('defaults PORT to 3000', () => {
@@ -73,7 +99,6 @@ describe('loadConfig', () => {
     expect(config.workos).toEqual({
       clientId: 'client_placeholder',
       apiKey: 'sk_placeholder_key',
-      redirectUri: 'http://localhost:5173/callback',
       cookiePassword: COOKIE,
     })
   })
