@@ -16,7 +16,7 @@ function clock(total: number): string {
 
 // The live sign-in page: it holds both fields, posts them, and maps the answer to the view.
 // onSignedIn, when given, takes over after a 200 answer: it re-checks the session and moves the user on, or says the session did not take.
-export function SignInPage({ onSignedIn }: { onSignedIn?: () => Promise<SessionStatus> } = {}) {
+export function SignInPage({ onSignedIn }: { onSignedIn?: () => Promise<SessionStatus | "stale"> } = {}) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [emailError, setEmailError] = useState<string>()

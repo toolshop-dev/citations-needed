@@ -459,4 +459,28 @@ describe("issue 75: a successful sign-in lands on Arguments", () => {
     expect(await screen.findByRole("heading", { name: "Arguments" })).toBeTruthy()
     expect(window.location.hash).toBe("#/arguments")
   })
+  it("when two Try again checks are in flight, an older answer that lands last does not overwrite the newer one", async () => {
+    let calls = 0
+    const older = deferred<Response>()
+    const newer = deferred<Response>()
+    renderAt("#/service-unavailable", {
+      ...baseRoutes,
+      "GET /api/session": () => {
+        calls += 1
+        if (calls === 1) return new Response("", { status: 503 })
+        return calls === 2 ? older.promise : newer.promise
+      },
+    })
+    expect(await screen.findByRole("heading", { name: "Service unavailable" })).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }))
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }))
+    await vi.waitFor(() => expect(calls).toBe(3))
+
+    newer.resolve(json({ status: "ok" }))
+    expect(await screen.findByRole("heading", { name: "Arguments" })).toBeTruthy()
+    older.resolve(new Response("", { status: 503 }))
+    await settle()
+    expect(window.location.hash).toBe("#/arguments")
+    expect(screen.getByRole("heading", { name: "Arguments" })).toBeTruthy()
+  })
 })

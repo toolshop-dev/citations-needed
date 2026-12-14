@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { AppHeader, type NavDestinationId } from "@/components/design/app-header"
 import { DesignSystemPage } from "@/pages/DesignSystemPage"
@@ -31,6 +31,8 @@ export function App() {
   // The server has already ended the session on sign-out, or expired it on a 401, and a sign-in has just answered: the
   // override takes the place of the check's answer, so the check is not run again for those.
   const [override, setOverride] = useState<SessionStatus | null>(null)
+  // The number of the newest re-check started. An older re-check that answers later is dropped.
+  const latestCheck = useRef(0)
   const status: SessionStatus | "loading" = override ?? checked
 
   // Once the check settles, a route the status does not allow is left for the one it points to.
@@ -49,11 +51,13 @@ export function App() {
     })
   }, [status])
 
-  // Every re-check commits its answer before any navigation, so the guard never sees a status from before it. The
-  // override always holds the latest answer, so a later re-check can replace an unavailable one. Arguments is reached
-  // only on a signed-in answer.
-  async function recheck(): Promise<SessionStatus> {
+  // Each re-check takes a number. Only the newest one commits its answer and navigates, so an older answer that lands
+  // later cannot overwrite it. The commit comes before any navigation, so the guard never sees a status from before it.
+  // Arguments is reached only on a signed-in answer. "stale" means a newer check has the say.
+  async function recheck(): Promise<SessionStatus | "stale"> {
+    const id = ++latestCheck.current
     const result = await checkSession()
+    if (id !== latestCheck.current) return "stale"
     flushSync(() => setOverride(result))
     if (result === "signed-in") navigate("/arguments")
     return result
