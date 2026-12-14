@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react"
 import type { SessionStatus } from "@/lib/session"
 import { SignInView, type SignInAlert } from "@/components/auth/sign-in"
+import { EmailVerificationCodeFlow, type PendingVerification } from "@/components/auth/email-verification-code-flow"
+import { ApiError, signInWithPassword, type SignInResult } from "@/lib/api"
 import { navigate } from "@/lib/router"
-import { signIn, validEmail } from "@/lib/sign-in"
+import { validEmail } from "@/lib/sign-in"
 
 // The wait when WorkOS gives no Retry-After: the pen's "02:14" example.
 const DEFAULT_WAIT_SECONDS = 134
@@ -16,6 +18,7 @@ function clock(total: number): string {
 
 // The live sign-in page: it holds both fields, posts them, and maps the answer to the view.
 // onSignedIn, when given, takes over after a 200 answer: it re-checks the session and moves the user on, or says the session did not take.
+// A verification answer (WorkOS asks for the email code) swaps the form for the code screen, which finishes through the same path.
 export function SignInPage({ onSignedIn }: { onSignedIn?: () => Promise<SessionStatus | "stale"> } = {}) {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -23,6 +26,7 @@ export function SignInPage({ onSignedIn }: { onSignedIn?: () => Promise<SessionS
   const [passwordError, setPasswordError] = useState<string>()
   const [alert, setAlert] = useState<SignInAlert>()
   const [busy, setBusy] = useState(false)
+  const [pending, setPending] = useState<PendingVerification>()
   // Seconds left before another attempt is allowed. The interval below runs only while this is above zero.
   const [waitLeft, setWaitLeft] = useState(0)
   const locked = waitLeft > 0
@@ -34,6 +38,17 @@ export function SignInPage({ onSignedIn }: { onSignedIn?: () => Promise<SessionS
     const timer = setInterval(() => setWaitLeft((seconds) => Math.max(0, seconds - 1)), 1000)
     return () => clearInterval(timer)
   }, [locked])
+
+  async function finishSignIn() {
+    if (!onSignedIn) {
+      navigate("/arguments")
+      return
+    }
+    if ((await onSignedIn()) === "signed-out") {
+      setPending(undefined)
+      setAlert("network")
+    }
+  }
 
   async function submit() {
     if (busy) return
@@ -49,21 +64,28 @@ export function SignInPage({ onSignedIn }: { onSignedIn?: () => Promise<SessionS
 
     setBusy(true)
     setAlert(undefined)
-    const result = await signIn(email.trim(), password)
-    setBusy(false)
-    if (result.status === "ok") {
-      if (!onSignedIn) navigate("/arguments")
-      else if ((await onSignedIn()) === "signed-out") setAlert("network")
-    } else if (result.status === "invalid") {
-      setAlert("wrong")
-      setPassword("")
-    } else if (result.status === "rate_limited") {
-      setAlert("tooMany")
-      setWaitLeft(result.retryAfter ?? DEFAULT_WAIT_SECONDS)
-    } else {
-      setAlert("network")
+    let result: SignInResult
+    try {
+      result = await signInWithPassword(email.trim(), password)
+    } catch (error) {
+      setBusy(false)
+      if (error instanceof ApiError && error.status === 401) {
+        setAlert("wrong")
+        setPassword("")
+      } else if (error instanceof ApiError && error.status === 429) {
+        setAlert("tooMany")
+        setWaitLeft(error.retryAfter ?? DEFAULT_WAIT_SECONDS)
+      } else {
+        setAlert("network")
+      }
+      return
     }
+    setBusy(false)
+    if (result.status === "ok") await finishSignIn()
+    else setPending({ pendingAuthenticationToken: result.pendingAuthenticationToken, userId: result.userId })
   }
+
+  if (pending) return <EmailVerificationCodeFlow pendingVerification={pending} onVerified={finishSignIn} />
 
   return (
     <SignInView
