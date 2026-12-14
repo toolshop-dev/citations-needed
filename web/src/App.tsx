@@ -14,6 +14,7 @@ import { SignedOutScreen } from "@/components/auth/signed-out"
 import { ForgotPasswordPage } from "@/components/auth/forgot-password"
 import { CheckYourEmailScreen } from "@/components/auth/check-your-email"
 import { SetNewPasswordPage } from "@/components/auth/set-new-password"
+import { SignInPage } from "@/pages/SignInPage"
 import { layoutClasses } from "@/lib/page-layouts"
 
 // The reset pages are reached with no session, so they are chosen by pathname before the signed-in app (and its
@@ -37,6 +38,8 @@ function SignedInApp() {
   if (route.name === "design") return <DesignSystemPage />
   // The signed-out screen has no app header: the user is no longer signed in.
   if (route.name === "signed-out") return <SignedOutScreen state="AfterSignOut" />
+  // The sign-in page also has no app header: the user has no session yet.
+  if (route.name === "login") return <SignInPage />
 
   // Sign-out ends the session on the server, then shows the signed-out screen. If it fails, the user stays where they are.
   async function handleSignOut() {
