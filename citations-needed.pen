@@ -1570,7 +1570,7 @@
                           "id": "N4xhB",
                           "name": "Source label",
                           "fill": "$parchment-accent",
-                          "content": "SOURCE ARGUMENTS",
+                          "content": "SOURCE ARGUMENT",
                           "fontFamily": "Inter",
                           "fontSize": 10,
                           "fontWeight": "700",
@@ -1987,7 +1987,9 @@
                           "content": "Cities should charge drivers to enter their busiest districts. Pricing road space could reduce traffic and improve air quality. The revenue should go toward better public transport so that people have a practical alternative. But cities should check whether traffic shifts onto roads just outside the charging zone, and whether buses and trains can take on extra riders.",
                           "fill": "$parchment-ink",
                           "fontWeight": "normal",
-                          "fontSize": 15
+                          "fontSize": 16,
+                          "fontFamily": "Inter",
+                          "lineHeight": 1.46
                         },
                         "BAPfP": {
                           "content": "⌄  Show full argument",
@@ -2357,7 +2359,7 @@
                           "id": "Z76NB",
                           "name": "Source label",
                           "fill": "$parchment-accent",
-                          "content": "SOURCE ARGUMENTS",
+                          "content": "SOURCE ARGUMENT",
                           "fontFamily": "Inter",
                           "fontSize": 10,
                           "fontWeight": "700",
@@ -2575,9 +2577,9 @@
                           "textGrowth": "fixed-width",
                           "width": "fill_container",
                           "content": "Cities should charge drivers to enter their busiest districts. Pricing road space could reduce traffic and improve air quality. The revenue should go toward better public transport so that people have a practical alternative. But cities should check whether traffic shifts onto roads just outside the charging zone, and whether buses and trains can take on extra riders.",
-                          "lineHeight": 1.36,
-                          "fontFamily": "Source Serif 4",
-                          "fontSize": 15,
+                          "lineHeight": 1.46,
+                          "fontFamily": "Inter",
+                          "fontSize": 16,
                           "fontWeight": "normal"
                         },
                         {
@@ -2735,7 +2737,7 @@
                           "id": "jg8jj",
                           "name": "Source label",
                           "fill": "$parchment-accent",
-                          "content": "SOURCE ARGUMENTS",
+                          "content": "SOURCE ARGUMENT",
                           "fontFamily": "Inter",
                           "fontSize": 10,
                           "fontWeight": "700",
@@ -2904,7 +2906,7 @@
                           "id": "Ap6jb",
                           "name": "Source label",
                           "fill": "$parchment-accent",
-                          "content": "SOURCE ARGUMENTS",
+                          "content": "SOURCE ARGUMENT",
                           "fontFamily": "Inter",
                           "fontSize": 10,
                           "fontWeight": "700",
@@ -3106,7 +3108,7 @@
                           "id": "v63SJH",
                           "name": "Source label",
                           "fill": "$parchment-accent",
-                          "content": "SOURCE ARGUMENTS",
+                          "content": "SOURCE ARGUMENT",
                           "fontFamily": "Inter",
                           "fontSize": 10,
                           "fontWeight": "700",
@@ -3909,7 +3911,7 @@
                           "id": "xysK8",
                           "name": "Source label",
                           "fill": "$parchment-accent",
-                          "content": "SOURCE ARGUMENTS",
+                          "content": "SOURCE ARGUMENT",
                           "fontFamily": "Inter",
                           "fontSize": 10,
                           "fontWeight": "700",
@@ -4719,7 +4721,7 @@
                           "id": "Lhuae",
                           "name": "Source label",
                           "fill": "$parchment-accent",
-                          "content": "SOURCE ARGUMENTS",
+                          "content": "SOURCE ARGUMENT",
                           "fontFamily": "Inter",
                           "fontSize": 10,
                           "fontWeight": "700",
@@ -5529,7 +5531,7 @@
                           "id": "HkWB0",
                           "name": "Source label",
                           "fill": "$parchment-accent",
-                          "content": "SOURCE ARGUMENTS",
+                          "content": "SOURCE ARGUMENT",
                           "fontFamily": "Inter",
                           "fontSize": 10,
                           "fontWeight": "700",
@@ -9181,9 +9183,9 @@
                   "fontWeight": "500"
                 },
                 "ekjM0": {
-                  "content": "Settings",
-                  "fill": "$parchment-accent",
-                  "fontWeight": "700"
+                  "content": "Account",
+                  "fill": "$parchment-ink",
+                  "fontWeight": "500"
                 }
               }
             },
@@ -12838,9 +12840,9 @@
                           "textGrowth": "fixed-width",
                           "width": "fill_container",
                           "content": "Cities should charge drivers to enter their busiest districts. Pricing road space could reduce traffic and improve air quality. The revenue should go toward better public transport so that people have a practical alternative. But cities should check whether traffic shifts onto roads just outside the charging zone, and whether buses and trains can take on extra riders.",
-                          "lineHeight": 1.36,
-                          "fontFamily": "Source Serif 4",
-                          "fontSize": 15,
+                          "lineHeight": 1.46,
+                          "fontFamily": "Inter",
+                          "fontSize": 16,
                           "fontWeight": "normal"
                         },
                         {
@@ -15977,11 +15979,11 @@
                         },
                         {
                           "type": "frame",
-                          "id": "nfoze",
+                          "id": "bwPlN",
                           "name": "User preferences menu item",
                           "metadata": {
                             "type": "menu-item",
-                            "disabled": true
+                            "disabled": false
                           },
                           "width": "fill_container",
                           "cornerRadius": 4,
@@ -16000,7 +16002,7 @@
                               "height": 16,
                               "icon": "settings",
                               "library": "lucide",
-                              "fill": "$parchment-muted-ink"
+                              "fill": "$parchment-ink"
                             },
                             {
                               "type": "frame",
@@ -16014,21 +16016,11 @@
                                   "type": "text",
                                   "id": "UPXrs",
                                   "name": "Item label",
-                                  "fill": "$parchment-muted-ink",
+                                  "fill": "$parchment-ink",
                                   "content": "User preferences",
                                   "fontFamily": "Inter",
                                   "fontSize": 13,
                                   "fontWeight": "600"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "Yz26H",
-                                  "name": "Availability",
-                                  "fill": "$parchment-muted-ink",
-                                  "content": "Coming later",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 11,
-                                  "fontWeight": "normal"
                                 }
                               ]
                             }
@@ -16101,7 +16093,7 @@
                       "fill": "$parchment-muted-ink",
                       "textGrowth": "fixed-width",
                       "width": "fill_container",
-                      "content": "Open with Enter or Space; move with arrow keys. Escape closes the menu and returns focus to the avatar. User preferences is disabled until available.",
+                      "content": "Open with Enter or Space; move with arrow keys. Escape closes the menu and returns focus to the avatar. User preferences is enabled; confirm its link destination before implementation.",
                       "lineHeight": 1.42,
                       "fontFamily": "Inter",
                       "fontSize": 13,
