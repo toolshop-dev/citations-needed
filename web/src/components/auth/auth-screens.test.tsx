@@ -27,8 +27,8 @@ describe('issue 75: the auth screens', () => {
     expect(screen.queryByRole('link')).toBeNull()
   })
 
-  it('the Sign in again link on the session-expired screen goes to #/sign-in', () => {
+  it('the Sign in again link on the session-expired screen goes to #/login', () => {
     render(<SignedOutScreen state='SessionExpired' />)
-    expect(screen.getByRole('link', { name: 'Sign in again' }).getAttribute('href')).toBe('#/sign-in')
+    expect(screen.getByRole('link', { name: 'Sign in again' }).getAttribute('href')).toBe('#/login')
   })
 })

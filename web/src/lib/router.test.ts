@@ -39,10 +39,19 @@ describe("AC17: the signed-out route", () => {
 })
 
 describe("issue 75: the auth routes", () => {
-  it("parses the sign-in, session-expired, account-unavailable and service-unavailable hashes to their own routes", () => {
-    expect(parseRoute("#/sign-in")).toEqual({ name: "sign-in" })
+  it("parses the session-expired, account-unavailable and service-unavailable hashes to their own routes", () => {
     expect(parseRoute("#/session-expired")).toEqual({ name: "session-expired" })
     expect(parseRoute("#/account-unavailable")).toEqual({ name: "account-unavailable" })
     expect(parseRoute("#/service-unavailable")).toEqual({ name: "service-unavailable" })
+  })
+})
+
+describe("criterion H: the login route", () => {
+  it("parses #/login to the login route", () => {
+    expect(parseRoute("#/login")).toEqual({ name: "login" })
+  })
+
+  it("leaves #/login/extra as not-found", () => {
+    expect(parseRoute("#/login/extra")).toEqual({ name: "not-found" })
   })
 })

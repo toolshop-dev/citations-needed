@@ -24,7 +24,7 @@ describe("issue 75: guardTarget", () => {
   it.each(protectedRoutes.flatMap((route) => statuses.map((status) => [route.name, status, route] as const)))(
     "%s with status %s",
     (_name, status, route) => {
-      const expected = status === "signed-out" ? "/sign-in" : status === "unavailable" ? "/service-unavailable" : null
+      const expected = status === "signed-out" ? "/login" : status === "unavailable" ? "/service-unavailable" : null
       expect(guardTarget(route, status)).toBe(expected)
     },
   )
@@ -37,14 +37,14 @@ describe("issue 75: guardTarget", () => {
   )
 
   it("sends a signed-in user from sign-in to arguments, and an unavailable check to service-unavailable", () => {
-    expect(guardTarget({ name: "sign-in" }, "signed-in")).toBe("/arguments")
-    expect(guardTarget({ name: "sign-in" }, "unavailable")).toBe("/service-unavailable")
-    expect(guardTarget({ name: "sign-in" }, "signed-out")).toBeNull()
+    expect(guardTarget({ name: "login" }, "signed-in")).toBe("/arguments")
+    expect(guardTarget({ name: "login" }, "unavailable")).toBe("/service-unavailable")
+    expect(guardTarget({ name: "login" }, "signed-out")).toBeNull()
   })
 
   it("sends service-unavailable to arguments when signed in, to sign-in when signed out, and stays otherwise", () => {
     expect(guardTarget({ name: "service-unavailable" }, "signed-in")).toBe("/arguments")
-    expect(guardTarget({ name: "service-unavailable" }, "signed-out")).toBe("/sign-in")
+    expect(guardTarget({ name: "service-unavailable" }, "signed-out")).toBe("/login")
     expect(guardTarget({ name: "service-unavailable" }, "unavailable")).toBeNull()
   })
 })

@@ -17,7 +17,7 @@ import { useRequest } from "@/lib/request"
 import { SignedOutScreen } from "@/components/auth/signed-out"
 import { AccountNotAvailableScreen } from "@/components/auth/account-not-available"
 import { ServiceUnavailableScreen } from "@/components/auth/service-unavailable"
-import { SignInScreen } from "@/components/auth/sign-in"
+import { SignInPage } from "@/pages/SignInPage"
 import { layoutClasses } from "@/lib/page-layouts"
 
 export function App() {
@@ -48,13 +48,21 @@ export function App() {
     })
   }, [status])
 
+  // A successful sign-in clears the sign-out override and re-runs the check, so the guard sees the new session.
+  function handleSignedIn() {
+    setEnded(false)
+    session.retry()
+  }
+
   if (route.name === "design") return <DesignSystemPage />
   // The auth screens have no app header: the user is not signed in on them.
   if (route.name === "signed-out") return <SignedOutScreen state="AfterSignOut" />
   if (route.name === "session-expired") return <SignedOutScreen state="SessionExpired" />
   if (route.name === "account-unavailable") return <AccountNotAvailableScreen state="AccountNotPermitted" />
   if (route.name === "service-unavailable") return <ServiceUnavailableScreen state="SignInServiceUnreachable" onRetry={session.retry} />
-  if (route.name === "sign-in") return <SignInScreen state="Empty" />
+  // The sign-in page also has no app header: the user has no session yet. A successful sign-in re-checks the session, so
+  // the guard sees the new session before the page moves to Arguments.
+  if (route.name === "login") return <SignInPage onSignedIn={handleSignedIn} />
   // A protected route renders nothing until the check settles, and nothing while the guard is about to move the user.
   if (status === "loading" || guardTarget(route, status) !== null) return null
 
