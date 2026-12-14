@@ -47,7 +47,7 @@ Replace `<slug>` with a short name for the scope (for example `bookmarks`). Repl
 For each frame, follow the route in `web/src/App.tsx` to its page, then into each component the page renders. Read the JSX and the Tailwind classes. Resolve each class to its value:
 
 - Font size and weight: `text-[NNpx]`, `text-xs` (12), `text-sm` (14), `text-base` (16), `font-medium` 500, `font-semibold` 600, `font-bold` 700.
-- Font family: `font-heading` is Newsreader (`web/src/index.css`, `--font-heading`). `font-sans` and the body are Inter.
+- Font family: `font-heading` is Source Serif 4 (`web/src/index.css`, `--font-heading`). `font-sans` and the body are Inter.
 - Colour tokens: resolve through `web/src/index.css`. For example `bg-card` is sheet, `border-border` is rule, `bg-primary` is accent, and `hover:bg-accent` is active wash. Use the token table at the top of `audit/build-manifest.txt`.
 - Layout: `layoutClasses(...)` values come from `web/src/lib/page-layouts.ts`. `md:` applies from 768px, and `max-md:` below it.
 - States: the conditions that pick each state, for example `list.status === "loading"` in `ArgumentsPage.tsx`.
