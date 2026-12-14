@@ -37,3 +37,13 @@ describe("AC17: the signed-out route", () => {
     expect(parseRoute("#/signed-out")).toEqual({ name: "signed-out" })
   })
 })
+
+describe("criterion H: the login route", () => {
+  it("parses #/login to the login route", () => {
+    expect(parseRoute("#/login")).toEqual({ name: "login" })
+  })
+
+  it("leaves #/login/extra as not-found", () => {
+    expect(parseRoute("#/login/extra")).toEqual({ name: "not-found" })
+  })
+})

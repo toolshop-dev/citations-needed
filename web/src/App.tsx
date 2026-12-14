@@ -8,12 +8,29 @@ import { NewArgumentPage } from "@/pages/NewArgumentPage"
 import { SettingsPage } from "@/pages/SettingsPage"
 import { useBookmarks } from "@/lib/use-bookmarks"
 import { usePhone } from "@/lib/use-media-query"
-import { hashHref, navigate, useRoute } from "@/lib/router"
+import { hashHref, navigate, useRoute, usePathname } from "@/lib/router"
 import { signOut } from "@/lib/api"
 import { SignedOutScreen } from "@/components/auth/signed-out"
+import { ForgotPasswordPage } from "@/components/auth/forgot-password"
+import { CheckYourEmailScreen } from "@/components/auth/check-your-email"
+import { SetNewPasswordPage } from "@/components/auth/set-new-password"
+import { SignInPage } from "@/pages/SignInPage"
 import { layoutClasses } from "@/lib/page-layouts"
 
+// The reset pages are reached with no session, so they are chosen by pathname before the signed-in app (and its
+// bookmark fetch) is mounted. The reset link from WorkOS carries its token in ?token=.
 export function App() {
+  const pathname = usePathname()
+  if (pathname === "/forgot-password") return <ForgotPasswordPage />
+  if (pathname === "/check-your-email") return <CheckYourEmailScreen state="ResetLinkRequested" />
+  if (pathname === "/set-password") {
+    const token = new URLSearchParams(window.location.search).get("token")
+    return <SetNewPasswordPage token={token} />
+  }
+  return <SignedInApp />
+}
+
+function SignedInApp() {
   const route = useRoute()
   const bookmarks = useBookmarks()
   const phone = usePhone()
@@ -21,6 +38,8 @@ export function App() {
   if (route.name === "design") return <DesignSystemPage />
   // The signed-out screen has no app header: the user is no longer signed in.
   if (route.name === "signed-out") return <SignedOutScreen state="AfterSignOut" />
+  // The sign-in page also has no app header: the user has no session yet.
+  if (route.name === "login") return <SignInPage />
 
   // Sign-out ends the session on the server, then shows the signed-out screen. If it fails, the user stays where they are.
   async function handleSignOut() {

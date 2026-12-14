@@ -10,6 +10,7 @@ export type Route =
   | { name: "settings" }
   | { name: "design" }
   | { name: "signed-out" }
+  | { name: "login" }
   | { name: "not-found" }
 
 // Reads "#/arguments/7?structure=1" and "#/arguments/7?claim=12" style hashes. The query is only used by the argument view.
@@ -35,6 +36,7 @@ export function parseRoute(hash: string): Route {
   if (head === "settings" && parts.length === 1) return { name: "settings" }
   if (head === "design" && parts.length === 1) return { name: "design" }
   if (head === "signed-out" && parts.length === 1) return { name: "signed-out" }
+  if (head === "login" && parts.length === 1) return { name: "login" }
   return { name: "not-found" }
 }
 
@@ -53,4 +55,20 @@ export const hashHref = (path: string) => `#${path}`
 
 export function navigate(path: string) {
   window.location.hash = path
+}
+
+// The pathname, for the pages reached without a session (the reset pages). Hash routes ignore it.
+function subscribePath(onChange: () => void) {
+  window.addEventListener("popstate", onChange)
+  return () => window.removeEventListener("popstate", onChange)
+}
+
+export function usePathname(): string {
+  return useSyncExternalStore(subscribePath, () => window.location.pathname)
+}
+
+// Moves to a pathname without a reload, and tells usePathname's subscribers.
+export function navigatePath(path: string) {
+  window.history.pushState({}, "", path)
+  window.dispatchEvent(new PopStateEvent("popstate"))
 }

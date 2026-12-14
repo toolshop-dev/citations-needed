@@ -16,6 +16,8 @@ export type UserManagement = Pick<
   | 'authenticateWithEmailVerification'
   | 'sendVerificationEmail'
   | 'loadSealedSession'
+  | 'createPasswordReset'
+  | 'resetPassword'
 >
 
 export type SessionUser = { workosUserId: string }
@@ -39,6 +41,11 @@ export type SessionService = {
   pendingUserToken(userId: string): string
   // The user ID a wos-pending value was made for, or undefined when there is no value or its MAC does not match.
   pendingUserId(value: string | undefined): string | undefined
+  // Asks WorkOS to email a reset link. Throws the SDK's error; password-reset.ts maps it. WorkOS does not say whether
+  // the account exists when it sends, so the route answers the same either way.
+  requestPasswordReset(email: string): Promise<void>
+  // Sets the password with the token from the emailed link. Throws the SDK's error; password-reset.ts maps it.
+  resetPassword(token: string, newPassword: string): Promise<void>
   // undefined when there is no cookie, or the session cannot be authenticated or refreshed.
   check(sealedSession: string | undefined): Promise<SessionCheck | undefined>
   // The URL that ends the WorkOS session, or undefined when the cookie holds no session.
@@ -115,6 +122,14 @@ export function createSessionService({ userManagement, clientId, redirectUri, co
 
     async sendVerificationCode(userId) {
       await userManagement.sendVerificationEmail({ userId })
+    },
+
+    async requestPasswordReset(email) {
+      await userManagement.createPasswordReset({ email })
+    },
+
+    async resetPassword(token, newPassword) {
+      await userManagement.resetPassword({ token, newPassword })
     },
 
     async check(sealedSession) {
