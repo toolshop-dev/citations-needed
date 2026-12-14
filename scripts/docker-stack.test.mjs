@@ -512,8 +512,8 @@ test('production app gets APP_ORIGIN from SITE_ADDRESS over https, so the sessio
 })
 
 test('production ignores an http APP_ORIGIN in .env and a PORTLESS_ORIGIN in the shell', { skip: skipNoDocker }, () => {
-  const envText = read('.env.example').replace(/^APP_ORIGIN=.*$/m, 'APP_ORIGIN=http://citations-needed.localhost:1355')
-  const cfg = prodConfig({ envText, shellEnv: { PORTLESS_ORIGIN: 'http://citations-needed.localhost:1355' } })
+  const envText = read('.env.example').replace(/^APP_ORIGIN=.*$/m, 'APP_ORIGIN=http://citations-needed.localhost')
+  const cfg = prodConfig({ envText, shellEnv: { PORTLESS_ORIGIN: 'http://citations-needed.localhost' } })
   assert.equal(service(cfg, 'app').environment?.APP_ORIGIN, 'https://example.com')
 })
 
