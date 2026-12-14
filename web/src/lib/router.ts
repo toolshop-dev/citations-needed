@@ -62,3 +62,19 @@ export const hashHref = (path: string) => `#${path}`
 export function navigate(path: string) {
   window.location.hash = path
 }
+
+// The pathname, for the pages reached without a session (the reset pages). Hash routes ignore it.
+function subscribePath(onChange: () => void) {
+  window.addEventListener("popstate", onChange)
+  return () => window.removeEventListener("popstate", onChange)
+}
+
+export function usePathname(): string {
+  return useSyncExternalStore(subscribePath, () => window.location.pathname)
+}
+
+// Moves to a pathname without a reload, and tells usePathname's subscribers.
+export function navigatePath(path: string) {
+  window.history.pushState({}, "", path)
+  window.dispatchEvent(new PopStateEvent("popstate"))
+}

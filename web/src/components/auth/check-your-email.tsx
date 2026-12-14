@@ -8,7 +8,7 @@ export function CheckYourEmailScreen(_props: { state: CheckYourEmailState }) {
       heading="Check your email"
       intro="If an account exists for that email address, we’ve sent a password reset link."
     >
-      <AuthLink>Back to sign in</AuthLink>
+      <AuthLink href="/login">Back to sign in</AuthLink>
     </AuthShell>
   )
 }

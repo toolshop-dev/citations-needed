@@ -307,3 +307,12 @@ export async function signOut(): Promise<void> {
   const res = await fetch("/logout", { method: "POST", redirect: "manual" })
   if (!res.ok && res.type !== "opaqueredirect") throw new ApiError(res.status)
 }
+
+// Asks the server to email a reset link. The server answers 200 for any well-formed email, existing or not, so a
+// resolved call says nothing about the account. 429 (rate_limited) and 503 (unavailable) are thrown as ApiError.
+export const requestPasswordReset = (email: string) => call<{ status: string }>("POST", "/api/password-reset", { body: { email } })
+
+// Sets the new password with the token from the emailed link. 400 expired_or_used_link means the token is spent or
+// expired; 400 weak_password means the server's rule refused the password.
+export const confirmPasswordReset = (token: string, newPassword: string) =>
+  call<{ status: string }>("POST", "/api/password-reset/confirm", { body: { token, newPassword } })

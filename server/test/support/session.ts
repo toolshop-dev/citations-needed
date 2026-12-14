@@ -19,5 +19,7 @@ export function fakeSession(): SessionService {
       return { user: { workosUserId: `wos_${sealed}` } }
     },
     logoutUrl: async (sealed) => (sealed ? 'https://auth.example.test/logout' : undefined),
+    requestPasswordReset: async () => {},
+    resetPassword: async () => {},
   }
 }

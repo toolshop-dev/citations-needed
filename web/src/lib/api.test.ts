@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { ApiError, findReading, listArguments, onUnauthorized, signOut, structureArgument } from "@/lib/api"
+import { ApiError, confirmPasswordReset, findReading, listArguments, onUnauthorized, requestPasswordReset, signOut, structureArgument } from "@/lib/api"
 import { json, stubApi } from "@/test/fake-api"
 
 afterEach(() => vi.unstubAllGlobals())
@@ -163,5 +163,49 @@ describe("issue 75: onUnauthorized (a 401 from an app call)", () => {
     stubApi({ "GET /api/arguments": () => json({ error: "no session" }, 401) })
     await listArguments().catch(() => {})
     expect(listener).not.toHaveBeenCalled()
+    })
+  })
+
+describe("password reset (criteria 1, 3 and 5)", () => {
+  it("requestPasswordReset posts the email to the reset route and resolves on 200", async () => {
+    const fetchMock = stubApi({ "POST /api/password-reset": () => json({ status: "ok" }) })
+
+    await requestPasswordReset("owner@example.test")
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(String(url)).toBe("/api/password-reset")
+    expect(init?.method).toBe("POST")
+    expect(JSON.parse(String(init?.body))).toEqual({ email: "owner@example.test" })
+  })
+
+  it("requestPasswordReset throws ApiError with 429 and the server's error word", async () => {
+    stubApi({ "POST /api/password-reset": () => json({ error: "rate_limited", retryAfter: 30 }, 429) })
+    vi.spyOn(console, "error").mockImplementation(() => {})
+
+    const error = (await requestPasswordReset("owner@example.test").catch((e: unknown) => e)) as ApiError
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.status).toBe(429)
+    expect(error.serverMessage).toBe("rate_limited")
+  })
+
+  it("confirmPasswordReset posts the token and the new password, and resolves on 200", async () => {
+    const fetchMock = stubApi({ "POST /api/password-reset/confirm": () => json({ status: "ok" }) })
+
+    await confirmPasswordReset("tok_1", "correct-horse-battery-staple-9Q")
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(String(url)).toBe("/api/password-reset/confirm")
+    expect(JSON.parse(String(init?.body))).toEqual({ token: "tok_1", newPassword: "correct-horse-battery-staple-9Q" })
+  })
+
+  it("confirmPasswordReset throws ApiError with the server's expired_or_used_link word", async () => {
+    stubApi({ "POST /api/password-reset/confirm": () => json({ error: "expired_or_used_link" }, 400) })
+    vi.spyOn(console, "error").mockImplementation(() => {})
+
+    const error = (await confirmPasswordReset("tok_1", "x").catch((e: unknown) => e)) as ApiError
+
+    expect(error.status).toBe(400)
+    expect(error.serverMessage).toBe("expired_or_used_link")
   })
 })

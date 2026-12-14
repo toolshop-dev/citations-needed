@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import path from 'node:path'
 import express from 'express'
 import { createOwnerResolver } from './auth.ts'
 import { createAuthRouter } from './auth-routes.ts'
@@ -25,6 +26,10 @@ export type AppOptions = {
 // A caller's X-Request-Id is reused only when it is short and plain; anything else gets a fresh ID. The ID is
 // echoed for tracing and never trusted for anything else.
 const ACCEPTED_REQUEST_ID = /^[A-Za-z0-9_-]{1,64}$/
+
+// The reset pages are reached with no session (a user who forgot the password has none), so the app shell is served
+// for them before the session gate. web/vite.config.ts lists the same paths for the dev shell; a test pins the two.
+export const RESET_PAGE_PATHS = ['/forgot-password', '/check-your-email', '/set-password'] as const
 
 export function createApp({ session, secureCookie, appOrigin, webDistDir, ping, db, pipeline }: AppOptions) {
   const app = express()
@@ -54,6 +59,12 @@ export function createApp({ session, secureCookie, appOrigin, webDistDir, ping, 
   })
 
   app.use(createAuthRouter({ session, secureCookie, appOrigin }))
+  app.get([...RESET_PAGE_PATHS], (_req, res) => {
+    res.sendFile(path.resolve(webDistDir, 'index.html'))
+  })
+  // The built bundle is public, and a signed-out reset page needs it to mount. index: false keeps `/` behind the gate;
+  // a path that is not a file falls through to the gate below.
+  app.use(express.static(webDistDir, { index: false }))
 
   // The one place a request gets its owner. Without a session, an API request gets 401 and any other
   // request (the app shell included) goes to the sign-in page.
