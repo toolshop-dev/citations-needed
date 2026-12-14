@@ -213,6 +213,13 @@ describe("page layouts: the numbers match the pen", () => {
     expect(track).toContain("Reading · Source overlay · Desktop (UhWnC)")
     expect(track).toContain("p3OXVY")
   })
+
+  it("argumentWithPaneOpen names the current desktop frame UhWnC, and no penFrames names a frame that is gone", () => {
+    const open = pageLayouts.argumentWithPaneOpen.penFrames.join(" | ")
+    expect(open).toContain("UhWnC")
+    const everyFrame = Object.values(pageLayouts).flatMap((layout) => [...layout.penFrames]).join(" | ")
+    for (const gone of ["A4jsw5", "mF11N", "D8kM7", "KDXMp"]) expect(everyFrame).not.toContain(gone)
+  })
 })
 
 // The helper returns exactly the class strings the pages rendered at HEAD (SNAPSHOT above).

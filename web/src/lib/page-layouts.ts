@@ -101,7 +101,6 @@ export const pageLayouts = {
     top: { phone: 20, desktop: 24 },
     gap: { phone: 24, desktop: 24 },
     penFrames: [
-      "Argument · found · Desktop (mF11N)",
       "Argument · Structuring · Desktop (Xu31M)",
       "Argument · no claims · Desktop (hueZW)",
       "Argument · error · Desktop (yeH2y)",
@@ -114,7 +113,10 @@ export const pageLayouts = {
     sideCap: null,
     top: { phone: 20, desktop: 24 },
     gap: { phone: 24, desktop: 24 },
-    penFrames: ["Argument · Reading results · Desktop (A4jsw5)", "Argument · Reading results · Phone (PMhbh)"],
+    penFrames: [
+      "Reading · Source overlay · Desktop (UhWnC): claims and reading pane",
+      "Argument · Reading results · Phone (PMhbh)",
+    ],
   },
   splitWorkspace: {
     kind: "split",
