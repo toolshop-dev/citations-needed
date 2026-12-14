@@ -7,7 +7,12 @@ export const SESSION_COOKIE = 'wos-session'
 
 export type UserManagement = Pick<
   WorkOS['userManagement'],
-  'getAuthorizationUrl' | 'authenticateWithCode' | 'authenticateWithPassword' | 'loadSealedSession'
+  | 'getAuthorizationUrl'
+  | 'authenticateWithCode'
+  | 'authenticateWithPassword'
+  | 'loadSealedSession'
+  | 'createPasswordReset'
+  | 'resetPassword'
 >
 
 export type SessionUser = { workosUserId: string }
@@ -23,6 +28,11 @@ export type SessionService = {
   completeLogin(code: string): Promise<{ user: SessionUser; sealedSession: string }>
   // The headless password sign-in. Throws the SDK's error on refusal; sign-in.ts maps it.
   signIn(email: string, password: string): Promise<{ user: SessionUser; sealedSession: string }>
+  // Asks WorkOS to email a reset link. Throws the SDK's error; password-reset.ts maps it. WorkOS does not say whether
+  // the account exists when it sends, so the route answers the same either way.
+  requestPasswordReset(email: string): Promise<void>
+  // Sets the password with the token from the emailed link. Throws the SDK's error; password-reset.ts maps it.
+  resetPassword(token: string, newPassword: string): Promise<void>
   // undefined when there is no cookie, or the session cannot be authenticated or refreshed.
   check(sealedSession: string | undefined): Promise<SessionCheck | undefined>
   // The URL that ends the WorkOS session, or undefined when the cookie holds no session.
@@ -65,6 +75,14 @@ export function createSessionService({ userManagement, clientId, redirectUri, co
       })
       if (!result.sealedSession) throw new Error('WorkOS returned no sealed session')
       return { user: toUser(result.user), sealedSession: result.sealedSession }
+    },
+
+    async requestPasswordReset(email) {
+      await userManagement.createPasswordReset({ email })
+    },
+
+    async resetPassword(token, newPassword) {
+      await userManagement.resetPassword({ token, newPassword })
     },
 
     async check(sealedSession) {

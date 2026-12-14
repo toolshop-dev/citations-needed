@@ -63,12 +63,12 @@ describe('dev shell session gate', () => {
     shell = undefined
   })
 
-  async function get(pathname: string, cookie?: string) {
+  async function get(pathname: string, cookie?: string, headers: Record<string, string> = {}) {
     const started = await serveWithDevShell()
     shell = started.server
     return fetch(`${started.base}${pathname}`, {
       redirect: 'manual',
-      headers: cookie ? { Cookie: cookie } : {},
+      headers: { ...(cookie ? { Cookie: cookie } : {}), ...headers },
     })
   }
 
@@ -97,5 +97,55 @@ describe('dev shell session gate', () => {
     const res = await get('/', 'wos-session=expired')
     expect(res.status).toBe(200)
     expect(res.headers.get('set-cookie')).toContain('wos-session=refreshed')
+  })
+
+  it('lets the reset pages through to Vite with no session', async () => {
+    for (const pathname of ['/forgot-password', '/check-your-email', '/set-password?token=tok_abc']) {
+      const res = await get(pathname)
+      expect(res.status, pathname).toBe(200)
+      expect(await res.text(), pathname).toBe('vite')
+    }
+  })
+
+  it('lets Vite module and asset loads through with no session', async () => {
+    for (const dest of ['script', 'style', 'font', 'image', 'manifest', 'worker']) {
+      const res = await get('/src/main.tsx', undefined, { 'Sec-Fetch-Dest': dest })
+      expect(res.status, dest).toBe(200)
+      expect(await res.text(), dest).toBe('vite')
+    }
+  })
+
+  it('lets asset loads for files and Vite paths through with no session', async () => {
+    for (const pathname of ['/src/main.tsx', '/node_modules/.vite/deps/react.js', '/@vite/client', '/assets/app.js']) {
+      const res = await get(pathname, undefined, { 'Sec-Fetch-Dest': 'script' })
+      expect(res.status, pathname).toBe(200)
+      expect(await res.text(), pathname).toBe('vite')
+    }
+  })
+
+  it('sends a script load for a non-asset path to sign-in with no session', async () => {
+    const res = await get('/bookmarks', undefined, { 'Sec-Fetch-Dest': 'script' })
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('/login')
+  })
+
+  it('sends an image load for a non-asset path to sign-in with no session', async () => {
+    const res = await get('/bookmarks', undefined, { 'Sec-Fetch-Dest': 'image' })
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('/login')
+  })
+
+  it('still sends a document request for a module path to sign-in with no session', async () => {
+    const res = await get('/src/main.tsx', undefined, { 'Sec-Fetch-Dest': 'document' })
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('/login')
+  })
+
+  it('pins the dev shell public list to the server gate list: the same three reset paths', async () => {
+    const { PUBLIC_PAGE_PATHS } = await import('../../web/vite.config.ts')
+    const { RESET_PAGE_PATHS } = await import('../src/app.ts')
+    expect([...PUBLIC_PAGE_PATHS]).toEqual(expect.arrayContaining([...RESET_PAGE_PATHS]))
+    expect([...PUBLIC_PAGE_PATHS]).toEqual(expect.arrayContaining(['/login', '/callback', '/logout']))
+    expect(PUBLIC_PAGE_PATHS.filter((p) => (RESET_PAGE_PATHS as readonly string[]).includes(p)).sort()).toEqual([...RESET_PAGE_PATHS].sort())
   })
 })
