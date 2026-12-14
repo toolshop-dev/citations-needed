@@ -63,12 +63,12 @@ describe('dev shell session gate', () => {
     shell = undefined
   })
 
-  async function get(pathname: string, cookie?: string) {
+  async function get(pathname: string, cookie?: string, headers: Record<string, string> = {}) {
     const started = await serveWithDevShell()
     shell = started.server
     return fetch(`${started.base}${pathname}`, {
       redirect: 'manual',
-      headers: cookie ? { Cookie: cookie } : {},
+      headers: { ...(cookie ? { Cookie: cookie } : {}), ...headers },
     })
   }
 
@@ -105,6 +105,20 @@ describe('dev shell session gate', () => {
       expect(res.status, pathname).toBe(200)
       expect(await res.text(), pathname).toBe('vite')
     }
+  })
+
+  it('lets Vite module and asset loads through with no session', async () => {
+    for (const dest of ['script', 'style', 'font', 'image', 'manifest', 'worker']) {
+      const res = await get('/src/main.tsx', undefined, { 'Sec-Fetch-Dest': dest })
+      expect(res.status, dest).toBe(200)
+      expect(await res.text(), dest).toBe('vite')
+    }
+  })
+
+  it('still sends a document request for a module path to sign-in with no session', async () => {
+    const res = await get('/src/main.tsx', undefined, { 'Sec-Fetch-Dest': 'document' })
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('/login')
   })
 
   it('pins the dev shell public list to the server gate list: the same three reset paths', async () => {

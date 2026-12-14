@@ -9,6 +9,8 @@ const SIGN_IN_PATHS = ['/login', '/callback', '/logout']
 // The reset pages are reached with no session. The server serves them before its session gate too (server/src/app.ts).
 const RESET_PAGE_PATHS = ['/forgot-password', '/check-your-email', '/set-password']
 export const PUBLIC_PAGE_PATHS: readonly string[] = [...SIGN_IN_PATHS, ...RESET_PAGE_PATHS]
+// Sec-Fetch-Dest values for what a page loads as a sub-resource, not a navigation.
+const ASSET_DESTINATIONS = ['script', 'style', 'font', 'image', 'manifest', 'worker']
 const serverOrigin = () => `http://localhost:${process.env.PORT ?? 3000}`
 
 // Vite's own middleware runs after this one, so the shell and its modules need a session too.
@@ -19,6 +21,10 @@ const devShellAuth: Plugin = {
     server.middlewares.use(async (req, res, next) => {
       const pathname = (req.url ?? '/').split('?')[0]
       if (PUBLIC_PAGE_PATHS.includes(pathname)) return next()
+      // Module and asset loads from the page (scripts, styles, fonts, images, manifests, workers) carry no
+      // session of their own when the page is signed out. Document loads still need one.
+      const dest = req.headers['sec-fetch-dest']
+      if (!pathname.startsWith('/api/') && typeof dest === 'string' && ASSET_DESTINATIONS.includes(dest)) return next()
 
       let upstream: Response
       try {

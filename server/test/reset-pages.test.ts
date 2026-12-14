@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { Server } from 'node:http'
@@ -10,6 +10,8 @@ import { createTestDb, type TestDb } from './support/pglite.ts'
 // The reset pages are reached before any session exists: a user who has forgotten the password has no cookie.
 const webDistDir = mkdtempSync(path.join(tmpdir(), 'cn-reset-'))
 writeFileSync(path.join(webDistDir, 'index.html'), '<!doctype html><title>reset-shell-fixture</title>')
+mkdirSync(path.join(webDistDir, 'assets'))
+writeFileSync(path.join(webDistDir, 'assets', 'app.js'), 'console.log("bundle-fixture")')
 
 let ctx: TestDb
 let server: Server
@@ -56,6 +58,30 @@ describe('the reset pages are served without a session (gate list)', () => {
       expect(await res.text()).toContain('reset-shell-fixture')
     })
   }
+
+  it('a built asset loads with no cookie, so the shell can mount its bundle', async () => {
+    const res = await fetch(`${base}/assets/app.js`, { redirect: 'manual' })
+    expect(res.status).toBe(200)
+    expect(res.headers.get('location')).toBeNull()
+    expect(await res.text()).toContain('bundle-fixture')
+  })
+
+  it('the root still goes to sign-in without a session', async () => {
+    const res = await fetch(`${base}/`, { redirect: 'manual' })
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('/login')
+  })
+
+  it('an API request still gets 401 without a session, not the bundle', async () => {
+    const res = await fetch(`${base}/api/arguments`, { redirect: 'manual' })
+    expect(res.status).toBe(401)
+  })
+
+  it('an unknown path still goes to sign-in without a session', async () => {
+    const res = await fetch(`${base}/no-such-file.js`, { redirect: 'manual' })
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('/login')
+  })
 
   it('other pages still go to sign-in without a session', async () => {
     const res = await fetch(`${base}/bookmarks`, { redirect: 'manual' })

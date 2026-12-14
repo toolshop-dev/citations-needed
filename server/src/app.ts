@@ -62,6 +62,9 @@ export function createApp({ session, secureCookie, appOrigin, webDistDir, ping, 
   app.get([...RESET_PAGE_PATHS], (_req, res) => {
     res.sendFile(path.resolve(webDistDir, 'index.html'))
   })
+  // The built bundle is public, and a signed-out reset page needs it to mount. index: false keeps `/` behind the gate;
+  // a path that is not a file falls through to the gate below.
+  app.use(express.static(webDistDir, { index: false }))
 
   // The one place a request gets its owner. Without a session, an API request gets 401 and any other
   // request (the app shell included) goes to the sign-in page.
