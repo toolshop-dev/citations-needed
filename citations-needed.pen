@@ -11189,7 +11189,7 @@
                   "fill": "$parchment-muted-ink",
                   "textGrowth": "fixed-width",
                   "width": "fill_container",
-                  "content": "Primary foreground → sheet · Destructive → error red · Positive → access green. Source Serif 4 for editorial titles; Inter for controls and body. 44 px icon target; 5–8 px control radius.",
+                  "content": "Primary foreground → sheet · Destructive → error red · Positive → access green. Source Serif 4 for screen and section headings; Inter for list-row titles, controls, and body copy. 44 px icon target; 5–8 px control radius.",
                   "lineHeight": 1.42,
                   "fontFamily": "Inter",
                   "fontSize": 12,
@@ -15979,11 +15979,12 @@
                         },
                         {
                           "type": "frame",
-                          "id": "bwPlN",
+                          "id": "Yuxvy",
                           "name": "User preferences menu item",
                           "metadata": {
                             "type": "menu-item",
-                            "disabled": false
+                            "disabled": false,
+                            "destination": "/settings/preferences"
                           },
                           "width": "fill_container",
                           "cornerRadius": 4,
@@ -16093,7 +16094,7 @@
                       "fill": "$parchment-muted-ink",
                       "textGrowth": "fixed-width",
                       "width": "fill_container",
-                      "content": "Open with Enter or Space; move with arrow keys. Escape closes the menu and returns focus to the avatar. User preferences is enabled; confirm its link destination before implementation.",
+                      "content": "Open with Enter or Space; move with arrow keys. Escape closes the menu and returns focus to the avatar. User preferences opens /settings/preferences, separate from Model settings.",
                       "lineHeight": 1.42,
                       "fontFamily": "Inter",
                       "fontSize": 13,
