@@ -2,11 +2,13 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { App } from "@/App"
+import { listArguments } from "@/lib/api"
 import { ARGUMENT_ROWS, BOOKMARK_ROWS } from "@/test/api-fixtures"
-import { json, stubApi, type Routes } from "@/test/fake-api"
+import { deferred, json, stubApi, type Routes } from "@/test/fake-api"
 import { vi } from "vitest"
 
 const baseRoutes: Routes = {
+  "GET /api/session": () => json({ status: "ok" }),
   "GET /api/bookmarks": () => json(BOOKMARK_ROWS),
   "GET /api/arguments": () => json(ARGUMENT_ROWS),
   "GET /api/arguments/:id": () =>
@@ -207,11 +209,278 @@ describe("AC5 and AC17: sign-out and the signed-out screen", () => {
   })
 })
 
+const SESSION_OK = { "GET /api/session": () => json({ status: "ok" }) }
+const SESSION_OUT = { "GET /api/session": () => new Response("", { status: 401 }) }
+const SESSION_DOWN = { "GET /api/session": () => new Response("", { status: 503 }) }
+
+describe("issue 75: the signed-out, session-expired and account screens", () => {
+  it("#/session-expired renders the Signed out heading with the session-expired intro and no app header", async () => {
+    renderAt("#/session-expired", { ...baseRoutes, ...SESSION_OUT })
+    expect(await screen.findByRole("heading", { name: "Signed out" })).toBeTruthy()
+    expect(screen.getByText("Your session has expired. Sign in again to continue.")).toBeTruthy()
+    expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull()
+  })
+
+  it("#/account-unavailable renders the Account not available heading and message, with no button or link", async () => {
+    renderAt("#/account-unavailable", { ...baseRoutes, ...SESSION_OUT })
+    expect(await screen.findByRole("heading", { name: "Account not available" })).toBeTruthy()
+    expect(screen.getByText("This account can’t use Citations Needed.")).toBeTruthy()
+    expect(screen.queryByRole("button")).toBeNull()
+    expect(screen.queryByRole("link")).toBeNull()
+  })
+})
+
+describe("issue 75: the route guard", () => {
+  it("sends a signed-out user from #/arguments to #/login", async () => {
+    renderAt("#/arguments", { ...baseRoutes, ...SESSION_OUT })
+    await vi.waitFor(() => expect(window.location.hash).toBe("#/login"))
+  })
+
+  it("sends a user whose check is unavailable from #/arguments to #/service-unavailable", async () => {
+    renderAt("#/arguments", { ...baseRoutes, ...SESSION_DOWN })
+    await vi.waitFor(() => expect(window.location.hash).toBe("#/service-unavailable"))
+    expect(await screen.findByRole("heading", { name: "Service unavailable" })).toBeTruthy()
+  })
+
+  it("sends a signed-in user from #/login to #/arguments", async () => {
+    renderAt("#/login", { ...baseRoutes, ...SESSION_OK })
+    await vi.waitFor(() => expect(window.location.hash).toBe("#/arguments"))
+    expect(await screen.findByRole("heading", { name: "Arguments" })).toBeTruthy()
+  })
+
+  it("lands on Arguments for a visit with no hash after a 200 check", async () => {
+    renderAt("", { ...baseRoutes, ...SESSION_OK })
+    expect(await screen.findByRole("heading", { name: "Arguments" })).toBeTruthy()
+  })
+
+  it("renders no page content for a protected route while the check is in flight", async () => {
+    const check = deferred<Response>()
+    renderAt("#/arguments", { ...baseRoutes, "GET /api/session": () => check.promise })
+    await new Promise((r) => setTimeout(r, 0))
+    expect(screen.queryByRole("heading", { name: "Arguments" })).toBeNull()
+    expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull()
+    check.resolve(json({ status: "ok" }))
+    expect(await screen.findByRole("heading", { name: "Arguments" })).toBeTruthy()
+  })
+
+  it("Try again on #/service-unavailable re-runs the check, and a 200 answer navigates to #/arguments", async () => {
+    let calls = 0
+    renderAt("#/service-unavailable", {
+      ...baseRoutes,
+      "GET /api/session": () => {
+        calls += 1
+        return calls === 1 ? new Response("", { status: 503 }) : json({ status: "ok" })
+      },
+    })
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }))
+    await vi.waitFor(() => expect(window.location.hash).toBe("#/arguments"))
+    expect(calls).toBe(2)
+  })
+})
+
+describe("issue 75: a 401 from an app call while signed in", () => {
+  it("sends the user to #/session-expired", async () => {
+    renderAt("#/arguments", {
+      ...baseRoutes,
+      ...SESSION_OK,
+      "GET /api/arguments": () => new Response("", { status: 401 }),
+    })
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    await vi.waitFor(() => expect(window.location.hash).toBe("#/session-expired"))
+  })
+})
+
+const settle = () => new Promise((r) => setTimeout(r, 20))
+
+describe("issue 75: the session after sign-out or expiry", () => {
+  it("after sign-out, Sign in again reaches #/login and the guard does not bounce it", async () => {
+    renderAt("#/arguments", {
+      ...baseRoutes,
+      ...SESSION_OK,
+      "POST /logout": () => ({ type: "opaqueredirect", ok: false, status: 0 }) as unknown as Response,
+    })
+    await screen.findByRole("heading", { name: "Arguments" })
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Sign out/ }))
+    expect(await screen.findByRole("heading", { name: "Signed out" })).toBeTruthy()
+
+    window.location.hash = "#/login"
+    await settle()
+    expect(window.location.hash).toBe("#/login")
+  })
+
+  it("after a 401 on Arguments, Sign in again reaches #/login and the guard does not bounce it", async () => {
+    renderAt("#/arguments", {
+      ...baseRoutes,
+      ...SESSION_OK,
+      "GET /api/arguments": () => new Response("", { status: 401 }),
+    })
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    await vi.waitFor(() => expect(window.location.hash).toBe("#/session-expired"))
+    expect(await screen.findByRole("heading", { name: "Signed out" })).toBeTruthy()
+
+    window.location.hash = "#/login"
+    await settle()
+    expect(window.location.hash).toBe("#/login")
+  })
+
+  it("after sign-out, a 401 from an app call leaves the user on #/signed-out", async () => {
+    let expired = false
+    renderAt("#/arguments", {
+      ...baseRoutes,
+      ...SESSION_OK,
+      "GET /api/arguments": () => (expired ? new Response("", { status: 401 }) : json(ARGUMENT_ROWS)),
+      "POST /logout": () => ({ type: "opaqueredirect", ok: false, status: 0 }) as unknown as Response,
+    })
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    await screen.findByRole("heading", { name: "Arguments" })
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Sign out/ }))
+    expect(await screen.findByRole("heading", { name: "Signed out" })).toBeTruthy()
+
+    expired = true
+    await listArguments().catch(() => {})
+    await settle()
+    expect(window.location.hash).toBe("#/signed-out")
+  })
+})
+
 describe("criterion H: the login page has no app header", () => {
   it("#/login renders the sign-in form and no app navigation", async () => {
-    renderAt("#/login")
+    renderAt("#/login", { ...baseRoutes, ...SESSION_OUT })
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy()
     expect(screen.queryByRole("link", { name: "Arguments" })).toBeNull()
     expect(screen.queryByRole("navigation")).toBeNull()
+  })
+})
+
+describe("issue 75: a successful sign-in lands on Arguments", () => {
+  const SIGN_IN_OK = { "POST /api/sign-in": () => json({ status: "ok" }) }
+
+  function fillAndSubmit() {
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "name@example.com" } })
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "correct-horse" } })
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }))
+  }
+
+  it("from a signed-out load of #/login, a 200 sign-in re-checks the session and lands on Arguments", async () => {
+    let checks = 0
+    renderAt("#/login", {
+      ...baseRoutes,
+      ...SIGN_IN_OK,
+      "GET /api/session": () => {
+        checks += 1
+        return checks === 1 ? new Response("", { status: 401 }) : json({ status: "ok" })
+      },
+    })
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy()
+    fillAndSubmit()
+    expect(await screen.findByRole("heading", { name: "Arguments" })).toBeTruthy()
+    expect(window.location.hash).toBe("#/arguments")
+    expect(checks).toBe(2)
+  })
+
+  it("after sign-out, Sign in again then a 200 sign-in lands on Arguments and is not bounced back", async () => {
+    renderAt("#/arguments", {
+      ...baseRoutes,
+      "GET /api/session": () => json({ status: "ok" }),
+      "POST /logout": () => ({ type: "opaqueredirect", ok: false, status: 0 }) as unknown as Response,
+      "POST /api/sign-in": () => json({ status: "ok" }),
+      "GET /api/arguments": () => json(ARGUMENT_ROWS),
+    })
+    await screen.findByRole("heading", { name: "Arguments" })
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Sign out/ }))
+    expect(await screen.findByRole("heading", { name: "Signed out" })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("link", { name: "Sign in again" }))
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy()
+    fillAndSubmit()
+    expect(await screen.findByRole("heading", { name: "Arguments" })).toBeTruthy()
+    await settle()
+    expect(window.location.hash).toBe("#/arguments")
+  })
+  it("after a 200 sign-in, the hash never visits #/login on the way to Arguments", async () => {
+    let checks = 0
+    renderAt("#/login", {
+      ...baseRoutes,
+      ...SIGN_IN_OK,
+      "GET /api/session": () => {
+        checks += 1
+        return checks === 1 ? new Response("", { status: 401 }) : json({ status: "ok" })
+      },
+    })
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy()
+    const visited: string[] = []
+    const record = () => visited.push(window.location.hash)
+    window.addEventListener("hashchange", record)
+    try {
+      fillAndSubmit()
+      expect(await screen.findByRole("heading", { name: "Arguments" })).toBeTruthy()
+      await settle()
+      expect(visited).not.toContain("#/login")
+      expect(window.location.hash).toBe("#/arguments")
+    } finally {
+      window.removeEventListener("hashchange", record)
+    }
+  })
+
+  it("when the re-check after a 200 sign-in answers 401, the user stays on #/login with an alert", async () => {
+    let checks = 0
+    renderAt("#/login", {
+      ...baseRoutes,
+      ...SIGN_IN_OK,
+      "GET /api/session": () => {
+        checks += 1
+        return new Response("", { status: 401 })
+      },
+    })
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy()
+    fillAndSubmit()
+    expect(await screen.findByRole("alert")).toBeTruthy()
+    expect(screen.getByRole("alert").textContent).toBe("Could not sign in. Check your connection and try again.")
+    await settle()
+    expect(window.location.hash).toBe("#/login")
+    expect(checks).toBeGreaterThanOrEqual(2)
+  })
+  it("when the re-check after a 200 sign-in answers 503, Try again re-checks and can recover", async () => {
+    const answers = [401, 503, 200]
+    renderAt("#/login", {
+      ...baseRoutes,
+      ...SIGN_IN_OK,
+      "GET /api/session": () => new Response("", { status: answers.shift() ?? 200 }),
+    })
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy()
+    fillAndSubmit()
+    expect(await screen.findByRole("heading", { name: "Service unavailable" })).toBeTruthy()
+    expect(window.location.hash).toBe("#/service-unavailable")
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }))
+    expect(await screen.findByRole("heading", { name: "Arguments" })).toBeTruthy()
+    expect(window.location.hash).toBe("#/arguments")
+  })
+  it("when two Try again checks are in flight, an older answer that lands last does not overwrite the newer one", async () => {
+    let calls = 0
+    const older = deferred<Response>()
+    const newer = deferred<Response>()
+    renderAt("#/service-unavailable", {
+      ...baseRoutes,
+      "GET /api/session": () => {
+        calls += 1
+        if (calls === 1) return new Response("", { status: 503 })
+        return calls === 2 ? older.promise : newer.promise
+      },
+    })
+    expect(await screen.findByRole("heading", { name: "Service unavailable" })).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }))
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }))
+    await vi.waitFor(() => expect(calls).toBe(3))
+
+    newer.resolve(json({ status: "ok" }))
+    expect(await screen.findByRole("heading", { name: "Arguments" })).toBeTruthy()
+    older.resolve(new Response("", { status: 503 }))
+    await settle()
+    expect(window.location.hash).toBe("#/arguments")
+    expect(screen.getByRole("heading", { name: "Arguments" })).toBeTruthy()
   })
 })

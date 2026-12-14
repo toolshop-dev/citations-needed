@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { ApiError, confirmPasswordReset, findReading, requestPasswordReset, signOut, structureArgument } from "@/lib/api"
+import { ApiError, confirmPasswordReset, findReading, listArguments, onUnauthorized, requestPasswordReset, signOut, structureArgument } from "@/lib/api"
 import { json, stubApi } from "@/test/fake-api"
 
 afterEach(() => vi.unstubAllGlobals())
@@ -128,6 +128,41 @@ describe("AC16: signOut", () => {
 
     await expect(signOut()).rejects.toBeInstanceOf(TypeError)
     spy.mockRestore()
+  })
+})
+
+describe("issue 75: onUnauthorized (a 401 from an app call)", () => {
+  it("calls every listener on a 401, then still throws ApiError with status 401", async () => {
+    stubApi({ "GET /api/arguments": () => json({ error: "no session" }, 401) })
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const first = vi.fn()
+    const second = vi.fn()
+    const offFirst = onUnauthorized(first)
+    const offSecond = onUnauthorized(second)
+
+    const error = await listArguments().catch((e: unknown) => e)
+
+    expect(first).toHaveBeenCalledTimes(1)
+    expect(second).toHaveBeenCalledTimes(1)
+    expect(error).toBeInstanceOf(ApiError)
+    expect((error as ApiError).status).toBe(401)
+    offFirst()
+    offSecond()
+  })
+
+  it("does not call a listener after it has unsubscribed, and does not call one on other failures", async () => {
+    stubApi({ "GET /api/arguments": () => json({ error: "boom" }, 500) })
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const listener = vi.fn()
+    const off = onUnauthorized(listener)
+
+    await listArguments().catch(() => {})
+    expect(listener).not.toHaveBeenCalled()
+
+    off()
+    stubApi({ "GET /api/arguments": () => json({ error: "no session" }, 401) })
+    await listArguments().catch(() => {})
+    expect(listener).not.toHaveBeenCalled()
   })
 })
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest"
-import { cleanup, render, screen, fireEvent } from "@testing-library/react"
+import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { App } from "@/App"
 import { BOOKMARK_ROWS } from "@/test/api-fixtures"
@@ -74,6 +74,7 @@ function renderApp(hash: string, width = 1280) {
   window.location.hash = hash
   stubApi({
     "GET /api/bookmarks": () => json(BOOKMARK_ROWS),
+    "GET /api/session": () => json({ status: "ok" }),
     "GET /api/arguments": () => json([]),
     "GET /api/arguments/:id": () => json(ARGUMENT),
     "GET /api/settings": () => json(SETTINGS),
@@ -112,8 +113,9 @@ describe("page layout classes: snapshot at HEAD", () => {
     expect(classOf(pageRoot())).toBe(SNAPSHOT.listColumn)
   })
 
-  it("New Argument", () => {
+  it("New Argument", async () => {
     renderApp("#/arguments/new")
+    await waitFor(() => expect(document.querySelector("main")?.firstElementChild).toBeTruthy())
     expect(classOf(pageRoot())).toBe(SNAPSHOT.formColumn)
   })
 
