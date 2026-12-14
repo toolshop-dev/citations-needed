@@ -4,24 +4,28 @@
 import express, { type Router } from 'express'
 import { clearSessionCookie, readCookie, sessionCookie } from './auth.ts'
 import { errorFields, logger } from './log.ts'
+import { classifyResetConfirmError, classifyResetRequestError, passwordProblem, readResetConfirm, readResetRequest } from './password-reset.ts'
 import { classifySignInError, readCredentials } from './sign-in.ts'
 import { SESSION_COOKIE, type SessionService } from './session.ts'
 
 const jsonBody = express.json()
+
+// Reads a JSON body under the same 100kb limit for every route that takes one. A body over the limit is 413, a
+// malformed one is 400, and either is answered here so the route handler only sees a parsed body.
+const parseJson = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  jsonBody(req, res, (parseError?: unknown) => {
+    if (!parseError) next()
+    else if ((parseError as { status?: unknown }).status === 413) res.status(413).json({ error: 'payload_too_large' })
+    else res.status(400).json({ error: 'invalid_request' })
+  })
+}
 
 export function createAuthRouter({ session, secureCookie, appOrigin }: { session: SessionService; secureCookie: boolean; appOrigin: string }): Router {
   const router = express.Router()
 
   // The request body is never logged. A refusal is answered with one error word, so the caller cannot tell
   // a wrong email from a wrong password. The SDK's message text is not logged either.
-  router.post('/api/sign-in', (req, res, next) => {
-    // express.json passes a parse error with a status: 413 when the body is over its limit, 400 when it is malformed.
-    jsonBody(req, res, (parseError?: unknown) => {
-      if (!parseError) next()
-      else if ((parseError as { status?: unknown }).status === 413) res.status(413).json({ error: 'payload_too_large' })
-      else res.status(400).json({ error: 'invalid_request' })
-    })
-  }, async (req, res) => {
+  router.post('/api/sign-in', parseJson, async (req, res) => {
     const credentials = readCredentials(req.body)
     if (!credentials) {
       res.status(400).json({ error: 'invalid_request' })
@@ -51,6 +55,74 @@ export function createAuthRouter({ session, secureCookie, appOrigin }: { session
         res.status(403).json({ error: failure.error })
       }
     }
+  })
+
+  // Asks WorkOS to send a reset link. Every well-formed email gets the same 200, whether or not WorkOS has the account,
+  // so the answer does not show who has an account. The email is never logged.
+  router.post('/api/password-reset', parseJson, async (req, res) => {
+    const request = readResetRequest(req.body)
+    if (!request) {
+      res.status(400).json({ error: 'invalid_request' })
+      return
+    }
+    try {
+      await session.requestPasswordReset(request.email)
+    } catch (error) {
+      const outcome = classifyResetRequestError(error)
+      if (outcome.error === 'no_account') {
+        res.json({ status: 'ok' })
+        return
+      }
+      logger[outcome.error === 'unavailable' ? 'error' : 'warn']('password reset refused', {
+        service: 'workos',
+        operation: 'createPasswordReset',
+        outcome: outcome.error,
+        ...errorFields(error),
+      })
+      if (outcome.error === 'rate_limited') {
+        if (outcome.retryAfter !== null) res.setHeader('Retry-After', String(outcome.retryAfter))
+        res.status(429).json({ error: 'rate_limited', retryAfter: outcome.retryAfter })
+      } else {
+        res.status(503).json({ error: 'unavailable' })
+      }
+      return
+    }
+    res.json({ status: 'ok' })
+  })
+
+  // Sets the password with the token from the emailed link. The rule is checked here before WorkOS is called, so a
+  // password the screen would refuse is refused by the server too. Neither the token nor the password is logged.
+  router.post('/api/password-reset/confirm', parseJson, async (req, res) => {
+    const confirm = readResetConfirm(req.body)
+    if (!confirm) {
+      res.status(400).json({ error: 'invalid_request' })
+      return
+    }
+    if (passwordProblem(confirm.newPassword)) {
+      res.status(400).json({ error: 'weak_password' })
+      return
+    }
+    try {
+      await session.resetPassword(confirm.token, confirm.newPassword)
+    } catch (error) {
+      const outcome = classifyResetConfirmError(error)
+      logger[outcome.error === 'unavailable' ? 'error' : 'warn']('password reset refused', {
+        service: 'workos',
+        operation: 'resetPassword',
+        outcome: outcome.error,
+        ...errorFields(error),
+      })
+      if (outcome.error === 'expired_or_used_link') {
+        res.status(400).json({ error: 'expired_or_used_link' })
+      } else if (outcome.error === 'rate_limited') {
+        if (outcome.retryAfter !== null) res.setHeader('Retry-After', String(outcome.retryAfter))
+        res.status(429).json({ error: 'rate_limited', retryAfter: outcome.retryAfter })
+      } else {
+        res.status(503).json({ error: 'unavailable' })
+      }
+      return
+    }
+    res.json({ status: 'ok' })
   })
 
   // POST, with SameSite=Lax on the cookie: a cross-site form cannot send the session to this route.

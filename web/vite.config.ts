@@ -9,6 +9,15 @@ import { defineConfig, type Plugin } from 'vite'
 // POST /api/sign-in is the sign-in form's request: a signed-out browser must reach it, so only this exact POST is exempt.
 const SIGN_IN_PATHS = ['/login', '/logout']
 const SIGN_IN_POST = '/api/sign-in'
+// The reset pages are reached with no session. The server serves them before its session gate too (server/src/app.ts).
+const RESET_PAGE_PATHS = ['/forgot-password', '/check-your-email', '/set-password']
+export const PUBLIC_PAGE_PATHS: readonly string[] = [...SIGN_IN_PATHS, ...RESET_PAGE_PATHS]
+// Sec-Fetch-Dest values for what a page loads as a sub-resource, not a navigation.
+const ASSET_DESTINATIONS = ['script', 'style', 'font', 'image', 'manifest', 'worker']
+// Paths Vite serves as modules and virtual files, or any path whose last segment has a file extension.
+const ASSET_PATH_PREFIXES = ['/src/', '/node_modules/', '/@']
+const isAssetPath = (pathname: string) =>
+  ASSET_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix)) || /\.[A-Za-z0-9]+$/.test(pathname.split('/').pop() ?? '')
 const serverOrigin = () => `http://localhost:${process.env.PORT ?? 3000}`
 
 // Vite's own middleware runs after this one, so the shell and its modules need a session too.
@@ -18,7 +27,13 @@ const devShellAuth: Plugin = {
     const origin = serverOrigin()
     server.middlewares.use(async (req, res, next) => {
       const pathname = (req.url ?? '/').split('?')[0]
-      if (SIGN_IN_PATHS.includes(pathname) || (req.method === 'POST' && pathname === SIGN_IN_POST)) return next()
+      if (PUBLIC_PAGE_PATHS.includes(pathname) || (req.method === 'POST' && pathname === SIGN_IN_POST)) return next()
+      // Module and asset loads from the page (scripts, styles, fonts, images, manifests, workers) carry no
+      // session of their own when the page is signed out. Document loads still need one.
+      const dest = req.headers['sec-fetch-dest']
+      if (!pathname.startsWith('/api/') && typeof dest === 'string' && ASSET_DESTINATIONS.includes(dest) && isAssetPath(pathname)) {
+        return next()
+      }
 
       let upstream: Response
       try {

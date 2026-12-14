@@ -211,12 +211,12 @@ describe('sign-out return and the session service shape', () => {
     }
   })
 
-  it('the session service has only the headless sign-in, the session check and the logout URL', () => {
+  it('the session service has only the headless sign-in, the password reset calls, the session check and the logout URL', () => {
     const session = createSessionService({
       userManagement: fakeUserManagement(),
       clientId: 'client_test',
       cookiePassword: 'cookie-password-of-at-least-thirty-two-chars',
     })
-    expect(Object.keys(session).sort()).toEqual(['check', 'logoutUrl', 'signIn'])
+    expect(Object.keys(session).sort()).toEqual(['check', 'logoutUrl', 'requestPasswordReset', 'resetPassword', 'signIn'])
   })
 })

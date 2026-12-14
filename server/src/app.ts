@@ -27,6 +27,10 @@ export type AppOptions = {
 // echoed for tracing and never trusted for anything else.
 const ACCEPTED_REQUEST_ID = /^[A-Za-z0-9_-]{1,64}$/
 
+// The reset pages are reached with no session (a user who forgot the password has none), so the app shell is served
+// for them before the session gate. web/vite.config.ts lists the same paths for the dev shell; a test pins the two.
+export const RESET_PAGE_PATHS = ['/forgot-password', '/check-your-email', '/set-password'] as const
+
 export function createApp({ session, secureCookie, appOrigin, webDistDir, ping, db, pipeline }: AppOptions) {
   const app = express()
 
@@ -55,6 +59,12 @@ export function createApp({ session, secureCookie, appOrigin, webDistDir, ping, 
   })
 
   app.use(createAuthRouter({ session, secureCookie, appOrigin }))
+  app.get([...RESET_PAGE_PATHS], (_req, res) => {
+    res.sendFile(path.resolve(webDistDir, 'index.html'))
+  })
+  // The built bundle is public, and a signed-out reset page needs it to mount. index: false keeps `/` behind the gate;
+  // a path that is not a file falls through to the gate below.
+  app.use(express.static(webDistDir, { index: false }))
 
   // The sign-in page is the web shell at /login, so it and its static assets are served before the session gate.
   // index: false keeps the gate in charge of `/`, which still goes to /login without a session.

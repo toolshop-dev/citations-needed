@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 async function apiProxy() {
   vi.resetModules()
   const { default: config } = await import('../../web/vite.config.ts')
-  return (config.server?.proxy as Record<string, unknown>)['/api']
+  const proxy = (config.server?.proxy ?? {}) as Record<string, unknown>
+  return proxy['/api']
 }
 
 describe('vite dev server /api proxy', () => {
