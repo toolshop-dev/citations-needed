@@ -225,3 +225,34 @@ describe("AC5 and AC17: sign-out and the signed-out screen", () => {
     await vi.waitFor(() => expect(window.location.hash).toBe("#/settings"))
   })
 })
+
+describe("criterion H: the login page has no app header", () => {
+  afterEach(() => {
+    window.history.replaceState(null, "", "/")
+  })
+
+  it("#/login renders the sign-in form and no app navigation", async () => {
+    renderAt("#/login")
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy()
+    expect(screen.queryByRole("link", { name: "Arguments" })).toBeNull()
+    expect(screen.queryByRole("navigation")).toBeNull()
+  })
+
+  it("a bare /login (the server's shell, no hash) renders the sign-in form", async () => {
+    window.history.replaceState(null, "", "/login")
+    stubApi(baseRoutes)
+    render(
+      <TooltipProvider>
+        <App />
+      </TooltipProvider>,
+    )
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy()
+  })
+
+  it("/login with a hash after sign-in renders the app at the same path", async () => {
+    window.history.replaceState(null, "", "/login")
+    renderAt("#/settings")
+    expect(await screen.findByRole("navigation")).toBeTruthy()
+    expect(screen.queryByRole("heading", { name: "Sign in" })).toBeNull()
+  })
+})

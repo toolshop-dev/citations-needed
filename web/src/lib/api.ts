@@ -295,14 +295,3 @@ export async function signOut(): Promise<void> {
   const res = await fetch("/logout", { method: "POST", redirect: "manual" })
   if (!res.ok && res.type !== "opaqueredirect") throw new ApiError(res.status)
 }
-
-// Signs in with the server's POST /api/sign-in (JSON). Resolves to the HTTP status: 200 is signed in, 401 a wrong
-// email or password, 429 too many attempts. A network failure rejects.
-export async function signIn(email: string, password: string): Promise<number> {
-  const res = await fetch("/api/sign-in", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
-  })
-  return res.status
-}
