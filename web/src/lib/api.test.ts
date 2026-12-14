@@ -163,8 +163,8 @@ describe("issue 75: onUnauthorized (a 401 from an app call)", () => {
     stubApi({ "GET /api/arguments": () => json({ error: "no session" }, 401) })
     await listArguments().catch(() => {})
     expect(listener).not.toHaveBeenCalled()
-    })
   })
+})
 
 describe("password reset (criteria 1, 3 and 5)", () => {
   it("requestPasswordReset posts the email to the reset route and resolves on 200", async () => {
