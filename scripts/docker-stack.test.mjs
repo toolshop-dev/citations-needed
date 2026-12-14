@@ -518,8 +518,8 @@ test('production app gets the public https callback from SITE_ADDRESS, so the se
 })
 
 test('production ignores an http WORKOS_REDIRECT_URI in .env and a PORTLESS_CALLBACK in the shell', { skip: skipNoDocker }, () => {
-  const envText = read('.env.example').replace(/^WORKOS_REDIRECT_URI=.*$/m, 'WORKOS_REDIRECT_URI=https://citations-needed.localhost/callback')
-  const cfg = prodConfig({ envText, shellEnv: { PORTLESS_CALLBACK: 'https://citations-needed.localhost/callback' } })
+  const envText = read('.env.example').replace(/^WORKOS_REDIRECT_URI=.*$/m, 'WORKOS_REDIRECT_URI=http://citations-needed.localhost/callback')
+  const cfg = prodConfig({ envText, shellEnv: { PORTLESS_CALLBACK: 'http://citations-needed.localhost/callback' } })
   assert.equal(service(cfg, 'app').environment?.WORKOS_REDIRECT_URI, 'https://example.com/callback')
 })
 

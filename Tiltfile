@@ -85,7 +85,7 @@ elif app_name:
 else:
     callback = ''
 os.putenv('PORTLESS_CALLBACK', callback)
-# The scripts read the proxy port from the environment, so Tilt sets it. A stray PORTLESS_PORT in the shell cannot override it.
+# The scripts read the proxy port from the environment, so Tilt sets it. Under Tilt, a stray PORTLESS_PORT in the shell cannot override it, because os.putenv applies only to the scripts Tilt starts.
 os.putenv('PORTLESS_PORT', PORTLESS_PORT)
 
 docker_compose('compose.yaml')
