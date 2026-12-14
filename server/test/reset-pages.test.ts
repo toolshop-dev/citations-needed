@@ -20,7 +20,7 @@ let base: string
 beforeAll(async () => {
   ctx = await createTestDb()
   const session = createSessionService({
-    userManagement: { getAuthorizationUrl: () => 'https://auth.example.test/authorize' } as unknown as UserManagement,
+    userManagement: {} as unknown as UserManagement,
     clientId: 'client_test',
     cookiePassword: 'cookie-password-of-at-least-thirty-two-chars',
   })

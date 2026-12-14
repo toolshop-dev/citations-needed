@@ -12,10 +12,6 @@ let calls: Array<{ op: string; args: unknown[] }> = []
 
 function fakeUserManagement(): UserManagement {
   const fake = {
-    getAuthorizationUrl: () => 'https://auth.example.test/authorize',
-    authenticateWithCode: async () => {
-      throw new Error('not used')
-    },
     authenticateWithPassword: async () => {
       throw new Error('not used')
     },

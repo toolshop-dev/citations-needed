@@ -26,10 +26,6 @@ const alice = { id: 'wos_alice' }
 
 function fakeUserManagement(): UserManagement {
   const fake = {
-    getAuthorizationUrl: () => 'https://auth.example.test/authorize',
-    authenticateWithCode: async () => {
-      throw new Error('not used by these tests')
-    },
     authenticateWithPassword: async () => passwordBehaviour(),
     authenticateWithEmailVerification: async (options: { code: string; pendingAuthenticationToken: string; clientId: string; session: unknown }) => {
       const call = { code: options.code, pendingAuthenticationToken: options.pendingAuthenticationToken, options }
