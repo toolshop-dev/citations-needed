@@ -144,3 +144,45 @@ describe('vite dev server: the password-reset POSTs reach the server with no ses
     }
   })
 })
+
+describe('vite dev server: the email-verification POSTs reach the server with no session', () => {
+  async function devShellMiddleware() {
+    vi.resetModules()
+    const config = (await import('../../web/vite.config.ts')).default
+    const plugin = (config.plugins as Array<{ name?: string; configureServer?: (server: unknown) => void }>).find(
+      (p) => p.name === 'dev-shell-auth',
+    )
+    let middleware: ((req: unknown, res: unknown, next: () => void) => unknown) | undefined
+    plugin?.configureServer?.({ middlewares: { use: (fn: typeof middleware) => (middleware = fn) } })
+    return middleware!
+  }
+
+  // Answers as the server does with no session: /api/session is 401.
+  async function run(method: string, url: string) {
+    const middleware = await devShellMiddleware()
+    const upstream = vi.fn(async () => new Response(null, { status: 401 }))
+    vi.stubGlobal('fetch', upstream)
+    try {
+      const res = { statusCode: 200, setHeader: vi.fn(), end: vi.fn() }
+      const next = vi.fn()
+      await middleware?.({ method, url, headers: {} }, res, next)
+      return { res, next }
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  }
+
+  it.each(['/api/sign-in/verify', '/api/sign-in/resend'])('POST %s with no cookie is passed on to the proxy', async (url) => {
+    const { res, next } = await run('POST', url)
+    expect(next).toHaveBeenCalledTimes(1)
+    expect(res.statusCode).toBe(200)
+  })
+
+  it('GET /api/sign-in/resend and POST /api/sign-in/verify/extra with no cookie are still refused 401', async () => {
+    for (const [method, url] of [['GET', '/api/sign-in/resend'], ['POST', '/api/sign-in/verify/extra']] as const) {
+      const { res, next } = await run(method, url)
+      expect(next, `${method} ${url}`).not.toHaveBeenCalled()
+      expect(res.statusCode, `${method} ${url}`).toBe(401)
+    }
+  })
+})

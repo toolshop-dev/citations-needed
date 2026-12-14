@@ -9,7 +9,13 @@ import { defineConfig, type Plugin } from 'vite'
 // The sign-in form and the password-reset pages post to these with no session, so a signed-out browser must reach them.
 // Only these exact POST paths are exempt; GET and every other /api path still need a session.
 const SIGN_IN_PATHS = ['/login', '/logout']
-const PUBLIC_API_POSTS = ['/api/sign-in', '/api/password-reset', '/api/password-reset/confirm']
+const PUBLIC_API_POSTS = [
+  '/api/sign-in',
+  '/api/sign-in/verify',
+  '/api/sign-in/resend',
+  '/api/password-reset',
+  '/api/password-reset/confirm',
+]
 // The reset pages are reached with no session. The server serves them before its session gate too (server/src/app.ts).
 const RESET_PAGE_PATHS = ['/forgot-password', '/check-your-email', '/set-password']
 export const PUBLIC_PAGE_PATHS: readonly string[] = [...SIGN_IN_PATHS, ...RESET_PAGE_PATHS]
