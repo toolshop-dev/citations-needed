@@ -124,11 +124,33 @@ export const pageLayouts = {
     gap: { phone: 16, desktop: 15 },
     inset: 32,
     bottom: 40,
-    paneWidth: 448,
+    paneWidth: 476,
     penFrames: [
-      "Argument · Reading results · Desktop (A4jsw5): claim workspace D8kM7, pane KDXMp",
+      "Reading · Source overlay · Desktop (UhWnC): split workspace z2WWr, reading pane U9Fzh",
       "Argument · Reading results · Phone (PMhbh): claim workspace in the reading dialog",
     ],
+  },
+  // Source column of the split workspace, from the Argument Workspace and Reading frames: 684 px in the closed state.
+  // Not yet used by a page: #117 wires it into the Argument page.
+  sourceColumn: {
+    kind: "column",
+    width: 684,
+    sideCap: null,
+    top: null,
+    gap: { phone: 0, desktop: 0 },
+    penFrames: [
+      "Argument Workspace · Source and claims (HSSc8): Source arguments AvoHz/SXuAK",
+      "Reading · Source overlay · Desktop (UhWnC): Source arguments WFKLE",
+    ],
+  },
+  // Visible track beside the reading pane in the source overlay. Not yet used by a page.
+  sourceVisibleTrack: {
+    kind: "column",
+    width: 446,
+    sideCap: null,
+    top: null,
+    gap: { phone: 0, desktop: 0 },
+    penFrames: ["Reading · Source overlay · Desktop (UhWnC): split workspace z2WWr, Source visible track p3OXVY"],
   },
 } as const satisfies Record<string, PageLayout>
 
@@ -150,8 +172,10 @@ export const EMITTED_LAYOUT_CLASSES = [
   "gap-4", "gap-3", "gap-5", "pt-6", "max-md:pt-[28px]", "max-md:pt-5", "max-md:gap-[22px]", "max-md:gap-5",
   "md:mx-auto", "md:w-[948px]", "md:w-[810px]", "md:w-[1080px]", "md:w-[860px]", "md:w-[882px]",
   "md:max-w-[calc(100%-80px)]",
+  // sourceColumn, sourceVisibleTrack
+  "gap-0", "md:w-[684px]", "md:w-[446px]",
   // splitWorkspace: inline claim workspace, dialog, and the reading pane
-  "min-w-0", "flex-1", "gap-[15px]", "px-8", "pb-10", "w-[448px]", "shrink-0", "border-l", "border-parchment-rule",
+  "min-w-0", "flex-1", "gap-[15px]", "px-8", "pb-10", "w-[476px]", "shrink-0", "border-l", "border-parchment-rule",
 ] as const
 
 export type LayoutOptions = {

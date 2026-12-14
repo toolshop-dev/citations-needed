@@ -10,14 +10,14 @@ afterEach(() => cleanup())
 const classTokens = (el: Element) => (el.getAttribute('class') ?? '').split(/\s+/).filter(Boolean)
 
 // Pen: Argument · Reading results · Desktop (A4jsw5). Split workspace 1240 wide, claim workspace 792
-// with padding [24,32,40,32] and gap 15, reading pane 448 wide with gap 14, padding [24,24,36,24] and
+// with padding [24,32,40,32] and gap 15, reading pane 476 wide with gap 14, padding [24,24,36,24] and
 // a 1 px $parchment-rule left stroke. Claims area gap 12. Claim rows (instances of bz2kD) padding 12, gap 7.
 
 describe('pen: reading results spacing (desktop split)', () => {
-  it('reserves the pane at exactly 448 px, with no percentage cap that narrows it', () => {
+  it('reserves the pane at exactly 476 px, with no percentage cap that narrows it', () => {
     render(<ReadingWorkspace tree={<div>tree</div>} pane={<div>pane</div>} paneOpen presentation="inline" />)
     const column = screen.getByText('pane').parentElement as HTMLElement
-    expect(classTokens(column)).toContain('w-[448px]')
+    expect(classTokens(column)).toContain('w-[476px]')
     expect(classTokens(column)).not.toContain('max-w-[45%]')
   })
 
