@@ -29,7 +29,7 @@ export function NewArgumentPage() {
   return (
     <section className={layoutClasses("formColumn")}>
       <a href={hashHref("/arguments")} className="self-start py-[7px] text-[13px] font-semibold text-parchment-accent">←  Arguments</a>
-      <h1 className="font-heading text-[38px] text-parchment-ink md:text-[48px]">New argument</h1>
+      <h1 className="font-heading text-[38px] text-parchment-ink md:text-[46px]">New argument</h1>
       {/* A disabled fieldset disables the composer's textarea and send button while the POST runs. */}
       <fieldset disabled={saving} className="contents">
         <ArgumentComposer onSubmit={submit} />

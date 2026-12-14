@@ -389,13 +389,15 @@ describe('criterion 10: reading pane copy and phone header', () => {
     expect(screen.getByRole('button', { name: '× Close' })).toBeTruthy()
   })
 
-  it('the phone heading is Source Serif 4 30 px, the desktop heading 18 px', () => {
+  it('the heading is Source Serif 4 30 px on phone and on desktop', () => {
     const { unmount } = render(<ReadingPane {...makeProps({ presentation: 'dialog' })} />)
     const phone = screen.getByRole('heading', { name: 'Ferries cut emissions' })
     expect(phone.className).toContain('font-heading')
     expect(phone.className).toContain('text-[30px]')
     unmount()
     render(<ReadingPane {...makeProps({ presentation: 'inline' })} />)
-    expect(screen.getByRole('heading', { name: 'Ferries cut emissions' }).className).toContain('text-[18px]')
+    const desktop = screen.getByRole('heading', { name: 'Ferries cut emissions' })
+    expect(desktop.className).toContain('font-heading')
+    expect(desktop.className).toContain('text-[30px]')
   })
 })

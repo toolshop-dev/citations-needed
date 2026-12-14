@@ -112,7 +112,7 @@ function PaneBody({
           className={
             presentation === "dialog"
               ? "font-heading text-[30px] leading-[1.08] text-parchment-ink"
-              : "font-heading text-[18px] leading-snug text-parchment-ink"
+              : "font-heading text-[30px] leading-[1.08] text-parchment-ink"
           }
         >
           {claimText}
