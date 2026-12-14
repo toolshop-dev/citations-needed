@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { App } from "@/App"
 import { listArguments } from "@/lib/api"
@@ -170,6 +170,63 @@ describe("issue 116: the sidebar's current destination follows the route", () =>
     const sidebar = screen.getByRole("complementary")
     for (const link of within(sidebar).getAllByRole("link")) expect(link.getAttribute("aria-current")).toBeNull()
     expect(within(sidebar).queryByRole("link", { name: "Settings" })).toBeNull()
+  })
+})
+
+describe("issue 116: focus across a layout switch", () => {
+  // A viewport that can change while mounted: the app's media query listeners are called on each resize.
+  let width = 1024
+  const listeners = new Set<() => void>()
+
+  beforeEach(() => {
+    width = 1024
+    window.matchMedia = ((query: string) => {
+      const max = /max-width:\s*(\d+)px/.exec(query)
+      const min = /min-width:\s*(\d+)px/.exec(query)
+      return {
+        get matches() {
+          return max ? width <= Number(max[1]) : min ? width >= Number(min[1]) : false
+        },
+        media: query,
+        onchange: null,
+        addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+        removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+      }
+    }) as unknown as typeof window.matchMedia
+  })
+
+  afterEach(() => {
+    listeners.clear()
+    delete (window as { matchMedia?: unknown }).matchMedia
+  })
+
+  function resizeTo(next: number) {
+    width = next
+    act(() => listeners.forEach((listener) => listener()))
+  }
+
+  it("moves focus from the sidebar toggle to the phone Menu when the layout switches to phone", async () => {
+    renderAt("#/arguments")
+    const toggle = await screen.findByRole("button", { name: "Collapse sidebar" })
+    act(() => toggle.focus())
+    resizeTo(390)
+    expect(await screen.findByRole("button", { name: "Menu" })).toBeTruthy()
+    expect(document.activeElement).not.toBe(document.body)
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Menu")
+  })
+
+  it("moves focus from the phone Menu to the sidebar toggle when the layout switches to desktop", async () => {
+    renderAt("#/arguments")
+    resizeTo(390)
+    const menu = await screen.findByRole("button", { name: "Menu" })
+    act(() => menu.focus())
+    resizeTo(1024)
+    expect(await screen.findByRole("button", { name: "Collapse sidebar" })).toBeTruthy()
+    expect(document.activeElement).not.toBe(document.body)
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Collapse sidebar")
   })
 })
 

@@ -70,6 +70,18 @@ function SignedInApp() {
     })
   }, [status])
 
+  // A layout switch unmounts the chrome, and with it the control that had focus. Focus then falls to body, so it moves to
+  // the matching control in the new chrome. The chrome is the first child of the shell in both layouts.
+  const shell = useRef<HTMLDivElement>(null)
+  const chromeFocus = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    const lost = chromeFocus.current
+    chromeFocus.current = null
+    if (!lost || lost.isConnected || document.activeElement !== document.body) return
+    const control = phone ? 'button[aria-label="Menu"]' : '[aria-label="Collapse sidebar"], [aria-label="Expand sidebar"]'
+    shell.current?.querySelector<HTMLElement>(control)?.focus()
+  }, [phone])
+
   // Each re-check takes a number. Only the newest one commits its answer and navigates, so an older answer that lands
   // later cannot overwrite it. The commit comes before any navigation, so the guard never sees a status from before it.
   // Arguments is reached only on a signed-in answer. "stale" means a newer check has the say.
@@ -116,7 +128,16 @@ function SignedInApp() {
 
   // Phone: the header sits above the page. From md up: the sidebar sits beside the page column.
   return (
-    <div className={phone ? "min-h-dvh bg-parchment-sheet text-parchment-ink" : "flex min-h-dvh bg-parchment-sheet text-parchment-ink"}>
+    <div
+      ref={shell}
+      onFocus={(e) => {
+        chromeFocus.current = e.currentTarget.firstElementChild?.contains(e.target as Node) ? (e.target as HTMLElement) : null
+      }}
+      onBlur={() => {
+        chromeFocus.current = null
+      }}
+      className={phone ? "min-h-dvh bg-parchment-sheet text-parchment-ink" : "flex min-h-dvh bg-parchment-sheet text-parchment-ink"}
+    >
       {phone ? (
         <AppHeader variant="phone" bookmarkCount={bookmarks.items.length} current={current} toHref={hashHref} onSignOut={handleSignOut} />
       ) : (
