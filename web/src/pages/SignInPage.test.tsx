@@ -286,7 +286,25 @@ describe("a verification answer shows the code screen in place of the sign-in fo
     expect(onSignedIn).toHaveBeenCalledTimes(1)
   })
 
-  it("a correct code that the session check finds signed-out returns to the sign-in form with the connection message", async () => {
+  it("a verified code whose session check is unavailable shows the connection message on the code screen", async () => {
+    const onSignedIn = vi.fn(async (): Promise<SessionStatus> => "unavailable")
+    stubApi({
+      "POST /api/sign-in": () => json(VERIFY_403, 403),
+      "POST /api/sign-in/verify": () => json({ status: "ok" }),
+    })
+    render(<SignInPage onSignedIn={onSignedIn} />)
+    fillBoth()
+    fireEvent.click(submit())
+    await settle()
+    "483206".split("").forEach((digit, i) => fireEvent.change(codeBoxes()[i], { target: { value: digit } }))
+    fireEvent.click(verifyButton())
+    await settle()
+    expect(onSignedIn).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole("heading", { name: "Email verification code" })).toBeTruthy()
+    expect(screen.getByRole("alert").textContent).toBe("Could not verify the code. Check your connection and try again.")
+  })
+
+  it("a correct code that the session check finds signed-out keeps the code screen with the connection message", async () => {
     const onSignedIn = vi.fn(async (): Promise<SessionStatus> => "signed-out")
     stubApi({
       "POST /api/sign-in": () => json(VERIFY_403, 403),
@@ -299,8 +317,25 @@ describe("a verification answer shows the code screen in place of the sign-in fo
     "483206".split("").forEach((digit, i) => fireEvent.change(codeBoxes()[i], { target: { value: digit } }))
     fireEvent.click(verifyButton())
     await settle()
-    expect(screen.getByText(CONNECTION)).toBeTruthy()
-    expect(email().value).toBe("name@example.com")
+    expect(screen.getByRole("alert").textContent).toBe("Could not verify the code. Check your connection and try again.")
+    expect(screen.queryByLabelText("Email")).toBeNull()
+  })
+})
+
+describe("a second submit while the completion is pending", () => {
+  it("posts sign-in once while onSignedIn has not finished", async () => {
+    const fn = stubApi({ "POST /api/sign-in": () => json({ status: "ok" }) })
+    let finish: (status: SessionStatus) => void = () => {}
+    const onSignedIn = vi.fn(() => new Promise<SessionStatus>((resolve) => (finish = resolve)))
+    render(<SignInPage onSignedIn={onSignedIn} />)
+    fillBoth()
+    fireEvent.click(submit())
+    await settle()
+    expect(onSignedIn).toHaveBeenCalledTimes(1)
+    enter(password())
+    await settle()
+    expect(fn).toHaveBeenCalledTimes(1)
+    finish("signed-in")
   })
 })
 

@@ -190,6 +190,16 @@ describe("headless email-verification sign-in (#74)", () => {
     expect((error as ApiError).retryAfter).toBe(60)
   })
 
+  it.each([[""], ["   "]])("signInWithPassword's 429 ApiError has retryAfter null for an empty or blank Retry-After header (%j)", async (value) => {
+    stubApi({
+      "POST /api/sign-in": () =>
+        new Response(JSON.stringify({ error: "rate_limited" }), { status: 429, headers: { "Content-Type": "application/json", "Retry-After": value } }),
+    })
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const error = await signInWithPassword("owner@example.test", "pw").catch((e: unknown) => e)
+    expect((error as ApiError).retryAfter).toBe(null)
+  })
+
   it("signInWithPassword's 429 ApiError has retryAfter null when neither the body nor the header gives a whole number of seconds", async () => {
     stubApi({ "POST /api/sign-in": () => json({ error: "rate_limited", retryAfter: "soon" }, 429) })
     vi.spyOn(console, "error").mockImplementation(() => {})

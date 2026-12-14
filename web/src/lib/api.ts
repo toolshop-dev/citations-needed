@@ -348,7 +348,7 @@ function retryWait(text: string, header: string | null): number | null {
     // Not JSON: the header is the only source.
   }
   const fromBody = typeof parsed === "object" && parsed !== null ? whole((parsed as { retryAfter?: unknown }).retryAfter) : null
-  return fromBody ?? (header === null ? null : whole(Number(header)))
+  return fromBody ?? (header === null || header.trim() === "" ? null : whole(Number(header)))
 }
 
 // The second step: POST /api/sign-in/verify with the pending token and the six digits. Resolves when WorkOS accepts

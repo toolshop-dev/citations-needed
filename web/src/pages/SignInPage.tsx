@@ -39,15 +39,13 @@ export function SignInPage({ onSignedIn }: { onSignedIn?: () => Promise<SessionS
     return () => clearInterval(timer)
   }, [locked])
 
-  async function finishSignIn() {
+  // Resolves true only when the session check says signed in. Any other answer means the sign-in did not complete.
+  async function finishSignIn(): Promise<boolean> {
     if (!onSignedIn) {
       navigate("/arguments")
-      return
+      return true
     }
-    if ((await onSignedIn()) === "signed-out") {
-      setPending(undefined)
-      setAlert("network")
-    }
+    return (await onSignedIn()) === "signed-in"
   }
 
   async function submit() {
@@ -80,9 +78,15 @@ export function SignInPage({ onSignedIn }: { onSignedIn?: () => Promise<SessionS
       }
       return
     }
+    if (result.status === "verification") {
+      setBusy(false)
+      setPending({ pendingAuthenticationToken: result.pendingAuthenticationToken, userId: result.userId })
+      return
+    }
+    // Busy stays set while the completion runs, so a second submit cannot post the password again.
+    const signedIn = await finishSignIn()
     setBusy(false)
-    if (result.status === "ok") await finishSignIn()
-    else setPending({ pendingAuthenticationToken: result.pendingAuthenticationToken, userId: result.userId })
+    if (!signedIn) setAlert("network")
   }
 
   if (pending) return <EmailVerificationCodeFlow pendingVerification={pending} onVerified={finishSignIn} />
