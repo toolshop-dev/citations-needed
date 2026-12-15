@@ -63,7 +63,7 @@ describe('criterion 2: phone presentation', () => {
     render(<ReadingPane {...makeProps({ presentation: 'dialog' })} />)
     const dialog = screen.getByRole('dialog')
     expect(dialog.getAttribute('aria-modal')).toBe('true')
-    expect(dialog.contains(screen.getByRole('button', { name: '× Close' }))).toBe(true)
+    expect(dialog.contains(screen.getByRole('button', { name: 'Close reading' }))).toBe(true)
   })
 })
 
@@ -103,7 +103,7 @@ describe('criterion 4: focus on open and close', () => {
       opener.focus()
       fireEvent.click(opener)
       // The dialog portal mounts after the click, so focus lands on the next tick.
-      const closeName = '× Close'
+      const closeName = 'Close reading'
       await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: closeName })))
       fireEvent.click(screen.getByRole('button', { name: closeName }))
       await waitFor(() => expect(document.activeElement).toBe(opener))
@@ -317,11 +317,11 @@ describe('criterion E: match count', () => {
 })
 
 describe('criterion D: phone header close control', () => {
-  it('the phone dialog close control is named × Close, carries data-close-reading, and no Back to claims text exists', () => {
+  it('the phone dialog close control is named Close reading, carries data-close-reading, and no Back to claims text exists', () => {
     const onClose = vi.fn()
     const { container } = render(<ReadingPane {...makeProps({ presentation: 'dialog', onClose })} />)
     const dialog = screen.getByRole('dialog')
-    const close = screen.getByRole('button', { name: '× Close' })
+    const close = screen.getByRole('button', { name: 'Close reading' })
     expect(dialog.contains(close)).toBe(true)
     expect(close.hasAttribute('data-close-reading')).toBe(true)
     expect(screen.queryByText(/Back to claims/)).toBeNull()
@@ -384,9 +384,9 @@ describe('criterion 10: reading pane copy and phone header', () => {
     expect(screen.getByText(/^Plan: Fresh call at/)).toBeTruthy()
   })
 
-  it('the phone header shows the × Close control', () => {
+  it('the phone header shows the Close reading control', () => {
     render(<ReadingPane {...makeProps({ presentation: 'dialog' })} />)
-    expect(screen.getByRole('button', { name: '× Close' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Close reading' })).toBeTruthy()
   })
 
   // Whole-token match: a substring would let md:text-[30px] stand in for text-[30px].
@@ -441,7 +441,7 @@ describe('issue 117: phone dialog focus returns to the claim row on close', () =
         <ReadingPane {...makeProps({ presentation: 'dialog', open: true, claimId: '1' })} />
       </>,
     )
-    const close = await screen.findByRole('button', { name: '× Close' })
+    const close = await screen.findByRole('button', { name: 'Close reading' })
     await waitFor(() => expect(document.activeElement).toBe(close))
     rerender(
       <>

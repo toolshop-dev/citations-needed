@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, render, screen, within } from "@testing-library/react"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { App } from "@/App"
-import { SourceArgumentCard } from "@/components/design/source-argument-card"
 import { SubmitButton } from "@/components/design/submit-button"
 import { BOOKMARK_ROWS } from "@/test/api-fixtures"
 import { json, stubApi } from "@/test/fake-api"
@@ -19,37 +18,54 @@ afterEach(() => {
 
 const classTokens = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean)
 const TEXT = "Coffee improves focus. Caffeine blocks adenosine."
-const SPANS = [{ id: 1, start: 0, end: 6, quote: "Coffee", status: "found" as const, claims: [{ id: 1, text: "Coffee improves focus." }], bookmarks: [] }]
 
-const statusPanel = (container: HTMLElement) => within(container).getByRole("status")
+// The structuring panel is in the claims column, under the Claims heading. The source card holds only the argument text.
+describe("pen: structuring panel in the claims column", () => {
+  const renderStructuring = () => {
+    window.location.hash = "#/arguments/7?structure=1"
+    stubApi({
+      "GET /api/bookmarks": () => json(BOOKMARK_ROWS),
+      "GET /api/session": () => json({ status: "ok" }),
+      "GET /api/arguments/:id": () => json({ id: 7, title: "Coffee", text: TEXT, claims: [] }),
+      "POST /api/arguments/:id/structure": () => new Promise(() => {}),
+    })
+    render(
+      <TooltipProvider>
+        <App />
+      </TooltipProvider>,
+    )
+  }
+  const panelIn = async () => within(await screen.findByRole("region", { name: "Claims" })).findByRole("status")
 
-describe("pen: structuring panel inside the source argument card", () => {
-  it("renders the panel as role=status inside the card with the heading and the curly-apostrophe copy", () => {
-    const { container } = render(<SourceArgumentCard text={TEXT} structuring />)
-    const panel = statusPanel(container)
+  it("renders the panel as role=status inside the Claims region with the heading and the curly-apostrophe copy", async () => {
+    renderStructuring()
+    const panel = await panelIn()
     expect(within(panel).getByText("Structuring argument…")).toBeTruthy()
     expect(within(panel).getByText("Your text is read-only for now. Claims will appear below when they’re ready.")).toBeTruthy()
   })
 
-  it("the panel uses the pen's wash, rule, radius, padding and gap tokens", () => {
-    const { container } = render(<SourceArgumentCard text={TEXT} structuring />)
-    const tokens = classTokens(statusPanel(container))
+  it("the panel sits under the Claims heading, and the source card holds no status region", async () => {
+    renderStructuring()
+    const panel = await panelIn()
+    const heading = screen.getByRole("heading", { level: 2, name: "Claims" })
+    expect(heading.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const card = document.querySelector<HTMLElement>('[data-slot="source-argument-card"]')!
+    expect(card.querySelector('[role="status"]')).toBeNull()
+    expect(card.textContent).not.toContain("Structuring argument…")
+  })
+
+  it("the panel uses the pen's wash, rule, radius, padding and gap tokens", async () => {
+    renderStructuring()
+    const tokens = classTokens(await panelIn())
     expect(tokens).toEqual(
-      expect.arrayContaining([
-        "rounded-[5px]",
-        "border",
-        "border-parchment-progress-rule",
-        "bg-parchment-active-wash",
-        "px-3",
-        "py-[11px]",
-        "gap-[5px]",
-      ]),
+      expect.arrayContaining(["rounded-[5px]", "border", "border-parchment-progress-rule", "bg-parchment-active-wash", "px-3", "py-[11px]", "gap-[5px]"]),
     )
   })
 
-  it("the status row has a 16px spinning loader icon in parchment-accent, hidden from assistive tech, beside the heading", () => {
-    const { container } = render(<SourceArgumentCard text={TEXT} structuring />)
-    const heading = within(statusPanel(container)).getByText("Structuring argument…")
+  it("the status row has a 16px spinning loader icon in parchment-accent, hidden from assistive tech, beside the heading", async () => {
+    renderStructuring()
+    const panel = await panelIn()
+    const heading = within(panel).getByText("Structuring argument…")
     const row = heading.parentElement!
     expect(classTokens(row)).toEqual(expect.arrayContaining(["flex", "items-center", "gap-2"]))
     const icon = row.querySelector("svg")!
@@ -58,27 +74,20 @@ describe("pen: structuring panel inside the source argument card", () => {
     expect(classTokens(icon)).toEqual(expect.arrayContaining(["text-parchment-accent", "animate-spin", "size-4"]))
   })
 
-  it("the heading is 14px bold accent and the copy is 13px progress ink with 1.42 leading", () => {
-    const { container } = render(<SourceArgumentCard text={TEXT} structuring />)
-    const heading = within(statusPanel(container)).getByText("Structuring argument…")
+  it("the heading is 14px bold accent and the copy is 13px progress ink with 1.42 leading", async () => {
+    renderStructuring()
+    const panel = await panelIn()
+    const heading = within(panel).getByText("Structuring argument…")
     expect(classTokens(heading)).toEqual(expect.arrayContaining(["text-[14px]", "font-bold", "text-parchment-accent"]))
-    const copy = within(statusPanel(container)).getByText(/Your text is read-only/)
+    const copy = within(panel).getByText(/Your text is read-only/)
     expect(classTokens(copy)).toEqual(expect.arrayContaining(["text-[13px]", "text-parchment-progress-ink", "leading-[1.42]"]))
   })
 
-  it("sits after the excerpt, with no linked-passages list after it", () => {
-    const { container } = render(<SourceArgumentCard text={TEXT} spans={SPANS} structuring />)
-    const excerpt = container.querySelector('[data-slot="source-argument-card"] p')!
-    const panel = statusPanel(container)
-    expect(excerpt.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.queryByRole("list", { name: "Linked passages" })).toBeNull()
-  })
-
-  it("has no footer Structuring… span any more", () => {
-    const { container } = render(<SourceArgumentCard text={TEXT} structuring />)
-    const card = container.querySelector<HTMLElement>('[data-slot="source-argument-card"]')!
-    const footerSpans = Array.from(card.querySelectorAll("span")).filter((s) => s.textContent === "Structuring…")
-    expect(footerSpans).toHaveLength(0)
+  it("has no footer Structuring… span any more", async () => {
+    renderStructuring()
+    await panelIn()
+    const spans = Array.from(document.querySelectorAll("span")).filter((s) => s.textContent === "Structuring…")
+    expect(spans).toHaveLength(0)
   })
 })
 

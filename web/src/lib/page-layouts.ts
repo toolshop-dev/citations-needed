@@ -25,8 +25,12 @@ export type PageLayout = {
   // column (the content column beside the sidebar).
   maxWidth?: number | null
   side?: Spacing
-  // Bottom padding (shell, source column, split).
+  // Bottom padding (shell, source column, split). The workspace's two columns take WORKSPACE_BOTTOM, the one place the
+  // workspace's bottom spacing is set.
   bottom?: number
+  // Desktop: the column fills the viewport below the header when its content is shorter (md:min-h-dvh). A minimum, so
+  // taller content still grows it.
+  fill?: boolean
   // Side padding on each side. Split: the claim workspace's inline path (desktop); the dialog path has none. Source
   // column: desktop only, so the phone stack keeps the shell's 20 px and no inset.
   inset?: number
@@ -37,6 +41,10 @@ export type PageLayout = {
   paneShare?: number
   paneMax?: number
 }
+
+// The argument workspace's bottom padding, in px: the source column's and the claims split's. The argument route's shell
+// adds none (see layoutClasses' flush option), so this is the only bottom spacing the workspace gets.
+export const WORKSPACE_BOTTOM = 32
 
 export const pageLayouts = {
   pageShell: {
@@ -104,7 +112,8 @@ export const pageLayouts = {
     top: { phone: 28, desktop: 28 },
     gap: { phone: 16, desktop: 15 },
     inset: 28,
-    bottom: 32,
+    bottom: WORKSPACE_BOTTOM,
+    fill: true,
     paneShare: 35,
     paneMax: 476,
     penFrames: [
@@ -125,7 +134,8 @@ export const pageLayouts = {
     top: { phone: 20, desktop: 22 },
     gap: { phone: 18, desktop: 18 },
     inset: 32,
-    bottom: 32,
+    bottom: WORKSPACE_BOTTOM,
+    fill: true,
     penFrames: [
       "Argument Workspace · Source and claims (HSSc8): Source arguments AvoHz/SXuAK",
       "Reading · Source overlay · Desktop (UhWnC): Source arguments WFKLE",
@@ -171,8 +181,8 @@ const spacing = (prefix: string, px: number) =>
 // name appears as literal text in a source file, and the helper below builds its strings at runtime. A layout added to
 // pageLayouts must add its tokens here too: page-layouts.test.tsx fails when a token is missing or unused.
 export const EMITTED_LAYOUT_CLASSES = [
-  // shell
-  "mx-auto", "flex", "box-content", "flex-col", "gap-6", "max-md:px-5", "md:px-0", "pb-9",
+  // shell; md:pb-0 is the argument route's flush shell (the workspace's own bottom spacing reaches the desktop edge)
+  "mx-auto", "flex", "box-content", "flex-col", "gap-6", "max-md:px-5", "md:px-0", "pb-9", "md:pb-0",
   // listColumn, formColumn, bookmarksColumn, settingsColumn, textPage
   "gap-4", "gap-3", "gap-5", "pt-6", "max-md:pt-[28px]", "max-md:pt-5", "max-md:gap-[22px]", "max-md:gap-5",
   // md:w-full is written as a literal because columnClasses() emits it from a string built at runtime. It keeps a
@@ -180,17 +190,23 @@ export const EMITTED_LAYOUT_CLASSES = [
   "md:mx-auto", "md:w-full", "md:max-w-[calc(100%-80px)]",
   // sourceColumn (half the row, with the pen's padding), sourceVisibleTrack (a third of the row)
   "gap-[18px]", "pt-[22px]", "max-md:pt-5", "md:w-[50cqw]", "md:w-[33cqw]", "md:px-8", "pb-8", "gap-0",
-  // splitWorkspace: the inline claim workspace (paper, rule, shadow while open), the dialog, and the reading pane
+  // splitWorkspace: the inline claim workspace (paper, rule), the dialog
   "gap-[15px]", "px-[28px]", "pt-[28px]", "min-w-0", "md:min-w-[360px]", "flex-1", "gap-4", "bg-parchment-paper", "border-l",
+  // the claims' shadow, shown while the reading pane is open
   "md:shadow-[-6px_0_16px_#33251720]",
-  // the reading row's pane, and its slot (open and closed): the pane's share of the row, its cap, and the closed slot
-  "md:w-[35cqw]", "md:max-w-[476px]", "shrink-0", "md:w-0", "md:shrink-0", "md:overflow-hidden",
+  // the split and the source column fill the viewport below the header on desktop (a minimum height)
+  "md:min-h-dvh",
+  // the reading row's pane and its slot (open and closed): the pane's share of the row, its cap, the closed slot, and the
+  // slot and panel stretching to the row's height
+  "md:w-[35cqw]", "md:max-w-[476px]", "shrink-0", "md:w-0", "md:shrink-0", "md:overflow-hidden", "md:self-stretch", "md:h-full",
   "border-parchment-rule",
 ] as const
 
 export type LayoutOptions = {
   // shell only: drop the 1240 px max width (the argument route, whose content is 1368 px at 1440 px).
   wide?: boolean
+  // shell only: no bottom padding at md and up (md:pb-0). The argument route uses it: its workspace sets its own bottom spacing.
+  flush?: boolean
   // split only: inline beside the source column on desktop, or the full-screen dialog on phone.
   presentation?: "inline" | "dialog"
   // split only: the classes of the pane's wrapper ("pane"), or of the pane slot beside the claims ("slot", with open).
@@ -199,15 +215,17 @@ export type LayoutOptions = {
   open?: boolean
 }
 
-function shellClasses(l: PageLayout, wide: boolean): string {
+function shellClasses(l: PageLayout, options: LayoutOptions): string {
   return [
     "mx-auto flex box-content",
-    wide || l.maxWidth == null ? null : `max-w-[${l.maxWidth}px]`,
+    options.wide || l.maxWidth == null ? null : `max-w-[${l.maxWidth}px]`,
     "flex-col",
     spacing("gap", l.gap.desktop),
     `max-md:${spacing("px", l.side!.phone)}`,
     `md:${spacing("px", l.side!.desktop)}`,
     spacing("pb", l.bottom!),
+    // flush (the argument route): the padding stays on phone and goes at md and up, where the columns reach the edge.
+    options.flush ? "md:pb-0" : null,
   ]
     .filter(Boolean)
     .join(" ")
@@ -227,6 +245,7 @@ function columnClasses(l: PageLayout): string {
   else if (l.width !== null) out.push(`md:w-[${l.width}px]`)
   else if (l.sideCap !== null) out.push("md:w-full")
   if (l.sideCap !== null) out.push(`md:max-w-[calc(100%-${2 * l.sideCap}px)]`)
+  if (l.fill) out.push("md:min-h-dvh")
   if (l.inset !== undefined) out.push(`md:${spacing("px", l.inset)}`)
   if (l.bottom !== undefined) out.push(spacing("pb", l.bottom))
   return out.join(" ")
@@ -238,14 +257,16 @@ const CLAIMS_SHADOW_OPEN = "md:shadow-[-6px_0_16px_#33251720]"
 function splitClasses(l: PageLayout, options: LayoutOptions): string {
   // The pane and its slot take the same share of the row, so the slot's width animation and the pane's width agree.
   const paneShare = `md:w-[${l.paneShare}cqw]`
-  if (options.part === "pane") return `${paneShare} md:max-w-[${l.paneMax}px] shrink-0 border-l border-parchment-rule`
+  // The panel fills the slot's height on desktop, so its left rule runs the full row.
+  if (options.part === "pane") return `${paneShare} md:max-w-[${l.paneMax}px] md:h-full shrink-0 border-l border-parchment-rule`
   // The slot reserves the pane's width when open and 0 when closed, so the claims move with it.
   // The cap stays on the closed slot too, so the slot's width never exceeds the pane's cap while it animates.
-  if (options.part === "slot") return `${options.open ? paneShare : "md:w-0"} md:max-w-[${l.paneMax}px] md:shrink-0 md:overflow-hidden`
+  // The slot stretches to the row's height, so the pane has a full-height column to fill.
+  if (options.part === "slot") return `${options.open ? paneShare : "md:w-0"} md:max-w-[${l.paneMax}px] md:shrink-0 md:self-stretch md:overflow-hidden`
   if (options.presentation === "dialog") return `flex min-w-0 flex-1 flex-col ${spacing("gap", l.gap.phone)}`
   // The claims sit on the paper with a rule on their left; the shadow appears only while the pane is open.
   return [
-    `flex min-w-0 md:min-w-[360px] flex-1 flex-col ${spacing("gap", l.gap.desktop)} ${spacing("px", l.inset!)} ${spacing("pt", l.top!.desktop)} ${spacing("pb", l.bottom!)}`,
+    `flex min-w-0 md:min-w-[360px] flex-1 flex-col ${spacing("gap", l.gap.desktop)} ${spacing("px", l.inset!)} ${spacing("pt", l.top!.desktop)} ${spacing("pb", l.bottom!)}${l.fill ? " md:min-h-dvh" : ""}`,
     "bg-parchment-paper border-l border-parchment-rule",
     options.open ? CLAIMS_SHADOW_OPEN : null,
   ]
@@ -256,7 +277,7 @@ function splitClasses(l: PageLayout, options: LayoutOptions): string {
 // The class string a page uses for the named layout. Column layouts take no options.
 export function layoutClasses(name: LayoutName, options: LayoutOptions = {}): string {
   const layout: PageLayout = pageLayouts[name]
-  if (layout.kind === "shell") return shellClasses(layout, options.wide === true)
+  if (layout.kind === "shell") return shellClasses(layout, options)
   if (layout.kind === "split") return splitClasses(layout, options)
   if (options.part === "track" && layout.share !== undefined) return `md:w-[${layout.share}cqw] md:shrink-0`
   return columnClasses(layout)

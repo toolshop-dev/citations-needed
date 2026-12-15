@@ -58,13 +58,13 @@ function renderApp(hash: string, routes: Routes) {
 const claimsRegion = () => screen.findByRole("region", { name: "Claims" })
 
 describe("criterion 11: argument view while structuring and once ready", () => {
-  it("shows Structuring… in the claims area while the request runs, then the tree and the claim count", async () => {
+  it("shows the structuring panel in the claims area while the request runs, then the tree and the claim count", async () => {
     const structure = deferred<Response>()
     renderApp("#/arguments/7?structure=1", {
       "GET /api/arguments/:id": () => json({ ...ARGUMENT, claims: [] }),
       "POST /api/arguments/:id/structure": () => structure.promise,
     })
-    expect(await within(await claimsRegion()).findByText("Structuring…")).toBeTruthy()
+    expect(await within(await claimsRegion()).findByText("Structuring argument…")).toBeTruthy()
     structure.resolve(json(structured(), 200))
     expect(await within(await claimsRegion()).findByText("Coffee improves focus.")).toBeTruthy()
     expect(screen.getByText("4 claims · 3 need evidence")).toBeTruthy()

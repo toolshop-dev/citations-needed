@@ -371,13 +371,47 @@ describe("issue 117: phone dialog closes and returns focus to the claim row", ()
   })
 })
 
-describe("issue 117: the reveal control closes the pane and keeps focus in the source column", () => {
-  it("reveal closes the pane and leaves focus on the back link, not on the claim row", async () => {
+describe("issue 126: the source column has no reveal control", () => {
+  it("shows no button in the source column while the reading pane is open: the close is on the pane", async () => {
     renderArgument(1440)
     await screen.findByRole("region", { name: "Claims" })
     await openFirstReading()
-    fireEvent.click(screen.getByRole("button", { name: "Show the full source argument" }))
-    expect(document.activeElement?.textContent).toContain("Arguments")
-    expect(document.activeElement?.closest('[data-slot="source-column"]')).not.toBeNull()
+    expect(screen.queryByRole("button", { name: "Show the full source argument" })).toBeNull()
+    expect(within(sourceColumn()!).queryAllByRole("button")).toHaveLength(0)
+  })
+})
+
+describe("issue 126: the argument workspace fills the viewport and has no shell gutter", () => {
+  it("the argument route's shell keeps pb-9 on phone and drops it at md and up (md:pb-0), so the columns reach the desktop bottom edge", async () => {
+    renderArgument(1440)
+    await screen.findByRole("region", { name: "Claims" })
+    const main = classTokens(document.querySelector("main"))
+    expect(main).toEqual(expect.arrayContaining(["pb-9", "md:pb-0"]))
+  })
+
+  it("other routes keep pb-9 on every width, with no md:pb-0", async () => {
+    renderArgument(1440, "#/arguments")
+    await screen.findByRole("heading", { name: "Arguments" })
+    const main = classTokens(document.querySelector("main"))
+    expect(main).toContain("pb-9")
+    expect(main).not.toContain("md:pb-0")
+  })
+
+  it("the open reading pane's slot stretches in the row and its panel fills the slot on desktop", async () => {
+    renderArgument(1440)
+    await screen.findByRole("region", { name: "Claims" })
+    await openFirstReading()
+    const slot = document.querySelector<HTMLElement>('[data-slot="pane-slot"]')!
+    const panel = document.querySelector<HTMLElement>('[data-slot="pane-panel"]')!
+    expect(classTokens(slot)).toContain("md:self-stretch")
+    expect(classTokens(panel)).toContain("md:h-full")
+  })
+
+  it("the source column and the claim workspace take the workspace's bottom padding and the viewport minimum height", async () => {
+    renderArgument(1440)
+    await screen.findByRole("region", { name: "Claims" })
+    for (const el of [sourceColumn(), claimWorkspace()]) {
+      expect(classTokens(el)).toEqual(expect.arrayContaining(["md:min-h-dvh", "pb-8"]))
+    }
   })
 })

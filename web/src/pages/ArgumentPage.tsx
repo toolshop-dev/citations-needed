@@ -4,6 +4,7 @@ import { ReadingPane, ReadingWorkspace, type ReadingPaneState } from "@/componen
 import type { SearchStage } from "@/components/design/search-progress"
 import { PassageLinker } from "@/components/design/passage-linker"
 import { SourceArgumentCard } from "@/components/design/source-argument-card"
+import { StructuringProgress } from "@/components/design/structuring-progress"
 import { Button } from "@/components/ui/button"
 import { buildClaimList, findClaim } from "@/lib/claim-tree"
 import {
@@ -225,13 +226,6 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
     setPane(null)
   }
 
-  // The reveal control sits in the source column and unmounts when the pane closes. Focus moves first to the back link,
-  // which stays on the page, so the close does not send focus to the claim row.
-  const revealSource = () => {
-    document.querySelector<HTMLElement>('[data-slot="source-column"] a')?.focus()
-    closePane()
-  }
-
   const isSaved = (reading: ReadingRun) => (candidate: Candidate) =>
     bookmarks.some((b) => b.runId === reading.runId && b.openalexId === candidate.openalexId)
 
@@ -297,10 +291,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
       <SourceArgumentCard
         text={argument.text}
         spans={argument.spans}
-        structuring={view.kind === "structuring"}
         onPassageSelected={view.kind === "ready" ? (selected) => { setPassage(selected); setLinkError(null) } : undefined}
-        // Inline only: the source is clipped beside the pane on desktop. On phone the dialog covers it, so there is no reveal.
-        onReveal={pane && presentation === "inline" ? revealSource : undefined}
         presentation={presentation}
       />
     </>
@@ -325,9 +316,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
 
       <section aria-label="Claims" className="flex flex-col gap-3">
         <h2 className="font-heading text-[31px] text-parchment-ink">Claims</h2>
-        {view.kind === "structuring" ? (
-          <p role="status" className="text-[14px] text-parchment-muted-ink">Structuring…</p>
-        ) : null}
+        {view.kind === "structuring" ? <StructuringProgress /> : null}
         {view.kind === "structure-error" ? (
           // The retry bypasses the cache: a reply stored for this argument is the one that failed, or none was stored.
           <Failure message="Could not structure this argument. Your text is still here." onRetry={() => runStructure(argument, true)} />

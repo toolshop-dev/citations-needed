@@ -56,8 +56,8 @@ describe("criterion 10: New argument", () => {
       return el as HTMLElement
     })
     const claims = screen.getByRole("region", { name: "Claims" })
-    expect(within(claims).getByText("Structuring…")).toBeTruthy()
-    expect(within(card).getByText("Structuring argument…")).toBeTruthy()
+    expect(within(claims).getByText("Structuring argument…")).toBeTruthy()
+    expect(within(card).queryByRole("status")).toBeNull()
     expect(screen.queryByRole("textbox")).toBeNull()
     structure.resolve(new Response(null))
   })

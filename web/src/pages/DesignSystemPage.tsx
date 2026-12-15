@@ -11,6 +11,7 @@ import { SelectField } from "@/components/design/select-field"
 import { ArgumentComposer } from "@/components/design/argument-composer"
 import { ArgumentListRow } from "@/components/design/argument-list-row"
 import { SourceArgumentCard } from "@/components/design/source-argument-card"
+import { StructuringProgress } from "@/components/design/structuring-progress"
 import { ClaimRow } from "@/components/design/claim-row"
 import { ClaimTree } from "@/components/design/claim-tree"
 import { EvidenceBadge } from "@/components/design/evidence-badge"
@@ -130,7 +131,7 @@ export function DesignSystemPage() {
             lastChanged="2 Dec 2026"
           />
           <SourceArgumentCard text={SAMPLE_ARGUMENT} />
-          <SourceArgumentCard text={SAMPLE_ARGUMENT} structuring />
+          <StructuringProgress />
         </div>
       </Section>
 

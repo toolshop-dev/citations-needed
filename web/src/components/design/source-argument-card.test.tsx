@@ -14,9 +14,9 @@ describe("criterion 4: SourceArgumentCard", () => {
     expect(screen.getByText(TEXT)).toBeTruthy()
   })
 
-  it("shows the structuring panel and keeps the text read-only while structuring", () => {
-    const { container } = render(<SourceArgumentCard text={TEXT} structuring />)
-    expect(screen.getByRole("status").textContent).toContain("Structuring argument…")
+  it("takes no structuring prop: the card renders no status region, and the text stays read-only", () => {
+    const { container } = render(<SourceArgumentCard text={TEXT} {...{ structuring: true }} />)
+    expect(screen.queryByRole("status")).toBeNull()
     expect(container.querySelector("textarea, input, [contenteditable]")).toBeNull()
     expect(screen.getByText(TEXT)).toBeTruthy()
   })

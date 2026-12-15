@@ -13,7 +13,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
-// Phone width: the close control in the phone header, "× Close", at 390 px.
+// Phone width: the close control in the phone header, "Close reading", at 390 px.
 export const Phone: Story = {
   parameters: phonePreview,
   decorators: [
