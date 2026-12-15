@@ -3,18 +3,18 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-// Pen: page titles are Source Serif 4. Arguments is 39 px phone / 48 px desktop; New Argument is 38 px phone / 46 px desktop; the rest are 38 / 48.
+// Pen: page titles are Source Serif 4. The Arguments home (AwZsr, k5udzz) is 38 px phone / 48 px desktop; the Arguments list is 39 / 48; the rest are 38 / 48.
 // The "Claims" section head is Source Serif 4 31 px (not an uppercase label). The argument view has no h1: the pen shows none.
 const here = dirname(fileURLToPath(import.meta.url))
 const page = (name: string) => readFileSync(join(here, name), 'utf8')
 
 // Per-page pen sizes: [phone px, desktop px] for each page title h1.
 const TITLE_PAGES: Record<string, [number, number]> = {
-  'ArgumentsPage.tsx': [39, 48],
+  'ArgumentsPage.tsx': [38, 48],
+  'AllArgumentsPage.tsx': [39, 48],
   'WorkPage.tsx': [38, 48],
   'BookmarksPage.tsx': [38, 48],
   'SettingsPage.tsx': [38, 48],
-  'NewArgumentPage.tsx': [38, 46],
 }
 
 function h1Lines(source: string): string[] {

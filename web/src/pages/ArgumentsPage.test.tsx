@@ -1,51 +1,147 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import { App } from "@/App"
 import { ArgumentsPage } from "@/pages/ArgumentsPage"
-import { ARGUMENT_ROWS } from "@/test/api-fixtures"
+import { AllArgumentsPage } from "@/pages/AllArgumentsPage"
+import { ARGUMENT_ROWS, BOOKMARK_ROWS } from "@/test/api-fixtures"
 import { deferred, json, stubApi } from "@/test/fake-api"
 
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  delete (window as { matchMedia?: unknown }).matchMedia
   window.location.hash = ""
 })
 
-describe("criterion 9: arguments list", () => {
-  it("shows a row for each argument from the API, with its counts", async () => {
+const EMPTY = "No arguments yet. Start by creating a new argument."
+const ROW = ARGUMENT_ROWS[0]
+const rowsOf = (n: number) => Array.from({ length: n }, (_, i) => ({ ...ROW, id: 100 + i, title: `Argument ${i + 1}` }))
+const PLACEHOLDER = "Write your argument…"
+
+// jsdom has no layout; this stub answers the max-width and min-width queries the app asks for.
+function setViewport(width: number) {
+  window.matchMedia = ((query: string) => {
+    const max = /max-width:\s*(\d+)px/.exec(query)
+    const min = /min-width:\s*(\d+)px/.exec(query)
+    const matches = max ? width <= Number(max[1]) : min ? width >= Number(min[1]) : false
+    return {
+      matches,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }
+  }) as unknown as typeof window.matchMedia
+}
+
+const postCalls = (fetchMock: ReturnType<typeof stubApi>) =>
+  fetchMock.mock.calls.filter(([url, init]) => String(url) === "/api/arguments" && (init as RequestInit)?.method === "POST")
+
+function typeAndSubmit(text: string) {
+  const box = screen.getByRole("textbox")
+  fireEvent.change(box, { target: { value: text } })
+  fireEvent.keyDown(box, { key: "Enter" })
+}
+
+describe("criterion 1: the Arguments home", () => {
+  it("shows the heading, guidance and composer, then Recent arguments with the list beneath the composer", async () => {
     stubApi({ "GET /api/arguments": () => json(ARGUMENT_ROWS) })
     render(<ArgumentsPage />)
-    const row = (await screen.findByText("Coffee improves focus")).closest("a")!
-    expect(row.getAttribute("href")).toBe("#/arguments/7")
-    expect(within(row).getByText(/2 flagged claims/)).toBeTruthy()
-    expect(within(row).getByText(/1 bookmark/)).toBeTruthy()
-    expect(screen.getByText("Cities should build more housing")).toBeTruthy()
+    const heading = screen.getByRole("heading", { level: 1, name: "Make your case." })
+    expect(screen.getByText("Paste or describe an argument. Rough is fine.")).toBeTruthy()
+    const box = screen.getByPlaceholderText(PLACEHOLDER)
+    const recent = screen.getByRole("heading", { level: 2, name: "Recent arguments" })
+    expect(heading.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(box.compareDocumentPosition(recent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const row = (await screen.findByText(ROW.title)).closest("a")!
+    expect(recent.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it("empty state shows only the message; the header New argument link is the one action (A2)", async () => {
+  it("shows the first three recent arguments, and no more", async () => {
+    stubApi({ "GET /api/arguments": () => json(rowsOf(4)) })
+    render(<ArgumentsPage />)
+    await screen.findByText("Argument 3")
+    expect(screen.queryByText("Argument 4")).toBeNull()
+  })
+
+  it("has no link to the new argument form on the home", async () => {
+    stubApi({ "GET /api/arguments": () => json(ARGUMENT_ROWS) })
+    const { container } = render(<ArgumentsPage />)
+    await screen.findByText(ROW.title)
+    expect(screen.queryByRole("link", { name: "New argument" })).toBeNull()
+    expect(container.querySelector('a[href="#/arguments/new"]')).toBeNull()
+  })
+})
+
+describe("criterion 2: a draft in the composer", () => {
+  it("keeps the typed text, and the submit button sits inside the composer actions", () => {
     stubApi({ "GET /api/arguments": () => json([]) })
     render(<ArgumentsPage />)
-    await screen.findByText("No arguments yet. Start by creating a new argument.")
+    const box = screen.getByPlaceholderText(PLACEHOLDER) as HTMLTextAreaElement
+    fireEvent.change(box, { target: { value: "Coffee helps focus" } })
+    expect(box.value).toBe("Coffee helps focus")
+    const submit = screen.getByRole("button", { name: "Structure argument" })
+    expect(submit.closest('[data-slot="composer-actions"]')).not.toBeNull()
+  })
+})
+
+describe("criterion 3: an empty submit", () => {
+  for (const width of [390, 1440]) {
+    it(`shows Write something first. at ${width} px, and posts nothing`, () => {
+      setViewport(width)
+      const fetchMock = stubApi({ "GET /api/arguments": () => json([]) })
+      render(<ArgumentsPage />)
+      fireEvent.keyDown(screen.getByPlaceholderText(PLACEHOLDER), { key: "Enter" })
+      expect(screen.getByText("Write something first.")).toBeTruthy()
+      expect(postCalls(fetchMock)).toHaveLength(0)
+    })
+  }
+})
+
+describe("criterion 4: View all arguments", () => {
+  it("links to the list screen at #/arguments/all", async () => {
+    stubApi({ "GET /api/arguments": () => json(ARGUMENT_ROWS) })
+    render(<ArgumentsPage />)
+    const link = await screen.findByRole("link", { name: "View all arguments" })
+    expect(link.getAttribute("href")).toBe("#/arguments/all")
+  })
+
+  it("the list screen shows every argument, with its counts", async () => {
+    stubApi({ "GET /api/arguments": () => json(rowsOf(4)) })
+    render(<AllArgumentsPage />)
+    const row = (await screen.findByText("Argument 4")).closest("a")!
+    expect(row.getAttribute("href")).toBe("#/arguments/103")
+    expect(screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("#/arguments/1"))).toHaveLength(4)
+  })
+
+  it("the list screen empty state shows only the message", async () => {
+    stubApi({ "GET /api/arguments": () => json([]) })
+    render(<AllArgumentsPage />)
+    await screen.findByText(EMPTY)
     expect(screen.queryAllByRole("button").length).toBe(0)
-    const links = screen.getAllByRole("link", { name: "New argument" })
-    expect(links.length).toBe(1)
-    expect(links[0].getAttribute("href")).toBe("#/arguments/new")
   })
 
-  it("empty state message is 14px on the page (A4)", async () => {
+  it("the list screen empty state message is 14px on the page", async () => {
     stubApi({ "GET /api/arguments": () => json([]) })
-    render(<ArgumentsPage />)
-    const message = await screen.findByText("No arguments yet. Start by creating a new argument.")
+    render(<AllArgumentsPage />)
+    const message = await screen.findByText(EMPTY)
     expect(message.className).toContain("text-sm")
     expect(message.className).not.toContain("text-[13px]")
   })
 
-  it("shows placeholder rows while loading", () => {
+  it("the list screen shows placeholder rows with aria-busy while loading", () => {
     stubApi({ "GET /api/arguments": () => new Promise<Response>(() => {}) })
-    const { container } = render(<ArgumentsPage />)
-    expect(container.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThanOrEqual(3)
+    const { container } = render(<AllArgumentsPage />)
+    const busy = container.querySelector('[aria-busy="true"]')
+    expect(busy).not.toBeNull()
+    expect(busy!.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThanOrEqual(3)
   })
 
-  it("shows an error line with Try again, and Try again loads the list again", async () => {
+  it("the list screen shows an error line with Try again, and Try again loads the list again", async () => {
     const attempt = deferred<Response>()
     let calls = 0
     stubApi({
@@ -54,20 +150,118 @@ describe("criterion 9: arguments list", () => {
         return calls === 1 ? json({ error: "internal error" }, 500) : attempt.promise.then(() => json(ARGUMENT_ROWS))
       },
     })
-    render(<ArgumentsPage />)
+    render(<AllArgumentsPage />)
     const message = await screen.findByText("Could not load your arguments.")
     expect(message.className).toContain("text-sm")
     expect(message.className).not.toContain("text-[13px]")
     fireEvent.click(screen.getByRole("button", { name: "Try again" }))
     await waitFor(() => expect(calls).toBe(2))
     attempt.resolve(json(ARGUMENT_ROWS))
-    expect(await screen.findByText("Coffee improves focus")).toBeTruthy()
+    expect(await screen.findByText(ROW.title)).toBeTruthy()
   })
 
-  it("shows the error line on 401 rather than an empty list", async () => {
+  it("the list screen shows the error line on 401 rather than an empty list", async () => {
     stubApi({ "GET /api/arguments": () => json({}, 401) })
+    render(<AllArgumentsPage />)
+    expect(await screen.findByText("Could not load your arguments.")).toBeTruthy()
+    expect(screen.queryByText(EMPTY)).toBeNull()
+  })
+
+  it("the home shows the same error line with Try again on a failed load", async () => {
+    stubApi({ "GET /api/arguments": () => json({}, 500) })
     render(<ArgumentsPage />)
     expect(await screen.findByText("Could not load your arguments.")).toBeTruthy()
-    expect(screen.queryByText("No arguments yet. Start by creating a new argument.")).toBeNull()
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy()
+  })
+
+  it("the list screen has a back link to #/arguments", async () => {
+    stubApi({ "GET /api/arguments": () => json([]) })
+    render(<AllArgumentsPage />)
+    await screen.findByText(EMPTY)
+    expect(screen.getByRole("link", { name: "← Arguments" }).getAttribute("href")).toBe("#/arguments")
+  })
+})
+
+describe("criterion 6: the header and home carry no New argument action", () => {
+  it("at #/arguments/new the header has no New argument link", async () => {
+    stubApi({
+      "GET /api/session": () => json({ status: "ok" }),
+      "GET /api/bookmarks": () => json(BOOKMARK_ROWS),
+      "GET /api/arguments": () => json(ARGUMENT_ROWS),
+    })
+    window.location.hash = "#/arguments/new"
+    render(
+      <TooltipProvider>
+        <App />
+      </TooltipProvider>,
+    )
+    await screen.findByRole("heading", { level: 1, name: "Make your case." })
+    expect(screen.queryByRole("link", { name: /New argument/ })).toBeNull()
+    expect(document.querySelector('a[href="#/arguments/new"]')).toBeNull()
+  })
+})
+
+describe("criterion 10: submitting a new argument", () => {
+  it("posts the argument, then opens the argument view with the card read-only and structuring under way", async () => {
+    const structure = deferred<Response>()
+    const fetchMock = stubApi({
+      "POST /api/arguments": () => json({ id: 9 }, 201),
+      "GET /api/arguments/:id": () => json({ id: 9, title: "Rough thought", text: "Rough thought about coffee", claims: [] }),
+      "POST /api/arguments/:id/structure": () => structure.promise.then(() => json({ claims: [], stage: { cached: false, calledAt: "2026-12-09T09:30:00.000Z" } })),
+      "GET /api/bookmarks": () => json(BOOKMARK_ROWS),
+      "GET /api/session": () => json({ status: "ok" }),
+      "GET /api/arguments": () => json([]),
+    })
+    window.location.hash = "#/arguments"
+    render(
+      <TooltipProvider>
+        <App />
+      </TooltipProvider>,
+    )
+    await screen.findByRole("textbox")
+    typeAndSubmit("Rough thought about coffee")
+
+    await waitFor(() => expect(window.location.hash).toBe("#/arguments/9?structure=1"))
+    const created = postCalls(fetchMock)[0]
+    expect(JSON.parse(String((created[1] as RequestInit).body))).toEqual({ text: "Rough thought about coffee" })
+
+    const card = await waitFor(() => {
+      const el = document.querySelector('[data-slot="source-argument-card"]')
+      expect(el).not.toBeNull()
+      return el as HTMLElement
+    })
+    const claims = screen.getByRole("region", { name: "Claims" })
+    expect(within(claims).getByText("Structuring argument…")).toBeTruthy()
+    expect(within(card).queryByRole("status")).toBeNull()
+    expect(screen.queryByRole("textbox")).toBeNull()
+    structure.resolve(new Response(null))
+  })
+
+  it("shows the save error line when the POST fails, and keeps the draft", async () => {
+    stubApi({
+      "POST /api/arguments": () => json({ error: "internal error" }, 500),
+      "GET /api/arguments": () => json([]),
+    })
+    render(<ArgumentsPage />)
+    typeAndSubmit("Coffee helps")
+    expect(await screen.findByRole("alert")).toBeTruthy()
+    expect(screen.getByText("Could not save the argument. Try again.")).toBeTruthy()
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("Coffee helps")
+  })
+
+  it("ignores a second Enter while the POST is in flight, so one argument is created", async () => {
+    const create = deferred<Response>()
+    const fetchMock = stubApi({
+      "POST /api/arguments": () => create.promise,
+      "GET /api/arguments": () => json([]),
+    })
+    render(<ArgumentsPage />)
+    const box = screen.getByRole("textbox")
+    fireEvent.change(box, { target: { value: "Coffee helps" } })
+    fireEvent.keyDown(box, { key: "Enter" })
+    fireEvent.keyDown(box, { key: "Enter" })
+    expect(postCalls(fetchMock)).toHaveLength(1)
+    expect(box.matches(":disabled")).toBe(true)
+    create.resolve(json({ id: 3 }, 201))
   })
 })

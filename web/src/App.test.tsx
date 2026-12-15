@@ -38,15 +38,27 @@ afterEach(() => {
 describe("criterion 8: routes, header and bookmark count", () => {
   it("#/arguments renders the arguments list and marks Arguments as current", async () => {
     renderAt("#/arguments")
-    expect(await screen.findByRole("heading", { name: "Arguments" })).toBeTruthy()
+    expect(await screen.findByRole("heading", { name: "Make your case." })).toBeTruthy()
     expect(screen.getByRole("link", { name: "Arguments" }).getAttribute("aria-current")).toBe("page")
     expect(screen.getByRole("link", { name: /Bookmarks/ }).getAttribute("aria-current")).toBeNull()
   })
 
-  it("#/arguments/new renders the New argument screen", async () => {
+  it.each(["#/new-argument", "#/arguments/new"])("%s redirects to #/arguments, the Arguments home", async (hash) => {
+    renderAt(hash)
+    await waitFor(() => expect(window.location.hash).toBe("#/arguments"))
+    expect(await screen.findByRole("heading", { level: 1, name: "Make your case." })).toBeTruthy()
+  })
+
+  it("at #/arguments/new the header has no New argument link", async () => {
     renderAt("#/arguments/new")
-    expect(await screen.findByRole("heading", { name: "New argument" })).toBeTruthy()
-    expect(screen.getByRole("textbox")).toBeTruthy()
+    await screen.findByRole("heading", { level: 1, name: "Make your case." })
+    expect(screen.queryByRole("link", { name: /New argument/ })).toBeNull()
+  })
+
+  it("#/arguments/all renders the list screen, not the home", async () => {
+    renderAt("#/arguments/all")
+    expect(await screen.findByRole("heading", { level: 1, name: "Arguments" })).toBeTruthy()
+    expect(screen.queryByRole("heading", { name: "Make your case." })).toBeNull()
   })
 
   it("#/arguments/:id renders the argument view with its Claims section, and no title above the split", async () => {
@@ -271,7 +283,7 @@ describe("AC5 and AC17: sign-out and the signed-out screen", () => {
     }
     renderAt("#/arguments", routes)
     const fetchMock = vi.mocked(fetch)
-    await screen.findByRole("heading", { name: "Arguments" })
+    await screen.findByRole("heading", { name: "Make your case." })
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
     fireEvent.click(await screen.findByRole("menuitem", { name: /Sign out/ }))
 
@@ -289,7 +301,7 @@ describe("AC5 and AC17: sign-out and the signed-out screen", () => {
     }
     const spy = vi.spyOn(console, "error").mockImplementation(() => {})
     renderAt("#/arguments", routes)
-    await screen.findByRole("heading", { name: "Arguments" })
+    await screen.findByRole("heading", { name: "Make your case." })
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
     fireEvent.click(await screen.findByRole("menuitem", { name: /Sign out/ }))
 
@@ -306,7 +318,7 @@ describe("AC5 and AC17: sign-out and the signed-out screen", () => {
     }
     const spy = vi.spyOn(console, "error").mockImplementation(() => {})
     renderAt("#/arguments", routes)
-    await screen.findByRole("heading", { name: "Arguments" })
+    await screen.findByRole("heading", { name: "Make your case." })
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
     fireEvent.click(await screen.findByRole("menuitem", { name: /Sign out/ }))
 
@@ -319,7 +331,7 @@ describe("AC5 and AC17: sign-out and the signed-out screen", () => {
 
   it("Model settings in the account menu goes to #/settings", async () => {
     renderAt("#/arguments")
-    await screen.findByRole("heading", { name: "Arguments" })
+    await screen.findByRole("heading", { name: "Make your case." })
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
     fireEvent.click(await screen.findByRole("menuitem", { name: /Model settings/ }))
     await vi.waitFor(() => expect(window.location.hash).toBe("#/settings"))
@@ -362,22 +374,22 @@ describe("issue 75: the route guard", () => {
   it("sends a signed-in user from #/login to #/arguments", async () => {
     renderAt("#/login", { ...baseRoutes, ...SESSION_OK })
     await vi.waitFor(() => expect(window.location.hash).toBe("#/arguments"))
-    expect(await screen.findByRole("heading", { name: "Arguments" })).toBeTruthy()
+    expect(await screen.findByRole("heading", { name: "Make your case." })).toBeTruthy()
   })
 
   it("lands on Arguments for a visit with no hash after a 200 check", async () => {
     renderAt("", { ...baseRoutes, ...SESSION_OK })
-    expect(await screen.findByRole("heading", { name: "Arguments" })).toBeTruthy()
+    expect(await screen.findByRole("heading", { name: "Make your case." })).toBeTruthy()
   })
 
   it("renders no page content for a protected route while the check is in flight", async () => {
     const check = deferred<Response>()
     renderAt("#/arguments", { ...baseRoutes, "GET /api/session": () => check.promise })
     await new Promise((r) => setTimeout(r, 0))
-    expect(screen.queryByRole("heading", { name: "Arguments" })).toBeNull()
+    expect(screen.queryByRole("heading", { name: "Make your case." })).toBeNull()
     expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull()
     check.resolve(json({ status: "ok" }))
-    expect(await screen.findByRole("heading", { name: "Arguments" })).toBeTruthy()
+    expect(await screen.findByRole("heading", { name: "Make your case." })).toBeTruthy()
   })
 
   it("Try again on #/service-unavailable re-runs the check, and a 200 answer navigates to #/arguments", async () => {
@@ -416,7 +428,7 @@ describe("issue 75: the session after sign-out or expiry", () => {
       ...SESSION_OK,
       "POST /logout": () => ({ type: "opaqueredirect", ok: false, status: 0 }) as unknown as Response,
     })
-    await screen.findByRole("heading", { name: "Arguments" })
+    await screen.findByRole("heading", { name: "Make your case." })
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
     fireEvent.click(await screen.findByRole("menuitem", { name: /Sign out/ }))
     expect(await screen.findByRole("heading", { name: "Signed out" })).toBeTruthy()
@@ -450,7 +462,7 @@ describe("issue 75: the session after sign-out or expiry", () => {
       "POST /logout": () => ({ type: "opaqueredirect", ok: false, status: 0 }) as unknown as Response,
     })
     vi.spyOn(console, "error").mockImplementation(() => {})
-    await screen.findByRole("heading", { name: "Arguments" })
+    await screen.findByRole("heading", { name: "Make your case." })
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
     fireEvent.click(await screen.findByRole("menuitem", { name: /Sign out/ }))
     expect(await screen.findByRole("heading", { name: "Signed out" })).toBeTruthy()
@@ -514,7 +526,7 @@ describe("issue 75: a successful sign-in lands on Arguments", () => {
     })
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy()
     fillAndSubmit()
-    expect(await screen.findByRole("heading", { name: "Arguments" })).toBeTruthy()
+    expect(await screen.findByRole("heading", { name: "Make your case." })).toBeTruthy()
     expect(window.location.hash).toBe("#/arguments")
     expect(checks).toBe(2)
   })
@@ -527,7 +539,7 @@ describe("issue 75: a successful sign-in lands on Arguments", () => {
       "POST /api/sign-in": () => json({ status: "ok" }),
       "GET /api/arguments": () => json(ARGUMENT_ROWS),
     })
-    await screen.findByRole("heading", { name: "Arguments" })
+    await screen.findByRole("heading", { name: "Make your case." })
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
     fireEvent.click(await screen.findByRole("menuitem", { name: /Sign out/ }))
     expect(await screen.findByRole("heading", { name: "Signed out" })).toBeTruthy()
@@ -535,7 +547,7 @@ describe("issue 75: a successful sign-in lands on Arguments", () => {
     fireEvent.click(screen.getByRole("link", { name: "Sign in again" }))
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy()
     fillAndSubmit()
-    expect(await screen.findByRole("heading", { name: "Arguments" })).toBeTruthy()
+    expect(await screen.findByRole("heading", { name: "Make your case." })).toBeTruthy()
     await settle()
     expect(window.location.hash).toBe("#/arguments")
   })
@@ -555,7 +567,7 @@ describe("issue 75: a successful sign-in lands on Arguments", () => {
     window.addEventListener("hashchange", record)
     try {
       fillAndSubmit()
-      expect(await screen.findByRole("heading", { name: "Arguments" })).toBeTruthy()
+      expect(await screen.findByRole("heading", { name: "Make your case." })).toBeTruthy()
       await settle()
       expect(visited).not.toContain("#/login")
       expect(window.location.hash).toBe("#/arguments")
@@ -595,7 +607,7 @@ describe("issue 75: a successful sign-in lands on Arguments", () => {
     expect(window.location.hash).toBe("#/service-unavailable")
 
     fireEvent.click(screen.getByRole("button", { name: "Try again" }))
-    expect(await screen.findByRole("heading", { name: "Arguments" })).toBeTruthy()
+    expect(await screen.findByRole("heading", { name: "Make your case." })).toBeTruthy()
     expect(window.location.hash).toBe("#/arguments")
   })
   it("when two Try again checks are in flight, an older answer that lands last does not overwrite the newer one", async () => {
@@ -616,10 +628,10 @@ describe("issue 75: a successful sign-in lands on Arguments", () => {
     await vi.waitFor(() => expect(calls).toBe(3))
 
     newer.resolve(json({ status: "ok" }))
-    expect(await screen.findByRole("heading", { name: "Arguments" })).toBeTruthy()
+    expect(await screen.findByRole("heading", { name: "Make your case." })).toBeTruthy()
     older.resolve(new Response("", { status: 503 }))
     await settle()
     expect(window.location.hash).toBe("#/arguments")
-    expect(screen.getByRole("heading", { name: "Arguments" })).toBeTruthy()
+    expect(screen.getByRole("heading", { name: "Make your case." })).toBeTruthy()
   })
 })

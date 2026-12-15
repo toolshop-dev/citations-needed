@@ -69,12 +69,12 @@ describe("pen: each desktop content column fills the content column beside the s
 
   it("Arguments · List · Desktop (Full-width list M04Y1p): no fixed width", async () => {
     renderPage("#/arguments")
-    await screen.findByRole("heading", { name: "Arguments" })
+    await screen.findByRole("heading", { name: "Make your case." })
     expect(classTokens(pageRoot())).toEqual(expect.arrayContaining(FILLS))
     expect(hasFixedWidth(classTokens(pageRoot()))).toBe(false)
   })
 
-  it("New Argument · draft · Desktop: no fixed width", async () => {
+  it("Arguments home · draft · Desktop: no fixed width", async () => {
     renderPage("#/arguments/new")
     await waitFor(() => expect(document.querySelector("main")?.firstElementChild).toBeTruthy())
     expect(classTokens(pageRoot())).toEqual(expect.arrayContaining(FILLS))

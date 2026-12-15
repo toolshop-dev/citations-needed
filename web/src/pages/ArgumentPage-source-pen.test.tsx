@@ -148,7 +148,7 @@ describe("issue 117: the shell does not cap the argument route", () => {
 
   it("no route is capped at 1240 px now: the list route fills the content column too (#123)", async () => {
     renderArgument(1440, "#/arguments")
-    await screen.findByRole("heading", { name: "Arguments" })
+    await screen.findByRole("heading", { name: "Make your case." })
     expect(classTokens(document.querySelector("main"))).not.toContain("max-w-[1240px]")
   })
 })
@@ -391,7 +391,7 @@ describe("issue 126: the argument workspace fills the viewport and has no shell 
 
   it("other routes keep pb-9 on every width, with no md:pb-0", async () => {
     renderArgument(1440, "#/arguments")
-    await screen.findByRole("heading", { name: "Arguments" })
+    await screen.findByRole("heading", { name: "Make your case." })
     const main = classTokens(document.querySelector("main"))
     expect(main).toContain("pb-9")
     expect(main).not.toContain("md:pb-0")

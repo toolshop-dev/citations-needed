@@ -1,57 +1,58 @@
 import { layoutClasses } from "@/lib/page-layouts"
-import { ArgumentListRow } from "@/components/design/argument-list-row"
-import { ArgumentSkeletonRow } from "@/components/design/argument-skeleton-row"
-import { FeedbackMessage } from "@/components/design/feedback-message"
-import { buttonVariants } from "@/components/ui/button"
-import { listArguments } from "@/lib/api"
-import { shortDate } from "@/lib/format"
-import { hashHref } from "@/lib/router"
+import { useRef, useState } from "react"
+import { ArgumentComposer } from "@/components/design/argument-composer"
+import { ArgumentRows } from "@/pages/AllArgumentsPage"
+import { createArgument, listArguments } from "@/lib/api"
+import { hashHref, navigate } from "@/lib/router"
 import { useRequest } from "@/lib/request"
 
-const SKELETON_ROWS = [0, 1, 2]
+const RECENT_LIMIT = 3
 
+// The Arguments home: the composer, then the most recent arguments. Saving the text opens its argument view, which
+// starts structuring. The view reads ?structure=1.
 export function ArgumentsPage() {
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  // A ref, not state: a second Enter in the same tick must see the first submit already running.
+  const inFlight = useRef(false)
   const list = useRequest((signal) => listArguments(signal), [])
+
+  const submit = async (text: string) => {
+    if (inFlight.current) return
+    inFlight.current = true
+    setSaving(true)
+    setError(null)
+    try {
+      const { id } = await createArgument(text)
+      navigate(`/arguments/${id}?structure=1`)
+    } catch {
+      setError("Could not save the argument. Try again.")
+      inFlight.current = false
+      setSaving(false)
+    }
+  }
 
   return (
     <section className={layoutClasses("listColumn")}>
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-parchment-accent">WORKSPACE</p>
-          <h1 className="font-heading text-[39px] text-parchment-ink md:text-[48px]">Arguments</h1>
+      <h1 className="font-heading text-[38px] text-parchment-ink md:text-[48px]">Make your case.</h1>
+      {/* A disabled fieldset disables the composer's textarea and send button while the POST runs. */}
+      <fieldset disabled={saving} className="contents">
+        <ArgumentComposer onSubmit={submit} />
+      </fieldset>
+      {error ? (
+        <p role="alert" className="text-[13px] text-parchment-destructive-ink">
+          {error}
+        </p>
+      ) : null}
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-heading text-[23px] text-parchment-ink md:text-[27px]">Recent arguments</h2>
+          <a href={hashHref("/arguments/all")} className="text-[13px] font-semibold text-parchment-accent">
+            View all arguments
+          </a>
         </div>
-        <a href={hashHref("/arguments/new")} className={buttonVariants()}>
-          <span aria-hidden="true">＋  </span>New argument
-        </a>
+        <ArgumentRows list={list} limit={RECENT_LIMIT} />
       </div>
-
-      {list.status === "loading" ? (
-        <div aria-busy="true" className="flex flex-col gap-4">
-          {SKELETON_ROWS.map((i) => (
-            <ArgumentSkeletonRow key={i} />
-          ))}
-        </div>
-      ) : list.status === "error" ? (
-        <FeedbackMessage variant="error" onAction={list.retry} />
-      ) : list.data.length === 0 ? (
-        <FeedbackMessage variant="empty" />
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {list.data.map((row) => (
-            <li key={row.id}>
-              <a href={hashHref(`/arguments/${row.id}`)} className="block">
-                <ArgumentListRow
-                  title={row.title}
-                  claimCount={row.claimCount}
-                  flaggedCount={row.flaggedCount}
-                  bookmarkCount={row.bookmarkCount}
-                  lastChanged={shortDate(row.updatedAt)}
-                />
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
     </section>
   )
 }

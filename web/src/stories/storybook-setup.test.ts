@@ -24,7 +24,7 @@ const ISSUE5_LIB = ['api', 'claim-tree', 'format', 'reading', 'request', 'router
   (n) => `web/src/lib/${n}.ts`,
 )
 // Issue #5 adds the app shell and its pages, and makes main.tsx render App.
-const ISSUE5_FILES = /^web\/src\/(App\.tsx|main\.tsx|pages\/(ArgumentsPage|NewArgumentPage|ArgumentPage|BookmarksPage)\.tsx|test\/(api-fixtures|fake-api)\.ts)$/
+const ISSUE5_FILES = /^web\/src\/(App\.tsx|main\.tsx|pages\/(ArgumentsPage|AllArgumentsPage|ArgumentPage|BookmarksPage)\.tsx|test\/(api-fixtures|fake-api)\.ts)$/
 const isIssue5 = (file: string) => ISSUE5_FILES.test(file) || ISSUE5_LIB.includes(file)
 
 describe('criterion 1: package.json scripts', () => {

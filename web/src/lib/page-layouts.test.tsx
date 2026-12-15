@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest"
-import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react"
+import { cleanup, render, screen, fireEvent } from "@testing-library/react"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { App } from "@/App"
 import { BOOKMARK_ROWS } from "@/test/api-fixtures"
@@ -108,20 +108,21 @@ afterEach(() => {
 describe("page layout classes: snapshot at HEAD", () => {
   it("shell", async () => {
     renderApp("#/arguments")
-    await screen.findByRole("heading", { name: "Arguments" })
+    await screen.findByRole("heading", { name: "Make your case." })
     expect(classOf(document.querySelector("main"))).toBe(SNAPSHOT.shell)
   })
 
   it("Arguments list", async () => {
     renderApp("#/arguments")
-    await screen.findByRole("heading", { name: "Arguments" })
+    await screen.findByRole("heading", { name: "Make your case." })
     expect(classOf(pageRoot())).toBe(SNAPSHOT.listColumn)
   })
 
-  it("New Argument", async () => {
+  it("New argument redirects to the home, which uses the list column", async () => {
     renderApp("#/arguments/new")
-    await waitFor(() => expect(document.querySelector("main")?.firstElementChild).toBeTruthy())
-    expect(classOf(pageRoot())).toBe(SNAPSHOT.formColumn)
+    await screen.findByRole("heading", { name: "Make your case." })
+    expect(window.location.hash).toBe("#/arguments")
+    expect(classOf(pageRoot())).toBe(SNAPSHOT.listColumn)
   })
 
   it("Bookmarks", async () => {
@@ -396,7 +397,7 @@ describe("the rendered app in both sidebar states", () => {
 
   it("expanded by default: the aside is 248 px, and the list page fills the content column", async () => {
     renderApp("#/arguments", 1440)
-    await screen.findByRole("heading", { name: "Arguments" })
+    await screen.findByRole("heading", { name: "Make your case." })
     const aside = sidebarOf(screen.getByRole("button", { name: "Collapse sidebar" }))
     expect(classOf(aside)).toContain("w-[248px]")
     expect(classOf(pageRoot())).toBe(layoutClasses("listColumn"))
@@ -406,7 +407,7 @@ describe("the rendered app in both sidebar states", () => {
 
   it("after Collapse sidebar: the aside is 72 px, and the list page's class string is the same", async () => {
     renderApp("#/arguments", 1440)
-    await screen.findByRole("heading", { name: "Arguments" })
+    await screen.findByRole("heading", { name: "Make your case." })
     const before = classOf(pageRoot())
     fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }))
     const aside = sidebarOf(await screen.findByRole("button", { name: "Expand sidebar" }))

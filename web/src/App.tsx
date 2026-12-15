@@ -7,7 +7,7 @@ import { ArgumentPage } from "@/pages/ArgumentPage"
 import { ArgumentsPage } from "@/pages/ArgumentsPage"
 import { BookmarksPage } from "@/pages/BookmarksPage"
 import { WorkPage } from "@/pages/WorkPage"
-import { NewArgumentPage } from "@/pages/NewArgumentPage"
+import { AllArgumentsPage } from "@/pages/AllArgumentsPage"
 import { SettingsPage } from "@/pages/SettingsPage"
 import { useBookmarks } from "@/lib/use-bookmarks"
 import { usePhone } from "@/lib/use-media-query"
@@ -58,6 +58,11 @@ function SignedInApp() {
     const target = guardTarget(route, status)
     if (target) navigate(target)
   }, [route, status])
+
+  // The New argument form is gone (#128): its composer lives on the Arguments home, so both old hashes land there.
+  useEffect(() => {
+    if (route.name === "new-argument") navigate("/arguments")
+  }, [route])
 
   // A 401 from an app call ends the session. Only a signed-in user is listened to: a public screen's 401 sends nowhere.
   useEffect(() => {
@@ -124,7 +129,7 @@ function SignedInApp() {
 
   // Settings is not a destination (issue 116): /settings marks no destination current.
   const current: NavDestinationId | undefined =
-    route.name === "bookmarks" ? "bookmarks" : route.name === "arguments" || route.name === "new-argument" || route.name === "argument" ? "arguments" : undefined
+    route.name === "bookmarks" ? "bookmarks" : route.name === "arguments" || route.name === "all-arguments" || route.name === "argument" ? "arguments" : undefined
 
   // Phone: the header sits above the page. From md up: the sidebar sits beside the page column.
   return (
@@ -146,7 +151,7 @@ function SignedInApp() {
       <div className={phone ? undefined : "min-w-0 flex-1"}>
         <main className={layoutClasses("pageShell", { wide: route.name === "argument", flush: route.name === "argument" })}>
           {route.name === "arguments" ? <ArgumentsPage /> : null}
-          {route.name === "new-argument" ? <NewArgumentPage /> : null}
+          {route.name === "all-arguments" ? <AllArgumentsPage /> : null}
           {route.name === "argument" ? (
             <ArgumentPage
               key={route.id}
