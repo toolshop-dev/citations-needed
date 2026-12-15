@@ -380,3 +380,19 @@ describe("issue 126: the source column has no reveal control", () => {
     expect(within(sourceColumn()!).queryAllByRole("button")).toHaveLength(0)
   })
 })
+
+describe("issue 126: the argument workspace fills the viewport and has no shell gutter", () => {
+  it("the argument route's shell has no pb-9, so the columns reach the bottom edge", async () => {
+    renderArgument(1440)
+    await screen.findByRole("region", { name: "Claims" })
+    expect(classTokens(document.querySelector("main"))).not.toContain("pb-9")
+  })
+
+  it("the source column and the claim workspace take the workspace's bottom padding and the viewport minimum height", async () => {
+    renderArgument(1440)
+    await screen.findByRole("region", { name: "Claims" })
+    for (const el of [sourceColumn(), claimWorkspace()]) {
+      expect(classTokens(el)).toEqual(expect.arrayContaining(["md:min-h-dvh", "pb-8"]))
+    }
+  })
+})
