@@ -181,7 +181,7 @@ export const EMITTED_LAYOUT_CLASSES = [
   // sourceColumn (half the row, with the pen's padding), sourceVisibleTrack (a third of the row)
   "gap-[18px]", "pt-[22px]", "max-md:pt-5", "md:w-[50cqw]", "md:w-[33cqw]", "md:px-8", "pb-8", "gap-0",
   // splitWorkspace: the inline claim workspace (paper, rule, shadow while open), the dialog, and the reading pane
-  "gap-[15px]", "px-[28px]", "pt-[28px]", "min-w-0", "flex-1", "gap-4", "bg-parchment-paper", "border-l",
+  "gap-[15px]", "px-[28px]", "pt-[28px]", "min-w-0", "md:min-w-[360px]", "flex-1", "gap-4", "bg-parchment-paper", "border-l",
   "md:shadow-[-6px_0_16px_#33251720]",
   // the reading row's pane, and its slot (open and closed): the pane's share of the row, its cap, and the closed slot
   "md:w-[35cqw]", "md:max-w-[476px]", "shrink-0", "md:w-0", "md:shrink-0", "md:overflow-hidden",
@@ -245,7 +245,7 @@ function splitClasses(l: PageLayout, options: LayoutOptions): string {
   if (options.presentation === "dialog") return `flex min-w-0 flex-1 flex-col ${spacing("gap", l.gap.phone)}`
   // The claims sit on the paper with a rule on their left; the shadow appears only while the pane is open.
   return [
-    `flex min-w-0 flex-1 flex-col ${spacing("gap", l.gap.desktop)} ${spacing("px", l.inset!)} ${spacing("pt", l.top!.desktop)} ${spacing("pb", l.bottom!)}`,
+    `flex min-w-0 md:min-w-[360px] flex-1 flex-col ${spacing("gap", l.gap.desktop)} ${spacing("px", l.inset!)} ${spacing("pt", l.top!.desktop)} ${spacing("pb", l.bottom!)}`,
     "bg-parchment-paper border-l border-parchment-rule",
     options.open ? CLAIMS_SHADOW_OPEN : null,
   ]

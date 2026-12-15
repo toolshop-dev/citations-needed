@@ -173,17 +173,16 @@ describe("issue 117: phone stacks the source column above the claims", () => {
   })
 })
 
-// Fix round 1 for issue 117. Narrow desktop widths: the row has no fixed widths and does not scroll, the claims shrink to
-// fit, and the source track animates its width between a half and a third of the row (see the share tests below).
+// Fix round 1 for issue 117. Narrow desktop widths: the widths are shares of the row, the claims keep a 360 px minimum,
+// and the row scrolls only below that. The source track animates its width between a half and a third of the row.
 describe("issue 117 fix round 1: narrow desktop widths and the claims' move", () => {
-  it("does not scroll the row sideways: the row is a container and nothing in it has a fixed desktop width", async () => {
+  it("keeps the claims at 360 px and scrolls the row only when the window is narrower than that, with no fixed column widths", async () => {
     renderArgument(1024)
     await screen.findByRole("region", { name: "Claims" })
     await openFirstReading()
     const row = claimWorkspace()!.parentElement as HTMLElement
-    expect(classTokens(row)).toContain("@container")
-    expect(classTokens(row)).not.toContain("md:overflow-x-auto")
-    expect(classTokens(claimWorkspace()).some((t) => /^md:min-w-\[\d+px\]$/.test(t))).toBe(false)
+    expect(classTokens(row)).toEqual(expect.arrayContaining(["@container", "md:overflow-x-auto"]))
+    expect(classTokens(claimWorkspace())).toContain("md:min-w-[360px]")
     expect(classTokens(sourceColumn()).some((t) => /^md:w-\[\d+px\]$/.test(t))).toBe(false)
   })
 
@@ -298,14 +297,13 @@ describe("issue 117 fix round 2: the pane slot and the source track", () => {
     const tokens = classTokens(sourceTrack())
     expect(tokens).toEqual(expect.arrayContaining(["md:w-[50cqw]", "md:shrink-0"]))
     expect(tokens).not.toContain("md:overflow-hidden")
-    expect(classTokens(rowOf())).not.toContain("md:overflow-x-auto")
+    expect(classTokens(rowOf())).toContain("md:overflow-x-auto")
   })
 
-  it("gives the claims no minimum width, so they shrink with the row", async () => {
+  it("gives the claims a 360 px minimum on desktop, and they still shrink below the row's width", async () => {
     renderArgument(1440)
     await screen.findByRole("region", { name: "Claims" })
-    expect(classTokens(claimWorkspace())).not.toContain("md:min-w-[360px]")
-    expect(classTokens(claimWorkspace())).toContain("min-w-0")
+    expect(classTokens(claimWorkspace())).toEqual(expect.arrayContaining(["md:min-w-[360px]", "min-w-0"]))
   })
 })
 
