@@ -21,9 +21,9 @@ const SNAPSHOT = {
   // Issue 117 (pen: Argument Workspace HSSc8, Reading UhWnC). The argument route's shell is wide: no 1240 px cap.
   shellWide: "mx-auto flex box-content flex-col gap-6 max-md:px-5 md:px-0 pb-9",
   sourceColumn: "flex flex-col gap-[18px] pt-[22px] max-md:pt-5 md:w-[684px] md:px-8 pb-8",
-  sourceTrackClosed: "shrink-0",
-  sourceTrackOpen: "flex flex-col gap-0 md:w-[446px] md:overflow-hidden shrink-0",
-  claimsInline: "flex min-w-0 flex-1 flex-col gap-[15px] px-[28px] pt-[28px] pb-8",
+  sourceTrackClosed: "md:w-[684px] md:min-w-0 md:shrink md:overflow-hidden transition-[width] duration-300 motion-reduce:transition-none",
+  sourceTrackOpen: "flex flex-col gap-0 md:w-[446px] md:min-w-0 md:shrink-0 md:overflow-hidden transition-[width] duration-300 motion-reduce:transition-none",
+  claimsInline: "flex min-w-0 md:min-w-[360px] flex-1 flex-col gap-[15px] px-[28px] pt-[28px] pb-8",
   claimsDialog: "flex min-w-0 flex-1 flex-col gap-4",
   readingPane: "w-[476px] shrink-0 border-l border-parchment-rule",
   readingPaneWrapper: "w-[476px] shrink-0 border-l border-parchment-rule transition-transform duration-300 motion-reduce:transition-none starting:translate-x-full",
@@ -239,7 +239,7 @@ describe("layoutClasses returns the snapshot strings", () => {
     ["bookmarksColumn", SNAPSHOT.bookmarksColumn],
     ["settingsColumn", SNAPSHOT.settingsColumn],
     ["sourceColumn", SNAPSHOT.sourceColumn],
-    ["sourceVisibleTrack", SNAPSHOT.sourceTrackOpen.replace(" md:overflow-hidden shrink-0", "")],
+    ["sourceVisibleTrack", "flex flex-col gap-0 md:w-[446px]"],
   ] as const)("%s", (name, expected) => {
     expect(layoutClasses(name)).toBe(expected)
   })

@@ -162,7 +162,7 @@ export const EMITTED_LAYOUT_CLASSES = [
   // sourceColumn (684 px, with the pen's padding), sourceVisibleTrack (446 px)
   "gap-[18px]", "pt-[22px]", "max-md:pt-5", "md:w-[684px]", "md:px-8", "pb-8", "gap-0", "md:w-[446px]",
   // splitWorkspace: the inline claim workspace, the dialog, and the reading pane
-  "gap-[15px]", "px-[28px]", "pt-[28px]", "min-w-0", "flex-1", "gap-4", "w-[476px]", "shrink-0", "border-l",
+  "gap-[15px]", "px-[28px]", "pt-[28px]", "min-w-0", "md:min-w-[360px]", "flex-1", "gap-4", "w-[476px]", "shrink-0", "border-l",
   "border-parchment-rule",
 ] as const
 
@@ -207,7 +207,7 @@ function columnClasses(l: PageLayout): string {
 function splitClasses(l: PageLayout, options: LayoutOptions): string {
   if (options.part === "pane") return `w-[${l.paneWidth}px] shrink-0 border-l border-parchment-rule`
   if (options.presentation === "dialog") return `flex min-w-0 flex-1 flex-col ${spacing("gap", l.gap.phone)}`
-  return `flex min-w-0 flex-1 flex-col ${spacing("gap", l.gap.desktop)} ${spacing("px", l.inset!)} ${spacing("pt", l.top!.desktop)} ${spacing("pb", l.bottom!)}`
+  return `flex min-w-0 md:min-w-[360px] flex-1 flex-col ${spacing("gap", l.gap.desktop)} ${spacing("px", l.inset!)} ${spacing("pt", l.top!.desktop)} ${spacing("pb", l.bottom!)}`
 }
 
 // The class string a page uses for the named layout. Column layouts take no options.

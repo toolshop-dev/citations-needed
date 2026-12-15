@@ -169,3 +169,35 @@ describe("issue 117: phone stacks the source column above the claims", () => {
     expect(await screen.findByRole("dialog", { name: "Reading" })).toBeTruthy()
   })
 })
+
+// Fix round 1 for issue 117. Narrow desktop widths: the row scrolls rather than clips, the closed source may shrink to
+// make room for the claims (at least 360 px), and the source track animates its width between 684 and 446.
+describe("issue 117 fix round 1: narrow desktop widths and the claims' move", () => {
+  it("lets the row scroll on overflow, not clip, so the pane's close control stays reachable", async () => {
+    renderArgument(1024)
+    await screen.findByRole("region", { name: "Claims" })
+    await openFirstReading()
+    const row = claimWorkspace()!.parentElement as HTMLElement
+    expect(classTokens(row)).toContain("md:overflow-x-auto")
+    expect(classTokens(row)).not.toContain("md:overflow-x-clip")
+  })
+
+  it("lets the closed source column shrink, down to zero, so the claims keep room", async () => {
+    renderArgument(1024)
+    await screen.findByRole("region", { name: "Claims" })
+    expect(classTokens(sourceTrack())).toEqual(expect.arrayContaining(["md:w-[684px]", "md:min-w-0", "md:shrink"]))
+  })
+
+  it("gives the claims a minimum width of 360 px on desktop", async () => {
+    renderArgument(1024)
+    await screen.findByRole("region", { name: "Claims" })
+    expect(classTokens(claimWorkspace())).toContain("md:min-w-[360px]")
+  })
+
+  it("animates the source track width, with the 684 px inner column unchanged, and turns the animation off for reduced motion", async () => {
+    renderArgument(1440)
+    await screen.findByRole("region", { name: "Claims" })
+    expect(classTokens(sourceTrack())).toEqual(expect.arrayContaining(["transition-[width]", "motion-reduce:transition-none"]))
+    expect(classTokens(sourceColumn())).toContain("md:w-[684px]")
+  })
+})
