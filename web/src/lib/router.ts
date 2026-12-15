@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react"
 
 export type Route =
   | { name: "arguments" }
+  | { name: "all-arguments" }
   | { name: "new-argument" }
   | { name: "argument"; id: string; structure: boolean; claim?: string }
   | { name: "bookmarks"; id: string | null }
@@ -28,7 +29,9 @@ export function parseRoute(hash: string): Route {
   }
   const [head, id] = parts
   if (parts.length === 0 || (head === "arguments" && parts.length === 1)) return { name: "arguments" }
+  if (head === "arguments" && parts.length === 2 && id === "all") return { name: "all-arguments" }
   if (head === "arguments" && parts.length === 2 && id === "new") return { name: "new-argument" }
+  if (head === "new-argument" && parts.length === 1) return { name: "new-argument" }
   if (head === "arguments" && parts.length === 2) {
     const params = new URLSearchParams(query)
     const claim = params.get("claim")
@@ -61,6 +64,12 @@ export const hashHref = (path: string) => `#${path}`
 
 export function navigate(path: string) {
   window.location.hash = path
+}
+
+// Moves to a path by replacing the current history entry, so Back does not return to the entry it leaves. Used for
+// redirects from retired hashes. The hashchange it fires still updates useRoute.
+export function navigateReplace(path: string) {
+  window.location.replace(`#${path}`)
 }
 
 // The pathname, for the pages reached without a session (the reset pages). Hash routes ignore it.

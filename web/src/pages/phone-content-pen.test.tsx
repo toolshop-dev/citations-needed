@@ -82,12 +82,12 @@ afterEach(() => {
 describe("pen: each page sets its own phone top padding and gap", () => {
   it("Arguments · List · Phone: top 28, gap 22", async () => {
     renderPage("#/arguments")
-    await screen.findByRole("heading", { name: "Arguments" })
+    await screen.findByRole("heading", { name: "Make your case." })
     const root = pageRoot()
     expect(classTokens(root)).toEqual(expect.arrayContaining(["max-md:pt-[28px]", "max-md:gap-[22px]"]))
   })
 
-  it("New Argument · draft · Phone: top 28, gap 22", async () => {
+  it("Arguments home · draft · Phone: top 28, gap 22", async () => {
     renderPage("#/arguments/new")
     await waitFor(() => expect(document.querySelector("main")?.firstElementChild).toBeTruthy())
     const root = pageRoot()

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest"
-import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react"
+import { cleanup, render, screen, fireEvent } from "@testing-library/react"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { App } from "@/App"
 import { BOOKMARK_ROWS } from "@/test/api-fixtures"
@@ -15,6 +15,8 @@ import { EMITTED_LAYOUT_CLASSES, SIDEBAR_WIDTH, WORKSPACE_BOTTOM, contentWidth, 
 const SNAPSHOT = {
   shell: "mx-auto flex box-content flex-col gap-6 max-md:px-5 md:px-0 pb-9",
   listColumn: "flex flex-col gap-4 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:w-full md:max-w-[calc(100%-80px)]",
+  // The Arguments home (pen AwZsr, k5udzz): a fixed 760 px track, centred in the content area on desktop.
+  homeColumn: "flex flex-col gap-4 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:w-[760px] md:max-w-[calc(100%-80px)]",
   formColumn: "flex flex-col gap-3 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:w-full md:max-w-[calc(100%-80px)]",
   bookmarksColumn: "flex flex-col gap-4 pt-6 max-md:gap-5 md:mx-auto md:w-full md:max-w-[calc(100%-80px)]",
   settingsColumn: "flex flex-col gap-5 pt-6 md:mx-auto md:w-full md:max-w-[calc(100%-80px)]",
@@ -108,20 +110,27 @@ afterEach(() => {
 describe("page layout classes: snapshot at HEAD", () => {
   it("shell", async () => {
     renderApp("#/arguments")
-    await screen.findByRole("heading", { name: "Arguments" })
+    await screen.findByRole("heading", { name: "Make your case." })
     expect(classOf(document.querySelector("main"))).toBe(SNAPSHOT.shell)
   })
 
-  it("Arguments list", async () => {
+  it("Arguments home: the fixed 760 px track", async () => {
     renderApp("#/arguments")
+    await screen.findByRole("heading", { name: "Make your case." })
+    expect(classOf(pageRoot())).toBe(SNAPSHOT.homeColumn)
+  })
+
+  it("Arguments list (#/arguments/all): the full content column", async () => {
+    renderApp("#/arguments/all")
     await screen.findByRole("heading", { name: "Arguments" })
     expect(classOf(pageRoot())).toBe(SNAPSHOT.listColumn)
   })
 
-  it("New Argument", async () => {
+  it("New argument redirects to the home, which is the fixed home column", async () => {
     renderApp("#/arguments/new")
-    await waitFor(() => expect(document.querySelector("main")?.firstElementChild).toBeTruthy())
-    expect(classOf(pageRoot())).toBe(SNAPSHOT.formColumn)
+    await screen.findByRole("heading", { name: "Make your case." })
+    expect(window.location.hash).toBe("#/arguments")
+    expect(classOf(pageRoot())).toBe(SNAPSHOT.homeColumn)
   })
 
   it("Bookmarks", async () => {
@@ -232,6 +241,7 @@ describe("layoutClasses returns the snapshot strings", () => {
   it.each([
     ["pageShell", SNAPSHOT.shell],
     ["listColumn", SNAPSHOT.listColumn],
+    ["homeColumn", SNAPSHOT.homeColumn],
     ["formColumn", SNAPSHOT.formColumn],
     ["bookmarksColumn", SNAPSHOT.bookmarksColumn],
     ["settingsColumn", SNAPSHOT.settingsColumn],
@@ -395,7 +405,7 @@ describe("the rendered app in both sidebar states", () => {
   const classTokensOf = (el: Element) => classOf(el).split(/\s+/).filter(Boolean)
 
   it("expanded by default: the aside is 248 px, and the list page fills the content column", async () => {
-    renderApp("#/arguments", 1440)
+    renderApp("#/arguments/all", 1440)
     await screen.findByRole("heading", { name: "Arguments" })
     const aside = sidebarOf(screen.getByRole("button", { name: "Collapse sidebar" }))
     expect(classOf(aside)).toContain("w-[248px]")
@@ -406,7 +416,7 @@ describe("the rendered app in both sidebar states", () => {
 
   it("after Collapse sidebar: the aside is 72 px, and the list page's class string is the same", async () => {
     renderApp("#/arguments", 1440)
-    await screen.findByRole("heading", { name: "Arguments" })
+    await screen.findByRole("heading", { name: "Make your case." })
     const before = classOf(pageRoot())
     fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }))
     const aside = sidebarOf(await screen.findByRole("button", { name: "Expand sidebar" }))

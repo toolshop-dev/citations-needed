@@ -55,3 +55,17 @@ describe("criterion H: the login route", () => {
     expect(parseRoute("#/login/extra")).toEqual({ name: "not-found" })
   })
 })
+
+describe("issue 128: the Arguments home, list and form redirect routes", () => {
+  it("parses #/new-argument to the new-argument route", () => {
+    expect(parseRoute("#/new-argument")).toEqual({ name: "new-argument" })
+  })
+
+  it("parses #/arguments/new to the new-argument route", () => {
+    expect(parseRoute("#/arguments/new")).toEqual({ name: "new-argument" })
+  })
+
+  it("parses #/arguments/all to the all-arguments list route, not an argument with id all", () => {
+    expect(parseRoute("#/arguments/all")).toEqual({ name: "all-arguments" })
+  })
+})

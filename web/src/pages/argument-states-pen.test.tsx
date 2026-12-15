@@ -5,7 +5,7 @@ import { App } from "@/App"
 import { SubmitButton } from "@/components/design/submit-button"
 import { BOOKMARK_ROWS } from "@/test/api-fixtures"
 import { json, stubApi } from "@/test/fake-api"
-import { NewArgumentPage } from "@/pages/NewArgumentPage"
+import { AllArgumentsPage } from "@/pages/AllArgumentsPage"
 
 // Pen: Argument · Structuring (Xu31M), Argument · no claims (hueZW), Argument · error (yeH2y),
 // New Argument · draft (JVztI) and New Argument · Validation (IU9fD). The pinned values are the pen's.
@@ -91,14 +91,15 @@ describe("pen: structuring panel in the claims column", () => {
   })
 })
 
-describe("pen: New Argument back link", () => {
-  it("is a 13px semibold accent link with 7px vertical padding to #/arguments, above the heading", () => {
-    const { container } = render(<NewArgumentPage />)
+describe("pen: list screen back link", () => {
+  it("is a 13px semibold accent link with 7px vertical padding to #/arguments, above the heading", async () => {
+    stubApi({ "GET /api/arguments": () => json([]) })
+    const { container } = render(<AllArgumentsPage />)
     const link = screen.getByRole("link", { name: "← Arguments" })
     expect(link.textContent).toBe("←  Arguments")
     expect(link.getAttribute("href")).toBe("#/arguments")
     expect(classTokens(link)).toEqual(expect.arrayContaining(["self-start", "py-[7px]", "text-[13px]", "font-semibold", "text-parchment-accent"]))
-    const heading = screen.getByRole("heading", { level: 1, name: "New argument" })
+    const heading = await screen.findByRole("heading", { level: 1, name: "Arguments" })
     expect(link.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(container.contains(link)).toBe(true)
   })

@@ -6,6 +6,7 @@ import type { SessionStatus } from "@/lib/session"
 const protectedRoutes: Route[] = [
   { name: "arguments" },
   { name: "new-argument" },
+  { name: "all-arguments" },
   { name: "argument", id: "7", structure: false },
   { name: "bookmarks", id: null },
   { name: "work", id: "3" },

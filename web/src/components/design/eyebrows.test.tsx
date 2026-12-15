@@ -56,8 +56,8 @@ describe('pen: eyebrows', () => {
 describe('pen: eyebrows in page sources', () => {
   const src = (path: string) => readFileSync(`${process.cwd()}/src/${path}`, 'utf8')
 
-  it('WORKSPACE sits above the arguments heading', () => {
-    const s = src('pages/ArgumentsPage.tsx')
+  it('WORKSPACE sits above the arguments list heading', () => {
+    const s = src('pages/AllArgumentsPage.tsx')
     expect(s).toMatch(/text-\[11px\][^"]*font-bold[^"]*uppercase[^"]*text-parchment-accent[^>]*>WORKSPACE</)
     expect(s.indexOf('WORKSPACE')).toBeLessThan(s.indexOf('>Arguments</h1>'))
   })
