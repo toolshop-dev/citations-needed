@@ -326,3 +326,18 @@ describe("issue 117: focus returns to a stable element when the pane closes", ()
     expect(document.activeElement).toBe(document.querySelector('[data-claim-id="1"]'))
   })
 })
+
+// Issue 117, focus on close: when the user moved focus to another control while the pane was open, closing leaves it there.
+describe("issue 117: focus stays where the user left it on close", () => {
+  it("keeps focus on the back link when the user moved it there before closing", async () => {
+    renderArgument(1440)
+    await screen.findByRole("region", { name: "Claims" })
+    fireEvent.click((await screen.findAllByRole("button", { name: "Find reading →" }))[0])
+    await screen.findByRole("complementary", { name: "Reading" })
+    const back = screen.getByRole("link", { name: /←\s+Arguments/ })
+    back.focus()
+    fireEvent.click(document.querySelector("[data-close-reading]") as HTMLElement)
+    fireEvent.transitionEnd(document.querySelector('[data-slot="pane-slot"]') as HTMLElement)
+    expect(document.activeElement).toBe(back)
+  })
+})

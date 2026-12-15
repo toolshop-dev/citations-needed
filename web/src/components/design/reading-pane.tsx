@@ -57,7 +57,9 @@ function returnFocusTarget(claimId: string | undefined, opener: HTMLElement | nu
   return document.querySelector<HTMLElement>('[data-slot="source-column"] a[href="#/arguments"]')
 }
 
-// Moves focus to the close control when the pane opens, and to returnFocusTarget when the pane closes.
+// Moves focus to the close control when the pane opens. When it closes, focus moves to returnFocusTarget only if it was in
+// the pane or nowhere (body or none): a control the user moved focus to while the pane was open keeps the focus. The
+// opener is what had focus as the pane opened, unless that was body (Safari and Firefox do not focus a clicked button).
 function useFocusHandoff(
   open: boolean,
   asideRef: RefObject<HTMLElement | null>,
@@ -66,9 +68,16 @@ function useFocusHandoff(
 ) {
   useEffect(() => {
     if (!open) return
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    closeControl(asideRef.current ?? popupRef.current)?.focus()
-    return () => returnFocusTarget(claimId, opener)?.focus()
+    const active = document.activeElement
+    const opener = active instanceof HTMLElement && active !== document.body ? active : null
+    const pane = asideRef.current ?? popupRef.current
+    closeControl(pane)?.focus()
+    return () => {
+      const now = document.activeElement
+      const focusInPane = now instanceof HTMLElement && pane !== null && pane.contains(now)
+      const nothingFocused = !now || now === document.body
+      if (focusInPane || nothingFocused) returnFocusTarget(claimId, opener)?.focus()
+    }
   }, [open, asideRef, popupRef, claimId])
 }
 
