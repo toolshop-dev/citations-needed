@@ -144,10 +144,10 @@ describe("issue 117: the shell does not cap the argument route", () => {
     expect(classTokens(document.querySelector("main"))).not.toContain("max-w-[1240px]")
   })
 
-  it("keeps the 1240 px cap on the other routes", async () => {
+  it("no route is capped at 1240 px now: the list route fills the content column too (#123)", async () => {
     renderArgument(1440, "#/arguments")
     await screen.findByRole("heading", { name: "Arguments" })
-    expect(classTokens(document.querySelector("main"))).toContain("max-w-[1240px]")
+    expect(classTokens(document.querySelector("main"))).not.toContain("max-w-[1240px]")
   })
 })
 

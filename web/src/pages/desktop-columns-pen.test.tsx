@@ -6,16 +6,10 @@ import { ReadingWorkspace } from "@/components/design/reading-pane"
 import { BOOKMARK_ROWS } from "@/test/api-fixtures"
 import { json, stubApi } from "@/test/fake-api"
 
-// Pen desktop frames are 1240 wide, centred. Each content column is centred at its own fixed width, with 40 px of
-// side padding on the frame (so the column never reaches the edge at narrower widths: max-width calc(100% - 80px)).
-//   Arguments · List / Empty / Loading / Error · Desktop (s7AAOs, y1aeYq, GcCW2, FgpZk): column 948, x 146.
-//   New Argument · draft · Desktop (JVztI): column 810, x 215.
-//   Bookmarks · selected / unselected · Desktop (xiPHw, OB5NA): column 1080, x 80.
-//   Settings · Desktop (P0QAMy): column 860, x 190.
-//   Argument · Workspace · Desktop (HSSc8, UhWnC), issue 117: no column cap on the argument route (the wide shell). The
-//   source column is 684 px (the pen's 684 px source arguments), the claims fill the rest (padding [28,28,32,28]). With the
-//   pane open the source is a 446 px track and the pane is 476 px. Those numbers are checked in ArgumentPage-source-pen.test.tsx.
-//   The 882 px column from before issue 117 (mF11N, Xu31M, hueZW, yeH2y) no longer applies to the argument page.
+// Desktop Layout frames are 1440 wide, each with the Desktop sidebar beside the content column (248 expanded, 72 collapsed).
+// A desktop content column has no fixed width: it fills the content column beside the sidebar, centred, with 40 px of side
+// padding on each side (md:w-full, md:max-w-[calc(100%-80px)] and md:mx-auto). The pen's 948, 810, 1080, 860 and 882 columns were
+// centred with no sidebar and are not used.
 
 const ARGUMENT = {
   id: 7,
@@ -57,7 +51,10 @@ afterEach(() => {
   window.location.hash = ""
 })
 
-describe("pen: the shell is the 1240 px frame with no side padding on desktop, and keeps 20 px on phone", () => {
+// No token in the list is a fixed desktop width: the column fills the content column.
+const hasFixedWidth = (tokens: string[]) => tokens.some((token) => /^(md:)?w-\[/.test(token))
+
+describe("pen: the shell has no side padding on desktop, and keeps 20 px on phone", () => {
   it("pads the shell 20 px on phone only", async () => {
     renderPage("#/arguments")
     await waitFor(() => expect(document.querySelector("main")?.firstElementChild).toBeTruthy())
@@ -67,37 +64,35 @@ describe("pen: the shell is the 1240 px frame with no side padding on desktop, a
   })
 })
 
-describe("pen: each desktop content column has its frame's width, centred, with 40 px side padding", () => {
-  it("Arguments · List · Desktop: column 948", async () => {
+describe("pen: each desktop content column fills the content column beside the sidebar, with 40 px side padding", () => {
+  const FILLS = ["md:mx-auto", "md:w-full", "md:max-w-[calc(100%-80px)]"]
+
+  it("Arguments · List · Desktop (Full-width list M04Y1p): no fixed width", async () => {
     renderPage("#/arguments")
     await screen.findByRole("heading", { name: "Arguments" })
-    expect(classTokens(pageRoot())).toEqual(
-      expect.arrayContaining(["md:mx-auto", "md:w-[948px]", "md:max-w-[calc(100%-80px)]"]),
-    )
+    expect(classTokens(pageRoot())).toEqual(expect.arrayContaining(FILLS))
+    expect(hasFixedWidth(classTokens(pageRoot()))).toBe(false)
   })
 
-  it("New Argument · draft · Desktop: column 810", async () => {
+  it("New Argument · draft · Desktop: no fixed width", async () => {
     renderPage("#/arguments/new")
     await waitFor(() => expect(document.querySelector("main")?.firstElementChild).toBeTruthy())
-    expect(classTokens(pageRoot())).toEqual(
-      expect.arrayContaining(["md:mx-auto", "md:w-[810px]", "md:max-w-[calc(100%-80px)]"]),
-    )
+    expect(classTokens(pageRoot())).toEqual(expect.arrayContaining(FILLS))
+    expect(hasFixedWidth(classTokens(pageRoot()))).toBe(false)
   })
 
-  it("Bookmarks · Desktop: column 1080", async () => {
+  it("Bookmarks · Desktop: no fixed width", async () => {
     renderPage("#/bookmarks")
     await screen.findByRole("heading", { name: "Bookmarks" })
-    expect(classTokens(pageRoot())).toEqual(
-      expect.arrayContaining(["md:mx-auto", "md:w-[1080px]", "md:max-w-[calc(100%-80px)]"]),
-    )
+    expect(classTokens(pageRoot())).toEqual(expect.arrayContaining(FILLS))
+    expect(hasFixedWidth(classTokens(pageRoot()))).toBe(false)
   })
 
-  it("Settings · Desktop: column 860", async () => {
+  it("Settings · Desktop: no fixed width", async () => {
     renderPage("#/settings")
     await screen.findByRole("heading", { name: "Model settings" })
-    expect(classTokens(pageRoot())).toEqual(
-      expect.arrayContaining(["md:mx-auto", "md:w-[860px]", "md:max-w-[calc(100%-80px)]"]),
-    )
+    expect(classTokens(pageRoot())).toEqual(expect.arrayContaining(FILLS))
+    expect(hasFixedWidth(classTokens(pageRoot()))).toBe(false)
   })
 
   // Issue 117: the argument page is the 882 px column no more. Its source column is 684 px (HSSc8) and the claims fill.
@@ -111,7 +106,6 @@ describe("pen: each desktop content column has its frame's width, centred, with 
     expect(classTokens(workspace)).toEqual(expect.arrayContaining(["flex-1", "min-w-0"]))
     expect(classTokens(workspace)).not.toContain("md:px-0")
   })
-
 })
 
 describe("pen: the split keeps the claim workspace at the sides and the 476 px pane", () => {

@@ -5,9 +5,9 @@ import { App } from "@/App"
 import { BOOKMARK_ROWS } from "@/test/api-fixtures"
 import { json, stubApi } from "@/test/fake-api"
 
-// Pen: the desktop frames are 1240 wide (Arguments · List · Desktop s7AAOs, Argument · Reading results · Desktop A4jsw5,
-// Bookmarks xiPHw, Settings P0QAMy). The phone frames (XfrS4, cmY77, BCwSg, PMhbh, AgZew) pad the content area 20 at the
-// sides and 36 at the bottom, in every case.
+// Pen: the Desktop Layout frames are 1440 wide, each with the Desktop sidebar (248 expanded, 72 collapsed). The shell has
+// no max width on desktop: it takes the content column beside the sidebar. The phone frames (XfrS4, cmY77, BCwSg, PMhbh,
+// AgZew) pad the content area 20 at the sides and 36 at the bottom, in every case.
 
 afterEach(() => {
   cleanup()
@@ -42,15 +42,15 @@ async function renderSettledShell(hash: string) {
 
 const classTokens = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean)
 
-describe("pen: shell content width", () => {
-  it("caps the shell at the pen's 1240 px desktop width, not the old 900 px", async () => {
+describe("pen: shell content width follows the sidebar, with no 1240 cap", () => {
+  it("has no max width on desktop, so the shell fills the content column", async () => {
     const main = await renderSettledShell("#/arguments")
-    expect(classTokens(main)).toContain("max-w-[1240px]")
-    expect(classTokens(main)).not.toContain("max-w-[900px]")
+    expect(classTokens(main).some((token) => token.startsWith("max-w-"))).toBe(false)
+    expect(classTokens(main)).not.toContain("max-w-[1240px]")
   })
 
-  it("counts the side padding outside the 1240 px width, so the split content box is 1240 px", async () => {
+  it("sets no fixed width on the shell, on desktop or phone", async () => {
     const main = await renderSettledShell("#/arguments")
-    expect(classTokens(main)).toContain("box-content")
+    expect(classTokens(main).some((token) => /^(md:|max-md:)?w-\[/.test(token))).toBe(false)
   })
 })
