@@ -9,7 +9,8 @@ import { EMITTED_LAYOUT_CLASSES, layoutClasses, pageLayouts } from "@/lib/page-l
 
 // Snapshot of the class strings the pages render, taken at HEAD before the layouts moved into one map. Each string is
 // the element's full class attribute as the browser would see it. Viewport does not change these strings (the max-md
-// and md variants are classes, not media-dependent markup), except where noted.
+// and md variants are classes, not media-dependent markup), except where noted. readingPane is the exception: it is
+// the pen value (476 px, #119), not the HEAD value.
 
 const SNAPSHOT = {
   shell: "mx-auto flex box-content max-w-[1240px] flex-col gap-6 max-md:px-5 md:px-0 pb-9",
@@ -22,7 +23,7 @@ const SNAPSHOT = {
   claimsInlinePaneOpen: "flex min-w-0 flex-1 flex-col gap-[15px] px-8 pt-6 pb-10",
   claimsInlinePaneClosed: "flex min-w-0 flex-1 flex-col gap-[15px] px-8 pt-6 pb-10 md:px-0",
   claimsDialog: "flex min-w-0 flex-1 flex-col gap-4",
-  readingPane: "w-[448px] shrink-0 border-l border-parchment-rule",
+  readingPane: "w-[476px] shrink-0 border-l border-parchment-rule",
 } as const
 
 const SETTINGS = {
@@ -190,7 +191,34 @@ describe("page layouts: the numbers match the pen", () => {
     }
     expect(pageLayouts.argumentWithPaneOpen.width).toBeNull()
     expect(pageLayouts.splitWorkspace.width).toBeNull()
-    expect(pageLayouts.splitWorkspace.paneWidth).toBe(448)
+    expect(pageLayouts.splitWorkspace.paneWidth).toBe(476)
+  })
+
+  it("the reading pane is 476 px, the source column 684 px, and the source visible track 446 px", () => {
+    expect(pageLayouts.splitWorkspace.paneWidth).toBe(476)
+    expect(pageLayouts.sourceColumn.kind).toBe("column")
+    expect(pageLayouts.sourceColumn.width).toBe(684)
+    expect(pageLayouts.sourceVisibleTrack.kind).toBe("column")
+    expect(pageLayouts.sourceVisibleTrack.width).toBe(446)
+  })
+
+  it("penFrames name the current pen frame UhWnC, not A4jsw5", () => {
+    const split = pageLayouts.splitWorkspace.penFrames.join(" | ")
+    expect(split).toContain("Reading · Source overlay · Desktop (UhWnC)")
+    expect(split).not.toContain("A4jsw5")
+    const column = pageLayouts.sourceColumn.penFrames.join(" | ")
+    expect(column).toContain("Argument Workspace · Source and claims (HSSc8)")
+    expect(column).toContain("Reading · Source overlay · Desktop (UhWnC)")
+    const track = pageLayouts.sourceVisibleTrack.penFrames.join(" | ")
+    expect(track).toContain("Reading · Source overlay · Desktop (UhWnC)")
+    expect(track).toContain("p3OXVY")
+  })
+
+  it("argumentWithPaneOpen names the current desktop frame UhWnC, and no penFrames names a frame that is gone", () => {
+    const open = pageLayouts.argumentWithPaneOpen.penFrames.join(" | ")
+    expect(open).toContain("UhWnC")
+    const everyFrame = Object.values(pageLayouts).flatMap((layout) => [...layout.penFrames]).join(" | ")
+    for (const gone of ["A4jsw5", "mF11N", "D8kM7", "KDXMp"]) expect(everyFrame).not.toContain(gone)
   })
 })
 

@@ -14,7 +14,7 @@ import { json, stubApi } from "@/test/fake-api"
 //   Settings · Desktop (P0QAMy): column 860, x 190.
 //   Argument · found / Structuring / no claims / error · Desktop (mF11N, Xu31M, hueZW, yeH2y): column 882, x 179.
 //   Argument · Reading results / Reading · Desktop (A4jsw5, poUKu, rPpkE, NQwT9): no side padding, full 1240 split
-//   (claim workspace 792 with padding 32 at the sides, reading pane 448 at x 792).
+//   (claim workspace 792 with padding 32 at the sides, reading pane 476 at x 792).
 
 const ARGUMENT = {
   id: 7,
@@ -111,7 +111,7 @@ describe("pen: each desktop content column has its frame's width, centred, with 
 
 })
 
-describe("pen: the split keeps the claim workspace at the sides and the 448 px pane", () => {
+describe("pen: the split keeps the claim workspace at the sides and the 476 px pane", () => {
   it("with the pane open the claim workspace keeps its 32 px sides and no column cap is needed", () => {
     const { container } = render(
       <ReadingWorkspace paneOpen presentation="inline" tree={<div>claims</div>} pane={<aside aria-label="Reading">pane</aside>} />,
@@ -119,6 +119,6 @@ describe("pen: the split keeps the claim workspace at the sides and the 448 px p
     const workspace = container.querySelector('[data-slot="claim-workspace"]') as HTMLElement
     expect(classTokens(workspace)).toEqual(expect.arrayContaining(["px-8", "pt-6", "pb-10", "gap-[15px]"]))
     expect(classTokens(workspace)).not.toContain("md:px-0")
-    expect(container.querySelector("aside[aria-label='Reading']")?.parentElement?.className).toContain("w-[448px]")
+    expect(container.querySelector("aside[aria-label='Reading']")?.parentElement?.className).toContain("w-[476px]")
   })
 })
