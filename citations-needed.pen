@@ -8,10 +8,614 @@
       "children": [
         {
           "type": "frame",
-          "id": "s7AAOs",
+          "id": "AwZsr",
           "x": 0,
           "y": 0,
-          "name": "Arguments · List · Desktop",
+          "name": "Arguments · Home · Desktop",
+          "width": 1440,
+          "height": 900,
+          "fill": "$parchment-paper",
+          "clip": true,
+          "children": [
+            {
+              "id": "jJ1m9",
+              "type": "ref",
+              "ref": "Z0nXB3",
+              "name": "Desktop sidebar",
+              "height": "fill_container",
+              "variant": {
+                "state": "expanded"
+              }
+            },
+            {
+              "type": "frame",
+              "id": "D47kT",
+              "name": "Content area",
+              "width": "fill_container",
+              "height": "fill_container",
+              "layout": "vertical",
+              "padding": [
+                64,
+                40,
+                48,
+                40
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "wouAv",
+                  "name": "Home content track",
+                  "width": 760,
+                  "layout": "vertical",
+                  "gap": 38,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "oWnQo",
+                      "name": "New argument section",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 12,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "zLrRA",
+                          "name": "Home heading",
+                          "width": "fill_container",
+                          "fill": "$parchment-ink",
+                          "fontFamily": "Source Serif 4",
+                          "fontSize": 48,
+                          "fontWeight": "500",
+                          "lineHeight": 1.08,
+                          "content": "Make your case.",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "nhTYL",
+                          "name": "Composer guidance",
+                          "width": "fill_container",
+                          "fill": "$parchment-muted-ink",
+                          "fontFamily": "Inter",
+                          "fontSize": 15,
+                          "fontWeight": "normal",
+                          "content": "Paste or describe an argument. Rough is fine.",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "id": "i200c",
+                          "type": "ref",
+                          "ref": "J75OHe",
+                          "name": "Home argument composer",
+                          "width": "fill_container",
+                          "stroke": "$parchment-rule",
+                          "strokeWidth": 1,
+                          "gap": 12,
+                          "padding": [
+                            16,
+                            16,
+                            12,
+                            16
+                          ],
+                          "descendants": {
+                            "my55h": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "Write your argument…",
+                              "fontSize": 16,
+                              "fontWeight": "normal",
+                              "textGrowth": "fixed-width-height",
+                              "height": 84
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "id": "tGhiQ",
+                          "name": "Keyboard hint",
+                          "fill": "$parchment-muted-ink",
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "content": "Enter to send · Shift+Enter for a new line"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "A5EMh",
+                      "name": "Recent arguments section",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "jtu53",
+                          "name": "Recent arguments header",
+                          "width": "fill_container",
+                          "gap": 8,
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "g7Jlc",
+                              "name": "Recent arguments heading",
+                              "fill": "$parchment-ink",
+                              "fontFamily": "Source Serif 4",
+                              "fontSize": 27,
+                              "fontWeight": "500",
+                              "content": "Recent arguments"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "ILDsR",
+                              "name": "View all arguments link",
+                              "metadata": {
+                                "type": "navigation-link",
+                                "destination": "s7AAOs",
+                                "ariaLabel": "View all arguments"
+                              },
+                              "height": 44,
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "P8PMeu",
+                                  "name": "View all label",
+                                  "fill": "$parchment-accent",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "600",
+                                  "content": "View all arguments"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "UQDat",
+                                  "name": "View all arrow",
+                                  "width": 14,
+                                  "height": 14,
+                                  "library": "lucide",
+                                  "icon": "arrow-right",
+                                  "fill": "$parchment-accent"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "E5a8q2",
+                          "name": "Recent list top rule",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$parchment-rule"
+                        },
+                        {
+                          "id": "tKClC",
+                          "type": "ref",
+                          "ref": "r4yo6",
+                          "name": "Argument row",
+                          "width": "fill_container",
+                          "gap": 8,
+                          "descendants": {
+                            "k95d7Q": {
+                              "fill": "$parchment-ink",
+                              "content": "Cities should charge drivers to enter their busiest districts.",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            },
+                            "LwWyY": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "6 claims · 5 flagged claims · 2 bookmarks",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            "t36XD3": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "12 Mar 2025    →",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          }
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "IOHP0",
+                          "name": "Divider",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$parchment-rule"
+                        },
+                        {
+                          "id": "QwtJS",
+                          "type": "ref",
+                          "ref": "r4yo6",
+                          "name": "Argument row",
+                          "width": "fill_container",
+                          "gap": 8,
+                          "descendants": {
+                            "k95d7Q": {
+                              "fill": "$parchment-ink",
+                              "content": "Universities should teach statistics across disciplines.",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            },
+                            "LwWyY": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "5 claims · 3 flagged claims · 0 bookmarks",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            "t36XD3": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "10 Mar 2025    →",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          }
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "g7TkFh",
+                          "name": "Divider",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$parchment-rule"
+                        },
+                        {
+                          "id": "nzk5g",
+                          "type": "ref",
+                          "ref": "r4yo6",
+                          "name": "Argument row",
+                          "width": "fill_container",
+                          "gap": 8,
+                          "descendants": {
+                            "k95d7Q": {
+                              "fill": "$parchment-ink",
+                              "content": "Public libraries should lend more than books.",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            },
+                            "LwWyY": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "4 claims · 2 flagged claims · 0 bookmarks",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            "t36XD3": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "6 Mar 2025    →",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          }
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "J2RHu",
+                          "name": "Divider",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$parchment-rule"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "k5udzz",
+          "x": 1488,
+          "y": 0,
+          "name": "Arguments · Home · Phone",
+          "width": 390,
+          "fill": "$parchment-paper",
+          "layout": "vertical",
+          "clip": true,
+          "children": [
+            {
+              "id": "nCh9q",
+              "type": "ref",
+              "ref": "q24Vl",
+              "name": "Global header",
+              "width": "fill_container",
+              "stroke": "$parchment-rule",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "gap": 12,
+              "padding": [
+                0,
+                20
+              ],
+              "variant": {
+                "viewport": "phone"
+              }
+            },
+            {
+              "type": "frame",
+              "id": "WBJp3",
+              "name": "Content area",
+              "width": "fill_container",
+              "layout": "vertical",
+              "padding": [
+                26,
+                20,
+                36,
+                20
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "M3K8B",
+                  "name": "Home content track",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 28,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "NrhJR",
+                      "name": "New argument section",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 10,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "c4qME",
+                          "name": "Home heading",
+                          "width": "fill_container",
+                          "fill": "$parchment-ink",
+                          "fontFamily": "Source Serif 4",
+                          "fontSize": 38,
+                          "fontWeight": "500",
+                          "lineHeight": 1.08,
+                          "content": "Make your case.",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "nRreG",
+                          "name": "Composer guidance",
+                          "width": "fill_container",
+                          "fill": "$parchment-muted-ink",
+                          "fontFamily": "Inter",
+                          "fontSize": 14,
+                          "fontWeight": "normal",
+                          "content": "Paste or describe an argument. Rough is fine.",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "id": "I05nt",
+                          "type": "ref",
+                          "ref": "J75OHe",
+                          "name": "Home argument composer",
+                          "width": "fill_container",
+                          "stroke": "$parchment-rule",
+                          "strokeWidth": 1,
+                          "gap": 12,
+                          "padding": [
+                            16,
+                            16,
+                            12,
+                            16
+                          ],
+                          "descendants": {
+                            "my55h": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "Write your argument…",
+                              "fontSize": 16,
+                              "fontWeight": "normal",
+                              "textGrowth": "fixed-width-height",
+                              "height": 64
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "N10Au",
+                      "name": "Recent arguments section",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 10,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "Xwvzj",
+                          "name": "Recent arguments header",
+                          "width": "fill_container",
+                          "gap": 8,
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "J4GSM",
+                              "name": "Recent arguments heading",
+                              "fill": "$parchment-ink",
+                              "fontFamily": "Source Serif 4",
+                              "fontSize": 23,
+                              "fontWeight": "500",
+                              "content": "Recent arguments"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "DqpLA",
+                              "name": "View all arguments link",
+                              "metadata": {
+                                "type": "navigation-link",
+                                "destination": "XfrS4",
+                                "ariaLabel": "View all arguments"
+                              },
+                              "height": 44,
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "W5kVe0",
+                                  "name": "View all label",
+                                  "fill": "$parchment-accent",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "600",
+                                  "content": "View all arguments"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "t42rMp",
+                                  "name": "View all arrow",
+                                  "width": 14,
+                                  "height": 14,
+                                  "library": "lucide",
+                                  "icon": "arrow-right",
+                                  "fill": "$parchment-accent"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "FR8q4",
+                          "name": "Recent list top rule",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$parchment-rule"
+                        },
+                        {
+                          "id": "P1xug",
+                          "type": "ref",
+                          "ref": "kut4j",
+                          "name": "Argument row",
+                          "width": "fill_container",
+                          "gap": 8,
+                          "descendants": {
+                            "W1Pbo": {
+                              "fill": "$parchment-ink",
+                              "content": "Cities should charge drivers to enter thei…",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            },
+                            "OdkyM": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "6 claims · 5 flagged claims · 2 bookmarks",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            "Baqp3": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "12 Mar 2025",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          }
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "g8mUn",
+                          "name": "Divider",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$parchment-rule"
+                        },
+                        {
+                          "id": "iAC7t",
+                          "type": "ref",
+                          "ref": "kut4j",
+                          "name": "Argument row",
+                          "width": "fill_container",
+                          "gap": 8,
+                          "descendants": {
+                            "W1Pbo": {
+                              "fill": "$parchment-ink",
+                              "content": "Universities should teach statistics acros…",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            },
+                            "OdkyM": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "5 claims · 3 flagged claims · 0 bookmarks",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            "Baqp3": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "10 Mar 2025",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          }
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "Gl3pF",
+                          "name": "Divider",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$parchment-rule"
+                        },
+                        {
+                          "id": "u5Jc3l",
+                          "type": "ref",
+                          "ref": "kut4j",
+                          "name": "Argument row",
+                          "width": "fill_container",
+                          "gap": 8,
+                          "descendants": {
+                            "W1Pbo": {
+                              "fill": "$parchment-ink",
+                              "content": "Public libraries should lend more than boo…",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            },
+                            "OdkyM": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "4 claims · 2 flagged claims · 0 bookmarks",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            "Baqp3": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "6 Mar 2025",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          }
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "UaqA5",
+                          "name": "Divider",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$parchment-rule"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "s7AAOs",
+          "x": 3024,
+          "y": 0,
+          "name": "All arguments · List · Desktop",
           "width": 1440,
           "height": 900,
           "fill": "$parchment-paper",
@@ -47,8 +651,28 @@
                   "name": "Content",
                   "width": "fill_container",
                   "layout": "vertical",
-                  "gap": 22,
+                  "gap": 12,
                   "children": [
+                    {
+                      "id": "FJaPh",
+                      "type": "ref",
+                      "ref": "o02a4",
+                      "name": "Back to Arguments",
+                      "variant": {
+                        "variant": "ghost"
+                      },
+                      "padding": [
+                        8,
+                        0
+                      ],
+                      "descendants": {
+                        "MyhCA": {
+                          "content": "←  Arguments",
+                          "fill": "$parchment-accent",
+                          "fontWeight": "600"
+                        }
+                      }
+                    },
                     {
                       "type": "frame",
                       "id": "r3Hv6",
@@ -87,31 +711,10 @@
                               "fontSize": 48,
                               "fontWeight": "normal",
                               "lineHeight": 1.08,
-                              "content": "Arguments",
+                              "content": "All arguments",
                               "textGrowth": "fixed-width"
                             }
                           ]
-                        },
-                        {
-                          "id": "eI9rT",
-                          "type": "ref",
-                          "ref": "o02a4",
-                          "name": "＋  New argument control",
-                          "variant": {
-                            "variant": "default"
-                          },
-                          "padding": [
-                            10,
-                            14
-                          ],
-                          "fill": "$parchment-accent",
-                          "descendants": {
-                            "t8GzM1": {
-                              "content": "＋  New argument",
-                              "fill": "$parchment-sheet",
-                              "fontWeight": "600"
-                            }
-                          }
                         }
                       ]
                     },
@@ -132,7 +735,7 @@
                       "fontSize": 11,
                       "fontWeight": "700",
                       "letterSpacing": 1.35,
-                      "content": "RECENTLY CHANGED"
+                      "content": "LAST UPDATED"
                     },
                     {
                       "id": "YHGC1",
@@ -241,6 +844,136 @@
                       "width": "fill_container",
                       "height": 1,
                       "fill": "$parchment-rule"
+                    },
+                    {
+                      "id": "jfhc3",
+                      "type": "ref",
+                      "ref": "r4yo6",
+                      "name": "Argument row",
+                      "width": "fill_container",
+                      "descendants": {
+                        "k95d7Q": {
+                          "content": "Cities should add more dedicated bus lanes."
+                        },
+                        "LwWyY": {
+                          "content": "5 claims · 3 flagged claims · 1 bookmark"
+                        },
+                        "t36XD3": {
+                          "content": "4 Mar 2025    →"
+                        }
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "K0yZfb",
+                      "name": "Row divider",
+                      "width": "fill_container",
+                      "height": 1,
+                      "fill": "$parchment-rule"
+                    },
+                    {
+                      "id": "cjBbU",
+                      "type": "ref",
+                      "ref": "r4yo6",
+                      "name": "Argument row",
+                      "width": "fill_container",
+                      "descendants": {
+                        "k95d7Q": {
+                          "content": "Schools should start later for teenagers."
+                        },
+                        "LwWyY": {
+                          "content": "4 claims · 2 flagged claims · 0 bookmarks"
+                        },
+                        "t36XD3": {
+                          "content": "27 Feb 2025    →"
+                        }
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "A43BYi",
+                      "name": "Row divider",
+                      "width": "fill_container",
+                      "height": 1,
+                      "fill": "$parchment-rule"
+                    },
+                    {
+                      "id": "f8gtM1",
+                      "type": "ref",
+                      "ref": "r4yo6",
+                      "name": "Argument row",
+                      "width": "fill_container",
+                      "descendants": {
+                        "k95d7Q": {
+                          "content": "Councils should make bus fares free for under-18s."
+                        },
+                        "LwWyY": {
+                          "content": "5 claims · 4 flagged claims · 0 bookmarks"
+                        },
+                        "t36XD3": {
+                          "content": "24 Feb 2025    →"
+                        }
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "r1riDB",
+                      "name": "Row divider",
+                      "width": "fill_container",
+                      "height": 1,
+                      "fill": "$parchment-rule"
+                    },
+                    {
+                      "id": "bUMu4",
+                      "type": "ref",
+                      "ref": "r4yo6",
+                      "name": "Argument row",
+                      "width": "fill_container",
+                      "descendants": {
+                        "k95d7Q": {
+                          "content": "New homes should meet higher insulation standards."
+                        },
+                        "LwWyY": {
+                          "content": "6 claims · 3 flagged claims · 1 bookmark"
+                        },
+                        "t36XD3": {
+                          "content": "19 Feb 2025    →"
+                        }
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "DO1N6",
+                      "name": "Row divider",
+                      "width": "fill_container",
+                      "height": 1,
+                      "fill": "$parchment-rule"
+                    },
+                    {
+                      "id": "f3XkmI",
+                      "type": "ref",
+                      "ref": "r4yo6",
+                      "name": "Argument row",
+                      "width": "fill_container",
+                      "descendants": {
+                        "k95d7Q": {
+                          "content": "Public parks should stay open later in summer."
+                        },
+                        "LwWyY": {
+                          "content": "3 claims · 2 flagged claims · 0 bookmarks"
+                        },
+                        "t36XD3": {
+                          "content": "12 Feb 2025    →"
+                        }
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "f8cGIH",
+                      "name": "Row divider",
+                      "width": "fill_container",
+                      "height": 1,
+                      "fill": "$parchment-rule"
                     }
                   ]
                 }
@@ -251,9 +984,9 @@
         {
           "type": "frame",
           "id": "XfrS4",
-          "x": 1488,
+          "x": 4512,
           "y": 0,
-          "name": "Arguments · List · Phone",
+          "name": "All arguments · List · Phone",
           "width": 390,
           "fill": "$parchment-paper",
           "layout": "vertical",
@@ -298,8 +1031,28 @@
                   "name": "Content",
                   "width": "fill_container",
                   "layout": "vertical",
-                  "gap": 22,
+                  "gap": 12,
                   "children": [
+                    {
+                      "id": "AiAX7",
+                      "type": "ref",
+                      "ref": "o02a4",
+                      "name": "Back to Arguments",
+                      "variant": {
+                        "variant": "ghost"
+                      },
+                      "padding": [
+                        8,
+                        0
+                      ],
+                      "descendants": {
+                        "MyhCA": {
+                          "content": "←  Arguments",
+                          "fill": "$parchment-accent",
+                          "fontWeight": "600"
+                        }
+                      }
+                    },
                     {
                       "type": "frame",
                       "id": "IMBcy",
@@ -338,31 +1091,10 @@
                               "fontSize": 39,
                               "fontWeight": "normal",
                               "lineHeight": 1.08,
-                              "content": "Arguments",
+                              "content": "All arguments",
                               "textGrowth": "fixed-width"
                             }
                           ]
-                        },
-                        {
-                          "id": "s8S7lG",
-                          "type": "ref",
-                          "ref": "o02a4",
-                          "name": "＋  New argument control",
-                          "variant": {
-                            "variant": "default"
-                          },
-                          "padding": [
-                            10,
-                            14
-                          ],
-                          "fill": "$parchment-accent",
-                          "descendants": {
-                            "t8GzM1": {
-                              "content": "＋  New argument",
-                              "fill": "$parchment-sheet",
-                              "fontWeight": "600"
-                            }
-                          }
                         }
                       ]
                     },
@@ -383,7 +1115,7 @@
                       "fontSize": 11,
                       "fontWeight": "700",
                       "letterSpacing": 1.35,
-                      "content": "RECENTLY CHANGED"
+                      "content": "LAST UPDATED"
                     },
                     {
                       "id": "VX98c",
@@ -492,6 +1224,136 @@
                       "width": "fill_container",
                       "height": 1,
                       "fill": "$parchment-rule"
+                    },
+                    {
+                      "id": "E66TH7",
+                      "type": "ref",
+                      "ref": "kut4j",
+                      "name": "Argument row",
+                      "width": "fill_container",
+                      "descendants": {
+                        "W1Pbo": {
+                          "content": "Cities should add more dedicated bus lanes."
+                        },
+                        "OdkyM": {
+                          "content": "5 claims · 3 flagged claims · 1 bookmark"
+                        },
+                        "Baqp3": {
+                          "content": "4 Mar 2025"
+                        }
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "oF1jQ",
+                      "name": "Row divider",
+                      "width": "fill_container",
+                      "height": 1,
+                      "fill": "$parchment-rule"
+                    },
+                    {
+                      "id": "mr6EF",
+                      "type": "ref",
+                      "ref": "kut4j",
+                      "name": "Argument row",
+                      "width": "fill_container",
+                      "descendants": {
+                        "W1Pbo": {
+                          "content": "Schools should start later for teenagers."
+                        },
+                        "OdkyM": {
+                          "content": "4 claims · 2 flagged claims · 0 bookmarks"
+                        },
+                        "Baqp3": {
+                          "content": "27 Feb 2025"
+                        }
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "Kbtfq",
+                      "name": "Row divider",
+                      "width": "fill_container",
+                      "height": 1,
+                      "fill": "$parchment-rule"
+                    },
+                    {
+                      "id": "Y4ufdZ",
+                      "type": "ref",
+                      "ref": "kut4j",
+                      "name": "Argument row",
+                      "width": "fill_container",
+                      "descendants": {
+                        "W1Pbo": {
+                          "content": "Councils should make bus fares free for under-18s."
+                        },
+                        "OdkyM": {
+                          "content": "5 claims · 4 flagged claims · 0 bookmarks"
+                        },
+                        "Baqp3": {
+                          "content": "24 Feb 2025"
+                        }
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "Oy78H",
+                      "name": "Row divider",
+                      "width": "fill_container",
+                      "height": 1,
+                      "fill": "$parchment-rule"
+                    },
+                    {
+                      "id": "mcbhi",
+                      "type": "ref",
+                      "ref": "kut4j",
+                      "name": "Argument row",
+                      "width": "fill_container",
+                      "descendants": {
+                        "W1Pbo": {
+                          "content": "New homes should meet higher insulation standards."
+                        },
+                        "OdkyM": {
+                          "content": "6 claims · 3 flagged claims · 1 bookmark"
+                        },
+                        "Baqp3": {
+                          "content": "19 Feb 2025"
+                        }
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "Y9NJI",
+                      "name": "Row divider",
+                      "width": "fill_container",
+                      "height": 1,
+                      "fill": "$parchment-rule"
+                    },
+                    {
+                      "id": "QDJCq",
+                      "type": "ref",
+                      "ref": "kut4j",
+                      "name": "Argument row",
+                      "width": "fill_container",
+                      "descendants": {
+                        "W1Pbo": {
+                          "content": "Public parks should stay open later in summer."
+                        },
+                        "OdkyM": {
+                          "content": "3 claims · 2 flagged claims · 0 bookmarks"
+                        },
+                        "Baqp3": {
+                          "content": "12 Feb 2025"
+                        }
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "eXeAG",
+                      "name": "Row divider",
+                      "width": "fill_container",
+                      "height": 1,
+                      "fill": "$parchment-rule"
                     }
                   ]
                 }
@@ -502,9 +1364,9 @@
         {
           "type": "frame",
           "id": "y1aeYq",
-          "x": 0,
+          "x": 3024,
           "y": 972,
-          "name": "Arguments · Empty · Desktop",
+          "name": "All arguments · Empty · Desktop",
           "width": 1440,
           "height": 900,
           "fill": "$parchment-paper",
@@ -540,8 +1402,28 @@
                   "name": "Content",
                   "width": "fill_container",
                   "layout": "vertical",
-                  "gap": 22,
+                  "gap": 12,
                   "children": [
+                    {
+                      "id": "CUdS9",
+                      "type": "ref",
+                      "ref": "o02a4",
+                      "name": "Back to Arguments",
+                      "variant": {
+                        "variant": "ghost"
+                      },
+                      "padding": [
+                        8,
+                        0
+                      ],
+                      "descendants": {
+                        "MyhCA": {
+                          "content": "←  Arguments",
+                          "fill": "$parchment-accent",
+                          "fontWeight": "600"
+                        }
+                      }
+                    },
                     {
                       "type": "frame",
                       "id": "PDXmo",
@@ -580,31 +1462,10 @@
                               "fontSize": 48,
                               "fontWeight": "normal",
                               "lineHeight": 1.08,
-                              "content": "Arguments",
+                              "content": "All arguments",
                               "textGrowth": "fixed-width"
                             }
                           ]
-                        },
-                        {
-                          "id": "pWnNf",
-                          "type": "ref",
-                          "ref": "o02a4",
-                          "name": "＋  New argument control",
-                          "variant": {
-                            "variant": "default"
-                          },
-                          "padding": [
-                            10,
-                            14
-                          ],
-                          "fill": "$parchment-accent",
-                          "descendants": {
-                            "t8GzM1": {
-                              "content": "＋  New argument",
-                              "fill": "$parchment-sheet",
-                              "fontWeight": "600"
-                            }
-                          }
                         }
                       ]
                     },
@@ -626,7 +1487,7 @@
                       "fontSize": 14,
                       "fontWeight": "normal",
                       "lineHeight": 1.43,
-                      "content": "No arguments yet. Start by creating a new argument.",
+                      "content": "No arguments yet. Start a new one from Arguments.",
                       "textGrowth": "fixed-width"
                     }
                   ]
@@ -638,9 +1499,9 @@
         {
           "type": "frame",
           "id": "GcCW2",
-          "x": 0,
+          "x": 3024,
           "y": 1944,
-          "name": "Arguments · Loading · Desktop",
+          "name": "All arguments · Loading · Desktop",
           "width": 1440,
           "height": 900,
           "fill": "$parchment-paper",
@@ -676,8 +1537,28 @@
                   "name": "Content",
                   "width": "fill_container",
                   "layout": "vertical",
-                  "gap": 22,
+                  "gap": 12,
                   "children": [
+                    {
+                      "id": "CIhcA",
+                      "type": "ref",
+                      "ref": "o02a4",
+                      "name": "Back to Arguments",
+                      "variant": {
+                        "variant": "ghost"
+                      },
+                      "padding": [
+                        8,
+                        0
+                      ],
+                      "descendants": {
+                        "MyhCA": {
+                          "content": "←  Arguments",
+                          "fill": "$parchment-accent",
+                          "fontWeight": "600"
+                        }
+                      }
+                    },
                     {
                       "type": "frame",
                       "id": "zC0ra",
@@ -716,31 +1597,10 @@
                               "fontSize": 48,
                               "fontWeight": "normal",
                               "lineHeight": 1.08,
-                              "content": "Arguments",
+                              "content": "All arguments",
                               "textGrowth": "fixed-width"
                             }
                           ]
-                        },
-                        {
-                          "id": "sa263",
-                          "type": "ref",
-                          "ref": "o02a4",
-                          "name": "＋  New argument control",
-                          "variant": {
-                            "variant": "default"
-                          },
-                          "padding": [
-                            10,
-                            14
-                          ],
-                          "fill": "$parchment-accent",
-                          "descendants": {
-                            "t8GzM1": {
-                              "content": "＋  New argument",
-                              "fill": "$parchment-sheet",
-                              "fontWeight": "600"
-                            }
-                          }
                         }
                       ]
                     },
@@ -797,9 +1657,9 @@
         {
           "type": "frame",
           "id": "FgpZk",
-          "x": 1488,
+          "x": 4512,
           "y": 1944,
-          "name": "Arguments · Error · Desktop",
+          "name": "All arguments · Error · Desktop",
           "width": 1440,
           "height": 900,
           "fill": "$parchment-paper",
@@ -835,8 +1695,28 @@
                   "name": "Content",
                   "width": "fill_container",
                   "layout": "vertical",
-                  "gap": 22,
+                  "gap": 12,
                   "children": [
+                    {
+                      "id": "QzLPI",
+                      "type": "ref",
+                      "ref": "o02a4",
+                      "name": "Back to Arguments",
+                      "variant": {
+                        "variant": "ghost"
+                      },
+                      "padding": [
+                        8,
+                        0
+                      ],
+                      "descendants": {
+                        "MyhCA": {
+                          "content": "←  Arguments",
+                          "fill": "$parchment-accent",
+                          "fontWeight": "600"
+                        }
+                      }
+                    },
                     {
                       "type": "frame",
                       "id": "wkUtz",
@@ -875,31 +1755,10 @@
                               "fontSize": 48,
                               "fontWeight": "normal",
                               "lineHeight": 1.08,
-                              "content": "Arguments",
+                              "content": "All arguments",
                               "textGrowth": "fixed-width"
                             }
                           ]
-                        },
-                        {
-                          "id": "UAmIq",
-                          "type": "ref",
-                          "ref": "o02a4",
-                          "name": "＋  New argument control",
-                          "variant": {
-                            "variant": "default"
-                          },
-                          "padding": [
-                            10,
-                            14
-                          ],
-                          "fill": "$parchment-accent",
-                          "descendants": {
-                            "t8GzM1": {
-                              "content": "＋  New argument",
-                              "fill": "$parchment-sheet",
-                              "fontWeight": "600"
-                            }
-                          }
                         }
                       ]
                     },
@@ -942,140 +1801,301 @@
               ]
             }
           ]
-        }
-      ]
-    },
-    {
-      "type": "page",
-      "id": "SyiN1",
-      "name": "New Argument",
-      "children": [
+        },
         {
           "type": "frame",
-          "id": "JVztI",
+          "id": "n78eUZ",
           "x": 0,
-          "y": 0,
-          "name": "New Argument · draft · Desktop",
-          "width": 1240,
-          "height": 560,
+          "y": 1008,
+          "name": "Arguments · Home with draft · Desktop",
+          "width": 1440,
+          "height": 900,
           "fill": "$parchment-paper",
           "clip": true,
           "children": [
             {
-              "id": "lL3FT",
+              "id": "YUO5I",
               "type": "ref",
               "ref": "Z0nXB3",
               "name": "Desktop sidebar",
+              "height": "fill_container",
               "variant": {
                 "state": "expanded"
-              },
-              "height": "fill_container"
+              }
             },
             {
               "type": "frame",
-              "id": "rMbq8",
+              "id": "GPGlJ",
               "name": "Content area",
               "width": "fill_container",
               "height": "fill_container",
               "layout": "vertical",
               "padding": [
-                42,
+                64,
                 40,
-                56,
+                48,
                 40
               ],
               "alignItems": "center",
               "children": [
                 {
                   "type": "frame",
-                  "id": "ssdbA",
-                  "name": "Content",
-                  "width": 810,
+                  "id": "GZxgD",
+                  "name": "Home content track",
+                  "width": 760,
                   "layout": "vertical",
-                  "gap": 22,
+                  "gap": 38,
                   "children": [
                     {
-                      "id": "G1MKui",
-                      "type": "ref",
-                      "ref": "o02a4",
-                      "name": "←  Arguments control",
-                      "variant": {
-                        "variant": "ghost"
-                      },
-                      "padding": [
-                        7,
-                        0
-                      ],
-                      "descendants": {
-                        "MyhCA": {
-                          "content": "←  Arguments",
-                          "fill": "$parchment-accent",
-                          "fontWeight": "600"
-                        }
-                      }
-                    },
-                    {
-                      "type": "text",
-                      "id": "kVvyz",
-                      "name": "Page title",
+                      "type": "frame",
+                      "id": "UplFa",
+                      "name": "New argument section",
                       "width": "fill_container",
-                      "fill": "$parchment-ink",
-                      "fontFamily": "Source Serif 4",
-                      "fontSize": 46,
-                      "fontWeight": "normal",
-                      "lineHeight": 1.08,
-                      "content": "New argument",
-                      "textGrowth": "fixed-width"
-                    },
-                    {
-                      "id": "TRIIC",
-                      "type": "ref",
-                      "ref": "HYiXb",
-                      "name": "Argument input",
-                      "width": "fill_container",
-                      "padding": [
-                        16,
-                        16,
-                        12,
-                        16
-                      ],
+                      "layout": "vertical",
                       "gap": 12,
-                      "stroke": "$parchment-rule",
-                      "strokeWidth": 1,
-                      "descendants": {
-                        "XdDZs": {
-                          "content": "Cities should charge drivers to enter their busiest districts. Pricing road space could reduce traffic and improve air quality. The revenue should go toward better public transport so that people have a practical alternative.",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "u4Bo7",
+                          "name": "Home heading",
+                          "width": "fill_container",
                           "fill": "$parchment-ink",
+                          "fontFamily": "Source Serif 4",
+                          "fontSize": 48,
+                          "fontWeight": "500",
+                          "lineHeight": 1.08,
+                          "content": "Make your case.",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "I9Y673",
+                          "name": "Composer guidance",
+                          "width": "fill_container",
+                          "fill": "$parchment-muted-ink",
+                          "fontFamily": "Inter",
+                          "fontSize": 15,
                           "fontWeight": "normal",
-                          "fontSize": 16
+                          "content": "Paste or describe an argument. Rough is fine.",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "id": "X66y3W",
+                          "type": "ref",
+                          "ref": "HYiXb",
+                          "name": "Home argument composer",
+                          "width": "fill_container",
+                          "stroke": "$parchment-rule",
+                          "strokeWidth": 1,
+                          "gap": 12,
+                          "padding": [
+                            16,
+                            16,
+                            12,
+                            16
+                          ],
+                          "descendants": {
+                            "XdDZs": {
+                              "fill": "$parchment-ink",
+                              "content": "Cities should charge drivers to enter their busiest districts. Pricing road space could reduce traffic and improve air quality. The revenue should go toward better public transport so that people have a practical alternative.",
+                              "fontSize": 16,
+                              "fontWeight": "normal"
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "id": "h9r6n",
+                          "name": "Keyboard hint",
+                          "fill": "$parchment-muted-ink",
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "normal",
+                          "content": "Enter to send · Shift+Enter for a new line"
                         }
-                      }
+                      ]
                     },
                     {
-                      "type": "text",
-                      "id": "b0mg3S",
-                      "name": "Input help",
+                      "type": "frame",
+                      "id": "XBtgh",
+                      "name": "Recent arguments section",
                       "width": "fill_container",
-                      "fill": "$parchment-muted-ink",
-                      "fontFamily": "Inter",
-                      "fontSize": 14,
-                      "fontWeight": "normal",
-                      "lineHeight": 1.46,
-                      "content": "Paste or describe an argument. Rough is fine.",
-                      "textGrowth": "fixed-width"
-                    },
-                    {
-                      "type": "text",
-                      "id": "aipkD",
-                      "name": "Keyboard help",
-                      "width": "fill_container",
-                      "fill": "$parchment-muted-ink",
-                      "fontFamily": "Inter",
-                      "fontSize": 12,
-                      "fontWeight": "normal",
-                      "lineHeight": 1.46,
-                      "content": "Enter to send · Shift+Enter for a new line",
-                      "textGrowth": "fixed-width"
+                      "layout": "vertical",
+                      "gap": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "MkOxu",
+                          "name": "Recent arguments header",
+                          "width": "fill_container",
+                          "gap": 8,
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "TUkoi",
+                              "name": "Recent arguments heading",
+                              "fill": "$parchment-ink",
+                              "fontFamily": "Source Serif 4",
+                              "fontSize": 27,
+                              "fontWeight": "500",
+                              "content": "Recent arguments"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "H34cI",
+                              "name": "View all arguments link",
+                              "metadata": {
+                                "type": "navigation-link",
+                                "destination": "s7AAOs",
+                                "ariaLabel": "View all arguments"
+                              },
+                              "height": 44,
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "a6bjdq",
+                                  "name": "View all label",
+                                  "fill": "$parchment-accent",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "600",
+                                  "content": "View all arguments"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "XYetm",
+                                  "name": "View all arrow",
+                                  "width": 14,
+                                  "height": 14,
+                                  "library": "lucide",
+                                  "icon": "arrow-right",
+                                  "fill": "$parchment-accent"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "vwOjw",
+                          "name": "Recent list top rule",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$parchment-rule"
+                        },
+                        {
+                          "id": "PuMZS",
+                          "type": "ref",
+                          "ref": "r4yo6",
+                          "name": "Argument row",
+                          "width": "fill_container",
+                          "gap": 8,
+                          "descendants": {
+                            "k95d7Q": {
+                              "fill": "$parchment-ink",
+                              "content": "Cities should charge drivers to enter their busiest districts.",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            },
+                            "LwWyY": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "6 claims · 5 flagged claims · 2 bookmarks",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            "t36XD3": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "12 Mar 2025    →",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          }
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "mbATm",
+                          "name": "Divider",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$parchment-rule"
+                        },
+                        {
+                          "id": "s2mG7",
+                          "type": "ref",
+                          "ref": "r4yo6",
+                          "name": "Argument row",
+                          "width": "fill_container",
+                          "gap": 8,
+                          "descendants": {
+                            "k95d7Q": {
+                              "fill": "$parchment-ink",
+                              "content": "Universities should teach statistics across disciplines.",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            },
+                            "LwWyY": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "5 claims · 3 flagged claims · 0 bookmarks",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            "t36XD3": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "10 Mar 2025    →",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          }
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "nu6em",
+                          "name": "Divider",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$parchment-rule"
+                        },
+                        {
+                          "id": "ZS8G3",
+                          "type": "ref",
+                          "ref": "r4yo6",
+                          "name": "Argument row",
+                          "width": "fill_container",
+                          "gap": 8,
+                          "descendants": {
+                            "k95d7Q": {
+                              "fill": "$parchment-ink",
+                              "content": "Public libraries should lend more than books.",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            },
+                            "LwWyY": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "4 claims · 2 flagged claims · 0 bookmarks",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            "t36XD3": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "6 Mar 2025    →",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          }
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "CwvZt",
+                          "name": "Divider",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$parchment-rule"
+                        }
+                      ]
                     }
                   ]
                 }
@@ -1085,42 +2105,42 @@
         },
         {
           "type": "frame",
-          "id": "CpZEn",
-          "x": 1288,
-          "y": 0,
-          "name": "New Argument · draft · Phone",
+          "id": "b6ICc",
+          "x": 1488,
+          "y": 1008,
+          "name": "Arguments · Home with draft · Phone",
           "width": 390,
           "fill": "$parchment-paper",
           "layout": "vertical",
           "clip": true,
           "children": [
             {
-              "id": "eBvty",
+              "id": "H5eNFt",
               "type": "ref",
               "ref": "q24Vl",
               "name": "Global header",
-              "variant": {
-                "viewport": "phone"
-              },
               "width": "fill_container",
+              "stroke": "$parchment-rule",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "gap": 12,
               "padding": [
                 0,
                 20
               ],
-              "gap": 12,
-              "stroke": "$parchment-rule",
-              "strokeWidth": {
-                "bottom": 1
+              "variant": {
+                "viewport": "phone"
               }
             },
             {
               "type": "frame",
-              "id": "tmQRQ",
+              "id": "wrrtN",
               "name": "Content area",
               "width": "fill_container",
               "layout": "vertical",
               "padding": [
-                28,
+                26,
                 20,
                 36,
                 20
@@ -1129,81 +2149,252 @@
               "children": [
                 {
                   "type": "frame",
-                  "id": "xg2QH",
-                  "name": "Content",
+                  "id": "qU1Iw",
+                  "name": "Home content track",
                   "width": "fill_container",
                   "layout": "vertical",
-                  "gap": 22,
+                  "gap": 28,
                   "children": [
                     {
-                      "id": "ZXayv",
-                      "type": "ref",
-                      "ref": "o02a4",
-                      "name": "←  Arguments control",
-                      "variant": {
-                        "variant": "ghost"
-                      },
-                      "padding": [
-                        7,
-                        0
-                      ],
-                      "descendants": {
-                        "MyhCA": {
-                          "content": "←  Arguments",
-                          "fill": "$parchment-accent",
-                          "fontWeight": "600"
-                        }
-                      }
-                    },
-                    {
-                      "type": "text",
-                      "id": "wRpcY",
-                      "name": "Page title",
+                      "type": "frame",
+                      "id": "dH5Z4",
+                      "name": "New argument section",
                       "width": "fill_container",
-                      "fill": "$parchment-ink",
-                      "fontFamily": "Source Serif 4",
-                      "fontSize": 38,
-                      "fontWeight": "normal",
-                      "lineHeight": 1.08,
-                      "content": "New argument",
-                      "textGrowth": "fixed-width"
-                    },
-                    {
-                      "id": "NiWuf",
-                      "type": "ref",
-                      "ref": "HYiXb",
-                      "name": "Argument input",
-                      "width": "fill_container",
-                      "padding": [
-                        16,
-                        16,
-                        12,
-                        16
-                      ],
-                      "gap": 12,
-                      "stroke": "$parchment-rule",
-                      "strokeWidth": 1,
-                      "descendants": {
-                        "XdDZs": {
-                          "content": "Cities should charge drivers to enter their busiest districts. Pricing road space could reduce traffic and improve air quality. The revenue should go toward better public transport so that people have a practical alternative.",
+                      "layout": "vertical",
+                      "gap": 10,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "s0qXzc",
+                          "name": "Home heading",
+                          "width": "fill_container",
                           "fill": "$parchment-ink",
+                          "fontFamily": "Source Serif 4",
+                          "fontSize": 38,
+                          "fontWeight": "500",
+                          "lineHeight": 1.08,
+                          "content": "Make your case.",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "voPJh",
+                          "name": "Composer guidance",
+                          "width": "fill_container",
+                          "fill": "$parchment-muted-ink",
+                          "fontFamily": "Inter",
+                          "fontSize": 14,
                           "fontWeight": "normal",
-                          "fontSize": 16
+                          "content": "Paste or describe an argument. Rough is fine.",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "id": "N0vFS",
+                          "type": "ref",
+                          "ref": "HYiXb",
+                          "name": "Home argument composer",
+                          "width": "fill_container",
+                          "stroke": "$parchment-rule",
+                          "strokeWidth": 1,
+                          "gap": 12,
+                          "padding": [
+                            16,
+                            16,
+                            12,
+                            16
+                          ],
+                          "descendants": {
+                            "XdDZs": {
+                              "fill": "$parchment-ink",
+                              "content": "Cities should charge drivers to enter their busiest districts. Pricing road space could reduce traffic and improve air quality. The revenue should go toward better public transport so that people have a practical alternative.",
+                              "fontSize": 16,
+                              "fontWeight": "normal"
+                            }
+                          }
                         }
-                      }
+                      ]
                     },
                     {
-                      "type": "text",
-                      "id": "z51EFP",
-                      "name": "Input help",
+                      "type": "frame",
+                      "id": "I0F3h",
+                      "name": "Recent arguments section",
                       "width": "fill_container",
-                      "fill": "$parchment-muted-ink",
-                      "fontFamily": "Inter",
-                      "fontSize": 14,
-                      "fontWeight": "normal",
-                      "lineHeight": 1.46,
-                      "content": "Paste or describe an argument. Rough is fine.",
-                      "textGrowth": "fixed-width"
+                      "layout": "vertical",
+                      "gap": 10,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "tSlGa",
+                          "name": "Recent arguments header",
+                          "width": "fill_container",
+                          "gap": 8,
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "Ek5qp",
+                              "name": "Recent arguments heading",
+                              "fill": "$parchment-ink",
+                              "fontFamily": "Source Serif 4",
+                              "fontSize": 23,
+                              "fontWeight": "500",
+                              "content": "Recent arguments"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "lm1QC",
+                              "name": "View all arguments link",
+                              "metadata": {
+                                "type": "navigation-link",
+                                "destination": "XfrS4",
+                                "ariaLabel": "View all arguments"
+                              },
+                              "height": 44,
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "i7u1IX",
+                                  "name": "View all label",
+                                  "fill": "$parchment-accent",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "600",
+                                  "content": "View all arguments"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "JaiRW",
+                                  "name": "View all arrow",
+                                  "width": 14,
+                                  "height": 14,
+                                  "library": "lucide",
+                                  "icon": "arrow-right",
+                                  "fill": "$parchment-accent"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "VLZ73",
+                          "name": "Recent list top rule",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$parchment-rule"
+                        },
+                        {
+                          "id": "iORxh",
+                          "type": "ref",
+                          "ref": "kut4j",
+                          "name": "Argument row",
+                          "width": "fill_container",
+                          "gap": 8,
+                          "descendants": {
+                            "W1Pbo": {
+                              "fill": "$parchment-ink",
+                              "content": "Cities should charge drivers to enter thei…",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            },
+                            "OdkyM": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "6 claims · 5 flagged claims · 2 bookmarks",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            "Baqp3": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "12 Mar 2025",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          }
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "INm2b",
+                          "name": "Divider",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$parchment-rule"
+                        },
+                        {
+                          "id": "dUney",
+                          "type": "ref",
+                          "ref": "kut4j",
+                          "name": "Argument row",
+                          "width": "fill_container",
+                          "gap": 8,
+                          "descendants": {
+                            "W1Pbo": {
+                              "fill": "$parchment-ink",
+                              "content": "Universities should teach statistics acros…",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            },
+                            "OdkyM": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "5 claims · 3 flagged claims · 0 bookmarks",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            "Baqp3": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "10 Mar 2025",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          }
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "bjAt9",
+                          "name": "Divider",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$parchment-rule"
+                        },
+                        {
+                          "id": "l822Rt",
+                          "type": "ref",
+                          "ref": "kut4j",
+                          "name": "Argument row",
+                          "width": "fill_container",
+                          "gap": 8,
+                          "descendants": {
+                            "W1Pbo": {
+                              "fill": "$parchment-ink",
+                              "content": "Public libraries should lend more than boo…",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            },
+                            "OdkyM": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "4 claims · 2 flagged claims · 0 bookmarks",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            "Baqp3": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "6 Mar 2025",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          }
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "ulc3Z",
+                          "name": "Divider",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$parchment-rule"
+                        }
+                      ]
                     }
                   ]
                 }
@@ -1213,42 +2404,42 @@
         },
         {
           "type": "frame",
-          "id": "Ln0Jm",
-          "x": 0,
-          "y": 589,
-          "name": "New Argument · Empty · Phone",
+          "id": "zu26O",
+          "x": 1974,
+          "y": 1008,
+          "name": "Arguments · Home validation · Phone",
           "width": 390,
           "fill": "$parchment-paper",
           "layout": "vertical",
           "clip": true,
           "children": [
             {
-              "id": "cFwcr",
+              "id": "z0LLJX",
               "type": "ref",
               "ref": "q24Vl",
               "name": "Global header",
-              "variant": {
-                "viewport": "phone"
-              },
               "width": "fill_container",
+              "stroke": "$parchment-rule",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "gap": 12,
               "padding": [
                 0,
                 20
               ],
-              "gap": 12,
-              "stroke": "$parchment-rule",
-              "strokeWidth": {
-                "bottom": 1
+              "variant": {
+                "viewport": "phone"
               }
             },
             {
               "type": "frame",
-              "id": "mjeWo",
+              "id": "fMuNE",
               "name": "Content area",
               "width": "fill_container",
               "layout": "vertical",
               "padding": [
-                28,
+                26,
                 20,
                 36,
                 20
@@ -1257,222 +2448,267 @@
               "children": [
                 {
                   "type": "frame",
-                  "id": "T1ds46",
-                  "name": "Content",
+                  "id": "H3maPk",
+                  "name": "Home content track",
                   "width": "fill_container",
                   "layout": "vertical",
-                  "gap": 22,
+                  "gap": 28,
                   "children": [
                     {
-                      "id": "sVkG2",
-                      "type": "ref",
-                      "ref": "o02a4",
-                      "name": "←  Arguments control",
-                      "variant": {
-                        "variant": "ghost"
-                      },
-                      "padding": [
-                        7,
-                        0
-                      ],
-                      "descendants": {
-                        "MyhCA": {
-                          "content": "←  Arguments",
-                          "fill": "$parchment-accent",
-                          "fontWeight": "600"
-                        }
-                      }
-                    },
-                    {
-                      "type": "text",
-                      "id": "bsLWa",
-                      "name": "Page title",
+                      "type": "frame",
+                      "id": "p9p84",
+                      "name": "New argument section",
                       "width": "fill_container",
-                      "fill": "$parchment-ink",
-                      "fontFamily": "Source Serif 4",
-                      "fontSize": 38,
-                      "fontWeight": "normal",
-                      "lineHeight": 1.08,
-                      "content": "New argument",
-                      "textGrowth": "fixed-width"
-                    },
-                    {
-                      "id": "mVUqo",
-                      "type": "ref",
-                      "ref": "J75OHe",
-                      "name": "Argument input",
-                      "width": "fill_container",
-                      "padding": [
-                        16,
-                        16,
-                        12,
-                        16
-                      ],
-                      "gap": 12,
-                      "stroke": "$parchment-rule",
-                      "strokeWidth": 1,
-                      "descendants": {
-                        "my55h": {
-                          "content": "Write your argument…",
+                      "layout": "vertical",
+                      "gap": 10,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "HEKbM",
+                          "name": "Home heading",
+                          "width": "fill_container",
+                          "fill": "$parchment-ink",
+                          "fontFamily": "Source Serif 4",
+                          "fontSize": 38,
+                          "fontWeight": "500",
+                          "lineHeight": 1.08,
+                          "content": "Make your case.",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "type": "text",
+                          "id": "Epzf8",
+                          "name": "Composer guidance",
+                          "width": "fill_container",
                           "fill": "$parchment-muted-ink",
+                          "fontFamily": "Inter",
+                          "fontSize": 14,
                           "fontWeight": "normal",
-                          "fontSize": 16
-                        }
-                      }
-                    },
-                    {
-                      "type": "text",
-                      "id": "AlHw1",
-                      "name": "Input help",
-                      "width": "fill_container",
-                      "fill": "$parchment-muted-ink",
-                      "fontFamily": "Inter",
-                      "fontSize": 14,
-                      "fontWeight": "normal",
-                      "lineHeight": 1.46,
-                      "content": "Paste or describe an argument. Rough is fine.",
-                      "textGrowth": "fixed-width"
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "type": "frame",
-          "id": "IU9fD",
-          "x": 438,
-          "y": 589,
-          "name": "New Argument · Validation · Phone",
-          "width": 390,
-          "fill": "$parchment-paper",
-          "layout": "vertical",
-          "clip": true,
-          "children": [
-            {
-              "id": "HDymv",
-              "type": "ref",
-              "ref": "q24Vl",
-              "name": "Global header",
-              "variant": {
-                "viewport": "phone"
-              },
-              "width": "fill_container",
-              "padding": [
-                0,
-                20
-              ],
-              "gap": 12,
-              "stroke": "$parchment-rule",
-              "strokeWidth": {
-                "bottom": 1
-              }
-            },
-            {
-              "type": "frame",
-              "id": "DUPXn",
-              "name": "Content area",
-              "width": "fill_container",
-              "layout": "vertical",
-              "padding": [
-                28,
-                20,
-                36,
-                20
-              ],
-              "alignItems": "center",
-              "children": [
-                {
-                  "type": "frame",
-                  "id": "mMLYL",
-                  "name": "Content",
-                  "width": "fill_container",
-                  "layout": "vertical",
-                  "gap": 22,
-                  "children": [
-                    {
-                      "id": "QwLAk",
-                      "type": "ref",
-                      "ref": "o02a4",
-                      "name": "←  Arguments control",
-                      "variant": {
-                        "variant": "ghost"
-                      },
-                      "padding": [
-                        7,
-                        0
-                      ],
-                      "descendants": {
-                        "MyhCA": {
-                          "content": "←  Arguments",
-                          "fill": "$parchment-accent",
-                          "fontWeight": "600"
-                        }
-                      }
-                    },
-                    {
-                      "type": "text",
-                      "id": "VW2xX",
-                      "name": "Page title",
-                      "width": "fill_container",
-                      "fill": "$parchment-ink",
-                      "fontFamily": "Source Serif 4",
-                      "fontSize": 38,
-                      "fontWeight": "normal",
-                      "lineHeight": 1.08,
-                      "content": "New argument",
-                      "textGrowth": "fixed-width"
-                    },
-                    {
-                      "id": "NI2yY",
-                      "type": "ref",
-                      "ref": "J75OHe",
-                      "name": "Argument input",
-                      "width": "fill_container",
-                      "padding": [
-                        16,
-                        16,
-                        12,
-                        16
-                      ],
-                      "gap": 12,
-                      "stroke": "$parchment-rule",
-                      "strokeWidth": 1,
-                      "descendants": {
-                        "my55h": {
-                          "content": "Write your argument…",
-                          "fill": "$parchment-muted-ink",
+                          "content": "Paste or describe an argument. Rough is fine.",
+                          "textGrowth": "fixed-width"
+                        },
+                        {
+                          "id": "SkaIZ",
+                          "type": "ref",
+                          "ref": "J75OHe",
+                          "name": "Home argument composer",
+                          "width": "fill_container",
+                          "stroke": "$parchment-rule",
+                          "strokeWidth": 1,
+                          "gap": 12,
+                          "padding": [
+                            16,
+                            16,
+                            12,
+                            16
+                          ],
+                          "descendants": {
+                            "my55h": {
+                              "height": 64,
+                              "fill": "$parchment-muted-ink",
+                              "content": "Write your argument…",
+                              "textGrowth": "fixed-width-height",
+                              "fontSize": 16,
+                              "fontWeight": "normal"
+                            }
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "id": "CFa66",
+                          "name": "Validation message",
+                          "width": "fill_container",
+                          "fill": "#9E352C",
+                          "fontFamily": "Inter",
+                          "fontSize": 13,
                           "fontWeight": "normal",
-                          "fontSize": 16
+                          "lineHeight": 1.43,
+                          "content": "Write something first.",
+                          "textGrowth": "fixed-width"
                         }
-                      }
+                      ]
                     },
                     {
-                      "type": "text",
-                      "id": "BbEmA",
-                      "name": "Input help",
+                      "type": "frame",
+                      "id": "qtXF6",
+                      "name": "Recent arguments section",
                       "width": "fill_container",
-                      "fill": "$parchment-muted-ink",
-                      "fontFamily": "Inter",
-                      "fontSize": 14,
-                      "fontWeight": "normal",
-                      "lineHeight": 1.46,
-                      "content": "Paste or describe an argument. Rough is fine.",
-                      "textGrowth": "fixed-width"
-                    },
-                    {
-                      "type": "text",
-                      "id": "L16uKS",
-                      "name": "Validation message",
-                      "width": "fill_container",
-                      "fill": "#9E352C",
-                      "fontFamily": "Inter",
-                      "fontSize": 13,
-                      "fontWeight": "normal",
-                      "lineHeight": 1.43,
-                      "content": "Write something first.",
-                      "textGrowth": "fixed-width"
+                      "layout": "vertical",
+                      "gap": 10,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "KVUql",
+                          "name": "Recent arguments header",
+                          "width": "fill_container",
+                          "gap": 8,
+                          "justifyContent": "space_between",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "XKRZx",
+                              "name": "Recent arguments heading",
+                              "fill": "$parchment-ink",
+                              "fontFamily": "Source Serif 4",
+                              "fontSize": 23,
+                              "fontWeight": "500",
+                              "content": "Recent arguments"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "DLVlo",
+                              "name": "View all arguments link",
+                              "metadata": {
+                                "type": "navigation-link",
+                                "destination": "XfrS4",
+                                "ariaLabel": "View all arguments"
+                              },
+                              "height": 44,
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "q4JXpj",
+                                  "name": "View all label",
+                                  "fill": "$parchment-accent",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "600",
+                                  "content": "View all arguments"
+                                },
+                                {
+                                  "type": "icon",
+                                  "id": "uwXAQ",
+                                  "name": "View all arrow",
+                                  "width": 14,
+                                  "height": 14,
+                                  "library": "lucide",
+                                  "icon": "arrow-right",
+                                  "fill": "$parchment-accent"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "lz8o2",
+                          "name": "Recent list top rule",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$parchment-rule"
+                        },
+                        {
+                          "id": "mUJfH",
+                          "type": "ref",
+                          "ref": "kut4j",
+                          "name": "Argument row",
+                          "width": "fill_container",
+                          "gap": 8,
+                          "descendants": {
+                            "W1Pbo": {
+                              "fill": "$parchment-ink",
+                              "content": "Cities should charge drivers to enter thei…",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            },
+                            "OdkyM": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "6 claims · 5 flagged claims · 2 bookmarks",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            "Baqp3": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "12 Mar 2025",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          }
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "itD4M",
+                          "name": "Divider",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$parchment-rule"
+                        },
+                        {
+                          "id": "XnE0J",
+                          "type": "ref",
+                          "ref": "kut4j",
+                          "name": "Argument row",
+                          "width": "fill_container",
+                          "gap": 8,
+                          "descendants": {
+                            "W1Pbo": {
+                              "fill": "$parchment-ink",
+                              "content": "Universities should teach statistics acros…",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            },
+                            "OdkyM": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "5 claims · 3 flagged claims · 0 bookmarks",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            "Baqp3": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "10 Mar 2025",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          }
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "Vbyqx",
+                          "name": "Divider",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$parchment-rule"
+                        },
+                        {
+                          "id": "K4e6d",
+                          "type": "ref",
+                          "ref": "kut4j",
+                          "name": "Argument row",
+                          "width": "fill_container",
+                          "gap": 8,
+                          "descendants": {
+                            "W1Pbo": {
+                              "fill": "$parchment-ink",
+                              "content": "Public libraries should lend more than boo…",
+                              "fontSize": 15,
+                              "fontWeight": "600"
+                            },
+                            "OdkyM": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "4 claims · 2 flagged claims · 0 bookmarks",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            "Baqp3": {
+                              "fill": "$parchment-muted-ink",
+                              "content": "6 Mar 2025",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          }
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "wLM1u",
+                          "name": "Divider",
+                          "width": "fill_container",
+                          "height": 1,
+                          "fill": "$parchment-rule"
+                        }
+                      ]
                     }
                   ]
                 }
@@ -4006,7 +5242,7 @@
                               "fontSize": 11
                             },
                             "GznIO": {
-                              "content": "Reading in progress…",
+                              "content": "Loading...",
                               "fill": "$parchment-accent",
                               "fontWeight": "600",
                               "fontSize": 13
@@ -4781,7 +6017,7 @@
                               "fontSize": 11
                             },
                             "GznIO": {
-                              "content": "Reading in progress…",
+                              "content": "Loading...",
                               "fill": "$parchment-accent",
                               "fontWeight": "600",
                               "fontSize": 13
@@ -5556,7 +6792,7 @@
                               "fontSize": 11
                             },
                             "GznIO": {
-                              "content": "Reading in progress…",
+                              "content": "Loading...",
                               "fill": "$parchment-accent",
                               "fontWeight": "600",
                               "fontSize": 13
@@ -13542,7 +14778,7 @@
                                       "fontFamily": "Inter",
                                       "fontSize": 13,
                                       "fontWeight": "600",
-                                      "content": "Reading in progress…"
+                                      "content": "Loading..."
                                     }
                                   ]
                                 }
