@@ -94,3 +94,16 @@ describe("criterion 13: source argument body", () => {
     expect(body.className).toContain("text-[16px]")
   })
 })
+
+describe("issue 118: the phone card still reports a selected passage", () => {
+  afterEach(() => clearSelection())
+
+  it("calls onPassageSelected for a selection in the clamped text", () => {
+    const onPassageSelected = vi.fn()
+    render(<SourceArgumentCard text={TEXT} presentation="dialog" onPassageSelected={onPassageSelected} />)
+    const paragraph = screen.getByText(TEXT)
+    selectText(paragraph.firstChild!, 0, 6)
+    fireEvent.mouseUp(paragraph)
+    expect(onPassageSelected).toHaveBeenCalledWith({ start: 0, end: 6, quote: "Cities" })
+  })
+})

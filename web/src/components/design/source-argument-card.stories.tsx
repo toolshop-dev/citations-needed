@@ -27,4 +27,4 @@ export const Expanded: Story = { args: { onReveal: () => {} } }
 export const Structuring: Story = { args: { structuring: true } }
 
 // Phone width (390 px): the same story in the narrow layout.
-export const Phone: Story = { decorators: [phoneWidth], parameters: phonePreview }
+export const Phone: Story = { args: { presentation: 'dialog' }, decorators: [phoneWidth], parameters: phonePreview }
