@@ -144,7 +144,7 @@ function SignedInApp() {
         <AppSidebar bookmarkCount={bookmarks.items.length} current={current} toHref={hashHref} onSignOut={handleSignOut} />
       )}
       <div className={phone ? undefined : "min-w-0 flex-1"}>
-        <main className={layoutClasses("pageShell")}>
+        <main className={layoutClasses("pageShell", { wide: route.name === "argument" })}>
           {route.name === "arguments" ? <ArgumentsPage /> : null}
           {route.name === "new-argument" ? <NewArgumentPage /> : null}
           {route.name === "argument" ? (

@@ -3,6 +3,12 @@ import { ReadingPane, ReadingWorkspace } from '@/components/design/reading-pane'
 import { fn } from 'storybook/test'
 import { phoneWidth, phonePreview } from '@/stories/phone-width'
 
+const source = (
+  <div className="rounded-[var(--radius)] border border-border bg-card p-4 text-[13px] text-parchment-muted-ink">
+    Source argument placeholder
+  </div>
+)
+
 const tree = (
   <div className="rounded-[var(--radius)] border border-border bg-card p-4 text-[13px] text-parchment-muted-ink">
     Claim tree placeholder
@@ -31,7 +37,7 @@ const pane = (
 const meta = {
   title: 'Design/ReadingWorkspace',
   component: ReadingWorkspace,
-  args: { tree, pane, paneOpen: false },
+  args: { source, tree, pane, paneOpen: false },
   argTypes: { paneOpen: { control: 'boolean' } },
 } satisfies Meta<typeof ReadingWorkspace>
 

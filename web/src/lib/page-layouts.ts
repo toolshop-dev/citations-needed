@@ -20,12 +20,15 @@ export type PageLayout = {
   gap: Spacing
   // Pen frames this layout was read from, for traceability. Names, with node ids where the pen gives them.
   penFrames: readonly string[]
-  // shell only: the frame's max width, its side padding and its bottom padding.
+  // shell only: the frame's max width (dropped by layoutClasses("pageShell", { wide: true })) and its side padding.
   maxWidth?: number
   side?: Spacing
+  // Bottom padding (shell, source column, split).
   bottom?: number
-  // split only: the claim workspace's side padding (desktop, inline), its bottom padding, and the reading pane's width.
+  // Side padding on each side. Split: the claim workspace, on every width it is shown. Source column: desktop only, so the
+  // phone stack keeps the shell's 20 px and no inset.
   inset?: number
+  // split only: the reading pane's width.
   paneWidth?: number
 }
 
@@ -94,58 +97,41 @@ export const pageLayouts = {
     gap: { phone: 24, desktop: 24 },
     penFrames: [],
   },
-  argumentWithPaneClosed: {
-    kind: "column",
-    width: 882,
-    sideCap: 40,
-    top: { phone: 20, desktop: 24 },
-    gap: { phone: 24, desktop: 24 },
-    penFrames: [
-      "Argument · Structuring · Desktop (Xu31M)",
-      "Argument · no claims · Desktop (hueZW)",
-      "Argument · error · Desktop (yeH2y)",
-      "Argument · found · Phone (AgZew)",
-    ],
-  },
-  argumentWithPaneOpen: {
-    kind: "column",
-    width: null,
-    sideCap: null,
-    top: { phone: 20, desktop: 24 },
-    gap: { phone: 24, desktop: 24 },
-    penFrames: [
-      "Reading · Source overlay · Desktop (UhWnC): claims and reading pane",
-      "Argument · Reading results · Phone (PMhbh)",
-    ],
-  },
+  // The claim workspace beside the source column (desktop inline) or the full-screen reading dialog (phone). The split
+  // padding is the claims in Argument Workspace (HSSc8): [28, 28, 32, 28], gap 15.
   splitWorkspace: {
     kind: "split",
     width: null,
     sideCap: null,
-    top: { phone: 24, desktop: 24 },
+    top: { phone: 28, desktop: 28 },
     gap: { phone: 16, desktop: 15 },
-    inset: 32,
-    bottom: 40,
+    inset: 28,
+    bottom: 32,
     paneWidth: 476,
     penFrames: [
-      "Reading · Source overlay · Desktop (UhWnC): split workspace z2WWr, reading pane U9Fzh",
+      "Argument Workspace · Source and claims (HSSc8): Claims foreground ZUfMd",
+      "Reading · Source overlay · Desktop (UhWnC): split workspace z2WWr, Claims foreground J2o9KI, reading pane U9Fzh",
       "Argument · Reading results · Phone (PMhbh): claim workspace in the reading dialog",
     ],
   },
-  // Source column of the split workspace, from the Argument Workspace and Reading frames: 684 px in the closed state.
-  // Not yet used by a page: #117 wires it into the Argument page.
+  // Source column of the split workspace: 684 px, with the source arguments' padding [22, 32, 32, 32] and gap 18 from
+  // Argument Workspace (HSSc8). The pen's right padding is 28; this uses 32 on both sides. On phone it stacks above the
+  // claims with no side inset.
   sourceColumn: {
     kind: "column",
     width: 684,
     sideCap: null,
-    top: null,
-    gap: { phone: 0, desktop: 0 },
+    top: { phone: 20, desktop: 22 },
+    gap: { phone: 18, desktop: 18 },
+    inset: 32,
+    bottom: 32,
     penFrames: [
       "Argument Workspace · Source and claims (HSSc8): Source arguments AvoHz/SXuAK",
       "Reading · Source overlay · Desktop (UhWnC): Source arguments WFKLE",
+      "Argument · Reading results · Phone (PMhbh): top 20",
     ],
   },
-  // Visible track beside the reading pane in the source overlay. Not yet used by a page.
+  // Visible track beside the reading pane in the source overlay: the 684 px source column clipped to its left 446 px.
   sourceVisibleTrack: {
     kind: "column",
     width: 446,
@@ -168,37 +154,39 @@ const spacing = (prefix: string, px: number) =>
 // name appears as literal text in a source file, and the helper below builds its strings at runtime. A layout added to
 // pageLayouts must add its tokens here too: page-layouts.test.tsx fails when a token is missing or unused.
 export const EMITTED_LAYOUT_CLASSES = [
-  // shell
+  // shell (the wide option drops max-w-[1240px])
   "mx-auto", "flex", "box-content", "max-w-[1240px]", "flex-col", "gap-6", "max-md:px-5", "md:px-0", "pb-9",
-  // listColumn, formColumn, bookmarksColumn, settingsColumn, argumentWithPaneClosed, argumentWithPaneOpen
+  // listColumn, formColumn, bookmarksColumn, settingsColumn, textPage
   "gap-4", "gap-3", "gap-5", "pt-6", "max-md:pt-[28px]", "max-md:pt-5", "max-md:gap-[22px]", "max-md:gap-5",
-  "md:mx-auto", "md:w-[948px]", "md:w-[810px]", "md:w-[1080px]", "md:w-[860px]", "md:w-[882px]",
-  "md:max-w-[calc(100%-80px)]",
-  // sourceColumn, sourceVisibleTrack
-  "gap-0", "md:w-[684px]", "md:w-[446px]",
-  // splitWorkspace: inline claim workspace, dialog, and the reading pane
-  "min-w-0", "flex-1", "gap-[15px]", "px-8", "pb-10", "w-[476px]", "shrink-0", "border-l", "border-parchment-rule",
+  "md:mx-auto", "md:w-[948px]", "md:w-[810px]", "md:w-[1080px]", "md:w-[860px]", "md:max-w-[calc(100%-80px)]",
+  // sourceColumn (684 px, with the pen's padding), sourceVisibleTrack (446 px)
+  "gap-[18px]", "pt-[22px]", "max-md:pt-5", "md:w-[684px]", "md:px-8", "pb-8", "gap-0", "md:w-[446px]",
+  // splitWorkspace: the inline claim workspace, the dialog, and the reading pane
+  "gap-[15px]", "px-[28px]", "pt-[28px]", "min-w-0", "flex-1", "gap-4", "w-[476px]", "shrink-0", "border-l",
+  "border-parchment-rule",
 ] as const
 
 export type LayoutOptions = {
-  // split only: whether the reading pane is open.
-  paneOpen?: boolean
-  // split only: inline beside the tree on desktop, or the full-screen dialog on phone.
+  // shell only: drop the 1240 px max width (the argument route, whose content is 1368 px at 1440 px).
+  wide?: boolean
+  // split only: inline beside the source column on desktop, or the full-screen dialog on phone.
   presentation?: "inline" | "dialog"
   // split only: the classes of the pane's wrapper rather than the claim workspace.
   part?: "pane"
 }
 
-function shellClasses(l: PageLayout): string {
+function shellClasses(l: PageLayout, wide: boolean): string {
   return [
     "mx-auto flex box-content",
-    `max-w-[${l.maxWidth}px]`,
+    wide ? null : `max-w-[${l.maxWidth}px]`,
     "flex-col",
     spacing("gap", l.gap.desktop),
     `max-md:${spacing("px", l.side!.phone)}`,
     `md:${spacing("px", l.side!.desktop)}`,
     spacing("pb", l.bottom!),
-  ].join(" ")
+  ]
+    .filter(Boolean)
+    .join(" ")
 }
 
 function columnClasses(l: PageLayout): string {
@@ -208,23 +196,24 @@ function columnClasses(l: PageLayout): string {
     if (l.top.phone !== l.top.desktop) out.push(`max-md:${spacing("pt", l.top.phone)}`)
   }
   if (l.gap.phone !== l.gap.desktop) out.push(`max-md:${spacing("gap", l.gap.phone)}`)
-  if (l.width !== null || l.sideCap !== null) out.push("md:mx-auto")
+  if (l.sideCap !== null) out.push("md:mx-auto")
   if (l.width !== null) out.push(`md:w-[${l.width}px]`)
   if (l.sideCap !== null) out.push(`md:max-w-[calc(100%-${2 * l.sideCap}px)]`)
+  if (l.inset !== undefined) out.push(`md:${spacing("px", l.inset)}`)
+  if (l.bottom !== undefined) out.push(spacing("pb", l.bottom))
   return out.join(" ")
 }
 
 function splitClasses(l: PageLayout, options: LayoutOptions): string {
   if (options.part === "pane") return `w-[${l.paneWidth}px] shrink-0 border-l border-parchment-rule`
   if (options.presentation === "dialog") return `flex min-w-0 flex-1 flex-col ${spacing("gap", l.gap.phone)}`
-  const base = `flex min-w-0 flex-1 flex-col ${spacing("gap", l.gap.desktop)} ${spacing("px", l.inset!)} ${spacing("pt", l.top!.desktop)} ${spacing("pb", l.bottom!)}`
-  return options.paneOpen ? base : `${base} md:px-0`
+  return `flex min-w-0 flex-1 flex-col ${spacing("gap", l.gap.desktop)} ${spacing("px", l.inset!)} ${spacing("pt", l.top!.desktop)} ${spacing("pb", l.bottom!)}`
 }
 
 // The class string a page uses for the named layout. Column layouts take no options.
 export function layoutClasses(name: LayoutName, options: LayoutOptions = {}): string {
   const layout: PageLayout = pageLayouts[name]
-  if (layout.kind === "shell") return shellClasses(layout)
+  if (layout.kind === "shell") return shellClasses(layout, options.wide === true)
   if (layout.kind === "split") return splitClasses(layout, options)
   return columnClasses(layout)
 }

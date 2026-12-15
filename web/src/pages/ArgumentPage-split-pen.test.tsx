@@ -6,10 +6,10 @@ import { ReadingWorkspace } from "@/components/design/reading-pane"
 import { BOOKMARK_ROWS } from "@/test/api-fixtures"
 import { json, stubApi } from "@/test/fake-api"
 
-// Pen: Argument · Reading results · Desktop (A4jsw5). The split workspace holds the claim workspace (D8kM7, 792 wide,
-// padding [24,32,40,32], gap 15) and the reading pane (KDXMp) as siblings. The claim workspace holds the back control
-// "←  Arguments" (y8OFmo), the argument card (y0tc5) and the Claims area (ZMKN1), in that order.
-// Pen: Argument · Found · Phone (AgZew): the back control, the argument card and the Claims area stack in one column.
+// Issue 117. Pen: Argument Workspace · Source and claims (HSSc8) and Reading · Source overlay · Desktop (UhWnC).
+// The source column (684 px) holds the back control "←  Arguments" (EbQOa) and the source argument card, in that order.
+// The claim workspace (Claims foreground, padding [28,28,32,28], gap 15) holds the Claims area, beside the source column.
+// Phone: the source column stacks above the claims in one column.
 
 const CLAIMS = [
   { id: "1", text: "Coffee improves focus.", evidence: "source", note: "", recency: "either" },
@@ -69,38 +69,43 @@ afterEach(() => {
   window.location.hash = ""
 })
 
-describe("pen: the claim workspace holds the back control and the argument card", () => {
-  it("puts the back control and the argument card inside the claim workspace, above the Claims area", async () => {
+describe("pen: the source column holds the back control and the argument card, beside the claim workspace", () => {
+  it("puts the back control and the argument card inside the source column, above the claim workspace", async () => {
     renderArgument(1280)
-    const workspace = await claimWorkspace()
-    const back = within(workspace).getByRole("link", { name: /←\s+Arguments/ })
-    const card = workspace.querySelector('[data-slot="source-argument-card"]') as HTMLElement
+    const claims = await screen.findByRole("region", { name: "Claims" })
+    const column = document.querySelector('[data-slot="source-column"]') as HTMLElement
+    expect(column).not.toBeNull()
+    const back = within(column).getByRole("link", { name: /←\s+Arguments/ })
+    const card = column.querySelector('[data-slot="source-argument-card"]') as HTMLElement
     expect(card).not.toBeNull()
-    const claims = within(workspace).getByRole("region", { name: "Claims" })
     expect(back.getAttribute("href")).toBe("#/arguments")
     expect(back.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(card.compareDocumentPosition(claims) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(column.contains(claims)).toBe(false)
+    expect((await claimWorkspace()).contains(column)).toBe(false)
   })
 
-  it("gives the claim workspace the pen's padding [24,32,40,32] and gap 15", async () => {
+  // Issue 117: the claims take the HSSc8 padding [28,28,32,28] and gap 15 (top, inset, bottom).
+  it("gives the claim workspace the padding [28,28,32,28] and gap 15", async () => {
     renderArgument(1280)
     const tokens = classTokens(await claimWorkspace())
-    expect(tokens).toEqual(expect.arrayContaining(["pt-6", "px-8", "pb-10", "gap-[15px]"]))
+    expect(tokens).toEqual(expect.arrayContaining(["pt-[28px]", "px-[28px]", "pb-8", "gap-[15px]"]))
   })
 
   it("keeps the reading pane beside the claim workspace, not inside it", () => {
-    render(<ReadingWorkspace tree={<div>tree</div>} pane={<div>pane</div>} paneOpen presentation="inline" />)
+    render(<ReadingWorkspace source={<div>source</div>} tree={<div>tree</div>} pane={<div>pane</div>} paneOpen presentation="inline" />)
     const workspace = screen.getByText("tree").closest<HTMLElement>('[data-slot="claim-workspace"]') as HTMLElement
     expect(workspace).not.toBeNull()
     expect(within(workspace).queryByText("pane")).toBeNull()
   })
 
-  it("on phone the back control, the argument card and the Claims area stack in one column", async () => {
+  it("on phone the source column (back control and card) stacks above the Claims area in one column", async () => {
     renderArgument(390)
     const workspace = await claimWorkspace()
-    const back = within(workspace).getByRole("link", { name: /←\s+Arguments/ })
-    const card = workspace.querySelector('[data-slot="source-argument-card"]') as HTMLElement
+    const column = document.querySelector('[data-slot="source-column"]') as HTMLElement
+    const back = within(column).getByRole("link", { name: /←\s+Arguments/ })
+    const card = column.querySelector('[data-slot="source-argument-card"]') as HTMLElement
     expect(back.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(column.compareDocumentPosition(workspace) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it("has no argument title above the split: the pen shows no h1, only the Claims title", async () => {

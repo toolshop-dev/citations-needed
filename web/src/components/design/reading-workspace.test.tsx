@@ -14,6 +14,7 @@ function Host({ presentation = 'inline' }: { presentation?: 'inline' | 'dialog' 
       <ReadingWorkspace
         paneOpen={paneOpen}
         presentation={presentation}
+        source={<div>Source</div>}
         tree={<div data-testid="tree">Claim tree</div>}
         pane={<div data-testid="pane">Pane</div>}
       />
@@ -57,7 +58,7 @@ describe('phone presentation: no side column', () => {
 
 describe('criterion 10: desktop pane width', () => {
   it('reserves 476 px for the inline pane, with no percentage cap', () => {
-    render(<ReadingWorkspace tree={<div>tree</div>} pane={<div>pane</div>} paneOpen presentation="inline" />)
+    render(<ReadingWorkspace source={<div>source</div>} tree={<div>tree</div>} pane={<div>pane</div>} paneOpen presentation="inline" />)
     const column = screen.getByText('pane').parentElement as HTMLElement
     expect(column.className).toContain('w-[476px]')
     expect(column.className).not.toContain('max-w-[45%]')

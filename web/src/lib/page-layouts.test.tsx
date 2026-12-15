@@ -18,12 +18,15 @@ const SNAPSHOT = {
   formColumn: "flex flex-col gap-3 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:w-[810px] md:max-w-[calc(100%-80px)]",
   bookmarksColumn: "flex flex-col gap-4 pt-6 max-md:gap-5 md:mx-auto md:w-[1080px] md:max-w-[calc(100%-80px)]",
   settingsColumn: "flex flex-col gap-5 pt-6 md:mx-auto md:w-[860px] md:max-w-[calc(100%-80px)]",
-  argumentWithPaneClosed: "flex flex-col gap-6 pt-6 max-md:pt-5 md:mx-auto md:w-[882px] md:max-w-[calc(100%-80px)]",
-  argumentWithPaneOpen: "flex flex-col gap-6 pt-6 max-md:pt-5",
-  claimsInlinePaneOpen: "flex min-w-0 flex-1 flex-col gap-[15px] px-8 pt-6 pb-10",
-  claimsInlinePaneClosed: "flex min-w-0 flex-1 flex-col gap-[15px] px-8 pt-6 pb-10 md:px-0",
+  // Issue 117 (pen: Argument Workspace HSSc8, Reading UhWnC). The argument route's shell is wide: no 1240 px cap.
+  shellWide: "mx-auto flex box-content flex-col gap-6 max-md:px-5 md:px-0 pb-9",
+  sourceColumn: "flex flex-col gap-[18px] pt-[22px] max-md:pt-5 md:w-[684px] md:px-8 pb-8",
+  sourceTrackClosed: "shrink-0",
+  sourceTrackOpen: "flex flex-col gap-0 md:w-[446px] md:overflow-hidden shrink-0",
+  claimsInline: "flex min-w-0 flex-1 flex-col gap-[15px] px-[28px] pt-[28px] pb-8",
   claimsDialog: "flex min-w-0 flex-1 flex-col gap-4",
   readingPane: "w-[476px] shrink-0 border-l border-parchment-rule",
+  readingPaneWrapper: "w-[476px] shrink-0 border-l border-parchment-rule transition-transform duration-300 motion-reduce:transition-none starting:translate-x-full",
 } as const
 
 const SETTINGS = {
@@ -132,20 +135,22 @@ describe("page layout classes: snapshot at HEAD", () => {
     expect(classOf(pageRoot())).toBe(SNAPSHOT.settingsColumn)
   })
 
-  it("Argument with the pane closed, and its claim workspace", async () => {
+  it("Argument with the pane closed: source column and claim workspace", async () => {
     renderApp("#/arguments/7")
     await screen.findByRole("region", { name: "Claims" })
-    expect(classOf(pageRoot())).toBe(SNAPSHOT.argumentWithPaneClosed)
-    expect(classOf(claimWorkspace())).toBe(SNAPSHOT.claimsInlinePaneClosed)
+    expect(classOf(document.querySelector('[data-slot="source-column"]'))).toBe(SNAPSHOT.sourceColumn)
+    expect(classOf(document.querySelector('[data-slot="source-track"]'))).toBe(SNAPSHOT.sourceTrackClosed)
+    expect(classOf(claimWorkspace())).toBe(SNAPSHOT.claimsInline)
   })
 
-  it("Argument with the pane open (desktop): article, claim workspace and pane", async () => {
+  it("Argument with the pane open (desktop): source track, claim workspace and pane", async () => {
     renderApp("#/arguments/7", 1280)
     fireEvent.click(await screen.findByRole("button", { name: "Find reading →" }))
     await screen.findByRole("complementary", { name: "Reading" })
-    expect(classOf(pageRoot())).toBe(SNAPSHOT.argumentWithPaneOpen)
-    expect(classOf(claimWorkspace())).toBe(SNAPSHOT.claimsInlinePaneOpen)
-    expect(classOf(screen.getByRole("complementary", { name: "Reading" }).parentElement)).toBe(SNAPSHOT.readingPane)
+    expect(classOf(document.querySelector('[data-slot="source-column"]'))).toBe(SNAPSHOT.sourceColumn)
+    expect(classOf(document.querySelector('[data-slot="source-track"]'))).toBe(SNAPSHOT.sourceTrackOpen)
+    expect(classOf(claimWorkspace())).toBe(SNAPSHOT.claimsInline)
+    expect(classOf(screen.getByRole("complementary", { name: "Reading" }).parentElement)).toBe(SNAPSHOT.readingPaneWrapper)
   })
 
   it("Argument with the pane open (phone): claim workspace in the dialog presentation", async () => {
@@ -165,9 +170,10 @@ describe("page layouts: the numbers match the pen", () => {
     expect([pageLayouts.bookmarksColumn.top.phone, pageLayouts.bookmarksColumn.gap.phone]).toEqual([24, 20])
   })
 
-  it("phone top and gap: Argument and Reading results 20/16", () => {
-    expect(pageLayouts.argumentWithPaneClosed.top.phone).toBe(20)
-    expect(pageLayouts.argumentWithPaneOpen.top.phone).toBe(20)
+  // Issue 117: the argument page's phone top 20 is the source column's (it stacks above the claims). The claims in the
+  // reading dialog keep the split's phone gap 16.
+  it("phone top and gap: source column top 20 (PMhbh), dialog claims gap 16", () => {
+    expect(pageLayouts.sourceColumn.top).toEqual({ phone: 20, desktop: 22 })
     expect(pageLayouts.splitWorkspace.gap.phone).toBe(16)
   })
 
@@ -177,19 +183,17 @@ describe("page layouts: the numbers match the pen", () => {
     expect(pageLayouts.pageShell.maxWidth).toBe(1240)
   })
 
-  it("desktop widths: 948, 810, 882, 1080, 860", () => {
+  it("desktop widths: 948, 810, 1080, 860", () => {
     expect(pageLayouts.listColumn.width).toBe(948)
     expect(pageLayouts.formColumn.width).toBe(810)
-    expect(pageLayouts.argumentWithPaneClosed.width).toBe(882)
     expect(pageLayouts.bookmarksColumn.width).toBe(1080)
     expect(pageLayouts.settingsColumn.width).toBe(860)
   })
 
   it("desktop side padding is 40 on every fixed column, and the split has none", () => {
-    for (const name of ["listColumn", "formColumn", "argumentWithPaneClosed", "bookmarksColumn", "settingsColumn"] as const) {
+    for (const name of ["listColumn", "formColumn", "bookmarksColumn", "settingsColumn"] as const) {
       expect(pageLayouts[name].sideCap).toBe(40)
     }
-    expect(pageLayouts.argumentWithPaneOpen.width).toBeNull()
     expect(pageLayouts.splitWorkspace.width).toBeNull()
     expect(pageLayouts.splitWorkspace.paneWidth).toBe(476)
   })
@@ -198,6 +202,11 @@ describe("page layouts: the numbers match the pen", () => {
     expect(pageLayouts.splitWorkspace.paneWidth).toBe(476)
     expect(pageLayouts.sourceColumn.kind).toBe("column")
     expect(pageLayouts.sourceColumn.width).toBe(684)
+    // The source column's padding and gap (HSSc8): top 22, gap 18, 32 on each side and at the bottom.
+    expect(pageLayouts.sourceColumn.top).toEqual({ phone: 20, desktop: 22 })
+    expect(pageLayouts.sourceColumn.gap).toEqual({ phone: 18, desktop: 18 })
+    expect(pageLayouts.sourceColumn.inset).toBe(32)
+    expect(pageLayouts.sourceColumn.bottom).toBe(32)
     expect(pageLayouts.sourceVisibleTrack.kind).toBe("column")
     expect(pageLayouts.sourceVisibleTrack.width).toBe(446)
   })
@@ -214,9 +223,8 @@ describe("page layouts: the numbers match the pen", () => {
     expect(track).toContain("p3OXVY")
   })
 
-  it("argumentWithPaneOpen names the current desktop frame UhWnC, and no penFrames names a frame that is gone", () => {
-    const open = pageLayouts.argumentWithPaneOpen.penFrames.join(" | ")
-    expect(open).toContain("UhWnC")
+  it("the argument workspace's layouts name the pen frames HSSc8 and UhWnC, and no penFrames names a frame that is gone", () => {
+    expect(pageLayouts.splitWorkspace.penFrames.join(" | ")).toContain("HSSc8")
     const everyFrame = Object.values(pageLayouts).flatMap((layout) => [...layout.penFrames]).join(" | ")
     for (const gone of ["A4jsw5", "mF11N", "D8kM7", "KDXMp"]) expect(everyFrame).not.toContain(gone)
   })
@@ -230,16 +238,20 @@ describe("layoutClasses returns the snapshot strings", () => {
     ["formColumn", SNAPSHOT.formColumn],
     ["bookmarksColumn", SNAPSHOT.bookmarksColumn],
     ["settingsColumn", SNAPSHOT.settingsColumn],
-    ["argumentWithPaneClosed", SNAPSHOT.argumentWithPaneClosed],
-    ["argumentWithPaneOpen", SNAPSHOT.argumentWithPaneOpen],
+    ["sourceColumn", SNAPSHOT.sourceColumn],
+    ["sourceVisibleTrack", SNAPSHOT.sourceTrackOpen.replace(" md:overflow-hidden shrink-0", "")],
   ] as const)("%s", (name, expected) => {
     expect(layoutClasses(name)).toBe(expected)
   })
 
-  it("splitWorkspace: claim workspace open, closed and in the dialog, and the pane", () => {
-    expect(layoutClasses("splitWorkspace", { paneOpen: true, presentation: "inline" })).toBe(SNAPSHOT.claimsInlinePaneOpen)
-    expect(layoutClasses("splitWorkspace", { paneOpen: false, presentation: "inline" })).toBe(SNAPSHOT.claimsInlinePaneClosed)
-    expect(layoutClasses("splitWorkspace", { paneOpen: true, presentation: "dialog" })).toBe(SNAPSHOT.claimsDialog)
+  it("pageShell with the wide option drops the 1240 px cap and nothing else", () => {
+    expect(layoutClasses("pageShell", { wide: true })).toBe(SNAPSHOT.shellWide)
+    expect(layoutClasses("pageShell", { wide: false })).toBe(SNAPSHOT.shell)
+  })
+
+  it("splitWorkspace: claim workspace inline and in the dialog, and the pane", () => {
+    expect(layoutClasses("splitWorkspace", { presentation: "inline" })).toBe(SNAPSHOT.claimsInline)
+    expect(layoutClasses("splitWorkspace", { presentation: "dialog" })).toBe(SNAPSHOT.claimsDialog)
     expect(layoutClasses("splitWorkspace", { part: "pane" })).toBe(SNAPSHOT.readingPane)
   })
 })
@@ -250,14 +262,13 @@ function emittedTokens(): Set<string> {
   const add = (classes: string) => classes.split(" ").forEach((token) => out.add(token))
   for (const name of Object.keys(pageLayouts) as Array<keyof typeof pageLayouts>) {
     if (pageLayouts[name].kind === "split") {
-      for (const paneOpen of [true, false]) {
-        for (const presentation of ["inline", "dialog"] as const) add(layoutClasses(name, { paneOpen, presentation }))
-      }
+      for (const presentation of ["inline", "dialog"] as const) add(layoutClasses(name, { presentation }))
       add(layoutClasses(name, { part: "pane" }))
     } else {
       add(layoutClasses(name))
     }
   }
+  add(layoutClasses("pageShell", { wide: true }))
   return out
 }
 

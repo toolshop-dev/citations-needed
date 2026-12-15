@@ -214,22 +214,30 @@ export function ReadingPane(props: ReadingPaneProps) {
 }
 
 type ReadingWorkspaceProps = {
+  // The source arguments: the back control and the source card. Always in the source column.
+  source: ReactNode
   tree: ReactNode
   pane: ReactNode
   paneOpen: boolean
   presentation?: "inline" | "dialog"
 }
 
-// The tree sits in the same slot in both states, so opening or closing the
-// pane never remounts it. Inline on desktop, the pane takes a column beside the
-// tree. As a dialog (phone) it is portalled full screen, so no column is reserved.
-export function ReadingWorkspace({ tree, pane, paneOpen, presentation = "inline" }: ReadingWorkspaceProps) {
+// The row holds three children in this order in every state: the source track, the claim workspace, and the pane (when
+// it is open inline). The claim workspace keeps its slot, so opening or closing the pane never remounts the claim tree.
+// Inline on desktop, the source column is 684 px; with the pane open it is clipped to a 446 px track, the claims fill
+// the middle, and the 476 px pane slides in from the right (a transform, off under reduced motion). As a dialog (phone)
+// the pane is portalled full screen, no column is reserved, and the source column stacks above the claims.
+export function ReadingWorkspace({ source, tree, pane, paneOpen, presentation = "inline" }: ReadingWorkspaceProps) {
   const inline = presentation === "inline"
+  const trackOpen = paneOpen && inline
   return (
-    <div className="flex items-stretch">
-      <div data-slot="claim-workspace" className={layoutClasses("splitWorkspace", { paneOpen, presentation: inline ? "inline" : "dialog" })}>{tree}</div>
+    <div className="flex items-stretch max-md:flex-col md:overflow-x-clip">
+      <div data-slot="source-track" className={trackOpen ? `${layoutClasses("sourceVisibleTrack")} md:overflow-hidden shrink-0` : "shrink-0"}>
+        <div data-slot="source-column" className={layoutClasses("sourceColumn")}>{source}</div>
+      </div>
+      <div data-slot="claim-workspace" className={layoutClasses("splitWorkspace", { presentation: inline ? "inline" : "dialog" })}>{tree}</div>
       {paneOpen && inline ? (
-        <div className={layoutClasses("splitWorkspace", { part: "pane" })}>{pane}</div>
+        <div className={`${layoutClasses("splitWorkspace", { part: "pane" })} transition-transform duration-300 motion-reduce:transition-none starting:translate-x-full`}>{pane}</div>
       ) : null}
       {paneOpen && !inline ? pane : null}
     </div>

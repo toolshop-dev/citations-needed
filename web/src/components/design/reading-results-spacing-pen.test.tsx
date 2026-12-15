@@ -15,20 +15,21 @@ const classTokens = (el: Element) => (el.getAttribute('class') ?? '').split(/\s+
 
 describe('pen: reading results spacing (desktop split)', () => {
   it('reserves the pane at exactly 476 px, with no percentage cap that narrows it', () => {
-    render(<ReadingWorkspace tree={<div>tree</div>} pane={<div>pane</div>} paneOpen presentation="inline" />)
+    render(<ReadingWorkspace source={<div>source</div>} tree={<div>tree</div>} pane={<div>pane</div>} paneOpen presentation="inline" />)
     const column = screen.getByText('pane').parentElement as HTMLElement
     expect(classTokens(column)).toContain('w-[476px]')
     expect(classTokens(column)).not.toContain('max-w-[45%]')
   })
 
-  it('pads the claim workspace 24 / 32 / 40 / 32, which leaves a 32 px gutter before the pane rule', () => {
-    render(<ReadingWorkspace tree={<div>tree</div>} pane={<div>pane</div>} paneOpen presentation="inline" />)
+  // Issue 117: the claims take the HSSc8 / UhWnC padding [28, 28, 32, 28] (top, inset, bottom), gap 15.
+  it('pads the claim workspace 28 / 28 / 32 / 28, with the source column beside it', () => {
+    render(<ReadingWorkspace source={<div>source</div>} tree={<div>tree</div>} pane={<div>pane</div>} paneOpen presentation="inline" />)
     const claimColumn = screen.getByText('tree').parentElement as HTMLElement
-    expect(classTokens(claimColumn)).toEqual(expect.arrayContaining(['pt-6', 'px-8', 'pb-10']))
+    expect(classTokens(claimColumn)).toEqual(expect.arrayContaining(['pt-[28px]', 'px-[28px]', 'pb-8', 'gap-[15px]']))
   })
 
   it('the reading pane keeps its 1 px $parchment-rule left rule and no other edge', () => {
-    render(<ReadingWorkspace tree={<div>tree</div>} pane={<div>pane</div>} paneOpen presentation="inline" />)
+    render(<ReadingWorkspace source={<div>source</div>} tree={<div>tree</div>} pane={<div>pane</div>} paneOpen presentation="inline" />)
     const column = screen.getByText('pane').parentElement as HTMLElement
     expect(classTokens(column)).toEqual(expect.arrayContaining(['border-l', 'border-parchment-rule']))
     expect(classTokens(column).filter((t) => /^border-[trb]/.test(t))).toEqual([])
