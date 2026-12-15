@@ -12,14 +12,14 @@ Needs Node 24 and Docker (for the local Postgres).
 
 ## Running with Tilt
 
-Needs Docker and [Tilt](https://docs.tilt.dev/install.html). Start Tilt with `scripts/tilt-up.sh`, which runs `tilt up` on a free port, so two checkouts can run Tilt at the same time (step 2). The stack is the one in `compose.yaml`: the database, a `migrate` service that applies the migrations once, then the app once the migrations have finished. The app publishes a random 127.0.0.1 port. The `portless` resource routes it to the app's name, and the `storybook` resource runs Storybook and routes it to the Storybook name. The portless system service on port 443 runs the proxy with HTTPS, so nothing here starts it; see `scripts/portless-alias.sh`. Every name is served over `https://` with no port in the URL:
+Needs Docker and [Tilt](https://docs.tilt.dev/install.html). Start Tilt with `scripts/tilt-up.sh`, which runs `tilt up` on a free port, so two checkouts can run Tilt at the same time (step 2). The stack is the one in `compose.yaml`: the database, a `migrate` service that applies the migrations once, then the app once the migrations have finished. The app takes a free 127.0.0.1 port from 3100 up when Tilt starts, and keeps it while its container runs. The `portless` resource routes it to the app's name, and the `storybook` resource runs Storybook and routes it to the Storybook name. The portless system service on port 443 runs the proxy with HTTPS, so nothing here starts it; see `scripts/portless-alias.sh`. Every name is served over `https://` with no port in the URL:
 
 | Checkout | App | Storybook |
 | --- | --- | --- |
 | Main (`citations-needed`) | https://app.citations-needed.localhost | https://storybook.citations-needed.localhost |
 | Worker `wP` (worktree) | https://wP.app.citations-needed.localhost | https://wP.storybook.citations-needed.localhost |
 
-A worktree takes its name from its worker ID (`HERDR_WORKSPACE_ID`). Storybook starts on the first free port from 6006 up and runs with `--exact-port`, so `scripts/storybook.sh` points the Storybook name at the port it actually uses. The Tilt UI links to the names it bound. If the app's random port changes without a Tilt restart, trigger the `portless` resource again.
+A worktree takes its name from its worker ID (`HERDR_WORKSPACE_ID`). Storybook starts on the first free port from 6006 up and runs with `--exact-port`, so `scripts/storybook.sh` points the Storybook name at the port it actually uses. The Tilt UI links to the names it bound. The `portless` resource runs `scripts/portless-alias.sh --watch`, so it re-aliases the name whenever the app's port changes, for example after the app container is recreated.
 
 Sign-in needs no WorkOS redirect or callback, so a worktree needs no sign-in step in WorkOS. Tilt sets a worktree's `APP_ORIGIN` to its own origin through `PORTLESS_ORIGIN`, for example `https://wP.app.citations-needed.localhost`, and sign-out returns to `<APP_ORIGIN>/login`. That sign-out redirect is a WorkOS step: register it for each origin you use, as described under Authentication.
 

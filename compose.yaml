@@ -40,8 +40,10 @@ services:
       PORT: "3000"
       # Tilt sets PORTLESS_ORIGIN per checkout (the main checkout or a worker), so sign-out returns to its own name.
       APP_ORIGIN: ${PORTLESS_ORIGIN:-${APP_ORIGIN}}
+    # APP_HOST_PORT is set by Tilt (scripts/app-port.sh): the port this checkout's app keeps while its container runs,
+    # so two checkouts do not share one. Unset, the port is random, as plain compose gives.
     ports:
-      - "127.0.0.1::3000"
+      - "127.0.0.1:${APP_HOST_PORT:-}:3000"
     depends_on:
       migrate:
         condition: service_completed_successfully

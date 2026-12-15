@@ -88,6 +88,13 @@ os.putenv('PORTLESS_ORIGIN', origin)
 # The scripts read the proxy port from the environment, so Tilt sets it. Under Tilt, a stray PORTLESS_PORT in the shell cannot override it, because os.putenv applies only to the scripts Tilt starts.
 os.putenv('PORTLESS_PORT', PORTLESS_PORT)
 
+# The app's host port comes from scripts/app-port.sh: the port a running app already publishes, else the first free
+# 127.0.0.1 port from 3100 up. compose.yaml publishes the app on it, so the app keeps its port while its container
+# runs (the portless alias stays valid), and two checkouts running Tilt do not share one. It is set before
+# docker_compose reads compose.yaml. The script fails the load if nc is missing.
+app_port = str(local('scripts/app-port.sh', quiet=True)).strip()
+os.putenv('APP_HOST_PORT', app_port)
+
 docker_compose('compose.yaml')
 
 dc_resource('db', labels=['data'])
@@ -96,7 +103,9 @@ if app_name:
     app_url = 'https://%s.localhost' % app_name
     storybook_url = 'https://%s.localhost' % storybook_name
     dc_resource('app', resource_deps=['migrate'], links=[app_url], labels=['app'])
-    local_resource('portless', 'scripts/portless-alias.sh ' + app_name, resource_deps=['app'], links=[app_url], labels=['app'])
+    # portless-alias.sh --watch keeps running and re-aliases the name whenever the app's port changes (for example
+    # after the app container is recreated), so the name does not go stale. A one-shot run would not see that change.
+    local_resource('portless', serve_cmd='scripts/portless-alias.sh --watch ' + app_name, resource_deps=['app'], links=[app_url], labels=['app'])
     # storybook.sh picks the first free port from 6006 and registers storybook_name at that port, so a restart
     # that moves Storybook also moves its alias. It takes the full name, so the alias is exactly that name.
     local_resource('storybook', serve_cmd='scripts/storybook.sh ' + storybook_name, links=[storybook_url], labels=['app'])
