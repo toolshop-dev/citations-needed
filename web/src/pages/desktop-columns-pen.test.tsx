@@ -68,17 +68,17 @@ describe("pen: each desktop content column fills the content column beside the s
   const FILLS = ["md:mx-auto", "md:w-full", "md:max-w-[calc(100%-80px)]"]
 
   it("Arguments · List · Desktop (Full-width list M04Y1p): no fixed width", async () => {
-    renderPage("#/arguments")
-    await screen.findByRole("heading", { name: "Make your case." })
+    renderPage("#/arguments/all")
+    await screen.findByRole("heading", { name: "Arguments" })
     expect(classTokens(pageRoot())).toEqual(expect.arrayContaining(FILLS))
     expect(hasFixedWidth(classTokens(pageRoot()))).toBe(false)
   })
 
-  it("Arguments home · draft · Desktop: no fixed width", async () => {
-    renderPage("#/arguments/new")
-    await waitFor(() => expect(document.querySelector("main")?.firstElementChild).toBeTruthy())
-    expect(classTokens(pageRoot())).toEqual(expect.arrayContaining(FILLS))
-    expect(hasFixedWidth(classTokens(pageRoot()))).toBe(false)
+  it("Arguments · Home · Desktop (AwZsr): a fixed 760 px track, centred", async () => {
+    renderPage("#/arguments")
+    await screen.findByRole("heading", { name: "Make your case." })
+    expect(classTokens(pageRoot())).toEqual(expect.arrayContaining(["md:mx-auto", "md:w-[760px]", "md:max-w-[calc(100%-80px)]"]))
+    expect(classTokens(pageRoot())).not.toContain("md:w-full")
   })
 
   it("Bookmarks · Desktop: no fixed width", async () => {

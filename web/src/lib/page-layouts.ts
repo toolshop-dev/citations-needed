@@ -69,6 +69,16 @@ export const pageLayouts = {
     gap: { phone: 22, desktop: 16 },
     penFrames: ["Desktop Layout · Full-width list (M04Y1p)", "Arguments · List · Phone (XfrS4)"],
   },
+  // The Arguments home (pen AwZsr desktop, k5udzz phone): the composer and recent list in a fixed 760 px track, centred in
+  // the content area. Phone takes the full width inside the shell's 20 px sides, as the list does.
+  homeColumn: {
+    kind: "column",
+    width: 760,
+    sideCap: 40,
+    top: { phone: 28, desktop: 24 },
+    gap: { phone: 22, desktop: 16 },
+    penFrames: ["Arguments · Home · Desktop (AwZsr)", "Arguments · Home · Phone (k5udzz)"],
+  },
   formColumn: {
     kind: "column",
     width: null,
@@ -184,6 +194,8 @@ export const EMITTED_LAYOUT_CLASSES = [
   // shell; md:pb-0 is the argument route's flush shell (the workspace's own bottom spacing reaches the desktop edge)
   "mx-auto", "flex", "box-content", "flex-col", "gap-6", "max-md:px-5", "md:px-0", "pb-9", "md:pb-0",
   // listColumn, formColumn, bookmarksColumn, settingsColumn, textPage
+  // homeColumn: the fixed 760 px track on desktop
+  "md:w-[760px]",
   "gap-4", "gap-3", "gap-5", "pt-6", "max-md:pt-[28px]", "max-md:pt-5", "max-md:gap-[22px]", "max-md:gap-5",
   // md:w-full is written as a literal because columnClasses() emits it from a string built at runtime. It keeps a
   // centred column at the content column's width instead of shrinking it to its content.

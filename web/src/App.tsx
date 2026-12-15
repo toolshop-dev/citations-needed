@@ -142,7 +142,7 @@ function SignedInApp() {
       onBlur={() => {
         chromeFocus.current = null
       }}
-      className={phone ? "min-h-dvh bg-parchment-sheet text-parchment-ink" : "flex min-h-dvh bg-parchment-sheet text-parchment-ink"}
+      className={phone ? "min-h-dvh bg-parchment-paper text-parchment-ink" : "flex min-h-dvh bg-parchment-paper text-parchment-ink"}
     >
       {phone ? (
         <AppHeader variant="phone" bookmarkCount={bookmarks.items.length} current={current} toHref={hashHref} onSignOut={handleSignOut} />

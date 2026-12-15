@@ -36,6 +36,22 @@ afterEach(() => {
 })
 
 describe("criterion 8: routes, header and bookmark count", () => {
+  it("the Arguments home sits on the paper tint (pen $parchment-paper), not the white sheet", async () => {
+    renderAt("#/arguments")
+    await screen.findByRole("heading", { name: "Make your case." })
+    const shell = document.querySelector(".min-h-dvh")!
+    expect(shell.classList.contains("bg-parchment-paper")).toBe(true)
+    expect(shell.classList.contains("bg-parchment-sheet")).toBe(false)
+  })
+
+  it("the Arguments home column is a fixed 760 px track on desktop, centred (pen AwZsr)", async () => {
+    renderAt("#/arguments")
+    const section = (await screen.findByRole("heading", { name: "Make your case." })).closest("section")!
+    expect(section.className).toContain("md:w-[760px]")
+    expect(section.className).toContain("md:mx-auto")
+    expect(section.className).not.toContain("md:w-full")
+  })
+
   it("#/arguments renders the arguments list and marks Arguments as current", async () => {
     renderAt("#/arguments")
     expect(await screen.findByRole("heading", { name: "Make your case." })).toBeTruthy()

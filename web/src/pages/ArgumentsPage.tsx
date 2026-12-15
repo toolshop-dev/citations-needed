@@ -33,7 +33,7 @@ export function ArgumentsPage() {
   }
 
   return (
-    <section className={layoutClasses("listColumn")}>
+    <section className={layoutClasses("homeColumn")}>
       <h1 className="font-heading text-[38px] text-parchment-ink md:text-[48px]">Make your case.</h1>
       {/* A disabled fieldset disables the composer's textarea and send button while the POST runs. */}
       <fieldset disabled={saving} className="contents">
