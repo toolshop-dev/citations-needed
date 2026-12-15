@@ -11,7 +11,7 @@ import { AllArgumentsPage } from "@/pages/AllArgumentsPage"
 import { SettingsPage } from "@/pages/SettingsPage"
 import { useBookmarks } from "@/lib/use-bookmarks"
 import { usePhone } from "@/lib/use-media-query"
-import { hashHref, navigate, useRoute, usePathname } from "@/lib/router"
+import { hashHref, navigate, navigateReplace, useRoute, usePathname } from "@/lib/router"
 import { onUnauthorized, signOut } from "@/lib/api"
 import { checkSession, type SessionStatus } from "@/lib/session"
 import { guardTarget } from "@/lib/session-guard"
@@ -59,9 +59,10 @@ function SignedInApp() {
     if (target) navigate(target)
   }, [route, status])
 
-  // The New argument form is gone (#128): its composer lives on the Arguments home, so both old hashes land there.
+  // The New argument form is gone (#128): its composer lives on the Arguments home, so both old hashes land there. The
+  // redirect replaces the old entry, so Back from the home does not return to the retired hash.
   useEffect(() => {
-    if (route.name === "new-argument") navigate("/arguments")
+    if (route.name === "new-argument") navigateReplace("/arguments")
   }, [route])
 
   // A 401 from an app call ends the session. Only a signed-in user is listened to: a public screen's 401 sends nowhere.

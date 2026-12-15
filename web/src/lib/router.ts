@@ -66,6 +66,12 @@ export function navigate(path: string) {
   window.location.hash = path
 }
 
+// Moves to a path by replacing the current history entry, so Back does not return to the entry it leaves. Used for
+// redirects from retired hashes. The hashchange it fires still updates useRoute.
+export function navigateReplace(path: string) {
+  window.location.replace(`#${path}`)
+}
+
 // The pathname, for the pages reached without a session (the reset pages). Hash routes ignore it.
 function subscribePath(onChange: () => void) {
   window.addEventListener("popstate", onChange)

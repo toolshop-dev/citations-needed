@@ -49,6 +49,15 @@ describe("criterion 8: routes, header and bookmark count", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Make your case." })).toBeTruthy()
   })
 
+  it.each(["#/new-argument", "#/arguments/new"])("%s replaces the old entry, so Back does not return to it", async (hash) => {
+    const before = window.history.length
+    renderAt(hash)
+    await screen.findByRole("heading", { level: 1, name: "Make your case." })
+    // renderAt adds one entry for the old hash. The redirect must replace that entry, not add a second one.
+    expect(window.history.length).toBe(before + 1)
+    expect(window.location.hash).toBe("#/arguments")
+  })
+
   it("at #/arguments/new the header has no New argument link", async () => {
     renderAt("#/arguments/new")
     await screen.findByRole("heading", { level: 1, name: "Make your case." })
