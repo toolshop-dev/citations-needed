@@ -165,6 +165,12 @@ describe("issue 117: phone stacks the source column above the claims", () => {
     expect(classTokens(sourceTrack())).not.toContain("md:w-[446px]")
   })
 
+  it("passes the dialog presentation to the source card on phone, with the show-full toggle in the source column", async () => {
+    renderArgument(390)
+    await screen.findByRole("region", { name: "Claims" })
+    expect(within(sourceColumn()!).getByRole("button", { name: /Show full argument/ })).toBeTruthy()
+  })
+
   it("opens reading as a full-screen dialog on phone, as in PMhbh", async () => {
     renderArgument(390)
     await screen.findByRole("region", { name: "Claims" })

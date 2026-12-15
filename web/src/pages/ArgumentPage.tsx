@@ -301,6 +301,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
         onPassageSelected={view.kind === "ready" ? (selected) => { setPassage(selected); setLinkError(null) } : undefined}
         // Inline only: the source is clipped beside the pane on desktop. On phone the dialog covers it, so there is no reveal.
         onReveal={pane && presentation === "inline" ? revealSource : undefined}
+        presentation={presentation}
       />
     </>
   )

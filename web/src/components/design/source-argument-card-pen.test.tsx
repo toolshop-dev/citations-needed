@@ -56,3 +56,74 @@ describe("pen: source argument card (HSSc8 source column)", () => {
     expect(reveal).toHaveBeenCalledTimes(1)
   })
 })
+
+// Issue 118. Desktop (inline) keeps the 28 px toolbar with the 10 px label at 1.1 px tracking. Phone (dialog) has no
+// toolbar rule, an 11 px label at 1.35 px tracking, and the text clamped to 7 lines with a show-full toggle.
+describe("issue 118: desktop (inline) label and text", () => {
+  it("sets the 10 px label at weight 700 with 1.1 px tracking", () => {
+    render(<SourceArgumentCard text={TEXT} />)
+    const label = screen.getByText("SOURCE ARGUMENT")
+    expect(label.className).toContain("font-bold")
+    expect(label.className).toContain("text-[10px]")
+    expect(label.className).toContain("tracking-[1.1px]")
+    expect(label.className).not.toContain("tracking-wide")
+  })
+
+  it("sets the text at a 1.46 line height, shown in full", () => {
+    render(<SourceArgumentCard text={TEXT} />)
+    const body = screen.getByText(TEXT)
+    expect(body.className).toContain("leading-[1.46]")
+    expect(body.className).not.toContain("line-clamp")
+  })
+})
+
+describe("issue 118: phone (dialog) label and toolbar", () => {
+  it("sets the 11 px label at weight 700 with 1.35 px tracking in the accent colour", () => {
+    render(<SourceArgumentCard text={TEXT} presentation="dialog" />)
+    const label = screen.getByText("SOURCE ARGUMENT")
+    expect(label.className).toContain("font-bold")
+    expect(label.className).toContain("text-[11px]")
+    expect(label.className).toContain("tracking-[1.35px]")
+    expect(label.className).toContain("text-parchment-accent")
+  })
+
+  it("has no toolbar rule: the label row carries no bottom border and no 28 px height", () => {
+    render(<SourceArgumentCard text={TEXT} presentation="dialog" />)
+    const toolbar = screen.getByText("SOURCE ARGUMENT").parentElement as HTMLElement
+    expect(classTokens(toolbar)).not.toContain("border-b")
+    expect(classTokens(toolbar)).not.toContain("h-7")
+  })
+})
+
+describe("issue 118: phone (dialog) text and toggle", () => {
+  it("sets the text at 16 px Inter in ink with a 1.46 line height, clamped to 7 lines while collapsed", () => {
+    render(<SourceArgumentCard text={TEXT} presentation="dialog" />)
+    const body = screen.getByText(TEXT)
+    expect(body.className).toContain("font-sans")
+    expect(body.className).toContain("text-[16px]")
+    expect(body.className).toContain("leading-[1.46]")
+    expect(body.className).toContain("text-parchment-ink")
+    expect(body.className).toContain("line-clamp-7")
+  })
+
+  it("reads the collapsed toggle as ⌄  Show full argument at 13 px semibold accent, below the text", () => {
+    render(<SourceArgumentCard text={TEXT} presentation="dialog" />)
+    const toggle = screen.getByRole("button", { name: /Show full argument/ })
+    expect(toggle.textContent).toBe("⌄  Show full argument")
+    expect(toggle.getAttribute("aria-expanded")).toBe("false")
+    expect(classTokens(toggle)).toEqual(expect.arrayContaining(["text-[13px]", "font-semibold", "text-parchment-accent", "self-start", "py-[5px]"]))
+    expect(toggle.compareDocumentPosition(screen.getByText(TEXT)) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+  })
+
+  it("shows the full text on activation as ⌃  Hide full argument, and clamps again on the next activation", () => {
+    render(<SourceArgumentCard text={TEXT} presentation="dialog" />)
+    fireEvent.click(screen.getByRole("button", { name: /Show full argument/ }))
+    const hide = screen.getByRole("button", { name: /Hide full argument/ })
+    expect(hide.textContent).toBe("⌃  Hide full argument")
+    expect(hide.getAttribute("aria-expanded")).toBe("true")
+    expect(screen.getByText(TEXT).className).not.toContain("line-clamp")
+    fireEvent.click(hide)
+    expect(screen.getByRole("button", { name: /Show full argument/ })).toBeTruthy()
+    expect(screen.getByText(TEXT).className).toContain("line-clamp-7")
+  })
+})
