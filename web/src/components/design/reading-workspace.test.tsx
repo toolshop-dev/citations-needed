@@ -34,7 +34,7 @@ describe('criterion 5: the tree stays mounted', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close pane' }))
     // The pane slides out first: it is removed when the slide ends (transitionend).
     expect(screen.getByTestId('pane')).toBeTruthy()
-    fireEvent.transitionEnd(screen.getByTestId('pane').parentElement as HTMLElement)
+    fireEvent.transitionEnd(document.querySelector('[data-slot="pane-slot"]') as HTMLElement)
     expect(screen.queryByTestId('pane')).toBeNull()
     expect(screen.getByTestId('tree')).toBe(before)
     rerender(<Host />)

@@ -1,5 +1,5 @@
 import { layoutClasses } from "@/lib/page-layouts"
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react"
+import { cloneElement, isValidElement, useEffect, useRef, useState, type ReactElement, type ReactNode, type RefObject } from "react"
 import { useMediaQuery } from "@/lib/use-media-query"
 import { Dialog } from "@base-ui/react/dialog"
 import { ReadingToolbar } from "@/components/design/reading-toolbar"
@@ -28,6 +28,8 @@ export type ReadingPaneProps = {
   recency?: string
   presentation: "inline" | "dialog"
   open: boolean
+  // Set on the copy of the pane that slides out after it closes: the content stays rendered while closed.
+  exiting?: boolean
   onClose: () => void
   onSearchAgain: () => void
   libraryHref: string
@@ -175,7 +177,7 @@ function closeControl(root: HTMLElement | null) {
 }
 
 export function ReadingPane(props: ReadingPaneProps) {
-  const { presentation, open, onClose } = props
+  const { presentation, open, exiting, onClose } = props
   const asideRef = useRef<HTMLElement>(null)
   const popupRef = useRef<HTMLDivElement>(null)
   useFocusHandoff(open, asideRef, popupRef)
@@ -206,7 +208,7 @@ export function ReadingPane(props: ReadingPaneProps) {
       </Dialog.Root>
     )
   }
-  if (!open) return null
+  if (!open && !exiting) return null
   return (
     <aside ref={asideRef} aria-label="Reading" className="bg-parchment-secondary-paper">
       <PaneBody {...props} />
@@ -223,60 +225,74 @@ type ReadingWorkspaceProps = {
   presentation?: "inline" | "dialog"
 }
 
-// The row holds three children in this order in every state: the source track, the claim workspace, and the pane (when
-// it is open inline). The claim workspace keeps its slot, so opening or closing the pane never remounts the claim tree.
-// Inline on desktop, the source column is 684 px; with the pane open it is clipped to a 446 px track, the claims fill
-// the middle, and the 476 px pane slides in from the right (a transform, off under reduced motion). The track animates
-// its width between 684 and 446, so the claims move with it. As a dialog (phone) the pane is portalled full screen, no
-// column is reserved, and the source column stacks above the claims. On a narrow desktop the closed track may shrink
-// (the claims keep at least 360 px) and the row scrolls rather than clips, so every control stays reachable.
-// The track's widths are literal here (684 and 446, as layoutClasses("sourceVisibleTrack") gives for 446) so the animation
-// classes sit beside them.
-const TRACK_TRANSITION = "transition-[width] duration-300 motion-reduce:transition-none"
-// How long the closing pane takes to slide out (the transition's duration); the removal timer runs a little longer, so
-// the pane goes away even if transitionend never fires.
-const PANE_EXIT_MS = 300
-const PANE_TRANSITION = "transition-transform duration-300 motion-reduce:transition-none"
+// The removal timer for the closing pane: a little longer than the 300 ms slide, so the pane goes away even if
+// transitionend never fires.
+const PANE_TIMER_MS = 320
 
+// The row has three children in this order, inline: the source track (0), the claim workspace (1) and the pane slot (2).
+// The slot is always present inline, so the claim workspace keeps its slot and the claim tree is never remounted. The
+// slot's width animates between 0 and 476 px, and the track between 684 and 446 px, so at every instant the claims are the
+// row's width less the track and the slot: they move continuously. The panel inside the slot slides with a transform.
+// On phone (dialog) the pane is portalled full screen, the slot is not rendered, and the source column stacks above the
+// claims. On a narrow desktop the row scrolls rather than clips, so every control stays reachable.
+// Widths are literal here (684, 476 and 446 as the pen gives them; 446 also from layoutClasses("sourceVisibleTrack")).
+const TRACK_TRANSITION = "transition-[width] duration-300 motion-reduce:transition-none"
 export function ReadingWorkspace({ source, tree, pane, paneOpen, presentation = "inline" }: ReadingWorkspaceProps) {
   const inline = presentation === "inline"
   const open = paneOpen && inline
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)")
-  // The last inline pane shown, kept while it slides out after the pane closes.
+  // The last inline pane element shown: the closing copy of it slides out after the pane closes.
   const [lastPane, setLastPane] = useState<ReactNode>(null)
   const [wasOpen, setWasOpen] = useState(open)
   const [exiting, setExiting] = useState(false)
-  // A close starts the slide-out (none under reduced motion, where the pane is removed at once).
+  // A close starts the slide-out (none under reduced motion, where the pane is removed at once, or when the presentation
+  // is the dialog). A reopen cancels it.
   if (open !== wasOpen) {
     setWasOpen(open)
-    setExiting(!open && !reducedMotion)
+    setExiting(!open && inline && !reducedMotion)
   }
   if (open && lastPane !== pane) setLastPane(pane)
   useEffect(() => {
     if (!exiting) return
-    const timer = setTimeout(() => setExiting(false), PANE_EXIT_MS + 20)
+    const timer = setTimeout(() => setExiting(false), PANE_TIMER_MS)
     return () => clearTimeout(timer)
   }, [exiting])
 
-  const showExit = exiting && inline
-  const trackOpen = open
-  const trackClasses = trackOpen
-    ? `${layoutClasses("sourceVisibleTrack")} md:min-w-0 md:shrink-0 md:overflow-hidden ${TRACK_TRANSITION}`
-    : `md:w-[684px] md:min-w-0 md:shrink md:overflow-hidden ${TRACK_TRANSITION}`
+  // The exiting copy keeps its props but is closed (open false, so the focus hand-back runs) and marked exiting, so
+  // PaneBody-level rendering keeps it on screen while it slides out. Gated on inline so it never renders in the dialog.
+  const showExit = exiting && inline && !paneOpen && isValidElement(lastPane)
+  const exitingPane = showExit
+    ? cloneElement(lastPane as ReactElement<ReadingPaneProps>, { open: false, exiting: true })
+    : null
+
+  const panelContent = open ? pane : exitingPane
+  const slotVisible = inline
   return (
     <div className="flex items-stretch max-md:flex-col md:overflow-x-auto">
-      <div data-slot="source-track" className={trackClasses}>
+      <div
+        data-slot="source-track"
+        className={open
+          ? `${layoutClasses("sourceVisibleTrack")} md:shrink-0 md:overflow-hidden ${TRACK_TRANSITION}`
+          : `md:w-[684px] md:shrink-0 ${TRACK_TRANSITION}`}
+      >
         <div data-slot="source-column" className={layoutClasses("sourceColumn")}>{source}</div>
       </div>
       <div data-slot="claim-workspace" className={layoutClasses("splitWorkspace", { presentation: inline ? "inline" : "dialog" })}>{tree}</div>
-      {open || showExit ? (
+      {slotVisible ? (
         <div
-          className={`${layoutClasses("splitWorkspace", { part: "pane" })} ${PANE_TRANSITION} ${open ? "starting:translate-x-full" : "translate-x-full"}`}
+          data-slot="pane-slot"
+          className={`${open ? "md:w-[476px]" : "md:w-0"} md:shrink-0 md:overflow-hidden ${TRACK_TRANSITION}`}
           onTransitionEnd={(event) => {
             if (event.target === event.currentTarget) setExiting(false)
           }}
         >
-          {open ? pane : lastPane}
+          <div
+            data-slot="pane-panel"
+            inert={!open}
+            className={`${layoutClasses("splitWorkspace", { part: "pane" })} transition-transform duration-300 motion-reduce:transition-none ${open ? "translate-x-0" : "translate-x-full"}`}
+          >
+            {panelContent}
+          </div>
         </div>
       ) : null}
       {paneOpen && !inline ? pane : null}

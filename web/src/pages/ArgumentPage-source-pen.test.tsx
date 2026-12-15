@@ -113,12 +113,12 @@ describe("issue 117: desktop reading state", () => {
 })
 
 describe("issue 117: the pane slides in and the claims keep their open state", () => {
-  it("gives the pane a transform transition from translate-x-full that reduced motion turns off", async () => {
+  it("gives the open pane a transform transition to translate-x-0, off for reduced motion", async () => {
     renderArgument(1440)
     await screen.findByRole("region", { name: "Claims" })
     await openFirstReading()
     expect(classTokens(readingPaneWrapper())).toEqual(
-      expect.arrayContaining(["transition-transform", "starting:translate-x-full", "motion-reduce:transition-none"]),
+      expect.arrayContaining(["transition-transform", "translate-x-0", "motion-reduce:transition-none"]),
     )
   })
 
@@ -130,7 +130,7 @@ describe("issue 117: the pane slides in and the claims keep their open state", (
     await openFirstReading()
     expect(document.querySelector('[data-claim-id="1"]')).toBe(row)
     fireEvent.click(document.querySelector("[data-close-reading]") as HTMLElement)
-    fireEvent.transitionEnd(screen.getByRole("complementary", { name: "Reading" }).parentElement as HTMLElement)
+    fireEvent.transitionEnd(document.querySelector('[data-slot="pane-slot"]') as HTMLElement)
     expect(screen.queryByRole("complementary", { name: "Reading" })).toBeNull()
     expect(document.querySelector('[data-claim-id="1"]')).toBe(row)
     expect(row.getAttribute("data-state")).toBe(stateBefore)
@@ -183,12 +183,6 @@ describe("issue 117 fix round 1: narrow desktop widths and the claims' move", ()
     expect(classTokens(row)).not.toContain("md:overflow-x-clip")
   })
 
-  it("lets the closed source column shrink, down to zero, so the claims keep room", async () => {
-    renderArgument(1024)
-    await screen.findByRole("region", { name: "Claims" })
-    expect(classTokens(sourceTrack())).toEqual(expect.arrayContaining(["md:w-[684px]", "md:min-w-0", "md:shrink"]))
-  })
-
   it("gives the claims a minimum width of 360 px on desktop", async () => {
     renderArgument(1024)
     await screen.findByRole("region", { name: "Claims" })
@@ -221,7 +215,7 @@ describe("issue 117: the pane slides out to the right on close", () => {
     await screen.findByRole("region", { name: "Claims" })
     await openFirstReading()
     fireEvent.click(document.querySelector("[data-close-reading]") as HTMLElement)
-    fireEvent.transitionEnd(screen.getByRole("complementary", { name: "Reading" }).parentElement as HTMLElement)
+    fireEvent.transitionEnd(document.querySelector('[data-slot="pane-slot"]') as HTMLElement)
     expect(screen.queryByRole("complementary", { name: "Reading" })).toBeNull()
   })
 
@@ -236,5 +230,83 @@ describe("issue 117: the pane slides out to the right on close", () => {
         : base(query)) as unknown as typeof window.matchMedia
     fireEvent.click(document.querySelector("[data-close-reading]") as HTMLElement)
     expect(screen.queryByRole("complementary", { name: "Reading" })).toBeNull()
+  })
+})
+
+// Fix round 2 for issue 117. The pane has a reserved slot as the third child of the row, always present inline; its width
+// animates 0 to 476 and back, and its panel slides inside it. The source track is 684 closed (shrink-0, no clip) and
+// 446 open (clipped). The exiting content keeps the pane's props with open false (focus hand-back) and is inert.
+const rowOf = () => claimWorkspace()!.parentElement as HTMLElement
+const paneSlot = () => document.querySelector<HTMLElement>('[data-slot="pane-slot"]')
+const panel = () => document.querySelector<HTMLElement>('[data-slot="pane-panel"]')
+
+describe("issue 117 fix round 2: the pane slot and the source track", () => {
+  it("keeps the pane slot as the third child of the row, inline, closed and open", async () => {
+    renderArgument(1440)
+    await screen.findByRole("region", { name: "Claims" })
+    expect(rowOf().children[1]).toBe(claimWorkspace())
+    expect(rowOf().children[2]).toBe(paneSlot())
+    await openFirstReading()
+    expect(rowOf().children[2]).toBe(paneSlot())
+  })
+
+  it("closes the slot to 0 px and animates its width", async () => {
+    renderArgument(1440)
+    await screen.findByRole("region", { name: "Claims" })
+    expect(classTokens(paneSlot())).toEqual(expect.arrayContaining(["md:w-0", "transition-[width]", "motion-reduce:transition-none"]))
+  })
+
+  it("opens the slot to 476 px", async () => {
+    renderArgument(1440)
+    await screen.findByRole("region", { name: "Claims" })
+    await openFirstReading()
+    expect(classTokens(paneSlot())).toContain("md:w-[476px]")
+    expect(classTokens(paneSlot())).toEqual(expect.arrayContaining(["md:overflow-hidden", "md:shrink-0"]))
+  })
+
+  it("slides the panel in with translate-x-0 when open, under transition-transform, off for reduced motion", async () => {
+    renderArgument(1440)
+    await screen.findByRole("region", { name: "Claims" })
+    await openFirstReading()
+    expect(classTokens(panel())).toEqual(expect.arrayContaining(["translate-x-0", "transition-transform", "motion-reduce:transition-none"]))
+    expect(classTokens(panel())).not.toContain("translate-x-full")
+  })
+
+  it("keeps the closing content mounted, sliding out with translate-x-full and inert", async () => {
+    renderArgument(1440)
+    await screen.findByRole("region", { name: "Claims" })
+    await openFirstReading()
+    fireEvent.click(document.querySelector("[data-close-reading]") as HTMLElement)
+    expect(classTokens(panel())).toContain("translate-x-full")
+    expect(panel()!.hasAttribute("inert")).toBe(true)
+    expect(panel()!.querySelector("aside")).not.toBeNull()
+  })
+
+  it("hands focus back to the opener when the pane closes", async () => {
+    renderArgument(1440)
+    // The focus is on the back link when the first claim's Find reading opens the pane. The link stays on the page, and the
+    // hand-back must return focus to it. (The claim's own button is replaced by the searching status while its pane is open.)
+    const opener = await screen.findByRole("link", { name: /←\s+Arguments/ })
+    opener.focus()
+    await openFirstReading()
+    fireEvent.click(document.querySelector("[data-close-reading]") as HTMLElement)
+    expect(document.activeElement).toBe(opener)
+  })
+
+  it("gives the closed source track shrink-0 and no clip, so the source scrolls rather than clips", async () => {
+    renderArgument(1024)
+    await screen.findByRole("region", { name: "Claims" })
+    const tokens = classTokens(sourceTrack())
+    expect(tokens).toEqual(expect.arrayContaining(["md:w-[684px]", "md:shrink-0"]))
+    expect(tokens).not.toContain("md:shrink")
+    expect(tokens).not.toContain("md:min-w-0")
+    expect(tokens).not.toContain("md:overflow-hidden")
+    expect(classTokens(rowOf())).toContain("md:overflow-x-auto")
+  })
+
+  it("keeps the claims at least 360 px wide on desktop", async () => {
+    renderArgument(1440)
+    await screen.findByRole("region", { name: "Claims" })
+    expect(classTokens(claimWorkspace())).toContain("md:min-w-[360px]")
   })
 })

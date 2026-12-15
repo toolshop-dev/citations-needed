@@ -25,8 +25,8 @@ export type PageLayout = {
   side?: Spacing
   // Bottom padding (shell, source column, split).
   bottom?: number
-  // Side padding on each side. Split: the claim workspace, on every width it is shown. Source column: desktop only, so the
-  // phone stack keeps the shell's 20 px and no inset.
+  // Side padding on each side. Split: the claim workspace's inline path (desktop); the dialog path has none. Source
+  // column: desktop only, so the phone stack keeps the shell's 20 px and no inset.
   inset?: number
   // split only: the reading pane's width.
   paneWidth?: number
