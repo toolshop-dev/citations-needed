@@ -173,8 +173,8 @@ describe("issue 117: phone stacks the source column above the claims", () => {
   })
 })
 
-// Fix round 1 for issue 117. Narrow desktop widths: the row scrolls rather than clips, the closed source may shrink to
-// make room for the claims (at least 360 px), and the source track animates its width between 684 and 446.
+// Fix round 1 for issue 117. Narrow desktop widths: the row has no fixed widths and does not scroll, the claims shrink to
+// fit, and the source track animates its width between a half and a third of the row (see the share tests below).
 describe("issue 117 fix round 1: narrow desktop widths and the claims' move", () => {
   it("does not scroll the row sideways: the row is a container and nothing in it has a fixed desktop width", async () => {
     renderArgument(1024)

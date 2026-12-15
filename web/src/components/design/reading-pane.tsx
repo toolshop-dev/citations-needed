@@ -265,7 +265,7 @@ const PANE_TIMER_MS = 320
 // with a transform. The track is clipped while it is open and while the pane is exiting, so the source card does not
 // paint over the claims during the slide-out; the clip is dropped when the exit ends. On phone (dialog) the pane is
 // portalled full screen, the slot is not rendered, and the source column stacks above the claims. On a narrow desktop
-// the row scrolls rather than clips, so every control stays reachable.
+// the row fills the window with no fixed widths, so nothing scrolls sideways; the claims shrink to fit.
 // The widths come from pageLayouts through layoutClasses; the transition and the clip classes are literal here.
 const WIDTH_TRANSITION = "transition-[width] duration-300 motion-reduce:transition-none"
 export function ReadingWorkspace({ source, tree, pane, paneOpen, presentation = "inline" }: ReadingWorkspaceProps) {

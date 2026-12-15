@@ -240,7 +240,7 @@ function splitClasses(l: PageLayout, options: LayoutOptions): string {
   const paneShare = `md:w-[${l.paneShare}cqw]`
   if (options.part === "pane") return `${paneShare} md:max-w-[${l.paneMax}px] shrink-0 border-l border-parchment-rule`
   // The slot reserves the pane's width when open and 0 when closed, so the claims move with it.
-  // The cap stays on the closed slot too: the width transition then starts from the capped width, not the wider share.
+  // The cap stays on the closed slot too, so the slot's width never exceeds the pane's cap while it animates.
   if (options.part === "slot") return `${options.open ? paneShare : "md:w-0"} md:max-w-[${l.paneMax}px] md:shrink-0 md:overflow-hidden`
   if (options.presentation === "dialog") return `flex min-w-0 flex-1 flex-col ${spacing("gap", l.gap.phone)}`
   // The claims sit on the paper with a rule on their left; the shadow appears only while the pane is open.
