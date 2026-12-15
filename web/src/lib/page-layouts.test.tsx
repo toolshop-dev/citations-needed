@@ -264,8 +264,10 @@ function emittedTokens(): Set<string> {
     if (pageLayouts[name].kind === "split") {
       for (const presentation of ["inline", "dialog"] as const) add(layoutClasses(name, { presentation }))
       add(layoutClasses(name, { part: "pane" }))
+      for (const open of [true, false]) add(layoutClasses(name, { part: "slot", open }))
     } else {
       add(layoutClasses(name))
+      add(layoutClasses(name, { part: "track" }))
     }
   }
   add(layoutClasses("pageShell", { wide: true }))
@@ -312,5 +314,17 @@ describe("the not-found and work pages have the desktop side inset", () => {
     const article = (await screen.findByRole("heading", { name: "Caffeine and attention" })).closest("article")
     expect(article).toBe(pageRoot())
     for (const token of INSET) expect(article!.classList).toContain(token)
+  })
+})
+
+// Round 4 fixes for issue 117: the reading row's widths come from the map, not from the component.
+describe("the reading row's widths come from pageLayouts", () => {
+  it("the closed source track is the source column's width", () => {
+    expect(layoutClasses("sourceColumn", { part: "track" })).toBe(`md:w-[${pageLayouts.sourceColumn.width}px] md:shrink-0`)
+  })
+
+  it("the pane slot is the pane width when open and 0 when closed", () => {
+    expect(layoutClasses("splitWorkspace", { part: "slot", open: true })).toContain(`md:w-[${pageLayouts.splitWorkspace.paneWidth}px]`)
+    expect(layoutClasses("splitWorkspace", { part: "slot", open: false })).toContain("md:w-0")
   })
 })

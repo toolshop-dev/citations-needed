@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest"
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { App } from "@/App"
 import { BOOKMARK_ROWS } from "@/test/api-fixtures"
@@ -339,5 +339,33 @@ describe("issue 117: focus stays where the user left it on close", () => {
     fireEvent.click(document.querySelector("[data-close-reading]") as HTMLElement)
     fireEvent.transitionEnd(document.querySelector('[data-slot="pane-slot"]') as HTMLElement)
     expect(document.activeElement).toBe(back)
+  })
+})
+
+// Round 4 fixes for issue 117. The source track stays clipped while the pane slides out, and drops the clip when the exit ends.
+describe("issue 117: the source track stays clipped through the exit", () => {
+  it("keeps md:overflow-hidden on the track while the pane is exiting, and drops it when the exit ends", async () => {
+    renderArgument(1440)
+    await screen.findByRole("region", { name: "Claims" })
+    await openFirstReading()
+    fireEvent.click(document.querySelector("[data-close-reading]") as HTMLElement)
+    expect(classTokens(sourceTrack())).toContain("md:overflow-hidden")
+    fireEvent.transitionEnd(document.querySelector('[data-slot="pane-slot"]') as HTMLElement)
+    expect(classTokens(sourceTrack())).not.toContain("md:overflow-hidden")
+  })
+})
+
+// Round 4 fixes for issue 117: the phone dialog's focus returns to the claim row, checked at page level.
+describe("issue 117: phone dialog closes and returns focus to the claim row", () => {
+  it("closing the reading dialog returns focus to the claim row", async () => {
+    renderArgument(390)
+    await screen.findByRole("region", { name: "Claims" })
+    fireEvent.click((await screen.findAllByRole("button", { name: "Find reading →" }))[0])
+    await screen.findByRole("dialog", { name: "Reading" })
+    const close = document.querySelector("[data-close-reading]") as HTMLElement
+    await waitFor(() => expect(document.activeElement).toBe(close))
+    fireEvent.click(close)
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Reading" })).toBeNull())
+    expect(document.activeElement).toBe(document.querySelector('[data-claim-id="1"]'))
   })
 })

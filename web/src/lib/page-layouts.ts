@@ -163,6 +163,8 @@ export const EMITTED_LAYOUT_CLASSES = [
   "gap-[18px]", "pt-[22px]", "max-md:pt-5", "md:w-[684px]", "md:px-8", "pb-8", "gap-0", "md:w-[446px]",
   // splitWorkspace: the inline claim workspace, the dialog, and the reading pane
   "gap-[15px]", "px-[28px]", "pt-[28px]", "min-w-0", "md:min-w-[360px]", "flex-1", "gap-4", "w-[476px]", "shrink-0", "border-l",
+  // the reading row's pane slot (open and closed), and the closed source track's shrink
+  "md:w-[476px]", "md:w-0", "md:shrink-0", "md:overflow-hidden",
   "border-parchment-rule",
 ] as const
 
@@ -171,8 +173,10 @@ export type LayoutOptions = {
   wide?: boolean
   // split only: inline beside the source column on desktop, or the full-screen dialog on phone.
   presentation?: "inline" | "dialog"
-  // split only: the classes of the pane's wrapper rather than the claim workspace.
-  part?: "pane"
+  // split only: the classes of the pane's wrapper ("pane"), or of the pane slot beside the claims ("slot", with open).
+  // column only: the closed source track, the column's width as a flex item ("track").
+  part?: "pane" | "slot" | "track"
+  open?: boolean
 }
 
 function shellClasses(l: PageLayout, wide: boolean): string {
@@ -206,6 +210,8 @@ function columnClasses(l: PageLayout): string {
 
 function splitClasses(l: PageLayout, options: LayoutOptions): string {
   if (options.part === "pane") return `w-[${l.paneWidth}px] shrink-0 border-l border-parchment-rule`
+  // The slot reserves the pane's width when open and 0 when closed, so the claims move with it.
+  if (options.part === "slot") return `${options.open ? `md:w-[${l.paneWidth}px]` : "md:w-0"} md:shrink-0 md:overflow-hidden`
   if (options.presentation === "dialog") return `flex min-w-0 flex-1 flex-col ${spacing("gap", l.gap.phone)}`
   return `flex min-w-0 md:min-w-[360px] flex-1 flex-col ${spacing("gap", l.gap.desktop)} ${spacing("px", l.inset!)} ${spacing("pt", l.top!.desktop)} ${spacing("pb", l.bottom!)}`
 }
@@ -215,5 +221,6 @@ export function layoutClasses(name: LayoutName, options: LayoutOptions = {}): st
   const layout: PageLayout = pageLayouts[name]
   if (layout.kind === "shell") return shellClasses(layout, options.wide === true)
   if (layout.kind === "split") return splitClasses(layout, options)
+  if (options.part === "track" && layout.width !== null) return `md:w-[${layout.width}px] md:shrink-0`
   return columnClasses(layout)
 }

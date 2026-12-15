@@ -70,13 +70,19 @@ function useFocusHandoff(
     if (!open) return
     const active = document.activeElement
     const opener = active instanceof HTMLElement && active !== document.body ? active : null
-    const pane = asideRef.current ?? popupRef.current
-    closeControl(pane)?.focus()
+    // Whether focus is inside the pane, recorded as it moves. A phone dialog's element is not mounted when the pane opens
+    // and is gone by the time it closes, so the check cannot be made at close time.
+    let inPane = false
+    const onFocusIn = (event: FocusEvent) => {
+      inPane = event.target instanceof Element && event.target.closest('[aria-label="Reading"]') !== null
+    }
+    document.addEventListener("focusin", onFocusIn)
+    closeControl(asideRef.current ?? popupRef.current)?.focus()
     return () => {
+      document.removeEventListener("focusin", onFocusIn)
       const now = document.activeElement
-      const focusInPane = now instanceof HTMLElement && pane !== null && pane.contains(now)
       const nothingFocused = !now || now === document.body
-      if (focusInPane || nothingFocused) returnFocusTarget(claimId, opener)?.focus()
+      if (inPane || nothingFocused) returnFocusTarget(claimId, opener)?.focus()
     }
   }, [open, asideRef, popupRef, claimId])
 }
@@ -254,12 +260,14 @@ const PANE_TIMER_MS = 320
 
 // The row has three children in this order, inline: the source track (0), the claim workspace (1) and the pane slot (2).
 // The slot is always present inline, so the claim workspace keeps its slot and the claim tree is never remounted. The
-// slot's width animates between 0 and 476 px, and the track between 684 and 446 px, so at every instant the claims are the
-// row's width less the track and the slot: they move continuously. The panel inside the slot slides with a transform.
-// On phone (dialog) the pane is portalled full screen, the slot is not rendered, and the source column stacks above the
-// claims. On a narrow desktop the row scrolls rather than clips, so every control stays reachable.
-// Widths are literal here (684, 476 and 446 as the pen gives them; 446 also from layoutClasses("sourceVisibleTrack")).
-const TRACK_TRANSITION = "transition-[width] duration-300 motion-reduce:transition-none"
+// slot's width animates between 0 and the pane width, and the track between the source column width and the visible
+// track width, so the claims (flex-1) take the remaining width and move continuously. The panel inside the slot slides
+// with a transform. The track is clipped while it is open and while the pane is exiting, so the source card does not
+// paint over the claims during the slide-out; the clip is dropped when the exit ends. On phone (dialog) the pane is
+// portalled full screen, the slot is not rendered, and the source column stacks above the claims. On a narrow desktop
+// the row scrolls rather than clips, so every control stays reachable.
+// The widths come from pageLayouts through layoutClasses; the transition and the clip classes are literal here.
+const WIDTH_TRANSITION = "transition-[width] duration-300 motion-reduce:transition-none"
 export function ReadingWorkspace({ source, tree, pane, paneOpen, presentation = "inline" }: ReadingWorkspaceProps) {
   const inline = presentation === "inline"
   const open = paneOpen && inline
@@ -295,8 +303,8 @@ export function ReadingWorkspace({ source, tree, pane, paneOpen, presentation = 
       <div
         data-slot="source-track"
         className={open
-          ? `${layoutClasses("sourceVisibleTrack")} md:shrink-0 md:overflow-hidden ${TRACK_TRANSITION}`
-          : `md:w-[684px] md:shrink-0 ${TRACK_TRANSITION}`}
+          ? `${layoutClasses("sourceVisibleTrack")} md:shrink-0 md:overflow-hidden ${WIDTH_TRANSITION}`
+          : `${layoutClasses("sourceColumn", { part: "track" })} ${exiting && inline ? "md:overflow-hidden " : ""}${WIDTH_TRANSITION}`}
       >
         <div data-slot="source-column" className={layoutClasses("sourceColumn")}>{source}</div>
       </div>
@@ -304,7 +312,7 @@ export function ReadingWorkspace({ source, tree, pane, paneOpen, presentation = 
       {slotVisible ? (
         <div
           data-slot="pane-slot"
-          className={`${open ? "md:w-[476px]" : "md:w-0"} md:shrink-0 md:overflow-hidden ${TRACK_TRANSITION}`}
+          className={`${layoutClasses("splitWorkspace", { part: "slot", open })} ${WIDTH_TRANSITION}`}
           onTransitionEnd={(event) => {
             if (event.target === event.currentTarget) setExiting(false)
           }}
