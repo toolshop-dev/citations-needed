@@ -181,8 +181,8 @@ const spacing = (prefix: string, px: number) =>
 // name appears as literal text in a source file, and the helper below builds its strings at runtime. A layout added to
 // pageLayouts must add its tokens here too: page-layouts.test.tsx fails when a token is missing or unused.
 export const EMITTED_LAYOUT_CLASSES = [
-  // shell
-  "mx-auto", "flex", "box-content", "flex-col", "gap-6", "max-md:px-5", "md:px-0", "pb-9",
+  // shell; md:pb-0 is the argument route's flush shell (the workspace's own bottom spacing reaches the desktop edge)
+  "mx-auto", "flex", "box-content", "flex-col", "gap-6", "max-md:px-5", "md:px-0", "pb-9", "md:pb-0",
   // listColumn, formColumn, bookmarksColumn, settingsColumn, textPage
   "gap-4", "gap-3", "gap-5", "pt-6", "max-md:pt-[28px]", "max-md:pt-5", "max-md:gap-[22px]", "max-md:gap-5",
   // md:w-full is written as a literal because columnClasses() emits it from a string built at runtime. It keeps a
@@ -190,19 +190,22 @@ export const EMITTED_LAYOUT_CLASSES = [
   "md:mx-auto", "md:w-full", "md:max-w-[calc(100%-80px)]",
   // sourceColumn (half the row, with the pen's padding), sourceVisibleTrack (a third of the row)
   "gap-[18px]", "pt-[22px]", "max-md:pt-5", "md:w-[50cqw]", "md:w-[33cqw]", "md:px-8", "pb-8", "gap-0",
-  // splitWorkspace: the inline claim workspace (paper, rule, shadow while open), the dialog, and the reading pane
+  // splitWorkspace: the inline claim workspace (paper, rule), the dialog
   "gap-[15px]", "px-[28px]", "pt-[28px]", "min-w-0", "md:min-w-[360px]", "flex-1", "gap-4", "bg-parchment-paper", "border-l",
-  // the viewport minimum height of the split and of the source column (desktop), so the columns fill the page
+  // the claims' shadow, shown while the reading pane is open
   "md:shadow-[-6px_0_16px_#33251720]",
-  // the reading row's pane, and its slot (open and closed): the pane's share of the row, its cap, and the closed slot
-  "md:w-[35cqw]", "md:max-w-[476px]", "shrink-0", "md:w-0", "md:shrink-0", "md:overflow-hidden",
-  "border-parchment-rule", "md:min-h-dvh",
+  // the split and the source column fill the viewport below the header on desktop (a minimum height)
+  "md:min-h-dvh",
+  // the reading row's pane and its slot (open and closed): the pane's share of the row, its cap, the closed slot, and the
+  // slot and panel stretching to the row's height
+  "md:w-[35cqw]", "md:max-w-[476px]", "shrink-0", "md:w-0", "md:shrink-0", "md:overflow-hidden", "md:self-stretch", "md:h-full",
+  "border-parchment-rule",
 ] as const
 
 export type LayoutOptions = {
   // shell only: drop the 1240 px max width (the argument route, whose content is 1368 px at 1440 px).
   wide?: boolean
-  // shell only: no bottom padding. The argument route uses it: its workspace sets its own bottom spacing.
+  // shell only: no bottom padding at md and up (md:pb-0). The argument route uses it: its workspace sets its own bottom spacing.
   flush?: boolean
   // split only: inline beside the source column on desktop, or the full-screen dialog on phone.
   presentation?: "inline" | "dialog"
@@ -220,7 +223,9 @@ function shellClasses(l: PageLayout, options: LayoutOptions): string {
     spacing("gap", l.gap.desktop),
     `max-md:${spacing("px", l.side!.phone)}`,
     `md:${spacing("px", l.side!.desktop)}`,
-    options.flush ? null : spacing("pb", l.bottom!),
+    spacing("pb", l.bottom!),
+    // flush (the argument route): the padding stays on phone and goes at md and up, where the columns reach the edge.
+    options.flush ? "md:pb-0" : null,
   ]
     .filter(Boolean)
     .join(" ")
@@ -252,10 +257,12 @@ const CLAIMS_SHADOW_OPEN = "md:shadow-[-6px_0_16px_#33251720]"
 function splitClasses(l: PageLayout, options: LayoutOptions): string {
   // The pane and its slot take the same share of the row, so the slot's width animation and the pane's width agree.
   const paneShare = `md:w-[${l.paneShare}cqw]`
-  if (options.part === "pane") return `${paneShare} md:max-w-[${l.paneMax}px] shrink-0 border-l border-parchment-rule`
+  // The panel fills the slot's height on desktop, so its left rule runs the full row.
+  if (options.part === "pane") return `${paneShare} md:max-w-[${l.paneMax}px] md:h-full shrink-0 border-l border-parchment-rule`
   // The slot reserves the pane's width when open and 0 when closed, so the claims move with it.
   // The cap stays on the closed slot too, so the slot's width never exceeds the pane's cap while it animates.
-  if (options.part === "slot") return `${options.open ? paneShare : "md:w-0"} md:max-w-[${l.paneMax}px] md:shrink-0 md:overflow-hidden`
+  // The slot stretches to the row's height, so the pane has a full-height column to fill.
+  if (options.part === "slot") return `${options.open ? paneShare : "md:w-0"} md:max-w-[${l.paneMax}px] md:shrink-0 md:self-stretch md:overflow-hidden`
   if (options.presentation === "dialog") return `flex min-w-0 flex-1 flex-col ${spacing("gap", l.gap.phone)}`
   // The claims sit on the paper with a rule on their left; the shadow appears only while the pane is open.
   return [

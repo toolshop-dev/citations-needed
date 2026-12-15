@@ -382,10 +382,29 @@ describe("issue 126: the source column has no reveal control", () => {
 })
 
 describe("issue 126: the argument workspace fills the viewport and has no shell gutter", () => {
-  it("the argument route's shell has no pb-9, so the columns reach the bottom edge", async () => {
+  it("the argument route's shell keeps pb-9 on phone and drops it at md and up (md:pb-0), so the columns reach the desktop bottom edge", async () => {
     renderArgument(1440)
     await screen.findByRole("region", { name: "Claims" })
-    expect(classTokens(document.querySelector("main"))).not.toContain("pb-9")
+    const main = classTokens(document.querySelector("main"))
+    expect(main).toEqual(expect.arrayContaining(["pb-9", "md:pb-0"]))
+  })
+
+  it("other routes keep pb-9 on every width, with no md:pb-0", async () => {
+    renderArgument(1440, "#/arguments")
+    await screen.findByRole("heading", { name: "Arguments" })
+    const main = classTokens(document.querySelector("main"))
+    expect(main).toContain("pb-9")
+    expect(main).not.toContain("md:pb-0")
+  })
+
+  it("the open reading pane's slot stretches in the row and its panel fills the slot on desktop", async () => {
+    renderArgument(1440)
+    await screen.findByRole("region", { name: "Claims" })
+    await openFirstReading()
+    const slot = document.querySelector<HTMLElement>('[data-slot="pane-slot"]')!
+    const panel = document.querySelector<HTMLElement>('[data-slot="pane-panel"]')!
+    expect(classTokens(slot)).toContain("md:self-stretch")
+    expect(classTokens(panel)).toContain("md:h-full")
   })
 
   it("the source column and the claim workspace take the workspace's bottom padding and the viewport minimum height", async () => {

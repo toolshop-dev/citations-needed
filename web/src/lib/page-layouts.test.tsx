@@ -26,8 +26,8 @@ const SNAPSHOT = {
   claimsInline: "flex min-w-0 md:min-w-[360px] flex-1 flex-col gap-[15px] px-[28px] pt-[28px] pb-8 md:min-h-dvh bg-parchment-paper border-l border-parchment-rule",
   claimsInlineOpen: "flex min-w-0 md:min-w-[360px] flex-1 flex-col gap-[15px] px-[28px] pt-[28px] pb-8 md:min-h-dvh bg-parchment-paper border-l border-parchment-rule md:shadow-[-6px_0_16px_#33251720]",
   claimsDialog: "flex min-w-0 flex-1 flex-col gap-4",
-  readingPane: "md:w-[35cqw] md:max-w-[476px] shrink-0 border-l border-parchment-rule",
-  readingPanePanelOpen: "md:w-[35cqw] md:max-w-[476px] shrink-0 border-l border-parchment-rule transition-transform duration-300 motion-reduce:transition-none translate-x-0",
+  readingPane: "md:w-[35cqw] md:max-w-[476px] md:h-full shrink-0 border-l border-parchment-rule",
+  readingPanePanelOpen: "md:w-[35cqw] md:max-w-[476px] md:h-full shrink-0 border-l border-parchment-rule transition-transform duration-300 motion-reduce:transition-none translate-x-0",
 } as const
 
 const SETTINGS = {
@@ -269,6 +269,7 @@ function emittedTokens(): Set<string> {
     }
   }
   add(layoutClasses("pageShell", { wide: true }))
+  add(layoutClasses("pageShell", { wide: true, flush: true }))
   return out
 }
 
@@ -345,10 +346,12 @@ describe("issue 126: the argument workspace fills the viewport and takes its bot
     expect(pageLayouts.sourceColumn.bottom).toBe(WORKSPACE_BOTTOM)
   })
 
-  it("the argument route's shell has no bottom padding; other shells keep pb-9", () => {
+  it("the argument route's shell keeps pb-9 on phone and clears it at md and up; other shells keep pb-9 with no override", () => {
     const flush = layoutClasses("pageShell", { wide: true, flush: true }).split(" ")
-    expect(flush.some((token) => token.startsWith("pb-"))).toBe(false)
-    expect(layoutClasses("pageShell").split(" ")).toContain("pb-9")
+    expect(flush).toEqual(expect.arrayContaining(["pb-9", "md:pb-0"]))
+    const plain = layoutClasses("pageShell").split(" ")
+    expect(plain).toContain("pb-9")
+    expect(plain).not.toContain("md:pb-0")
   })
 })
 
