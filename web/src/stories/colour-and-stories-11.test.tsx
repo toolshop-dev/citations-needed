@@ -10,7 +10,7 @@ setProjectAnnotations([previewModule.default])
 // Stories for issue #11 (criteria 15 and 16), same shape as stories.test.tsx.
 const EXPECTED: Record<string, string[]> = {
   'components/ui/dropdown-menu.stories.tsx': ['Default', 'Phone'],
-  'components/design/app-header.stories.tsx': ['Desktop', 'Phone', 'PhoneMenuOpen'],
+  'components/design/app-header.stories.tsx': ['Phone', 'PhoneMenuOpen'],
   'components/design/collapsible-section.stories.tsx': ['Closed', 'Open', 'Phone'],
   'components/design/abstract-disclosure.stories.tsx': ['Collapsed', 'Expanded', 'NoAbstract', 'Phone'],
   'components/design/bookmark-notes.stories.tsx': ['WithNotes', 'Empty', 'Phone', 'Hover', 'FocusVisible', 'Pressed'],

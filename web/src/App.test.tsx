@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { App } from "@/App"
 import { listArguments } from "@/lib/api"
@@ -110,25 +110,123 @@ describe("AC16: header at desktop and phone widths", () => {
     delete (window as { matchMedia?: unknown }).matchMedia
   })
 
-  it("shows the three destinations in the header at desktop width, with the current one marked", async () => {
-    setViewport(1024)
+  it("at desktop width (768px) renders the sidebar with its two destinations, the current one marked, and no header", async () => {
+    setViewport(768)
     renderAt("#/bookmarks")
-    const nav = await screen.findByRole("navigation", { name: "Main" })
-    expect(within(nav).getAllByRole("link").map((l) => l.textContent?.replace(/\d+$/, "").trim())).toEqual(["Arguments", "Bookmarks", "Settings"])
+    const sidebar = await screen.findByRole("complementary")
+    const nav = within(sidebar).getByRole("navigation", { name: "Main" })
+    expect(within(nav).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["#/arguments", "#/bookmarks"])
     expect(within(nav).getByRole("link", { name: /Bookmarks/ }).getAttribute("aria-current")).toBe("page")
+    expect(screen.queryByRole("banner")).toBeNull()
     expect(screen.queryByRole("button", { name: "Menu" })).toBeNull()
   })
 
-  it("shows a Menu with the three items at phone width, with Settings marked on #/settings", async () => {
+  it("at phone width (767px) renders the header and no sidebar", async () => {
+    setViewport(767)
+    renderAt("#/arguments")
+    expect(await screen.findByRole("banner")).toBeTruthy()
+    expect(screen.queryByRole("complementary")).toBeNull()
+    expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull()
+  })
+
+  it("at phone width shows a Menu with the two destinations, and no Settings on #/settings", async () => {
     setViewport(390)
     const stage = { model: "anthropic:claude-haiku-5-5", effort: "low" }
     renderAt("#/settings", { ...baseRoutes, "GET /api/settings": () => json({ stages: { structure: stage, plan: stage, select: stage }, models: ["anthropic:claude-haiku-5-5"] }) })
     expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull()
     fireEvent.click(await screen.findByRole("button", { name: "Menu" }))
     const items = await screen.findAllByRole("menuitem")
-    // Issue 95: the current item carries a check mark and Bookmarks carries its count in the text.
-    expect(items.map((i) => i.textContent)).toEqual(["Arguments", expect.stringMatching(/^Bookmarks  ·  \d+$/), "Settings  ✓"])
-    expect(items.map((i) => i.getAttribute("aria-current"))).toEqual([null, null, "page"])
+    // Issue 95: Bookmarks carries its count in the text. Settings is not a destination (issue 116).
+    expect(items.map((i) => i.textContent)).toEqual(["Arguments", expect.stringMatching(/^Bookmarks  ·  \d+$/)])
+    expect(items.map((i) => i.getAttribute("aria-current"))).toEqual([null, null])
+    expect(screen.queryByRole("link", { name: "Settings" })).toBeNull()
+  })
+})
+
+describe("issue 116: the sidebar's current destination follows the route", () => {
+  afterEach(() => {
+    delete (window as { matchMedia?: unknown }).matchMedia
+  })
+
+  it("marks Arguments on #/arguments and Bookmarks on #/bookmarks with the selected wash", async () => {
+    setViewport(1024)
+    renderAt("#/arguments")
+    const sidebar = await screen.findByRole("complementary")
+    const arguments_ = within(sidebar).getByRole("link", { name: "Arguments" })
+    expect(arguments_.getAttribute("aria-current")).toBe("page")
+    expect(arguments_.className).toContain("bg-parchment-selected-wash")
+    cleanup()
+    renderAt("#/bookmarks")
+    const bookmarks = within(await screen.findByRole("complementary")).getByRole("link", { name: /Bookmarks/ })
+    expect(bookmarks.getAttribute("aria-current")).toBe("page")
+    expect(bookmarks.className).toContain("bg-parchment-selected-wash")
+  })
+
+  it("marks no destination on #/settings, and Settings is not in the sidebar", async () => {
+    setViewport(1024)
+    const stage = { model: "anthropic:claude-haiku-5-5", effort: "low" }
+    renderAt("#/settings", { ...baseRoutes, "GET /api/settings": () => json({ stages: { structure: stage, plan: stage, select: stage }, models: ["anthropic:claude-haiku-5-5"] }) })
+    expect(await screen.findByRole("heading", { name: "Model settings" })).toBeTruthy()
+    const sidebar = screen.getByRole("complementary")
+    for (const link of within(sidebar).getAllByRole("link")) expect(link.getAttribute("aria-current")).toBeNull()
+    expect(within(sidebar).queryByRole("link", { name: "Settings" })).toBeNull()
+  })
+})
+
+describe("issue 116: focus across a layout switch", () => {
+  // A viewport that can change while mounted: the app's media query listeners are called on each resize.
+  let width = 1024
+  const listeners = new Set<() => void>()
+
+  beforeEach(() => {
+    width = 1024
+    window.matchMedia = ((query: string) => {
+      const max = /max-width:\s*(\d+)px/.exec(query)
+      const min = /min-width:\s*(\d+)px/.exec(query)
+      return {
+        get matches() {
+          return max ? width <= Number(max[1]) : min ? width >= Number(min[1]) : false
+        },
+        media: query,
+        onchange: null,
+        addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+        removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+      }
+    }) as unknown as typeof window.matchMedia
+  })
+
+  afterEach(() => {
+    listeners.clear()
+    delete (window as { matchMedia?: unknown }).matchMedia
+  })
+
+  function resizeTo(next: number) {
+    width = next
+    act(() => listeners.forEach((listener) => listener()))
+  }
+
+  it("moves focus from the sidebar toggle to the phone Menu when the layout switches to phone", async () => {
+    renderAt("#/arguments")
+    const toggle = await screen.findByRole("button", { name: "Collapse sidebar" })
+    act(() => toggle.focus())
+    resizeTo(390)
+    expect(await screen.findByRole("button", { name: "Menu" })).toBeTruthy()
+    expect(document.activeElement).not.toBe(document.body)
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Menu")
+  })
+
+  it("moves focus from the phone Menu to the sidebar toggle when the layout switches to desktop", async () => {
+    renderAt("#/arguments")
+    resizeTo(390)
+    const menu = await screen.findByRole("button", { name: "Menu" })
+    act(() => menu.focus())
+    resizeTo(1024)
+    expect(await screen.findByRole("button", { name: "Collapse sidebar" })).toBeTruthy()
+    expect(document.activeElement).not.toBe(document.body)
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Collapse sidebar")
   })
 })
 

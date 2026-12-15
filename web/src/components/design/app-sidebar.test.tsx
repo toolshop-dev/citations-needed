@@ -1,0 +1,182 @@
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { AppSidebar } from "@/components/design/app-sidebar"
+
+afterEach(() => cleanup())
+
+const classTokens = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean)
+const expectTokens = (el: Element, tokens: string[]) => {
+  for (const t of tokens) expect(classTokens(el), `missing ${t}`).toContain(t)
+}
+
+const sidebar = () => screen.getByRole("complementary")
+const toggle = () => screen.getByRole("button", { name: /^(Collapse|Expand) sidebar$/ })
+
+describe("issue 116: sidebar width and toggle", () => {
+  it("is 248px wide when expanded", () => {
+    render(<AppSidebar bookmarkCount={2} />)
+    expectTokens(sidebar(), ["w-[248px]"])
+  })
+
+  it("the toggle is aria-expanded true and labelled Collapse sidebar when expanded", () => {
+    render(<AppSidebar bookmarkCount={2} />)
+    const button = screen.getByRole("button", { name: "Collapse sidebar" })
+    expect(button.getAttribute("aria-expanded")).toBe("true")
+  })
+
+  it("clicking the toggle collapses to 72px with label Expand sidebar and aria-expanded false, and clicking again expands", () => {
+    render(<AppSidebar bookmarkCount={2} />)
+    fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }))
+    expectTokens(sidebar(), ["w-[72px]"])
+    const collapsed = screen.getByRole("button", { name: "Expand sidebar" })
+    expect(collapsed.getAttribute("aria-expanded")).toBe("false")
+    fireEvent.click(collapsed)
+    expectTokens(sidebar(), ["w-[248px]"])
+    expect(screen.getByRole("button", { name: "Collapse sidebar" }).getAttribute("aria-expanded")).toBe("true")
+  })
+
+  it("is a full-height sticky column that does not shrink, with the parchment panel and right rule", () => {
+    render(<AppSidebar bookmarkCount={0} />)
+    expectTokens(sidebar(), [
+      "sticky",
+      "h-dvh",
+      "shrink-0",
+      "bg-parchment-secondary-paper",
+      "border-r",
+      "border-parchment-rule",
+      "pt-5",
+      "px-4",
+      "pb-4",
+      "gap-[18px]",
+    ])
+  })
+})
+
+describe("issue 116: expanded contents", () => {
+  it("shows the compact wordmark as a link to Arguments", () => {
+    render(<AppSidebar bookmarkCount={0} />)
+    const brand = screen.getByRole("link", { name: "Citations Needed" })
+    expect(brand.getAttribute("href")).toBe("/arguments")
+    expect(brand.querySelector("img")?.getAttribute("src")).toContain("OlrYT.svg")
+  })
+
+  it("shows the WORKSPACE section label in 10px bold muted tracked type", () => {
+    render(<AppSidebar bookmarkCount={0} />)
+    const label = screen.getByText("WORKSPACE")
+    expectTokens(label, ["text-[10px]", "font-bold", "text-parchment-muted-ink", "tracking-[1.2px]"])
+  })
+
+  it("lists Arguments and Bookmarks as 40px links with the bookmark count on the right", () => {
+    render(<AppSidebar bookmarkCount={7} />)
+    const nav = screen.getByRole("navigation", { name: "Main" })
+    const links = within(nav).getAllByRole("link")
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/arguments", "/bookmarks"])
+    expect(links[1].textContent).toContain("7")
+    for (const link of links) expectTokens(link, ["h-10", "rounded-[6px]", "px-2.5", "gap-2.5"])
+    expectTokens(links[1].querySelector("span") as HTMLElement, ["text-[11px]", "font-semibold"])
+  })
+
+  it("has the Collapse sidebar toggle, a divider, then the Account control labelled Account", () => {
+    render(<AppSidebar bookmarkCount={0} />)
+    expect(screen.getByRole("button", { name: "Collapse sidebar" }).textContent).toContain("Collapse sidebar")
+    expect(screen.getByRole("separator")).toBeTruthy()
+    const account = screen.getByRole("button", { name: "Account menu" })
+    expect(account.textContent).toContain("Account")
+    expectTokens(account, ["w-full"])
+  })
+
+  it("does not list Settings", () => {
+    render(<AppSidebar bookmarkCount={0} />)
+    expect(screen.queryByRole("link", { name: "Settings" })).toBeNull()
+  })
+})
+
+describe("issue 116: collapsed contents", () => {
+  it("keeps Arguments and Bookmarks named by aria-label, with a title tooltip and no visible text", () => {
+    render(<AppSidebar bookmarkCount={7} />)
+    fireEvent.click(toggle())
+    for (const name of ["Arguments", "Bookmarks"]) {
+      const link = screen.getByRole("link", { name })
+      expect(link.getAttribute("aria-label")).toBe(name)
+      expect(link.getAttribute("title")).toBe(name)
+      expect(link.textContent).toBe("")
+    }
+    expect(screen.queryByText("WORKSPACE")).toBeNull()
+    expect(screen.queryByText("Account")).toBeNull()
+  })
+
+  it("shows the product mark, not the wordmark", () => {
+    render(<AppSidebar bookmarkCount={0} />)
+    fireEvent.click(toggle())
+    expect(screen.queryByAltText("Citations Needed")).toBeNull()
+    expect(screen.getByAltText("Citations Needed mark")).toBeTruthy()
+    expect(screen.getByRole("link", { name: "Citations Needed" }).getAttribute("href")).toBe("/arguments")
+  })
+
+  it("has the Expand sidebar toggle and the avatar-only account control", () => {
+    render(<AppSidebar bookmarkCount={0} />)
+    fireEvent.click(toggle())
+    expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Account menu" }).textContent).toBe("")
+  })
+
+  it("keeps the selected wash on the current destination", () => {
+    render(<AppSidebar bookmarkCount={0} current="arguments" />)
+    fireEvent.click(toggle())
+    expectTokens(screen.getByRole("link", { name: "Arguments" }), ["bg-parchment-selected-wash"])
+  })
+})
+
+describe("issue 116: current destination", () => {
+  it("Arguments carries the selected wash, bold accent ink and aria-current on the Arguments route", () => {
+    render(<AppSidebar bookmarkCount={2} current="arguments" />)
+    const arguments_ = screen.getByRole("link", { name: "Arguments" })
+    expectTokens(arguments_, ["bg-parchment-selected-wash", "font-bold", "text-parchment-accent"])
+    expect(arguments_.getAttribute("aria-current")).toBe("page")
+    const bookmarks = screen.getByRole("link", { name: /Bookmarks/ })
+    expect(bookmarks.getAttribute("aria-current")).toBeNull()
+    expectTokens(bookmarks, ["font-medium", "text-parchment-muted-ink"])
+    expect(classTokens(bookmarks)).not.toContain("bg-parchment-selected-wash")
+  })
+
+  it("Bookmarks carries the selected wash and aria-current on the Bookmarks route", () => {
+    render(<AppSidebar bookmarkCount={2} current="bookmarks" />)
+    const bookmarks = screen.getByRole("link", { name: /Bookmarks/ })
+    expectTokens(bookmarks, ["bg-parchment-selected-wash"])
+    expect(bookmarks.getAttribute("aria-current")).toBe("page")
+    expect(screen.getByRole("link", { name: "Arguments" }).getAttribute("aria-current")).toBeNull()
+  })
+
+  it("marks no destination current when the route has none", () => {
+    render(<AppSidebar bookmarkCount={2} />)
+    for (const link of screen.getAllByRole("link")) expect(link.getAttribute("aria-current")).toBeNull()
+  })
+
+  it("calls onNavigate with the href when a destination is chosen", () => {
+    const onNavigate = vi.fn()
+    render(<AppSidebar bookmarkCount={2} onNavigate={onNavigate} />)
+    fireEvent.click(screen.getByRole("link", { name: /Bookmarks/ }))
+    expect(onNavigate).toHaveBeenCalledWith("/bookmarks")
+  })
+})
+
+describe("issue 116: account control", () => {
+  it("opens the account menu with Model settings to /settings, User preferences disabled and Coming later", () => {
+    render(<AppSidebar bookmarkCount={0} />)
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
+    const modelSettings = screen.getByRole("menuitem", { name: /Model settings/ })
+    expect(modelSettings.getAttribute("href")).toBe("/settings")
+    const preferences = screen.getByRole("menuitem", { name: /User preferences/ })
+    expect(preferences.getAttribute("aria-disabled")).toBe("true")
+    expect(preferences.textContent).toContain("Coming later")
+    expect(screen.getByRole("menuitem", { name: "Sign out" })).toBeTruthy()
+  })
+
+  it("calls onSignOut when Sign out is chosen", () => {
+    const onSignOut = vi.fn()
+    render(<AppSidebar bookmarkCount={0} onSignOut={onSignOut} />)
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
+    fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }))
+    expect(onSignOut).toHaveBeenCalled()
+  })
+})

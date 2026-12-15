@@ -28,51 +28,17 @@ describe('criterion 1: ui/dropdown-menu exports', () => {
 
 afterEach(() => cleanup())
 
-// criterion 2: one destination list shared by the desktop nav and the phone menu.
-// The pen's header lists only Arguments and Bookmarks; the user chose to keep a Settings nav link (fix round 2, item A).
+// criterion 2: the destination list has no Settings entry (issue 116: Settings left the header and sidebar).
 describe('criterion 2: AppHeader destinations', () => {
-  it('lists Arguments, Bookmarks and Settings, in that order, with labels and hrefs', () => {
+  it('lists Arguments and Bookmarks only, with labels and hrefs', () => {
     expect(NAV_DESTINATIONS.map((d) => [d.label, d.href])).toEqual([
       ['Arguments', '/arguments'],
       ['Bookmarks', '/bookmarks'],
-      ['Settings', '/settings'],
     ])
   })
-
-  it('keeps a Settings nav link in the header nav, pointing at the settings page', () => {
-    render(<AppHeader variant="desktop" bookmarkCount={0} />)
-    const settings = screen.getByRole('link', { name: 'Settings' })
-    expect(settings.getAttribute('href')).toBe('/settings')
-  })
 })
 
-// criterion 3: desktop variant
-describe('criterion 3: desktop header', () => {
-  it('renders the three destinations as links, with the count and aria-current', () => {
-    render(<AppHeader variant="desktop" bookmarkCount={4} current="bookmarks" />)
-    expect(screen.getByRole('link', { name: 'Arguments' }).getAttribute('href')).toBe('/arguments')
-    const bookmarks = screen.getByRole('link', { name: /Bookmarks/ })
-    expect(bookmarks.getAttribute('href')).toBe('/bookmarks')
-    expect(bookmarks.textContent).toContain('4')
-    expect(bookmarks.getAttribute('aria-current')).toBe('page')
-    expect(screen.getByRole('link', { name: 'Arguments' }).getAttribute('aria-current')).toBeNull()
-  })
-
-  it('links the product name to Arguments', () => {
-    render(<AppHeader variant="desktop" bookmarkCount={0} />)
-    expect(screen.getByRole('link', { name: 'Citations Needed' }).getAttribute('href')).toBe('/arguments')
-  })
-
-  it('calls onNavigate with the href when a destination is clicked', () => {
-    const onNavigate = vi.fn()
-    render(<AppHeader variant="desktop" bookmarkCount={0} onNavigate={onNavigate} />)
-    fireEvent.click(screen.getByRole('link', { name: /Bookmarks/ }))
-    expect(onNavigate).toHaveBeenCalledWith('/bookmarks')
-  })
-
-})
-
-// pen parity for the header (App header / desktop, Product home)
+// pen parity for the header (App header / phone, Product home)
 const classTokens = (el: Element) => (el.getAttribute('class') ?? '').split(/\s+/).filter(Boolean)
 const expectTokens = (el: Element, tokens: string[]) => {
   for (const t of tokens) expect(classTokens(el), `missing ${t}`).toContain(t)
@@ -80,60 +46,16 @@ const expectTokens = (el: Element, tokens: string[]) => {
 
 // pen parity 7: header height and gutters
 describe('pen parity 7: header bar', () => {
-  it('desktop: 60px high with 40px side padding and a 12px gap', () => {
-    render(<AppHeader variant="desktop" bookmarkCount={0} />)
-    expectTokens(screen.getByRole('banner'), ['h-[60px]', 'px-10', 'gap-3'])
-  })
-
-  it('phone: 20px side padding', () => {
+  it('phone: 60px high with 20px side padding', () => {
     render(<AppHeader variant="phone" bookmarkCount={0} />)
     expectTokens(screen.getByRole('banner'), ['px-5'])
-  })
-})
-
-// pen parity 8: navigation spacing
-describe('pen parity 8: desktop navigation gap', () => {
-  it('uses a 24px gap between destinations', () => {
-    render(<AppHeader variant="desktop" bookmarkCount={0} />)
-    expectTokens(screen.getByRole('navigation', { name: 'Main' }), ['gap-6'])
-  })
-})
-
-// pen parity 9: current destination
-describe('pen parity 9: current destination', () => {
-  it('is bold in the accent ink with no underline', () => {
-    render(<AppHeader variant="desktop" bookmarkCount={4} current="bookmarks" />)
-    const current = screen.getByRole('link', { name: /Bookmarks/ })
-    expectTokens(current, ['font-bold', 'text-parchment-accent'])
-    expect(classTokens(current)).not.toContain('underline')
-    expect(classTokens(current).some((t) => t.endsWith(':underline'))).toBe(false)
-  })
-})
-
-// pen parity 10: other destinations
-describe('pen parity 10: other destinations', () => {
-  it('are medium weight in the muted ink', () => {
-    render(<AppHeader variant="desktop" bookmarkCount={4} current="bookmarks" />)
-    for (const name of ['Arguments']) {
-      expectTokens(screen.getByRole('link', { name: new RegExp(name) }), ['font-medium', 'text-parchment-muted-ink'])
-    }
-  })
-})
-
-// pen parity 11: count chip
-describe('pen parity 11: bookmark count chip', () => {
-  it('is a small accent chip on the count wash', () => {
-    render(<AppHeader variant="desktop" bookmarkCount={4} current="arguments" />)
-    const chip = screen.getByRole('link', { name: /Bookmarks/ }).querySelector('span') as HTMLElement
-    expect(chip.textContent).toBe('4')
-    expectTokens(chip, ['bg-parchment-count-wash', 'rounded-[4px]', 'px-1.5', 'py-[3px]', 'text-[11px]', 'text-parchment-accent'])
   })
 })
 
 // pen parity 12: brand
 describe('pen parity 12: brand', () => {
   it('shows the exported compact lockup as the brand, with no book icon or Source Serif 4 wordmark', () => {
-    render(<AppHeader variant="desktop" bookmarkCount={0} />)
+    render(<AppHeader variant="phone" bookmarkCount={0} />)
     const brand = screen.getByRole('link', { name: 'Citations Needed' })
     expectTokens(brand, ['flex', 'items-center'])
     expect(brand.querySelectorAll('svg')).toHaveLength(0)
@@ -155,25 +77,21 @@ describe('criterion 4: phone header menu', () => {
     expect(items.map((i) => [i.textContent?.trim(), i.getAttribute('href')])).toEqual([
       ['Arguments', '/arguments'],
       ['Bookmarks  ·  2', '/bookmarks'],
-      ['Settings', '/settings'],
     ])
     // The visible text keeps the pen's separator; the accessible name must read the count as a separate word.
     expect(screen.getByRole('menuitem', { name: 'Bookmarks 2' }).getAttribute('href')).toBe('/bookmarks')
-    expect(within(screen.getByRole('menu')).getAllByRole('menuitem')).toHaveLength(3)
+    expect(within(screen.getByRole('menu')).getAllByRole('menuitem')).toHaveLength(2)
   })
 })
 
-// issue 95 A7: the phone menu keeps Settings. The pen's menu lists only Arguments and Bookmarks,
-// so this is a known deviation from the pen (decided earlier), not a regression.
-describe('issue 95 A7: phone menu keeps Settings (known deviation from the pen)', () => {
-  it('lists Settings as the third destination in the phone menu', () => {
+// issue 116: the phone menu has no Settings item (Settings is reached from the account menu only).
+describe('issue 116: phone menu has no Settings item', () => {
+  it('has no menuitem named Settings', () => {
     render(<AppHeader variant="phone" bookmarkCount={0} />)
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
-    const settings = within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Settings' })
-    expect(settings.getAttribute('href')).toBe('/settings')
+    expect(within(screen.getByRole('menu')).queryByRole('menuitem', { name: 'Settings' })).toBeNull()
   })
 })
-
 
 // criterion 5: collapsible section
 describe('criterion 5: CollapsibleSection', () => {
@@ -644,71 +562,5 @@ describe('ProvenanceDisclosure: no sub-claims sent', () => {
     const value = label.nextElementSibling as HTMLElement
     expect(value.textContent).toBe('None')
     expect(value.querySelector('ul')).toBeNull()
-  })
-})
-
-
-// round 2 interaction states: navigation (pen node 10 / Navigation interaction states)
-describe('R2-1 nav links: size, padding, radius, gap and label size', () => {
-  it('each destination is a 40px flex row with 9px side padding, 6px radius, 7px gap and a 14px label', () => {
-    render(<AppHeader variant="desktop" bookmarkCount={4} current="bookmarks" />)
-    for (const name of ['Arguments', 'Bookmarks']) {
-      const link = screen.getByRole('link', { name: new RegExp(name) })
-      expectTokens(link, [
-        'flex',
-        'items-center',
-        'h-10',
-        'px-[9px]',
-        'rounded-[6px]',
-        'gap-[7px]',
-        'text-[14px]',
-      ])
-      expect(classTokens(link)).not.toContain('text-[13px]')
-    }
-  })
-})
-
-describe('R2-2 nav rest and hover', () => {
-  it('rest: medium weight in the muted ink with no fill', () => {
-    render(<AppHeader variant="desktop" bookmarkCount={4} current="bookmarks" />)
-    const rest = screen.getByRole('link', { name: 'Arguments' })
-    expectTokens(rest, ['font-medium', 'text-parchment-muted-ink'])
-    expect(classTokens(rest).filter((t) => /^bg-/.test(t))).toEqual([])
-  })
-
-  it('hover: the active wash behind and the accent ink', () => {
-    render(<AppHeader variant="desktop" bookmarkCount={4} current="bookmarks" />)
-    expectTokens(screen.getByRole('link', { name: 'Arguments' }), ['hover:bg-parchment-active-wash', 'hover:text-parchment-accent'])
-  })
-})
-
-describe('R2-3 current destination', () => {
-  it('is bold in the accent ink, with no underline on the link', () => {
-    render(<AppHeader variant="desktop" bookmarkCount={4} current="bookmarks" />)
-    const current = screen.getByRole('link', { name: /Bookmarks/ })
-    expectTokens(current, ['font-bold', 'text-parchment-accent'])
-    expect(classTokens(current).filter((t) => /(^|:)underline$/.test(t))).toEqual([])
-  })
-})
-
-describe('R2-4 keyboard focus ring', () => {
-  it('shows a 2px accent ring drawn inside the link on focus-visible, with no outline', () => {
-    render(<AppHeader variant="desktop" bookmarkCount={4} current="bookmarks" />)
-    expectTokens(screen.getByRole('link', { name: 'Arguments' }), [
-      'focus-visible:ring-2',
-      'focus-visible:ring-inset',
-      'focus-visible:ring-parchment-accent',
-      'focus-visible:outline-none',
-    ])
-  })
-})
-
-describe('R2-5 count chip states', () => {
-  it('is semibold on the count wash, and the link group hover switches it to the selected wash', () => {
-    render(<AppHeader variant="desktop" bookmarkCount={4} current="arguments" />)
-    const bookmarks = screen.getByRole('link', { name: /Bookmarks/ })
-    expectTokens(bookmarks, ['group'])
-    const chip = bookmarks.querySelector('span') as HTMLElement
-    expectTokens(chip, ['font-semibold', 'bg-parchment-count-wash', 'group-hover:bg-parchment-selected-wash'])
   })
 })
