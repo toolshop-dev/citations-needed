@@ -10,7 +10,8 @@ type Spacing = { phone: number; desktop: number }
 
 export type PageLayout = {
   kind: "shell" | "column" | "split"
-  // Desktop column width. null: the layout fills its frame.
+  // Desktop column width, in px. null: no fixed width. The layout takes the content column beside the sidebar (see
+  // contentWidth).
   width: number | null
   // Desktop side padding of the column, on each side. The column's max width is the frame minus twice this. null: no cap.
   sideCap: number | null
@@ -21,7 +22,7 @@ export type PageLayout = {
   // Pen frames this layout was read from, for traceability. Names, with node ids where the pen gives them.
   penFrames: readonly string[]
   // shell only: the frame's max width, its side padding and its bottom padding.
-  maxWidth?: number
+  maxWidth?: number | null
   side?: Spacing
   bottom?: number
   // split only: the claim workspace's side padding (desktop, inline), its bottom padding, and the reading pane's width.
@@ -36,53 +37,45 @@ export const pageLayouts = {
     sideCap: null,
     top: null,
     gap: { phone: 24, desktop: 24 },
-    maxWidth: 1240,
+    maxWidth: null,
     side: { phone: 20, desktop: 0 },
     bottom: 36,
     penFrames: [
-      "Every desktop frame (1240 wide)",
+      "Desktop Layout · Full-width list (M04Y1p), List + detail (fOUJ1), Source and claims (XFpTQ), Source overlay and reading (WAyDY)",
       "Every phone content area: XfrS4, cmY77, BCwSg, PMhbh, AgZew",
     ],
   },
   listColumn: {
     kind: "column",
-    width: 948,
+    width: null,
     sideCap: 40,
     top: { phone: 28, desktop: 24 },
     gap: { phone: 22, desktop: 16 },
-    penFrames: [
-      "Arguments · List · Desktop (s7AAOs)",
-      "Arguments · Empty, Loading, Error · Desktop (y1aeYq, GcCW2, FgpZk)",
-      "Arguments · List · Phone (XfrS4)",
-    ],
+    penFrames: ["Desktop Layout · Full-width list (M04Y1p)", "Arguments · List · Phone (XfrS4)"],
   },
   formColumn: {
     kind: "column",
-    width: 810,
+    width: null,
     sideCap: 40,
     top: { phone: 28, desktop: 24 },
     gap: { phone: 22, desktop: 12 },
-    penFrames: ["New Argument · draft · Desktop (JVztI)", "New Argument · draft · Phone (CpZEn)"],
+    penFrames: ["Desktop Layout · Full-width list (M04Y1p)", "New Argument · draft · Phone (CpZEn)"],
   },
   bookmarksColumn: {
     kind: "column",
-    width: 1080,
+    width: null,
     sideCap: 40,
     top: { phone: 24, desktop: 24 },
     gap: { phone: 20, desktop: 16 },
-    penFrames: [
-      "Bookmarks · selected · Desktop (xiPHw)",
-      "Bookmarks · unselected · Desktop (OB5NA)",
-      "Bookmarks · list · Phone (BCwSg)",
-    ],
+    penFrames: ["Desktop Layout · Full-width list (M04Y1p)", "Bookmarks · list · Phone (BCwSg)"],
   },
   settingsColumn: {
     kind: "column",
-    width: 860,
+    width: null,
     sideCap: 40,
     top: { phone: 24, desktop: 24 },
     gap: { phone: 20, desktop: 20 },
-    penFrames: ["Settings · Desktop (P0QAMy)", "Settings · Phone (cmY77)"],
+    penFrames: ["Desktop Layout · Full-width list (M04Y1p)", "Settings · Phone (cmY77)"],
   },
   // Full-width text pages (the not-found paragraph, the work article). No pen frame: the side cap is the 40 px the
   // fixed columns use, and the top and gap match the work page's pt-6 and gap-6.
@@ -96,16 +89,11 @@ export const pageLayouts = {
   },
   argumentWithPaneClosed: {
     kind: "column",
-    width: 882,
+    width: null,
     sideCap: 40,
     top: { phone: 20, desktop: 24 },
     gap: { phone: 24, desktop: 24 },
-    penFrames: [
-      "Argument · Structuring · Desktop (Xu31M)",
-      "Argument · no claims · Desktop (hueZW)",
-      "Argument · error · Desktop (yeH2y)",
-      "Argument · found · Phone (AgZew)",
-    ],
+    penFrames: ["Desktop Layout · List + detail (fOUJ1)", "Argument · found · Phone (AgZew)"],
   },
   argumentWithPaneOpen: {
     kind: "column",
@@ -128,6 +116,7 @@ export const pageLayouts = {
     bottom: 40,
     paneWidth: 476,
     penFrames: [
+      "Desktop Layout · Source and claims (XFpTQ), Source overlay and reading (WAyDY)",
       "Reading · Source overlay · Desktop (UhWnC): split workspace z2WWr, reading pane U9Fzh",
       "Argument · Reading results · Phone (PMhbh): claim workspace in the reading dialog",
     ],
@@ -158,6 +147,19 @@ export const pageLayouts = {
 
 export type LayoutName = keyof typeof pageLayouts
 
+// The sidebar's desktop width, in px, in each state. The sidebar is a flex sibling of the content column (app-sidebar.tsx).
+export const SIDEBAR_WIDTH = { expanded: 248, collapsed: 72 } as const
+export type SidebarState = keyof typeof SIDEBAR_WIDTH
+
+// The desktop width, in px, of a layout's content column in a frame of the given width, beside the sidebar in the given
+// state. A layout with a fixed width returns that width. Otherwise the layout takes the frame less the sidebar, less its
+// side cap on each side.
+export function contentWidth(name: LayoutName, { frame, sidebar }: { frame: number; sidebar: SidebarState }): number {
+  const layout: PageLayout = pageLayouts[name]
+  if (layout.width !== null) return layout.width
+  return frame - SIDEBAR_WIDTH[sidebar] - 2 * (layout.sideCap ?? 0)
+}
+
 // Tailwind spacing tokens the build uses, keyed by px. Any other px is written as an arbitrary value.
 const SPACING_TOKEN: Record<number, string> = { 0: "0", 12: "3", 16: "4", 20: "5", 24: "6", 32: "8", 36: "9", 40: "10" }
 
@@ -169,11 +171,10 @@ const spacing = (prefix: string, px: number) =>
 // pageLayouts must add its tokens here too: page-layouts.test.tsx fails when a token is missing or unused.
 export const EMITTED_LAYOUT_CLASSES = [
   // shell
-  "mx-auto", "flex", "box-content", "max-w-[1240px]", "flex-col", "gap-6", "max-md:px-5", "md:px-0", "pb-9",
+  "mx-auto", "flex", "box-content", "flex-col", "gap-6", "max-md:px-5", "md:px-0", "pb-9",
   // listColumn, formColumn, bookmarksColumn, settingsColumn, argumentWithPaneClosed, argumentWithPaneOpen
   "gap-4", "gap-3", "gap-5", "pt-6", "max-md:pt-[28px]", "max-md:pt-5", "max-md:gap-[22px]", "max-md:gap-5",
-  "md:mx-auto", "md:w-[948px]", "md:w-[810px]", "md:w-[1080px]", "md:w-[860px]", "md:w-[882px]",
-  "md:max-w-[calc(100%-80px)]",
+  "md:mx-auto", "md:max-w-[calc(100%-80px)]",
   // sourceColumn, sourceVisibleTrack
   "gap-0", "md:w-[684px]", "md:w-[446px]",
   // splitWorkspace: inline claim workspace, dialog, and the reading pane
@@ -192,7 +193,7 @@ export type LayoutOptions = {
 function shellClasses(l: PageLayout): string {
   return [
     "mx-auto flex box-content",
-    `max-w-[${l.maxWidth}px]`,
+    ...(l.maxWidth == null ? [] : [`max-w-[${l.maxWidth}px]`]),
     "flex-col",
     spacing("gap", l.gap.desktop),
     `max-md:${spacing("px", l.side!.phone)}`,

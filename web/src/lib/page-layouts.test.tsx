@@ -5,7 +5,7 @@ import { App } from "@/App"
 import { BOOKMARK_ROWS } from "@/test/api-fixtures"
 import { json, stubApi } from "@/test/fake-api"
 import { readFileSync } from "node:fs"
-import { EMITTED_LAYOUT_CLASSES, layoutClasses, pageLayouts } from "@/lib/page-layouts"
+import { EMITTED_LAYOUT_CLASSES, SIDEBAR_WIDTH, contentWidth, layoutClasses, pageLayouts } from "@/lib/page-layouts"
 
 // Snapshot of the class strings the pages render, taken at HEAD before the layouts moved into one map. Each string is
 // the element's full class attribute as the browser would see it. Viewport does not change these strings (the max-md
@@ -13,12 +13,12 @@ import { EMITTED_LAYOUT_CLASSES, layoutClasses, pageLayouts } from "@/lib/page-l
 // the pen value (476 px, #119), not the HEAD value.
 
 const SNAPSHOT = {
-  shell: "mx-auto flex box-content max-w-[1240px] flex-col gap-6 max-md:px-5 md:px-0 pb-9",
-  listColumn: "flex flex-col gap-4 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:w-[948px] md:max-w-[calc(100%-80px)]",
-  formColumn: "flex flex-col gap-3 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:w-[810px] md:max-w-[calc(100%-80px)]",
-  bookmarksColumn: "flex flex-col gap-4 pt-6 max-md:gap-5 md:mx-auto md:w-[1080px] md:max-w-[calc(100%-80px)]",
-  settingsColumn: "flex flex-col gap-5 pt-6 md:mx-auto md:w-[860px] md:max-w-[calc(100%-80px)]",
-  argumentWithPaneClosed: "flex flex-col gap-6 pt-6 max-md:pt-5 md:mx-auto md:w-[882px] md:max-w-[calc(100%-80px)]",
+  shell: "mx-auto flex box-content flex-col gap-6 max-md:px-5 md:px-0 pb-9",
+  listColumn: "flex flex-col gap-4 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:max-w-[calc(100%-80px)]",
+  formColumn: "flex flex-col gap-3 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:max-w-[calc(100%-80px)]",
+  bookmarksColumn: "flex flex-col gap-4 pt-6 max-md:gap-5 md:mx-auto md:max-w-[calc(100%-80px)]",
+  settingsColumn: "flex flex-col gap-5 pt-6 md:mx-auto md:max-w-[calc(100%-80px)]",
+  argumentWithPaneClosed: "flex flex-col gap-6 pt-6 max-md:pt-5 md:mx-auto md:max-w-[calc(100%-80px)]",
   argumentWithPaneOpen: "flex flex-col gap-6 pt-6 max-md:pt-5",
   claimsInlinePaneOpen: "flex min-w-0 flex-1 flex-col gap-[15px] px-8 pt-6 pb-10",
   claimsInlinePaneClosed: "flex min-w-0 flex-1 flex-col gap-[15px] px-8 pt-6 pb-10 md:px-0",
@@ -174,24 +174,30 @@ describe("page layouts: the numbers match the pen", () => {
   it("shell: 20 px at the sides and 36 px at the bottom on phone, no side padding on desktop", () => {
     expect(pageLayouts.pageShell.side).toEqual({ phone: 20, desktop: 0 })
     expect(pageLayouts.pageShell.bottom).toBe(36)
-    expect(pageLayouts.pageShell.maxWidth).toBe(1240)
   })
 
-  it("desktop widths: 948, 810, 882, 1080, 860", () => {
-    expect(pageLayouts.listColumn.width).toBe(948)
-    expect(pageLayouts.formColumn.width).toBe(810)
-    expect(pageLayouts.argumentWithPaneClosed.width).toBe(882)
-    expect(pageLayouts.bookmarksColumn.width).toBe(1080)
-    expect(pageLayouts.settingsColumn.width).toBe(860)
+  it("the shell has no max width: it takes the content column beside the sidebar", () => {
+    expect(pageLayouts.pageShell.maxWidth).toBeNull()
   })
 
-  it("desktop side padding is 40 on every fixed column, and the split has none", () => {
+  it("no column has a fixed desktop width: each fills the content column, with 40 px sides", () => {
     for (const name of ["listColumn", "formColumn", "argumentWithPaneClosed", "bookmarksColumn", "settingsColumn"] as const) {
+      expect(pageLayouts[name].width).toBeNull()
       expect(pageLayouts[name].sideCap).toBe(40)
     }
+  })
+
+  it("the split and the open argument have no fixed width and no side cap, and the pane is 476 px", () => {
     expect(pageLayouts.argumentWithPaneOpen.width).toBeNull()
     expect(pageLayouts.splitWorkspace.width).toBeNull()
     expect(pageLayouts.splitWorkspace.paneWidth).toBe(476)
+  })
+
+  it("the columns name the Desktop Layout frames they follow", () => {
+    expect(pageLayouts.listColumn.penFrames.join(" | ")).toContain("M04Y1p")
+    expect(pageLayouts.argumentWithPaneClosed.penFrames.join(" | ")).toContain("fOUJ1")
+    expect(pageLayouts.splitWorkspace.penFrames.join(" | ")).toContain("XFpTQ")
+    expect(pageLayouts.splitWorkspace.penFrames.join(" | ")).toContain("WAyDY")
   })
 
   it("the reading pane is 476 px, the source column 684 px, and the source visible track 446 px", () => {
@@ -219,6 +225,38 @@ describe("page layouts: the numbers match the pen", () => {
     expect(open).toContain("UhWnC")
     const everyFrame = Object.values(pageLayouts).flatMap((layout) => [...layout.penFrames]).join(" | ")
     for (const gone of ["A4jsw5", "mF11N", "D8kM7", "KDXMp"]) expect(everyFrame).not.toContain(gone)
+  })
+})
+
+// The content width is computed from the sidebar state, at the pen's 1440 frame. Expanded is 248 px and collapsed 72 px.
+describe("content width follows the sidebar state", () => {
+  const frame = 1440
+
+  it("the sidebar is 248 px expanded and 72 px collapsed, as the pen's Desktop Sidebar frames", () => {
+    expect(SIDEBAR_WIDTH).toEqual({ expanded: 248, collapsed: 72 })
+  })
+
+  it("the list column at 1440: 1112 px expanded, 1288 px collapsed", () => {
+    expect(contentWidth("listColumn", { frame, sidebar: "expanded" })).toBe(1112)
+    expect(contentWidth("listColumn", { frame, sidebar: "collapsed" })).toBe(1288)
+  })
+
+  it("the expanded list column is the pen's Full-width list content slot (M04Y1p): 1112 px", () => {
+    expect(contentWidth("listColumn", { frame, sidebar: "expanded" })).toBe(1192 - 2 * 40)
+  })
+
+  it("the split workspace at 1440 collapsed (XFpTQ, WAyDY): 1368 px", () => {
+    expect(contentWidth("splitWorkspace", { frame, sidebar: "collapsed" })).toBe(1368)
+  })
+
+  it("the split with the pane open adds up to the pen's parts: 446 visible track + 446 claims + 476 pane = 1368 px", () => {
+    expect(pageLayouts.sourceVisibleTrack.width * 2 + pageLayouts.splitWorkspace.paneWidth).toBe(1368)
+    expect(contentWidth("splitWorkspace", { frame, sidebar: "collapsed" })).toBe(1368)
+  })
+
+  it("the shell takes the content column: 1192 px expanded, 1368 px collapsed", () => {
+    expect(contentWidth("pageShell", { frame, sidebar: "expanded" })).toBe(1192)
+    expect(contentWidth("pageShell", { frame, sidebar: "collapsed" })).toBe(1368)
   })
 })
 
@@ -264,6 +302,11 @@ function emittedTokens(): Set<string> {
 // Tailwind v4 generates a utility only when its class name appears as literal text in a source file. The helper builds
 // its strings at runtime, so each token it can emit must be listed as a literal in page-layouts.ts.
 describe("every class a layout emits is a literal Tailwind can see", () => {
+  it("the fixed-width tokens of the old pen values are no longer listed", () => {
+    const removed = ["max-w-[1240px]", "md:w-[948px]", "md:w-[810px]", "md:w-[1080px]", "md:w-[860px]", "md:w-[882px]"]
+    expect(EMITTED_LAYOUT_CLASSES.filter((token) => removed.includes(token))).toEqual([])
+  })
+
   it("EMITTED_LAYOUT_CLASSES lists every token that layoutClasses emits", () => {
     const listed = new Set<string>(EMITTED_LAYOUT_CLASSES)
     expect([...emittedTokens()].filter((token) => !listed.has(token)).sort()).toEqual([])
@@ -301,5 +344,33 @@ describe("the not-found and work pages have the desktop side inset", () => {
     const article = (await screen.findByRole("heading", { name: "Caffeine and attention" })).closest("article")
     expect(article).toBe(pageRoot())
     for (const token of INSET) expect(article!.classList).toContain(token)
+  })
+})
+
+// The sidebar is a flex sibling of the content column, so the column's width follows the sidebar's real width. The
+// list page's class string does not change when the sidebar collapses: the column fills what is left.
+describe("the rendered app in both sidebar states", () => {
+  const sidebarOf = (button: HTMLElement) => button.closest("aside") as HTMLElement
+  const classTokensOf = (el: Element) => classOf(el).split(/\s+/).filter(Boolean)
+
+  it("expanded by default: the aside is 248 px, and the list page fills the content column", async () => {
+    renderApp("#/arguments", 1440)
+    await screen.findByRole("heading", { name: "Arguments" })
+    const aside = sidebarOf(screen.getByRole("button", { name: "Collapse sidebar" }))
+    expect(classOf(aside)).toContain("w-[248px]")
+    expect(classOf(pageRoot())).toBe(layoutClasses("listColumn"))
+    expect(classTokensOf(pageRoot())).toEqual(expect.arrayContaining(["md:mx-auto", "md:max-w-[calc(100%-80px)]"]))
+    expect(classTokensOf(pageRoot()).some((token) => token.startsWith("md:w-["))).toBe(false)
+  })
+
+  it("after Collapse sidebar: the aside is 72 px, and the list page's class string is the same", async () => {
+    renderApp("#/arguments", 1440)
+    await screen.findByRole("heading", { name: "Arguments" })
+    const before = classOf(pageRoot())
+    fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }))
+    const aside = sidebarOf(await screen.findByRole("button", { name: "Expand sidebar" }))
+    expect(classOf(aside)).toContain("w-[72px]")
+    expect(classOf(aside)).not.toContain("w-[248px]")
+    expect(classOf(pageRoot())).toBe(before)
   })
 })
