@@ -35,7 +35,7 @@ const EXPECTED: Record<string, string[]> = {
   'components/design/fallback-search-list.stories.tsx': ['Default', 'Phone'],
   'components/design/argument-list-row.stories.tsx': ['Desktop', 'Phone'],
   'components/design/argument-composer.stories.tsx': ['Default', 'Empty', 'Phone'],
-  'components/design/source-argument-card.stories.tsx': ['Collapsed', 'Expanded', 'Structuring', 'Phone'],
+  'components/design/source-argument-card.stories.tsx': ['Collapsed', 'Phone'],
   'components/design/claim-row.stories.tsx': ['Selected', 'Searching', 'Unflagged', 'Flagged', 'Statistic', 'Phone', 'Hover', 'FocusVisible', 'Pressed'],
   'components/design/claim-tree.stories.tsx': ['Default', 'Phone'],
   'components/design/passage-linker.stories.tsx': ['Default', 'Error', 'Phone'],

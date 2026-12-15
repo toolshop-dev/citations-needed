@@ -1,6 +1,4 @@
 import { useRef, useState } from "react"
-import { PanelLeftOpenIcon } from "lucide-react"
-import { StructuringProgress } from "@/components/design/structuring-progress"
 import { type ArgumentSpan, highlightSegments, passageRangeFromSelection } from "@/lib/spans"
 import { cn } from "@/lib/utils"
 
@@ -8,11 +6,8 @@ export type SourceArgumentCardProps = {
   text: string
   // The passages linked to claims or bookmarks. Found ones are highlighted in the text.
   spans?: ArgumentSpan[]
-  structuring?: boolean
   // Called with the passage the user selected in the text: its UTF-16 range and the text it covers.
   onPassageSelected?: (passage: { start: number; end: number; quote: string }) => void
-  // Shown while the reading pane clips the source: restores the full source column (the reading pane closes).
-  onReveal?: () => void
   // inline: the desktop source column, with a 28 px toolbar. dialog: the phone card, with no toolbar rule and the text
   // clamped to 7 lines behind a show-full toggle.
   presentation?: "inline" | "dialog"
@@ -24,9 +19,7 @@ export type SourceArgumentCardProps = {
 export function SourceArgumentCard({
   text,
   spans = [],
-  structuring = false,
   onPassageSelected,
-  onReveal,
   presentation = "inline",
   className,
 }: SourceArgumentCardProps) {
@@ -54,16 +47,6 @@ export function SourceArgumentCard({
         >
           SOURCE ARGUMENT
         </span>
-        {onReveal ? (
-          <button
-            type="button"
-            aria-label="Show the full source argument"
-            onClick={onReveal}
-            className="flex size-7 items-center justify-center rounded-sm text-parchment-accent hover:bg-parchment-active-wash focus-visible:outline-2 focus-visible:outline-parchment-accent"
-          >
-            <PanelLeftOpenIcon aria-hidden="true" className="size-4" />
-          </button>
-        ) : null}
       </div>
       <p
         ref={textRef}
@@ -103,7 +86,6 @@ export function SourceArgumentCard({
           {expanded ? "⌃  Hide full argument" : "⌄  Show full argument"}
         </button>
       )}
-      {structuring && <StructuringProgress />}
     </div>
   )
 }

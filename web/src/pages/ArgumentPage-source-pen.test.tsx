@@ -371,13 +371,12 @@ describe("issue 117: phone dialog closes and returns focus to the claim row", ()
   })
 })
 
-describe("issue 117: the reveal control closes the pane and keeps focus in the source column", () => {
-  it("reveal closes the pane and leaves focus on the back link, not on the claim row", async () => {
+describe("issue 126: the source column has no reveal control", () => {
+  it("shows no button in the source column while the reading pane is open: the close is on the pane", async () => {
     renderArgument(1440)
     await screen.findByRole("region", { name: "Claims" })
     await openFirstReading()
-    fireEvent.click(screen.getByRole("button", { name: "Show the full source argument" }))
-    expect(document.activeElement?.textContent).toContain("Arguments")
-    expect(document.activeElement?.closest('[data-slot="source-column"]')).not.toBeNull()
+    expect(screen.queryByRole("button", { name: "Show the full source argument" })).toBeNull()
+    expect(within(sourceColumn()!).queryAllByRole("button")).toHaveLength(0)
   })
 })

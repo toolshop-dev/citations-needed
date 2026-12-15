@@ -4,7 +4,7 @@ import { SourceArgumentCard } from "@/components/design/source-argument-card"
 
 // Pen: Argument Workspace · Source and claims (HSSc8). The source column is a sheet with no border; its toolbar is 28 px
 // high with a 1 px bottom rule and a 10 px label; the argument text is Inter 16 in ink, shown in full with no toggle.
-// In the source overlay (UhWnC) the toolbar carries a 28 px reveal icon.
+// In the source overlay (UhWnC) the toolbar carries only the SOURCE ARGUMENT label: no reveal or collapse icon.
 
 afterEach(() => cleanup())
 
@@ -47,13 +47,20 @@ describe("pen: source argument card (HSSc8 source column)", () => {
     expect(screen.queryByRole("button")).toBeNull()
   })
 
-  it("shows the reveal control only when the reading pane clips the source, and calls it", () => {
+  it("renders no reveal or sidebar-collapse control, with or without onReveal: the toolbar carries only the label", () => {
     const reveal = vi.fn()
-    const { rerender } = render(<SourceArgumentCard text={TEXT} />)
+    const { container } = render(<SourceArgumentCard text={TEXT} {...{ onReveal: reveal }} />)
     expect(screen.queryByRole("button", { name: "Show the full source argument" })).toBeNull()
-    rerender(<SourceArgumentCard text={TEXT} onReveal={reveal} />)
-    fireEvent.click(screen.getByRole("button", { name: "Show the full source argument" }))
-    expect(reveal).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole("button")).toBeNull()
+    const toolbar = screen.getByText("SOURCE ARGUMENT").parentElement as HTMLElement
+    expect(toolbar.children).toHaveLength(1)
+    expect(container.querySelector("svg")).toBeNull()
+    expect(reveal).not.toHaveBeenCalled()
+  })
+
+  it("takes no structuring prop: passing one renders no status region in the card", () => {
+    render(<SourceArgumentCard text={TEXT} {...{ structuring: true }} />)
+    expect(screen.queryByRole("status")).toBeNull()
   })
 })
 
