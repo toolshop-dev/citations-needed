@@ -25,10 +25,17 @@ export type PageLayout = {
   // column (the content column beside the sidebar).
   maxWidth?: number | null
   side?: Spacing
+  // Bottom padding (shell, source column, split).
   bottom?: number
-  // split only: the claim workspace's side padding (desktop, inline), its bottom padding, and the reading pane's width.
+  // Side padding on each side. Split: the claim workspace's inline path (desktop); the dialog path has none. Source
+  // column: desktop only, so the phone stack keeps the shell's 20 px and no inset.
   inset?: number
-  paneWidth?: number
+  // Width as a share of the workspace row, in percent (a container query unit, so the column scales with the row). Set on
+  // the source column (its share of the split row) and the visible track (its share while the pane is open).
+  share?: number
+  // split only: the reading pane's share of the row, and the most it takes (its pen width at 1440 px).
+  paneShare?: number
+  paneMax?: number
 }
 
 export const pageLayouts = {
@@ -88,57 +95,49 @@ export const pageLayouts = {
     gap: { phone: 24, desktop: 24 },
     penFrames: [],
   },
-  argumentWithPaneClosed: {
-    kind: "column",
-    width: null,
-    sideCap: 40,
-    top: { phone: 20, desktop: 24 },
-    gap: { phone: 24, desktop: 24 },
-    penFrames: ["Desktop Layout · List + detail (fOUJ1)", "Argument · found · Phone (AgZew)"],
-  },
-  argumentWithPaneOpen: {
-    kind: "column",
-    width: null,
-    sideCap: null,
-    top: { phone: 20, desktop: 24 },
-    gap: { phone: 24, desktop: 24 },
-    penFrames: [
-      "Reading · Source overlay · Desktop (UhWnC): claims and reading pane",
-      "Argument · Reading results · Phone (PMhbh)",
-    ],
-  },
+  // The claim workspace beside the source column (desktop inline) or the full-screen reading dialog (phone). The split
+  // padding is the claims in Argument Workspace (HSSc8): [28, 28, 32, 28], gap 15.
   splitWorkspace: {
     kind: "split",
     width: null,
     sideCap: null,
-    top: { phone: 24, desktop: 24 },
+    top: { phone: 28, desktop: 28 },
     gap: { phone: 16, desktop: 15 },
-    inset: 32,
-    bottom: 40,
-    paneWidth: 476,
+    inset: 28,
+    bottom: 32,
+    paneShare: 35,
+    paneMax: 476,
     penFrames: [
+      "Argument Workspace · Source and claims (HSSc8): Claims foreground ZUfMd",
+      "Reading · Source overlay · Desktop (UhWnC): split workspace z2WWr, Claims foreground J2o9KI, reading pane U9Fzh",
       "Desktop Layout · Source and claims (XFpTQ), Source overlay and reading (WAyDY)",
-      "Reading · Source overlay · Desktop (UhWnC): split workspace z2WWr, reading pane U9Fzh",
       "Argument · Reading results · Phone (PMhbh): claim workspace in the reading dialog",
     ],
   },
-  // Source column of the split workspace, from the Argument Workspace and Reading frames: 684 px in the closed state.
-  // Not yet used by a page: #117 wires it into the Argument page.
+  // Source column of the split workspace: half the row (the pen's 684 px of 1368 px at 1440 px), with the source
+  // arguments' padding [22, 32, 32, 32] and gap 18 from Argument Workspace (HSSc8). The pen's right padding is 28; this
+  // uses 32 on both sides. On phone it stacks above the claims with no side inset.
   sourceColumn: {
     kind: "column",
-    width: 684,
+    width: null,
+    share: 50,
     sideCap: null,
-    top: null,
-    gap: { phone: 0, desktop: 0 },
+    top: { phone: 20, desktop: 22 },
+    gap: { phone: 18, desktop: 18 },
+    inset: 32,
+    bottom: 32,
     penFrames: [
       "Argument Workspace · Source and claims (HSSc8): Source arguments AvoHz/SXuAK",
       "Reading · Source overlay · Desktop (UhWnC): Source arguments WFKLE",
+      "Argument · Reading results · Phone (PMhbh): top 20",
     ],
   },
-  // Visible track beside the reading pane in the source overlay. Not yet used by a page.
+  // Visible track beside the reading pane in the source overlay: the source column clipped to its left third (the pen's
+  // 446 px of 1368 px). The source column keeps its half-row width inside the track, so its text does not reflow.
   sourceVisibleTrack: {
     kind: "column",
-    width: 446,
+    width: null,
+    share: 33,
     sideCap: null,
     top: null,
     gap: { phone: 0, desktop: 0 },
@@ -158,6 +157,7 @@ export type SidebarState = keyof typeof SIDEBAR_WIDTH
 export function contentWidth(name: LayoutName, { frame, sidebar }: { frame: number; sidebar: SidebarState }): number {
   const layout: PageLayout = pageLayouts[name]
   if (layout.width !== null) return layout.width
+  if (layout.share !== undefined) return Math.round(((frame - SIDEBAR_WIDTH[sidebar]) * layout.share) / 100)
   return frame - SIDEBAR_WIDTH[sidebar] - 2 * (layout.sideCap ?? 0)
 }
 
@@ -173,36 +173,44 @@ const spacing = (prefix: string, px: number) =>
 export const EMITTED_LAYOUT_CLASSES = [
   // shell
   "mx-auto", "flex", "box-content", "flex-col", "gap-6", "max-md:px-5", "md:px-0", "pb-9",
-  // listColumn, formColumn, bookmarksColumn, settingsColumn, argumentWithPaneClosed, argumentWithPaneOpen
+  // listColumn, formColumn, bookmarksColumn, settingsColumn, textPage
   "gap-4", "gap-3", "gap-5", "pt-6", "max-md:pt-[28px]", "max-md:pt-5", "max-md:gap-[22px]", "max-md:gap-5",
   // md:w-full is written as a literal because columnClasses() emits it from a string built at runtime. It keeps a
   // centred column at the content column's width instead of shrinking it to its content.
   "md:mx-auto", "md:w-full", "md:max-w-[calc(100%-80px)]",
-  // sourceColumn, sourceVisibleTrack
-  "gap-0", "md:w-[684px]", "md:w-[446px]",
-  // splitWorkspace: inline claim workspace, dialog, and the reading pane
-  "min-w-0", "flex-1", "gap-[15px]", "px-8", "pb-10", "w-[476px]", "shrink-0", "border-l", "border-parchment-rule",
+  // sourceColumn (half the row, with the pen's padding), sourceVisibleTrack (a third of the row)
+  "gap-[18px]", "pt-[22px]", "max-md:pt-5", "md:w-[50cqw]", "md:w-[33cqw]", "md:px-8", "pb-8", "gap-0",
+  // splitWorkspace: the inline claim workspace (paper, rule, shadow while open), the dialog, and the reading pane
+  "gap-[15px]", "px-[28px]", "pt-[28px]", "min-w-0", "md:min-w-[360px]", "flex-1", "gap-4", "bg-parchment-paper", "border-l",
+  "md:shadow-[-6px_0_16px_#33251720]",
+  // the reading row's pane, and its slot (open and closed): the pane's share of the row, its cap, and the closed slot
+  "md:w-[35cqw]", "md:max-w-[476px]", "shrink-0", "md:w-0", "md:shrink-0", "md:overflow-hidden",
+  "border-parchment-rule",
 ] as const
 
 export type LayoutOptions = {
-  // split only: whether the reading pane is open.
-  paneOpen?: boolean
-  // split only: inline beside the tree on desktop, or the full-screen dialog on phone.
+  // shell only: drop the 1240 px max width (the argument route, whose content is 1368 px at 1440 px).
+  wide?: boolean
+  // split only: inline beside the source column on desktop, or the full-screen dialog on phone.
   presentation?: "inline" | "dialog"
-  // split only: the classes of the pane's wrapper rather than the claim workspace.
-  part?: "pane"
+  // split only: the classes of the pane's wrapper ("pane"), or of the pane slot beside the claims ("slot", with open).
+  // column only: the closed source track, the column's width as a flex item ("track").
+  part?: "pane" | "slot" | "track"
+  open?: boolean
 }
 
-function shellClasses(l: PageLayout): string {
+function shellClasses(l: PageLayout, wide: boolean): string {
   return [
     "mx-auto flex box-content",
-    ...(l.maxWidth == null ? [] : [`max-w-[${l.maxWidth}px]`]),
+    wide || l.maxWidth == null ? null : `max-w-[${l.maxWidth}px]`,
     "flex-col",
     spacing("gap", l.gap.desktop),
     `max-md:${spacing("px", l.side!.phone)}`,
     `md:${spacing("px", l.side!.desktop)}`,
     spacing("pb", l.bottom!),
-  ].join(" ")
+  ]
+    .filter(Boolean)
+    .join(" ")
 }
 
 function columnClasses(l: PageLayout): string {
@@ -212,26 +220,44 @@ function columnClasses(l: PageLayout): string {
     if (l.top.phone !== l.top.desktop) out.push(`max-md:${spacing("pt", l.top.phone)}`)
   }
   if (l.gap.phone !== l.gap.desktop) out.push(`max-md:${spacing("gap", l.gap.phone)}`)
-  if (l.width !== null || l.sideCap !== null) out.push("md:mx-auto")
-  // A column with a side cap and no fixed width fills the content column. Without md:w-full it is a centred flex-col child
-  // (md:mx-auto turns off stretch), so it shrinks to fit its content.
-  if (l.width !== null) out.push(`md:w-[${l.width}px]`)
+  if (l.sideCap !== null) out.push("md:mx-auto")
+  // A column with a side cap and no fixed width fills the content column. Without md:w-full it is a centred flex-col
+  // child (md:mx-auto turns off stretch), so it shrinks to fit its content.
+  if (l.share !== undefined) out.push(`md:w-[${l.share}cqw]`)
+  else if (l.width !== null) out.push(`md:w-[${l.width}px]`)
   else if (l.sideCap !== null) out.push("md:w-full")
   if (l.sideCap !== null) out.push(`md:max-w-[calc(100%-${2 * l.sideCap}px)]`)
+  if (l.inset !== undefined) out.push(`md:${spacing("px", l.inset)}`)
+  if (l.bottom !== undefined) out.push(spacing("pb", l.bottom))
   return out.join(" ")
 }
 
+// The claims' shadow falls onto the source track while the pane is open (the pen's outer shadow, offset -6 px, blur 16).
+const CLAIMS_SHADOW_OPEN = "md:shadow-[-6px_0_16px_#33251720]"
+
 function splitClasses(l: PageLayout, options: LayoutOptions): string {
-  if (options.part === "pane") return `w-[${l.paneWidth}px] shrink-0 border-l border-parchment-rule`
+  // The pane and its slot take the same share of the row, so the slot's width animation and the pane's width agree.
+  const paneShare = `md:w-[${l.paneShare}cqw]`
+  if (options.part === "pane") return `${paneShare} md:max-w-[${l.paneMax}px] shrink-0 border-l border-parchment-rule`
+  // The slot reserves the pane's width when open and 0 when closed, so the claims move with it.
+  // The cap stays on the closed slot too, so the slot's width never exceeds the pane's cap while it animates.
+  if (options.part === "slot") return `${options.open ? paneShare : "md:w-0"} md:max-w-[${l.paneMax}px] md:shrink-0 md:overflow-hidden`
   if (options.presentation === "dialog") return `flex min-w-0 flex-1 flex-col ${spacing("gap", l.gap.phone)}`
-  const base = `flex min-w-0 flex-1 flex-col ${spacing("gap", l.gap.desktop)} ${spacing("px", l.inset!)} ${spacing("pt", l.top!.desktop)} ${spacing("pb", l.bottom!)}`
-  return options.paneOpen ? base : `${base} md:px-0`
+  // The claims sit on the paper with a rule on their left; the shadow appears only while the pane is open.
+  return [
+    `flex min-w-0 md:min-w-[360px] flex-1 flex-col ${spacing("gap", l.gap.desktop)} ${spacing("px", l.inset!)} ${spacing("pt", l.top!.desktop)} ${spacing("pb", l.bottom!)}`,
+    "bg-parchment-paper border-l border-parchment-rule",
+    options.open ? CLAIMS_SHADOW_OPEN : null,
+  ]
+    .filter(Boolean)
+    .join(" ")
 }
 
 // The class string a page uses for the named layout. Column layouts take no options.
 export function layoutClasses(name: LayoutName, options: LayoutOptions = {}): string {
   const layout: PageLayout = pageLayouts[name]
-  if (layout.kind === "shell") return shellClasses(layout)
+  if (layout.kind === "shell") return shellClasses(layout, options.wide === true)
   if (layout.kind === "split") return splitClasses(layout, options)
+  if (options.part === "track" && layout.share !== undefined) return `md:w-[${layout.share}cqw] md:shrink-0`
   return columnClasses(layout)
 }

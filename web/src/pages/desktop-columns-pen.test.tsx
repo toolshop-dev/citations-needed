@@ -95,23 +95,33 @@ describe("pen: each desktop content column fills the content column beside the s
     expect(hasFixedWidth(classTokens(pageRoot()))).toBe(false)
   })
 
-  it("Argument · found · Desktop with the pane closed (List + detail fOUJ1): no fixed width, no inset inside the column", async () => {
+  // Issue 117: the argument page is the 882 px column no more. Its source column is half the row (HSSc8's 684 px of 1368), and
+  // the claims fill the rest.
+  it("Argument · Workspace · Desktop with the pane closed: source column half the row, claims fill the rest", async () => {
     renderPage("#/arguments/7")
     await screen.findByRole("region", { name: "Claims" })
-    expect(classTokens(pageRoot())).toEqual(expect.arrayContaining(FILLS))
-    expect(hasFixedWidth(classTokens(pageRoot()))).toBe(false)
+    const column = document.querySelector('[data-slot="source-column"]') as HTMLElement
+    expect(classTokens(column)).toContain("md:w-[50cqw]")
+    expect(classTokens(column)).not.toContain("md:mx-auto")
     const workspace = document.querySelector('[data-slot="claim-workspace"]') as HTMLElement
-    expect(classTokens(workspace)).toContain("md:px-0")
+    expect(classTokens(workspace)).toEqual(expect.arrayContaining(["flex-1", "min-w-0"]))
+    expect(classTokens(workspace)).not.toContain("md:px-0")
   })
 })
 
 describe("pen: the split keeps the claim workspace at the sides and the 476 px pane", () => {
-  it("with the pane open the claim workspace keeps its 32 px sides and no column cap is needed", () => {
+  it("with the pane open the claim workspace keeps its 28 px sides and no column cap is needed", () => {
     const { container } = render(
-      <ReadingWorkspace paneOpen presentation="inline" tree={<div>claims</div>} pane={<aside aria-label="Reading">pane</aside>} />,
+      <ReadingWorkspace
+        paneOpen
+        presentation="inline"
+        source={<div>source</div>}
+        tree={<div>claims</div>}
+        pane={<aside aria-label="Reading">pane</aside>}
+      />,
     )
     const workspace = container.querySelector('[data-slot="claim-workspace"]') as HTMLElement
-    expect(classTokens(workspace)).toEqual(expect.arrayContaining(["px-8", "pt-6", "pb-10", "gap-[15px]"]))
+    expect(classTokens(workspace)).toEqual(expect.arrayContaining(["px-[28px]", "pt-[28px]", "pb-8", "gap-[15px]"]))
     expect(classTokens(workspace)).not.toContain("md:px-0")
     expect(container.querySelector("aside[aria-label='Reading']")?.parentElement?.className).toContain("w-[476px]")
   })

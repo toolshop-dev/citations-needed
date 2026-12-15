@@ -11,6 +11,7 @@ import { json, stubApi } from "@/test/fake-api"
 //   Settings · Phone cmY77 (SS3Nh, JCrNO): top 24, gap 20.           Bookmarks · list · Phone BCwSg (qJbWD, Kca6C): top 24, gap 20.
 //   Argument · Reading results · Phone PMhbh (agapl, A3G8D): top 20, gap 16.  Argument · found · Phone AgZew (d875G4, QPYxv): top 20, gap 16.
 // Desktop keeps the top of 24 that the shell gave before, on every page.
+// Issue 117: on the argument page the top 20 belongs to the source column, which stacks above the claims on phone.
 
 const SETTINGS = {
   stages: {
@@ -108,11 +109,12 @@ describe("pen: each page sets its own phone top padding and gap", () => {
     expect(classTokens(root)).toEqual(expect.arrayContaining(["pt-6", "max-md:gap-5"]))
   })
 
-  it("Argument · Reading results and found · Phone: top 20, gap 16", async () => {
+  // Issue 117: the source column (back control and card) carries the phone top 20 and gap 18 on the argument page.
+  it("Argument · Reading results and found · Phone: source column top 20, claims in the dialog gap 16", async () => {
     renderPage("#/arguments/7")
     await screen.findByRole("region", { name: "Claims" })
-    const root = pageRoot()
-    expect(classTokens(root)).toEqual(expect.arrayContaining(["max-md:pt-5", "pt-6"]))
+    const column = document.querySelector('[data-slot="source-column"]') as HTMLElement
+    expect(classTokens(column)).toEqual(expect.arrayContaining(["max-md:pt-5", "pt-[22px]", "gap-[18px]"]))
     const workspace = document.querySelector('[data-slot="claim-workspace"]') as HTMLElement
     expect(classTokens(workspace)).toContain("gap-4")
     expect(classTokens(workspace)).not.toContain("gap-6")

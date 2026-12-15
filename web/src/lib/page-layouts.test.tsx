@@ -18,12 +18,16 @@ const SNAPSHOT = {
   formColumn: "flex flex-col gap-3 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:w-full md:max-w-[calc(100%-80px)]",
   bookmarksColumn: "flex flex-col gap-4 pt-6 max-md:gap-5 md:mx-auto md:w-full md:max-w-[calc(100%-80px)]",
   settingsColumn: "flex flex-col gap-5 pt-6 md:mx-auto md:w-full md:max-w-[calc(100%-80px)]",
-  argumentWithPaneClosed: "flex flex-col gap-6 pt-6 max-md:pt-5 md:mx-auto md:w-full md:max-w-[calc(100%-80px)]",
-  argumentWithPaneOpen: "flex flex-col gap-6 pt-6 max-md:pt-5",
-  claimsInlinePaneOpen: "flex min-w-0 flex-1 flex-col gap-[15px] px-8 pt-6 pb-10",
-  claimsInlinePaneClosed: "flex min-w-0 flex-1 flex-col gap-[15px] px-8 pt-6 pb-10 md:px-0",
+  // Issue 117 (pen: Argument Workspace HSSc8, Reading UhWnC). The argument route's shell is wide: no 1240 px cap.
+  shellWide: "mx-auto flex box-content flex-col gap-6 max-md:px-5 md:px-0 pb-9",
+  sourceColumn: "flex flex-col gap-[18px] pt-[22px] max-md:pt-5 md:w-[50cqw] md:px-8 pb-8",
+  sourceTrackClosed: "md:w-[50cqw] md:shrink-0 transition-[width] duration-300 motion-reduce:transition-none",
+  sourceTrackOpen: "flex flex-col gap-0 md:w-[33cqw] md:shrink-0 md:overflow-hidden transition-[width] duration-300 motion-reduce:transition-none",
+  claimsInline: "flex min-w-0 md:min-w-[360px] flex-1 flex-col gap-[15px] px-[28px] pt-[28px] pb-8 bg-parchment-paper border-l border-parchment-rule",
+  claimsInlineOpen: "flex min-w-0 md:min-w-[360px] flex-1 flex-col gap-[15px] px-[28px] pt-[28px] pb-8 bg-parchment-paper border-l border-parchment-rule md:shadow-[-6px_0_16px_#33251720]",
   claimsDialog: "flex min-w-0 flex-1 flex-col gap-4",
-  readingPane: "w-[476px] shrink-0 border-l border-parchment-rule",
+  readingPane: "md:w-[35cqw] md:max-w-[476px] shrink-0 border-l border-parchment-rule",
+  readingPanePanelOpen: "md:w-[35cqw] md:max-w-[476px] shrink-0 border-l border-parchment-rule transition-transform duration-300 motion-reduce:transition-none translate-x-0",
 } as const
 
 const SETTINGS = {
@@ -132,20 +136,22 @@ describe("page layout classes: snapshot at HEAD", () => {
     expect(classOf(pageRoot())).toBe(SNAPSHOT.settingsColumn)
   })
 
-  it("Argument with the pane closed, and its claim workspace", async () => {
+  it("Argument with the pane closed: source column and claim workspace", async () => {
     renderApp("#/arguments/7")
     await screen.findByRole("region", { name: "Claims" })
-    expect(classOf(pageRoot())).toBe(SNAPSHOT.argumentWithPaneClosed)
-    expect(classOf(claimWorkspace())).toBe(SNAPSHOT.claimsInlinePaneClosed)
+    expect(classOf(document.querySelector('[data-slot="source-column"]'))).toBe(`${SNAPSHOT.sourceColumn} bg-parchment-sheet`)
+    expect(classOf(document.querySelector('[data-slot="source-track"]'))).toBe(SNAPSHOT.sourceTrackClosed)
+    expect(classOf(claimWorkspace())).toBe(SNAPSHOT.claimsInline)
   })
 
-  it("Argument with the pane open (desktop): article, claim workspace and pane", async () => {
+  it("Argument with the pane open (desktop): source track, claim workspace and pane", async () => {
     renderApp("#/arguments/7", 1280)
     fireEvent.click(await screen.findByRole("button", { name: "Find reading →" }))
     await screen.findByRole("complementary", { name: "Reading" })
-    expect(classOf(pageRoot())).toBe(SNAPSHOT.argumentWithPaneOpen)
-    expect(classOf(claimWorkspace())).toBe(SNAPSHOT.claimsInlinePaneOpen)
-    expect(classOf(screen.getByRole("complementary", { name: "Reading" }).parentElement)).toBe(SNAPSHOT.readingPane)
+    expect(classOf(document.querySelector('[data-slot="source-column"]'))).toBe(`${SNAPSHOT.sourceColumn} bg-parchment-sheet`)
+    expect(classOf(document.querySelector('[data-slot="source-track"]'))).toBe(SNAPSHOT.sourceTrackOpen)
+    expect(classOf(claimWorkspace())).toBe(SNAPSHOT.claimsInlineOpen)
+    expect(classOf(screen.getByRole("complementary", { name: "Reading" }).parentElement)).toBe(SNAPSHOT.readingPanePanelOpen)
   })
 
   it("Argument with the pane open (phone): claim workspace in the dialog presentation", async () => {
@@ -165,15 +171,17 @@ describe("page layouts: the numbers match the pen", () => {
     expect([pageLayouts.bookmarksColumn.top.phone, pageLayouts.bookmarksColumn.gap.phone]).toEqual([24, 20])
   })
 
-  it("phone top and gap: Argument and Reading results 20/16", () => {
-    expect(pageLayouts.argumentWithPaneClosed.top.phone).toBe(20)
-    expect(pageLayouts.argumentWithPaneOpen.top.phone).toBe(20)
+  // Issue 117: the argument page's phone top 20 is the source column's (it stacks above the claims). The claims in the
+  // reading dialog keep the split's phone gap 16.
+  it("phone top and gap: source column top 20 (PMhbh), dialog claims gap 16", () => {
+    expect(pageLayouts.sourceColumn.top).toEqual({ phone: 20, desktop: 22 })
     expect(pageLayouts.splitWorkspace.gap.phone).toBe(16)
   })
 
   it("shell: 20 px at the sides and 36 px at the bottom on phone, no side padding on desktop", () => {
     expect(pageLayouts.pageShell.side).toEqual({ phone: 20, desktop: 0 })
     expect(pageLayouts.pageShell.bottom).toBe(36)
+    expect(pageLayouts.pageShell.maxWidth).toBeNull()
   })
 
   it("the shell has no max width: it takes the content column beside the sidebar", () => {
@@ -181,31 +189,23 @@ describe("page layouts: the numbers match the pen", () => {
   })
 
   it("no column has a fixed desktop width: each fills the content column, with 40 px sides", () => {
-    for (const name of ["listColumn", "formColumn", "argumentWithPaneClosed", "bookmarksColumn", "settingsColumn"] as const) {
+    for (const name of ["listColumn", "formColumn", "bookmarksColumn", "settingsColumn"] as const) {
       expect(pageLayouts[name].width).toBeNull()
       expect(pageLayouts[name].sideCap).toBe(40)
     }
   })
-
-  it("the split and the open argument have no fixed width and no side cap, and the pane is 476 px", () => {
-    expect(pageLayouts.argumentWithPaneOpen.width).toBeNull()
-    expect(pageLayouts.splitWorkspace.width).toBeNull()
-    expect(pageLayouts.splitWorkspace.paneWidth).toBe(476)
-  })
-
-  it("the columns name the Desktop Layout frames they follow", () => {
-    expect(pageLayouts.listColumn.penFrames.join(" | ")).toContain("M04Y1p")
-    expect(pageLayouts.argumentWithPaneClosed.penFrames.join(" | ")).toContain("fOUJ1")
-    expect(pageLayouts.splitWorkspace.penFrames.join(" | ")).toContain("XFpTQ")
-    expect(pageLayouts.splitWorkspace.penFrames.join(" | ")).toContain("WAyDY")
-  })
-
-  it("the reading pane is 476 px, the source column 684 px, and the source visible track 446 px", () => {
-    expect(pageLayouts.splitWorkspace.paneWidth).toBe(476)
+  it("the reading pane is 35% of the row capped at 476 px, the source column half the row, and the visible track a third", () => {
+    expect(pageLayouts.splitWorkspace.paneShare).toBe(35)
+    expect(pageLayouts.splitWorkspace.paneMax).toBe(476)
     expect(pageLayouts.sourceColumn.kind).toBe("column")
-    expect(pageLayouts.sourceColumn.width).toBe(684)
+    expect(pageLayouts.sourceColumn.share).toBe(50)
+    // The source column's padding and gap (HSSc8): top 22, gap 18, 32 on each side and at the bottom.
+    expect(pageLayouts.sourceColumn.top).toEqual({ phone: 20, desktop: 22 })
+    expect(pageLayouts.sourceColumn.gap).toEqual({ phone: 18, desktop: 18 })
+    expect(pageLayouts.sourceColumn.inset).toBe(32)
+    expect(pageLayouts.sourceColumn.bottom).toBe(32)
     expect(pageLayouts.sourceVisibleTrack.kind).toBe("column")
-    expect(pageLayouts.sourceVisibleTrack.width).toBe(446)
+    expect(pageLayouts.sourceVisibleTrack.share).toBe(33)
   })
 
   it("penFrames name the current pen frame UhWnC, not A4jsw5", () => {
@@ -220,26 +220,110 @@ describe("page layouts: the numbers match the pen", () => {
     expect(track).toContain("p3OXVY")
   })
 
-  it("argumentWithPaneOpen names the current desktop frame UhWnC, and no penFrames names a frame that is gone", () => {
-    const open = pageLayouts.argumentWithPaneOpen.penFrames.join(" | ")
-    expect(open).toContain("UhWnC")
+  it("the argument workspace's layouts name the pen frames HSSc8 and UhWnC, and no penFrames names a frame that is gone", () => {
+    expect(pageLayouts.splitWorkspace.penFrames.join(" | ")).toContain("HSSc8")
     const everyFrame = Object.values(pageLayouts).flatMap((layout) => [...layout.penFrames]).join(" | ")
     for (const gone of ["A4jsw5", "mF11N", "D8kM7", "KDXMp"]) expect(everyFrame).not.toContain(gone)
   })
 })
 
-// A column with a side cap is a flex-col child of the shell and takes the content column's width. Without md:w-full the
-// column shrinks to its content (a short page rendered about 35 px wide), so every such column must carry it.
-describe("column layouts fill the content column on desktop", () => {
-  it.each(["listColumn", "formColumn", "bookmarksColumn", "settingsColumn", "argumentWithPaneClosed", "textPage"] as const)(
-    "%s has md:w-full",
-    (name) => {
-      expect(layoutClasses(name).split(" ")).toContain("md:w-full")
-    },
-  )
+// The helper returns exactly the class strings the pages rendered at HEAD (SNAPSHOT above).
+describe("layoutClasses returns the snapshot strings", () => {
+  it.each([
+    ["pageShell", SNAPSHOT.shell],
+    ["listColumn", SNAPSHOT.listColumn],
+    ["formColumn", SNAPSHOT.formColumn],
+    ["bookmarksColumn", SNAPSHOT.bookmarksColumn],
+    ["settingsColumn", SNAPSHOT.settingsColumn],
+    ["sourceColumn", SNAPSHOT.sourceColumn],
+    ["sourceVisibleTrack", "flex flex-col gap-0 md:w-[33cqw]"],
+  ] as const)("%s", (name, expected) => {
+    expect(layoutClasses(name)).toBe(expected)
+  })
 
-  it("EMITTED_LAYOUT_CLASSES lists md:w-full", () => {
-    expect(EMITTED_LAYOUT_CLASSES).toContain("md:w-full")
+  it("pageShell with the wide option drops the 1240 px cap and nothing else", () => {
+    expect(layoutClasses("pageShell", { wide: true })).toBe(SNAPSHOT.shellWide)
+    expect(layoutClasses("pageShell", { wide: false })).toBe(SNAPSHOT.shell)
+  })
+
+  it("splitWorkspace: claim workspace inline and in the dialog, and the pane", () => {
+    expect(layoutClasses("splitWorkspace", { presentation: "inline" })).toBe(SNAPSHOT.claimsInline)
+    expect(layoutClasses("splitWorkspace", { presentation: "dialog" })).toBe(SNAPSHOT.claimsDialog)
+    expect(layoutClasses("splitWorkspace", { part: "pane" })).toBe(SNAPSHOT.readingPane)
+  })
+})
+
+// Every class token the layouts can emit, across every layout and every split option.
+function emittedTokens(): Set<string> {
+  const out = new Set<string>()
+  const add = (classes: string) => classes.split(" ").forEach((token) => out.add(token))
+  for (const name of Object.keys(pageLayouts) as Array<keyof typeof pageLayouts>) {
+    if (pageLayouts[name].kind === "split") {
+      for (const presentation of ["inline", "dialog"] as const) add(layoutClasses(name, { presentation }))
+      for (const open of [true, false]) add(layoutClasses(name, { presentation: "inline", open }))
+      add(layoutClasses(name, { part: "pane" }))
+      for (const open of [true, false]) add(layoutClasses(name, { part: "slot", open }))
+    } else {
+      add(layoutClasses(name))
+      add(layoutClasses(name, { part: "track" }))
+    }
+  }
+  add(layoutClasses("pageShell", { wide: true }))
+  return out
+}
+
+// Tailwind v4 generates a utility only when its class name appears as literal text in a source file. The helper builds
+// its strings at runtime, so each token it can emit must be listed as a literal in page-layouts.ts.
+describe("every class a layout emits is a literal Tailwind can see", () => {
+  it("EMITTED_LAYOUT_CLASSES lists every token that layoutClasses emits", () => {
+    const listed = new Set<string>(EMITTED_LAYOUT_CLASSES)
+    expect([...emittedTokens()].filter((token) => !listed.has(token)).sort()).toEqual([])
+  })
+
+  it("EMITTED_LAYOUT_CLASSES lists no token that no layout emits", () => {
+    const emitted = emittedTokens()
+    expect(EMITTED_LAYOUT_CLASSES.filter((token) => !emitted.has(token))).toEqual([])
+  })
+
+  it("writes each listed token as a quoted literal in page-layouts.ts, not built from a template", () => {
+    const source = readFileSync(`${process.cwd()}/src/lib/page-layouts.ts`, "utf8")
+    expect(EMITTED_LAYOUT_CLASSES.filter((token) => !source.includes(`"${token}"`))).toEqual([])
+  })
+})
+
+// The not-found paragraph and the work page are full-width text, with no pen frame. They take the same desktop side
+// inset as the fixed columns (40 px each side), so their text does not run to the shell's edge.
+describe("the not-found and work pages have the desktop side inset", () => {
+  const INSET = ["md:mx-auto", "md:max-w-[calc(100%-80px)]"]
+
+  it("the textPage layout is 40 px on each side on desktop", () => {
+    expect(pageLayouts.textPage.sideCap).toBe(40)
+  })
+
+  it("the not-found paragraph", async () => {
+    renderApp("#/nope")
+    const paragraph = await screen.findByText("This page does not exist.")
+    expect(paragraph).toBe(pageRoot())
+    for (const token of INSET) expect(paragraph.classList).toContain(token)
+  })
+
+  it("the work article", async () => {
+    renderApp("#/works/7")
+    const article = (await screen.findByRole("heading", { name: "Caffeine and attention" })).closest("article")
+    expect(article).toBe(pageRoot())
+    for (const token of INSET) expect(article!.classList).toContain(token)
+  })
+})
+
+// Round 4 fixes for issue 117: the reading row's widths come from the map, not from the component.
+describe("the reading row's widths come from pageLayouts", () => {
+  it("the closed source track is the source column's width", () => {
+    expect(layoutClasses("sourceColumn", { part: "track" })).toBe(`md:w-[${pageLayouts.sourceColumn.share}cqw] md:shrink-0`)
+  })
+
+  it("the pane slot is the pane width when open and 0 when closed", () => {
+    expect(layoutClasses("splitWorkspace", { part: "slot", open: true })).toContain(`md:w-[${pageLayouts.splitWorkspace.paneShare}cqw]`)
+    expect(layoutClasses("splitWorkspace", { part: "slot", open: false })).toContain("md:w-0")
   })
 })
 
@@ -264,101 +348,15 @@ describe("content width follows the sidebar state", () => {
     expect(contentWidth("splitWorkspace", { frame, sidebar: "collapsed" })).toBe(1368)
   })
 
-  it("the split with the pane open adds up to the pen's parts: 446 visible track + 446 claims + 476 pane = 1368 px", () => {
-    expect(pageLayouts.sourceVisibleTrack.width * 2 + pageLayouts.splitWorkspace.paneWidth).toBe(1368)
+  it("the split with the pane open is a third (track), the rest (claims) and 35% (pane): the shares add up to the row", () => {
+    expect(pageLayouts.sourceVisibleTrack.share! + pageLayouts.splitWorkspace.paneShare!).toBe(68)
+    expect(contentWidth("sourceVisibleTrack", { frame, sidebar: "collapsed" })).toBe(Math.round(1368 * 0.33))
     expect(contentWidth("splitWorkspace", { frame, sidebar: "collapsed" })).toBe(1368)
   })
 
   it("the shell takes the content column: 1192 px expanded, 1368 px collapsed", () => {
     expect(contentWidth("pageShell", { frame, sidebar: "expanded" })).toBe(1192)
     expect(contentWidth("pageShell", { frame, sidebar: "collapsed" })).toBe(1368)
-  })
-})
-
-// The helper returns exactly the class strings the pages rendered at HEAD (SNAPSHOT above).
-describe("layoutClasses returns the snapshot strings", () => {
-  it.each([
-    ["pageShell", SNAPSHOT.shell],
-    ["listColumn", SNAPSHOT.listColumn],
-    ["formColumn", SNAPSHOT.formColumn],
-    ["bookmarksColumn", SNAPSHOT.bookmarksColumn],
-    ["settingsColumn", SNAPSHOT.settingsColumn],
-    ["argumentWithPaneClosed", SNAPSHOT.argumentWithPaneClosed],
-    ["argumentWithPaneOpen", SNAPSHOT.argumentWithPaneOpen],
-  ] as const)("%s", (name, expected) => {
-    expect(layoutClasses(name)).toBe(expected)
-  })
-
-  it("splitWorkspace: claim workspace open, closed and in the dialog, and the pane", () => {
-    expect(layoutClasses("splitWorkspace", { paneOpen: true, presentation: "inline" })).toBe(SNAPSHOT.claimsInlinePaneOpen)
-    expect(layoutClasses("splitWorkspace", { paneOpen: false, presentation: "inline" })).toBe(SNAPSHOT.claimsInlinePaneClosed)
-    expect(layoutClasses("splitWorkspace", { paneOpen: true, presentation: "dialog" })).toBe(SNAPSHOT.claimsDialog)
-    expect(layoutClasses("splitWorkspace", { part: "pane" })).toBe(SNAPSHOT.readingPane)
-  })
-})
-
-// Every class token the layouts can emit, across every layout and every split option.
-function emittedTokens(): Set<string> {
-  const out = new Set<string>()
-  const add = (classes: string) => classes.split(" ").forEach((token) => out.add(token))
-  for (const name of Object.keys(pageLayouts) as Array<keyof typeof pageLayouts>) {
-    if (pageLayouts[name].kind === "split") {
-      for (const paneOpen of [true, false]) {
-        for (const presentation of ["inline", "dialog"] as const) add(layoutClasses(name, { paneOpen, presentation }))
-      }
-      add(layoutClasses(name, { part: "pane" }))
-    } else {
-      add(layoutClasses(name))
-    }
-  }
-  return out
-}
-
-// Tailwind v4 generates a utility only when its class name appears as literal text in a source file. The helper builds
-// its strings at runtime, so each token it can emit must be listed as a literal in page-layouts.ts.
-describe("every class a layout emits is a literal Tailwind can see", () => {
-  it("the fixed-width tokens of the old pen values are no longer listed", () => {
-    const removed = ["max-w-[1240px]", "md:w-[948px]", "md:w-[810px]", "md:w-[1080px]", "md:w-[860px]", "md:w-[882px]"]
-    expect(EMITTED_LAYOUT_CLASSES.filter((token) => removed.includes(token))).toEqual([])
-  })
-
-  it("EMITTED_LAYOUT_CLASSES lists every token that layoutClasses emits", () => {
-    const listed = new Set<string>(EMITTED_LAYOUT_CLASSES)
-    expect([...emittedTokens()].filter((token) => !listed.has(token)).sort()).toEqual([])
-  })
-
-  it("EMITTED_LAYOUT_CLASSES lists no token that no layout emits", () => {
-    const emitted = emittedTokens()
-    expect(EMITTED_LAYOUT_CLASSES.filter((token) => !emitted.has(token))).toEqual([])
-  })
-
-  it("writes each listed token as a quoted literal in page-layouts.ts, not built from a template", () => {
-    const source = readFileSync(`${process.cwd()}/src/lib/page-layouts.ts`, "utf8")
-    expect(EMITTED_LAYOUT_CLASSES.filter((token) => !source.includes(`"${token}"`))).toEqual([])
-  })
-})
-
-// The not-found paragraph and the work page are full-width text, with no pen frame. They take the same desktop side
-// inset as the fixed columns (40 px each side), so their text does not run to the shell's edge.
-describe("the not-found and work pages have the desktop side inset", () => {
-  const INSET = ["md:mx-auto", "md:w-full", "md:max-w-[calc(100%-80px)]"]
-
-  it("the textPage layout is 40 px on each side on desktop", () => {
-    expect(pageLayouts.textPage.sideCap).toBe(40)
-  })
-
-  it("the not-found paragraph", async () => {
-    renderApp("#/nope")
-    const paragraph = await screen.findByText("This page does not exist.")
-    expect(paragraph).toBe(pageRoot())
-    for (const token of INSET) expect(paragraph.classList).toContain(token)
-  })
-
-  it("the work article", async () => {
-    renderApp("#/works/7")
-    const article = (await screen.findByRole("heading", { name: "Caffeine and attention" })).closest("article")
-    expect(article).toBe(pageRoot())
-    for (const token of INSET) expect(article!.classList).toContain(token)
   })
 })
 

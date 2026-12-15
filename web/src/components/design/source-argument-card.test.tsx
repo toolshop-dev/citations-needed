@@ -14,21 +14,6 @@ describe("criterion 4: SourceArgumentCard", () => {
     expect(screen.getByText(TEXT)).toBeTruthy()
   })
 
-  it("clamps the text to seven lines by a class", () => {
-    render(<SourceArgumentCard text={TEXT} />)
-    expect(screen.getByText(TEXT).className).toContain("line-clamp-7")
-  })
-
-  it("toggles between Show full argument and Show less", () => {
-    render(<SourceArgumentCard text={TEXT} />)
-    const toggle = screen.getByRole("button", { name: /Show full argument/ })
-    expect(toggle.getAttribute("aria-expanded")).toBe("false")
-    fireEvent.click(toggle)
-    const after = screen.getByRole("button", { name: "Show less" })
-    expect(after.getAttribute("aria-expanded")).toBe("true")
-    expect(screen.getByText(TEXT).className).not.toContain("line-clamp-7")
-  })
-
   it("shows the structuring panel and keeps the text read-only while structuring", () => {
     const { container } = render(<SourceArgumentCard text={TEXT} structuring />)
     expect(screen.getByRole("status").textContent).toContain("Structuring argument…")
@@ -49,21 +34,18 @@ describe("criterion 1 and 3: linked spans in the argument view", () => {
   }
   const lost = { ...found, id: 2, status: "lost" as const, quote: "Gone passage", claims: [], bookmarks: [] }
 
-  it("highlights a found span in the text and lists the claims and bookmarks behind it", () => {
+  it("highlights a found span in the text, with no list of linked passages under it", () => {
     const { container } = render(<SourceArgumentCard text={TEXT} spans={[found]} />)
     const mark = container.querySelector('mark[data-slot="span-highlight"]')
     expect(mark?.textContent).toBe(TEXT.slice(0, 18))
-    expect(screen.getByRole("list", { name: "Linked passages" })).toBeTruthy()
-    expect(screen.getByText("Rents rise with supply.")).toBeTruthy()
-    expect(screen.getByText("Supply limits rents.")).toBeTruthy()
-    expect(screen.getByText("Housing supply and rents")).toBeTruthy()
+    expect(screen.queryByRole("list", { name: "Linked passages" })).toBeNull()
+    expect(screen.queryByText("Rents rise with supply.")).toBeNull()
   })
 
-  it("marks a lost span as lost, shows its saved quote, and does not highlight it", () => {
+  it("does not highlight a lost span (the pen has no linked-passages list to show its saved quote)", () => {
     const { container } = render(<SourceArgumentCard text={TEXT} spans={[lost]} />)
     expect(container.querySelector('mark[data-slot="span-highlight"]')).toBeNull()
-    expect(screen.getByText(/Passage changed/)).toBeTruthy()
-    expect(screen.getByText("Gone passage")).toBeTruthy()
+    expect(screen.queryByText(/Passage changed/)).toBeNull()
   })
 })
 
@@ -99,17 +81,16 @@ describe("criterion B2: a selected passage is reported", () => {
     const paragraph = screen.getByText(TEXT)
     selectText(paragraph.firstChild!, 3, 3)
     fireEvent.mouseUp(paragraph)
-    fireEvent.mouseUp(screen.getByRole("button", { name: /Show full argument/ }))
+    fireEvent.mouseUp(screen.getByText("SOURCE ARGUMENT"))
     expect(onPassageSelected).not.toHaveBeenCalled()
   })
 })
 
 describe("criterion 13: source argument body", () => {
-  it("sets the body in Source Serif 4 15 px at 1.36 line height", () => {
+  it("sets the body in Inter 16 (the pen's source argument text)", () => {
     const { container } = render(<SourceArgumentCard text={TEXT} />)
     const body = container.querySelector('[data-slot="source-argument-card"] p') as HTMLElement
-    expect(body.className).toContain("font-heading")
-    expect(body.className).toContain("text-[15px]")
-    expect(body.className).toContain("leading-[1.36]")
+    expect(body.className).toContain("font-sans")
+    expect(body.className).toContain("text-[16px]")
   })
 })

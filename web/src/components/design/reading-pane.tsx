@@ -1,5 +1,6 @@
 import { layoutClasses } from "@/lib/page-layouts"
-import { useEffect, useRef, type ReactNode, type RefObject } from "react"
+import { cloneElement, isValidElement, useEffect, useRef, useState, type ReactElement, type ReactNode, type RefObject } from "react"
+import { useMediaQuery } from "@/lib/use-media-query"
 import { Dialog } from "@base-ui/react/dialog"
 import { ReadingToolbar } from "@/components/design/reading-toolbar"
 import { ReadingResultCard, type ReadingResult } from "@/components/design/reading-result"
@@ -27,6 +28,10 @@ export type ReadingPaneProps = {
   recency?: string
   presentation: "inline" | "dialog"
   open: boolean
+  // The claim the pane belongs to. On close, focus returns to its row (data-claim-id), which stays on the page.
+  claimId?: string
+  // Set on the copy of the pane that slides out after it closes: the content stays rendered while closed.
+  exiting?: boolean
   onClose: () => void
   onSearchAgain: () => void
   libraryHref: string
@@ -40,19 +45,46 @@ export type ReadingPaneProps = {
   onSearchAgainWithoutCache: () => void
 }
 
-// Moves focus to the close control when the pane opens, and back to the
-// element that had focus before it opened when the pane closes.
+// Where focus goes when the pane closes: the claim's row (it stays on the page; the Find reading button it held is
+// replaced by the searching status while the pane is open). Without a row, the element that had focus when the pane
+// opened, if it is still on the page; otherwise the back link.
+function returnFocusTarget(claimId: string | undefined, opener: HTMLElement | null): HTMLElement | null {
+  if (claimId !== undefined) {
+    const row = [...document.querySelectorAll<HTMLElement>("[data-claim-id]")].find((el) => el.dataset.claimId === claimId)
+    if (row) return row
+  }
+  if (opener?.isConnected) return opener
+  return document.querySelector<HTMLElement>('[data-slot="source-column"] a[href="#/arguments"]')
+}
+
+// Moves focus to the close control when the pane opens. When it closes, focus moves to returnFocusTarget only if it was in
+// the pane or nowhere (body or none): a control the user moved focus to while the pane was open keeps the focus. The
+// opener is what had focus as the pane opened, unless that was body (Safari and Firefox do not focus a clicked button).
 function useFocusHandoff(
   open: boolean,
   asideRef: RefObject<HTMLElement | null>,
   popupRef: RefObject<HTMLElement | null>,
+  claimId: string | undefined,
 ) {
   useEffect(() => {
     if (!open) return
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const active = document.activeElement
+    const opener = active instanceof HTMLElement && active !== document.body ? active : null
+    // Whether focus is inside the pane, recorded as it moves. A phone dialog's element is not mounted when the pane opens
+    // and is gone by the time it closes, so the check cannot be made at close time.
+    let inPane = false
+    const onFocusIn = (event: FocusEvent) => {
+      inPane = event.target instanceof Element && event.target.closest('[aria-label="Reading"]') !== null
+    }
+    document.addEventListener("focusin", onFocusIn)
     closeControl(asideRef.current ?? popupRef.current)?.focus()
-    return () => opener?.focus()
-  }, [open, asideRef, popupRef])
+    return () => {
+      document.removeEventListener("focusin", onFocusIn)
+      const now = document.activeElement
+      const nothingFocused = !now || now === document.body
+      if (inPane || nothingFocused) returnFocusTarget(claimId, opener)?.focus()
+    }
+  }, [open, asideRef, popupRef, claimId])
 }
 
 const MAX_RESULTS = 5
@@ -174,10 +206,10 @@ function closeControl(root: HTMLElement | null) {
 }
 
 export function ReadingPane(props: ReadingPaneProps) {
-  const { presentation, open, onClose } = props
+  const { presentation, open, exiting, onClose } = props
   const asideRef = useRef<HTMLElement>(null)
   const popupRef = useRef<HTMLDivElement>(null)
-  useFocusHandoff(open, asideRef, popupRef)
+  useFocusHandoff(open, asideRef, popupRef, props.claimId)
 
   useEffect(() => {
     if (presentation !== "inline" || !open) return
@@ -205,7 +237,7 @@ export function ReadingPane(props: ReadingPaneProps) {
       </Dialog.Root>
     )
   }
-  if (!open) return null
+  if (!open && !exiting) return null
   return (
     <aside ref={asideRef} aria-label="Reading" className="bg-parchment-secondary-paper">
       <PaneBody {...props} />
@@ -214,22 +246,85 @@ export function ReadingPane(props: ReadingPaneProps) {
 }
 
 type ReadingWorkspaceProps = {
+  // The source arguments: the back control and the source card. Always in the source column.
+  source: ReactNode
   tree: ReactNode
   pane: ReactNode
   paneOpen: boolean
   presentation?: "inline" | "dialog"
 }
 
-// The tree sits in the same slot in both states, so opening or closing the
-// pane never remounts it. Inline on desktop, the pane takes a column beside the
-// tree. As a dialog (phone) it is portalled full screen, so no column is reserved.
-export function ReadingWorkspace({ tree, pane, paneOpen, presentation = "inline" }: ReadingWorkspaceProps) {
+// The removal timer for the closing pane: a little longer than the 300 ms slide, so the pane goes away even if
+// transitionend never fires.
+const PANE_TIMER_MS = 320
+
+// The row has three children in this order, inline: the source track (0), the claim workspace (1) and the pane slot (2).
+// The slot is always present inline, so the claim workspace keeps its slot and the claim tree is never remounted. The
+// slot's width animates between 0 and the pane width, and the track between the source column width and the visible
+// track width, so the claims (flex-1) take the remaining width and move continuously. The panel inside the slot slides
+// with a transform. The track is clipped while it is open and while the pane is exiting, so the source card does not
+// paint over the claims during the slide-out; the clip is dropped when the exit ends. On phone (dialog) the pane is
+// portalled full screen, the slot is not rendered, and the source column stacks above the claims. On a narrow desktop
+// the widths are shares of the row, and the claims keep a 360 px minimum, so the row scrolls sideways only when it is narrower than that.
+// The widths come from pageLayouts through layoutClasses; the transition and the clip classes are literal here.
+const WIDTH_TRANSITION = "transition-[width] duration-300 motion-reduce:transition-none"
+export function ReadingWorkspace({ source, tree, pane, paneOpen, presentation = "inline" }: ReadingWorkspaceProps) {
   const inline = presentation === "inline"
+  const open = paneOpen && inline
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)")
+  // The last inline pane element shown: the closing copy of it slides out after the pane closes.
+  const [lastPane, setLastPane] = useState<ReactNode>(null)
+  const [wasOpen, setWasOpen] = useState(open)
+  const [exiting, setExiting] = useState(false)
+  // A close starts the slide-out (none under reduced motion, where the pane is removed at once, or when the presentation
+  // is the dialog). A reopen cancels it.
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    setExiting(!open && inline && !reducedMotion)
+  }
+  if (open && lastPane !== pane) setLastPane(pane)
+  useEffect(() => {
+    if (!exiting) return
+    const timer = setTimeout(() => setExiting(false), PANE_TIMER_MS)
+    return () => clearTimeout(timer)
+  }, [exiting])
+
+  // The exiting copy keeps its props but is closed (open false, so the focus hand-back runs) and marked exiting, so
+  // PaneBody-level rendering keeps it on screen while it slides out. Gated on inline so it never renders in the dialog.
+  const showExit = exiting && inline && !paneOpen && isValidElement(lastPane)
+  const exitingPane = showExit
+    ? cloneElement(lastPane as ReactElement<ReadingPaneProps>, { open: false, exiting: true })
+    : null
+
+  const panelContent = open ? pane : exitingPane
+  const slotVisible = inline
   return (
-    <div className="flex items-stretch">
-      <div data-slot="claim-workspace" className={layoutClasses("splitWorkspace", { paneOpen, presentation: inline ? "inline" : "dialog" })}>{tree}</div>
-      {paneOpen && inline ? (
-        <div className={layoutClasses("splitWorkspace", { part: "pane" })}>{pane}</div>
+    <div className="@container flex items-stretch max-md:flex-col md:overflow-x-auto">
+      <div
+        data-slot="source-track"
+        className={open
+          ? `${layoutClasses("sourceVisibleTrack")} md:shrink-0 md:overflow-hidden ${WIDTH_TRANSITION}`
+          : `${layoutClasses("sourceColumn", { part: "track" })} ${exiting && inline ? "md:overflow-hidden " : ""}${WIDTH_TRANSITION}`}
+      >
+        <div data-slot="source-column" className={cn(layoutClasses("sourceColumn"), "bg-parchment-sheet")}>{source}</div>
+      </div>
+      <div data-slot="claim-workspace" className={layoutClasses("splitWorkspace", { presentation: inline ? "inline" : "dialog", open: paneOpen })}>{tree}</div>
+      {slotVisible ? (
+        <div
+          data-slot="pane-slot"
+          className={`${layoutClasses("splitWorkspace", { part: "slot", open })} ${WIDTH_TRANSITION}`}
+          onTransitionEnd={(event) => {
+            if (event.target === event.currentTarget) setExiting(false)
+          }}
+        >
+          <div
+            data-slot="pane-panel"
+            inert={!open}
+            className={`${layoutClasses("splitWorkspace", { part: "pane" })} transition-transform duration-300 motion-reduce:transition-none ${open ? "translate-x-0" : "translate-x-full"}`}
+          >
+            {panelContent}
+          </div>
+        </div>
       ) : null}
       {paneOpen && !inline ? pane : null}
     </div>

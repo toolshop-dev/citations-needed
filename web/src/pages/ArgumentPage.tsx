@@ -1,4 +1,3 @@
-import { layoutClasses } from "@/lib/page-layouts"
 import { useEffect, useRef, useState } from "react"
 import { ClaimTree } from "@/components/design/claim-tree"
 import { ReadingPane, ReadingWorkspace, type ReadingPaneState } from "@/components/design/reading-pane"
@@ -226,6 +225,13 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
     setPane(null)
   }
 
+  // The reveal control sits in the source column and unmounts when the pane closes. Focus moves first to the back link,
+  // which stays on the page, so the close does not send focus to the claim row.
+  const revealSource = () => {
+    document.querySelector<HTMLElement>('[data-slot="source-column"] a')?.focus()
+    closePane()
+  }
+
   const isSaved = (reading: ReadingRun) => (candidate: Candidate) =>
     bookmarks.some((b) => b.runId === reading.runId && b.openalexId === candidate.openalexId)
 
@@ -284,7 +290,8 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
     />
   ) : null
 
-  const claimColumn = (
+  // The source column: the back control and the source argument card.
+  const sourceNode = (
     <>
       <a href={hashHref("/arguments")} className="self-start py-[5px] text-[13px] font-semibold text-parchment-accent">←  Arguments</a>
       <SourceArgumentCard
@@ -292,7 +299,15 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
         spans={argument.spans}
         structuring={view.kind === "structuring"}
         onPassageSelected={view.kind === "ready" ? (selected) => { setPassage(selected); setLinkError(null) } : undefined}
+        // Inline only: the source is clipped beside the pane on desktop. On phone the dialog covers it, so there is no reveal.
+        onReveal={pane && presentation === "inline" ? revealSource : undefined}
       />
+    </>
+  )
+
+  // The claims column: the passage linker, the claims status and the claim tree.
+  const claimColumn = (
+    <>
       {view.kind === "ready" && passage ? (
         <PassageLinker
           quote={passage.quote}
@@ -334,15 +349,17 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
   )
 
   return (
-    <article className={layoutClasses(pane ? "argumentWithPaneOpen" : "argumentWithPaneClosed")}>
+    <article>
       <ReadingWorkspace
         paneOpen={pane !== null}
         presentation={presentation}
+        source={sourceNode}
         tree={claimColumn}
         pane={
           pane && claim && paneState ? (
             <ReadingPane
               claimText={claim.text}
+              claimId={claim.id}
               evidence={claim.evidence}
               recency={claim.recency ? RECENCY_LABELS[claim.recency] : undefined}
               presentation={presentation}

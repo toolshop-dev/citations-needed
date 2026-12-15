@@ -66,13 +66,12 @@ describe("pen: structuring panel inside the source argument card", () => {
     expect(classTokens(copy)).toEqual(expect.arrayContaining(["text-[13px]", "text-parchment-progress-ink", "leading-[1.42]"]))
   })
 
-  it("sits after the excerpt and before the linked passages", () => {
+  it("sits after the excerpt, with no linked-passages list after it", () => {
     const { container } = render(<SourceArgumentCard text={TEXT} spans={SPANS} structuring />)
     const excerpt = container.querySelector('[data-slot="source-argument-card"] p')!
     const panel = statusPanel(container)
-    const passages = screen.getByRole("list", { name: "Linked passages" })
     expect(excerpt.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(panel.compareDocumentPosition(passages) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByRole("list", { name: "Linked passages" })).toBeNull()
   })
 
   it("has no footer Structuring… span any more", () => {

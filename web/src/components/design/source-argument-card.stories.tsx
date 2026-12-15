@@ -11,11 +11,10 @@ const LONG_TEXT =
 const meta = {
   title: 'Design/SourceArgumentCard',
   component: SourceArgumentCard,
-  args: { text: LONG_TEXT, structuring: false, defaultExpanded: false },
+  args: { text: LONG_TEXT, structuring: false },
   argTypes: {
     text: { control: 'text' },
     structuring: { control: 'boolean' },
-    defaultExpanded: { control: 'boolean' },
   },
 } satisfies Meta<typeof SourceArgumentCard>
 
@@ -23,7 +22,8 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Collapsed: Story = {}
-export const Expanded: Story = { args: { defaultExpanded: true } }
+// The reveal control, shown while the reading pane clips the source in the overlay.
+export const Expanded: Story = { args: { onReveal: () => {} } }
 export const Structuring: Story = { args: { structuring: true } }
 
 // Phone width (390 px): the same story in the narrow layout.

@@ -411,3 +411,62 @@ describe('criterion 10: reading pane copy and phone header', () => {
     expect(() => expectHeading30('font-heading md:text-[30px]')).toThrow()
   })
 })
+
+// Issue 117, focus on close. When nothing focusable had focus as the pane opened (activeElement is body, as in Safari and
+// Firefox after a click on a button), and the claim's row is not on the page, focus goes to the back link.
+describe('issue 117: focus on close falls back to the back link', () => {
+  it('lands on the back link when the opener is body and the claim row is absent', () => {
+    const tree = (open: boolean) => (
+      <>
+        <div data-slot="source-column">
+          <a href="#/arguments">←  Arguments</a>
+        </div>
+        <ReadingPane {...makeProps({ open, claimId: '9' })} />
+      </>
+    )
+    const { rerender } = render(tree(true))
+    expect(document.activeElement).not.toBe(document.body.querySelector('a'))
+    rerender(tree(false))
+    expect(document.activeElement).toBe(screen.getByRole('link', { name: /←\s+Arguments/ }))
+  })
+})
+
+// Round 4 fixes for issue 117. Dialog focus: with focus inside the phone dialog, closing returns focus to the claim row.
+describe('issue 117: phone dialog focus returns to the claim row on close', () => {
+  it('closing the dialog with focus inside it returns focus to the claim row', async () => {
+    const row = <div data-claim-id="1" tabIndex={-1}>Claim row</div>
+    const { rerender } = render(
+      <>
+        {row}
+        <ReadingPane {...makeProps({ presentation: 'dialog', open: true, claimId: '1' })} />
+      </>,
+    )
+    const close = await screen.findByRole('button', { name: '× Close' })
+    await waitFor(() => expect(document.activeElement).toBe(close))
+    rerender(
+      <>
+        {row}
+        <ReadingPane {...makeProps({ presentation: 'dialog', open: false, claimId: '1' })} />
+      </>,
+    )
+    expect(document.activeElement).toBe(document.querySelector('[data-claim-id="1"]'))
+  })
+})
+
+// The opener guard: a live, connected, non-body opener with no claim row on the page gets focus back on close.
+describe('issue 117: focus returns to a live opener when the claim row is absent', () => {
+  it('closing returns focus to the element that had focus before the pane opened', () => {
+    const tree = (open: boolean) => (
+      <>
+        <button type="button">Opener</button>
+        <ReadingPane {...makeProps({ open, claimId: '9' })} />
+      </>
+    )
+    const { rerender } = render(tree(false))
+    const opener = screen.getByRole('button', { name: 'Opener' })
+    opener.focus()
+    rerender(tree(true))
+    rerender(tree(false))
+    expect(document.activeElement).toBe(opener)
+  })
+})
