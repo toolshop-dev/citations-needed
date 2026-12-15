@@ -39,6 +39,8 @@ export function ClaimRow({
     <div
       data-slot="claim-row"
       data-claim-id={claimId}
+      // Focusable from script (focus returns here when the reading pane closes), not from the tab order.
+      tabIndex={-1}
       data-state={state}
       className={cn(
         "flex flex-col gap-[7px] rounded-[var(--radius)] border border-border bg-card p-3",

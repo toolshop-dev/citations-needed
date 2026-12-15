@@ -282,15 +282,16 @@ describe("issue 117 fix round 2: the pane slot and the source track", () => {
     expect(panel()!.querySelector("aside")).not.toBeNull()
   })
 
-  it("hands focus back to the opener when the pane closes", async () => {
+  // Changed in the focus-return fix: focus returns to the claim's row, even when another element had focus before the pane
+  // opened. The back link is the fallback only when the row is missing.
+  it("returns focus to the claim row, not to the element focused before the pane opened", async () => {
     renderArgument(1440)
-    // The focus is on the back link when the first claim's Find reading opens the pane. The link stays on the page, and the
-    // hand-back must return focus to it. (The claim's own button is replaced by the searching status while its pane is open.)
     const opener = await screen.findByRole("link", { name: /←\s+Arguments/ })
     opener.focus()
     await openFirstReading()
     fireEvent.click(document.querySelector("[data-close-reading]") as HTMLElement)
-    expect(document.activeElement).toBe(opener)
+    fireEvent.transitionEnd(document.querySelector('[data-slot="pane-slot"]') as HTMLElement)
+    expect(document.activeElement).toBe(document.querySelector('[data-claim-id="1"]'))
   })
 
   it("gives the closed source track shrink-0 and no clip, so the source scrolls rather than clips", async () => {
@@ -308,5 +309,20 @@ describe("issue 117 fix round 2: the pane slot and the source track", () => {
     renderArgument(1440)
     await screen.findByRole("region", { name: "Claims" })
     expect(classTokens(claimWorkspace())).toContain("md:min-w-[360px]")
+  })
+})
+
+// Focus return (user decision). The Find reading button is replaced by the searching status while its pane is open, so
+// it cannot be the element focus returns to. On close, focus goes to the claim's row (the stable element that stays on the
+// page), and to the back link when the row is missing.
+describe("issue 117: focus returns to a stable element when the pane closes", () => {
+  it("returns focus to the claim row when the pane closes, with no pre-focused opener", async () => {
+    renderArgument(1440)
+    await screen.findByRole("region", { name: "Claims" })
+    fireEvent.click((await screen.findAllByRole("button", { name: "Find reading →" }))[0])
+    await screen.findByRole("complementary", { name: "Reading" })
+    fireEvent.click(document.querySelector("[data-close-reading]") as HTMLElement)
+    fireEvent.transitionEnd(document.querySelector('[data-slot="pane-slot"]') as HTMLElement)
+    expect(document.activeElement).toBe(document.querySelector('[data-claim-id="1"]'))
   })
 })

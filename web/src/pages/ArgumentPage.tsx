@@ -350,6 +350,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
           pane && claim && paneState ? (
             <ReadingPane
               claimText={claim.text}
+              claimId={claim.id}
               evidence={claim.evidence}
               recency={claim.recency ? RECENCY_LABELS[claim.recency] : undefined}
               presentation={presentation}

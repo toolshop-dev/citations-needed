@@ -28,6 +28,8 @@ export type ReadingPaneProps = {
   recency?: string
   presentation: "inline" | "dialog"
   open: boolean
+  // The claim the pane belongs to. On close, focus returns to its row (data-claim-id), which stays on the page.
+  claimId?: string
   // Set on the copy of the pane that slides out after it closes: the content stays rendered while closed.
   exiting?: boolean
   onClose: () => void
@@ -43,19 +45,31 @@ export type ReadingPaneProps = {
   onSearchAgainWithoutCache: () => void
 }
 
-// Moves focus to the close control when the pane opens, and back to the
-// element that had focus before it opened when the pane closes.
+// Where focus goes when the pane closes: the claim's row (it stays on the page; the Find reading button it held is
+// replaced by the searching status while the pane is open). Without a row, the element that had focus when the pane
+// opened, if it is still on the page; otherwise the back link.
+function returnFocusTarget(claimId: string | undefined, opener: HTMLElement | null): HTMLElement | null {
+  if (claimId !== undefined) {
+    const row = [...document.querySelectorAll<HTMLElement>("[data-claim-id]")].find((el) => el.dataset.claimId === claimId)
+    if (row) return row
+  }
+  if (opener?.isConnected) return opener
+  return document.querySelector<HTMLElement>('[data-slot="source-column"] a[href="#/arguments"]')
+}
+
+// Moves focus to the close control when the pane opens, and to returnFocusTarget when the pane closes.
 function useFocusHandoff(
   open: boolean,
   asideRef: RefObject<HTMLElement | null>,
   popupRef: RefObject<HTMLElement | null>,
+  claimId: string | undefined,
 ) {
   useEffect(() => {
     if (!open) return
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
     closeControl(asideRef.current ?? popupRef.current)?.focus()
-    return () => opener?.focus()
-  }, [open, asideRef, popupRef])
+    return () => returnFocusTarget(claimId, opener)?.focus()
+  }, [open, asideRef, popupRef, claimId])
 }
 
 const MAX_RESULTS = 5
@@ -180,7 +194,7 @@ export function ReadingPane(props: ReadingPaneProps) {
   const { presentation, open, exiting, onClose } = props
   const asideRef = useRef<HTMLElement>(null)
   const popupRef = useRef<HTMLDivElement>(null)
-  useFocusHandoff(open, asideRef, popupRef)
+  useFocusHandoff(open, asideRef, popupRef, props.claimId)
 
   useEffect(() => {
     if (presentation !== "inline" || !open) return
