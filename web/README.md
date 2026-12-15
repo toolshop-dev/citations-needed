@@ -52,7 +52,9 @@ The app hides the debug status lines from users: "Fresh call at …" or "From ca
 
 Every page's layout values (column widths, side caps, top padding, gaps) live in one map, `pageLayouts` in `src/lib/page-layouts.ts`. Each entry is a named layout. Pages do not write these classes; they call `layoutClasses(name)`, which returns the class string for that layout, for example `<section className={layoutClasses("listColumn")}>`. The split between the claim workspace and the reading pane takes its options: `layoutClasses("splitWorkspace", { paneOpen, presentation })` for the claims, and `layoutClasses("splitWorkspace", { part: "pane" })` for the pane.
 
-Values are in px. The `phone` values apply below the `md` breakpoint (`max-md`), and the `desktop` values from `md` up. `width` is the desktop column width (`null` fills the frame), and `sideCap` is the desktop side padding on each side.
+Values are in px. The `phone` values apply below the `md` breakpoint (`max-md`), and the `desktop` values from `md` up. `width` is a fixed desktop width (`null` for no fixed width), and `sideCap` is the desktop side padding on each side.
+
+A layout's desktop width is its content column beside the sidebar, not a pen value. The sidebar is 248 px expanded and 72 px collapsed (`SIDEBAR_WIDTH`), so `contentWidth(name, { frame, sidebar })` returns the column's width for a frame and a sidebar state. Use `width` only for a piece that has a fixed width in the pen, such as the source column (684 px).
 
 To add a layout from a pen extraction:
 
