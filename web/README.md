@@ -54,7 +54,7 @@ Every page's layout values (column widths, side caps, top padding, gaps) live in
 
 Values are in px. The `phone` values apply below the `md` breakpoint (`max-md`), and the `desktop` values from `md` up. `width` is a fixed desktop width (`null` for no fixed width), and `sideCap` is the desktop side padding on each side.
 
-A layout's desktop width is its content column beside the sidebar, not a pen value. The sidebar is 248 px expanded and 72 px collapsed (`SIDEBAR_WIDTH`), so `contentWidth(name, { frame, sidebar })` returns the column's width for a frame and a sidebar state. Use `width` only for a piece that has a fixed width in the pen, such as the source column (684 px).
+A layout's desktop width is its content column beside the sidebar, not a pen value. The sidebar is 248 px expanded and 72 px collapsed (`SIDEBAR_WIDTH`), so `contentWidth(name, { frame, sidebar })` returns the column's width for a frame and a sidebar state. Use `width` only for a piece that has a fixed width in the pen. A piece that must scale with the viewport, such as the split workspace's source column, uses `share` instead: a percentage of the row, emitted as a container query width (`md:w-[50cqw]`), so the row never needs a fixed pixel width or a horizontal scroll.
 
 To add a layout from a pen extraction:
 

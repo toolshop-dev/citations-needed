@@ -6,9 +6,10 @@ import { BOOKMARK_ROWS } from "@/test/api-fixtures"
 import { json, stubApi } from "@/test/fake-api"
 
 // Issue 117. Pen: Argument Workspace · Source and claims (HSSc8) and Reading · Source overlay · Desktop (UhWnC).
-// At 1440 px with the 72 px sidebar the content is 1368 px wide.
-//   Closed: source column 684 px, claims fill the rest.
-//   Reading: source visible track 446 px (the 684 px column clipped), claims fill (446 px), reading pane 476 px.
+// At 1440 px with the 72 px sidebar the content is 1368 px wide. The pen's widths are shares of that row, so they scale:
+//   Closed: source column half the row (the pen's 684 px), claims fill the rest.
+//   Reading: source visible track a third of the row (the pen's 446 px) with the half-row source clipped inside it,
+//   claims fill, reading pane 35% of the row capped at 476 px.
 // jsdom has no layout engine, so the widths are checked as the classes that set them.
 
 const CLAIMS = [
@@ -87,11 +88,12 @@ describe("issue 117: the source argument sits in a source column, not in the cla
 })
 
 describe("issue 117: desktop closed state", () => {
-  it("gives the source column 684 px and lets the claims fill the rest of the 1368 px content", async () => {
+  it("gives the source column half the row and lets the claims fill the rest", async () => {
     renderArgument(1440)
     await screen.findByRole("region", { name: "Claims" })
-    expect(classTokens(sourceColumn())).toContain("md:w-[684px]")
-    expect(classTokens(claimWorkspace())).toEqual(expect.arrayContaining(["flex-1", "min-w-0"]))
+    expect(classTokens(sourceColumn())).toEqual(expect.arrayContaining(["md:w-[50cqw]", "bg-parchment-sheet"]))
+    expect(classTokens(claimWorkspace())).toEqual(expect.arrayContaining(["flex-1", "min-w-0", "bg-parchment-paper", "border-l"]))
+    expect(classTokens(claimWorkspace())).not.toContain("md:shadow-[-6px_0_16px_#33251720]")
     // The source column sits in the track, and the track and the claim workspace share the row.
     expect(sourceColumn()!.parentElement).toBe(sourceTrack())
     expect(sourceTrack()!.parentElement).toBe(claimWorkspace()!.parentElement)
@@ -99,15 +101,15 @@ describe("issue 117: desktop closed state", () => {
 })
 
 describe("issue 117: desktop reading state", () => {
-  it("clips the 684 px source column to a 446 px track, with the claims filling and a 476 px pane", async () => {
+  it("clips the half-row source column to a third-of-row track, with the claims filling, a shadow, and a 35% pane capped at 476 px", async () => {
     renderArgument(1440)
     await screen.findByRole("region", { name: "Claims" })
     await openFirstReading()
-    expect(classTokens(sourceTrack())).toEqual(expect.arrayContaining(["md:w-[446px]", "md:overflow-hidden"]))
+    expect(classTokens(sourceTrack())).toEqual(expect.arrayContaining(["md:w-[33cqw]", "md:overflow-hidden"]))
     expect(sourceTrack()!.contains(sourceColumn())).toBe(true)
-    expect(classTokens(sourceColumn())).toContain("md:w-[684px]")
-    expect(classTokens(claimWorkspace())).toContain("flex-1")
-    expect(classTokens(readingPaneWrapper())).toContain("w-[476px]")
+    expect(classTokens(sourceColumn())).toContain("md:w-[50cqw]")
+    expect(classTokens(claimWorkspace())).toEqual(expect.arrayContaining(["flex-1", "md:shadow-[-6px_0_16px_#33251720]"]))
+    expect(classTokens(readingPaneWrapper())).toEqual(expect.arrayContaining(["md:w-[35cqw]", "md:max-w-[476px]"]))
     expect(sourceTrack()!.contains(claimWorkspace())).toBe(false)
   })
 })
@@ -174,26 +176,22 @@ describe("issue 117: phone stacks the source column above the claims", () => {
 // Fix round 1 for issue 117. Narrow desktop widths: the row scrolls rather than clips, the closed source may shrink to
 // make room for the claims (at least 360 px), and the source track animates its width between 684 and 446.
 describe("issue 117 fix round 1: narrow desktop widths and the claims' move", () => {
-  it("lets the row scroll on overflow, not clip, so the pane's close control stays reachable", async () => {
+  it("does not scroll the row sideways: the row is a container and nothing in it has a fixed desktop width", async () => {
     renderArgument(1024)
     await screen.findByRole("region", { name: "Claims" })
     await openFirstReading()
     const row = claimWorkspace()!.parentElement as HTMLElement
-    expect(classTokens(row)).toContain("md:overflow-x-auto")
-    expect(classTokens(row)).not.toContain("md:overflow-x-clip")
+    expect(classTokens(row)).toContain("@container")
+    expect(classTokens(row)).not.toContain("md:overflow-x-auto")
+    expect(classTokens(claimWorkspace()).some((t) => /^md:min-w-\[\d+px\]$/.test(t))).toBe(false)
+    expect(classTokens(sourceColumn()).some((t) => /^md:w-\[\d+px\]$/.test(t))).toBe(false)
   })
 
-  it("gives the claims a minimum width of 360 px on desktop", async () => {
-    renderArgument(1024)
-    await screen.findByRole("region", { name: "Claims" })
-    expect(classTokens(claimWorkspace())).toContain("md:min-w-[360px]")
-  })
-
-  it("animates the source track width, with the 684 px inner column unchanged, and turns the animation off for reduced motion", async () => {
+  it("animates the source track width, with the half-row inner column unchanged, and turns the animation off for reduced motion", async () => {
     renderArgument(1440)
     await screen.findByRole("region", { name: "Claims" })
     expect(classTokens(sourceTrack())).toEqual(expect.arrayContaining(["transition-[width]", "motion-reduce:transition-none"]))
-    expect(classTokens(sourceColumn())).toContain("md:w-[684px]")
+    expect(classTokens(sourceColumn())).toContain("md:w-[50cqw]")
   })
 })
 
@@ -256,11 +254,11 @@ describe("issue 117 fix round 2: the pane slot and the source track", () => {
     expect(classTokens(paneSlot())).toEqual(expect.arrayContaining(["md:w-0", "transition-[width]", "motion-reduce:transition-none"]))
   })
 
-  it("opens the slot to 476 px", async () => {
+  it("opens the slot to 35% of the row, capped at 476 px", async () => {
     renderArgument(1440)
     await screen.findByRole("region", { name: "Claims" })
     await openFirstReading()
-    expect(classTokens(paneSlot())).toContain("md:w-[476px]")
+    expect(classTokens(paneSlot())).toEqual(expect.arrayContaining(["md:w-[35cqw]", "md:max-w-[476px]"]))
     expect(classTokens(paneSlot())).toEqual(expect.arrayContaining(["md:overflow-hidden", "md:shrink-0"]))
   })
 
@@ -294,21 +292,20 @@ describe("issue 117 fix round 2: the pane slot and the source track", () => {
     expect(document.activeElement).toBe(document.querySelector('[data-claim-id="1"]'))
   })
 
-  it("gives the closed source track shrink-0 and no clip, so the source scrolls rather than clips", async () => {
+  it("gives the closed source track half the row and no clip, so the source keeps its full width", async () => {
     renderArgument(1024)
     await screen.findByRole("region", { name: "Claims" })
     const tokens = classTokens(sourceTrack())
-    expect(tokens).toEqual(expect.arrayContaining(["md:w-[684px]", "md:shrink-0"]))
-    expect(tokens).not.toContain("md:shrink")
-    expect(tokens).not.toContain("md:min-w-0")
+    expect(tokens).toEqual(expect.arrayContaining(["md:w-[50cqw]", "md:shrink-0"]))
     expect(tokens).not.toContain("md:overflow-hidden")
-    expect(classTokens(rowOf())).toContain("md:overflow-x-auto")
+    expect(classTokens(rowOf())).not.toContain("md:overflow-x-auto")
   })
 
-  it("keeps the claims at least 360 px wide on desktop", async () => {
+  it("gives the claims no minimum width, so they shrink with the row", async () => {
     renderArgument(1440)
     await screen.findByRole("region", { name: "Claims" })
-    expect(classTokens(claimWorkspace())).toContain("md:min-w-[360px]")
+    expect(classTokens(claimWorkspace())).not.toContain("md:min-w-[360px]")
+    expect(classTokens(claimWorkspace())).toContain("min-w-0")
   })
 })
 
@@ -367,5 +364,16 @@ describe("issue 117: phone dialog closes and returns focus to the claim row", ()
     fireEvent.click(close)
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Reading" })).toBeNull())
     expect(document.activeElement).toBe(document.querySelector('[data-claim-id="1"]'))
+  })
+})
+
+describe("issue 117: the reveal control closes the pane and keeps focus in the source column", () => {
+  it("reveal closes the pane and leaves focus on the back link, not on the claim row", async () => {
+    renderArgument(1440)
+    await screen.findByRole("region", { name: "Claims" })
+    await openFirstReading()
+    fireEvent.click(screen.getByRole("button", { name: "Show the full source argument" }))
+    expect(document.activeElement?.textContent).toContain("Arguments")
+    expect(document.activeElement?.closest('[data-slot="source-column"]')).not.toBeNull()
   })
 })

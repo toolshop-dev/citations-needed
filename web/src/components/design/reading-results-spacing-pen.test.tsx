@@ -14,10 +14,10 @@ const classTokens = (el: Element) => (el.getAttribute('class') ?? '').split(/\s+
 // a 1 px $parchment-rule left stroke. Claims area gap 12. Claim rows (instances of bz2kD) padding 12, gap 7.
 
 describe('pen: reading results spacing (desktop split)', () => {
-  it('reserves the pane at exactly 476 px, with no percentage cap that narrows it', () => {
+  it('reserves the pane at 35% of the row, capped at the pen\'s 476 px', () => {
     render(<ReadingWorkspace source={<div>source</div>} tree={<div>tree</div>} pane={<div>pane</div>} paneOpen presentation="inline" />)
     const column = screen.getByText('pane').parentElement as HTMLElement
-    expect(classTokens(column)).toContain('w-[476px]')
+    expect(classTokens(column)).toEqual(expect.arrayContaining(['md:w-[35cqw]', 'md:max-w-[476px]']))
     expect(classTokens(column)).not.toContain('max-w-[45%]')
   })
 
@@ -75,12 +75,12 @@ describe('pen: claims area spacing', () => {
     expect(classTokens(container.querySelector('[data-slot="claim-tree"]') as HTMLElement)).toContain('gap-3')
   })
 
-  it('a claim row is padded 12 px on all sides with a 7 px internal gap', () => {
+  it('a claim row is a bottom-ruled row with 12 px top and bottom padding and a 7 px internal gap, with no card', () => {
     const { container } = render(<ClaimRow text="Tea is calming." evidence="source" state="flagged" />)
     const tokens = classTokens(container.querySelector('[data-slot="claim-row"]') as HTMLElement)
-    expect(tokens).toContain('p-3')
-    expect(tokens).toContain('gap-[7px]')
-    expect(tokens).not.toContain('px-4')
-    expect(tokens).not.toContain('py-3')
+    expect(tokens).toEqual(expect.arrayContaining(['py-3', 'gap-[7px]', 'border-b', 'border-parchment-rule']))
+    expect(tokens).not.toContain('p-3')
+    expect(tokens).not.toContain('bg-card')
+    expect(tokens).not.toContain('rounded-[var(--radius)]')
   })
 })

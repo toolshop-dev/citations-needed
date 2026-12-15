@@ -299,16 +299,16 @@ export function ReadingWorkspace({ source, tree, pane, paneOpen, presentation = 
   const panelContent = open ? pane : exitingPane
   const slotVisible = inline
   return (
-    <div className="flex items-stretch max-md:flex-col md:overflow-x-auto">
+    <div className="@container flex items-stretch max-md:flex-col">
       <div
         data-slot="source-track"
         className={open
           ? `${layoutClasses("sourceVisibleTrack")} md:shrink-0 md:overflow-hidden ${WIDTH_TRANSITION}`
           : `${layoutClasses("sourceColumn", { part: "track" })} ${exiting && inline ? "md:overflow-hidden " : ""}${WIDTH_TRANSITION}`}
       >
-        <div data-slot="source-column" className={layoutClasses("sourceColumn")}>{source}</div>
+        <div data-slot="source-column" className={cn(layoutClasses("sourceColumn"), "bg-parchment-sheet")}>{source}</div>
       </div>
-      <div data-slot="claim-workspace" className={layoutClasses("splitWorkspace", { presentation: inline ? "inline" : "dialog" })}>{tree}</div>
+      <div data-slot="claim-workspace" className={layoutClasses("splitWorkspace", { presentation: inline ? "inline" : "dialog", open: paneOpen })}>{tree}</div>
       {slotVisible ? (
         <div
           data-slot="pane-slot"

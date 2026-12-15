@@ -225,6 +225,13 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
     setPane(null)
   }
 
+  // The reveal control sits in the source column and unmounts when the pane closes. Focus moves first to the back link,
+  // which stays on the page, so the close does not send focus to the claim row.
+  const revealSource = () => {
+    document.querySelector<HTMLElement>('[data-slot="source-column"] a')?.focus()
+    closePane()
+  }
+
   const isSaved = (reading: ReadingRun) => (candidate: Candidate) =>
     bookmarks.some((b) => b.runId === reading.runId && b.openalexId === candidate.openalexId)
 
@@ -292,6 +299,8 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
         spans={argument.spans}
         structuring={view.kind === "structuring"}
         onPassageSelected={view.kind === "ready" ? (selected) => { setPassage(selected); setLinkError(null) } : undefined}
+        // Inline only: the source is clipped beside the pane on desktop. On phone the dialog covers it, so there is no reveal.
+        onReveal={pane && presentation === "inline" ? revealSource : undefined}
       />
     </>
   )

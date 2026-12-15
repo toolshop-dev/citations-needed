@@ -20,13 +20,14 @@ const SNAPSHOT = {
   settingsColumn: "flex flex-col gap-5 pt-6 md:mx-auto md:w-full md:max-w-[calc(100%-80px)]",
   // Issue 117 (pen: Argument Workspace HSSc8, Reading UhWnC). The argument route's shell is wide: no 1240 px cap.
   shellWide: "mx-auto flex box-content flex-col gap-6 max-md:px-5 md:px-0 pb-9",
-  sourceColumn: "flex flex-col gap-[18px] pt-[22px] max-md:pt-5 md:w-[684px] md:px-8 pb-8",
-  sourceTrackClosed: "md:w-[684px] md:shrink-0 transition-[width] duration-300 motion-reduce:transition-none",
-  sourceTrackOpen: "flex flex-col gap-0 md:w-[446px] md:shrink-0 md:overflow-hidden transition-[width] duration-300 motion-reduce:transition-none",
-  claimsInline: "flex min-w-0 md:min-w-[360px] flex-1 flex-col gap-[15px] px-[28px] pt-[28px] pb-8",
+  sourceColumn: "flex flex-col gap-[18px] pt-[22px] max-md:pt-5 md:w-[50cqw] md:px-8 pb-8",
+  sourceTrackClosed: "md:w-[50cqw] md:shrink-0 transition-[width] duration-300 motion-reduce:transition-none",
+  sourceTrackOpen: "flex flex-col gap-0 md:w-[33cqw] md:shrink-0 md:overflow-hidden transition-[width] duration-300 motion-reduce:transition-none",
+  claimsInline: "flex min-w-0 flex-1 flex-col gap-[15px] px-[28px] pt-[28px] pb-8 bg-parchment-paper border-l border-parchment-rule",
+  claimsInlineOpen: "flex min-w-0 flex-1 flex-col gap-[15px] px-[28px] pt-[28px] pb-8 bg-parchment-paper border-l border-parchment-rule md:shadow-[-6px_0_16px_#33251720]",
   claimsDialog: "flex min-w-0 flex-1 flex-col gap-4",
-  readingPane: "w-[476px] shrink-0 border-l border-parchment-rule",
-  readingPanePanelOpen: "w-[476px] shrink-0 border-l border-parchment-rule transition-transform duration-300 motion-reduce:transition-none translate-x-0",
+  readingPane: "md:w-[35cqw] md:max-w-[476px] shrink-0 border-l border-parchment-rule",
+  readingPanePanelOpen: "md:w-[35cqw] md:max-w-[476px] shrink-0 border-l border-parchment-rule transition-transform duration-300 motion-reduce:transition-none translate-x-0",
 } as const
 
 const SETTINGS = {
@@ -138,7 +139,7 @@ describe("page layout classes: snapshot at HEAD", () => {
   it("Argument with the pane closed: source column and claim workspace", async () => {
     renderApp("#/arguments/7")
     await screen.findByRole("region", { name: "Claims" })
-    expect(classOf(document.querySelector('[data-slot="source-column"]'))).toBe(SNAPSHOT.sourceColumn)
+    expect(classOf(document.querySelector('[data-slot="source-column"]'))).toBe(`${SNAPSHOT.sourceColumn} bg-parchment-sheet`)
     expect(classOf(document.querySelector('[data-slot="source-track"]'))).toBe(SNAPSHOT.sourceTrackClosed)
     expect(classOf(claimWorkspace())).toBe(SNAPSHOT.claimsInline)
   })
@@ -147,9 +148,9 @@ describe("page layout classes: snapshot at HEAD", () => {
     renderApp("#/arguments/7", 1280)
     fireEvent.click(await screen.findByRole("button", { name: "Find reading →" }))
     await screen.findByRole("complementary", { name: "Reading" })
-    expect(classOf(document.querySelector('[data-slot="source-column"]'))).toBe(SNAPSHOT.sourceColumn)
+    expect(classOf(document.querySelector('[data-slot="source-column"]'))).toBe(`${SNAPSHOT.sourceColumn} bg-parchment-sheet`)
     expect(classOf(document.querySelector('[data-slot="source-track"]'))).toBe(SNAPSHOT.sourceTrackOpen)
-    expect(classOf(claimWorkspace())).toBe(SNAPSHOT.claimsInline)
+    expect(classOf(claimWorkspace())).toBe(SNAPSHOT.claimsInlineOpen)
     expect(classOf(screen.getByRole("complementary", { name: "Reading" }).parentElement)).toBe(SNAPSHOT.readingPanePanelOpen)
   })
 
@@ -193,17 +194,18 @@ describe("page layouts: the numbers match the pen", () => {
       expect(pageLayouts[name].sideCap).toBe(40)
     }
   })
-  it("the reading pane is 476 px, the source column 684 px, and the source visible track 446 px", () => {
-    expect(pageLayouts.splitWorkspace.paneWidth).toBe(476)
+  it("the reading pane is 35% of the row capped at 476 px, the source column half the row, and the visible track a third", () => {
+    expect(pageLayouts.splitWorkspace.paneShare).toBe(35)
+    expect(pageLayouts.splitWorkspace.paneMax).toBe(476)
     expect(pageLayouts.sourceColumn.kind).toBe("column")
-    expect(pageLayouts.sourceColumn.width).toBe(684)
+    expect(pageLayouts.sourceColumn.share).toBe(50)
     // The source column's padding and gap (HSSc8): top 22, gap 18, 32 on each side and at the bottom.
     expect(pageLayouts.sourceColumn.top).toEqual({ phone: 20, desktop: 22 })
     expect(pageLayouts.sourceColumn.gap).toEqual({ phone: 18, desktop: 18 })
     expect(pageLayouts.sourceColumn.inset).toBe(32)
     expect(pageLayouts.sourceColumn.bottom).toBe(32)
     expect(pageLayouts.sourceVisibleTrack.kind).toBe("column")
-    expect(pageLayouts.sourceVisibleTrack.width).toBe(446)
+    expect(pageLayouts.sourceVisibleTrack.share).toBe(33)
   })
 
   it("penFrames name the current pen frame UhWnC, not A4jsw5", () => {
@@ -234,7 +236,7 @@ describe("layoutClasses returns the snapshot strings", () => {
     ["bookmarksColumn", SNAPSHOT.bookmarksColumn],
     ["settingsColumn", SNAPSHOT.settingsColumn],
     ["sourceColumn", SNAPSHOT.sourceColumn],
-    ["sourceVisibleTrack", "flex flex-col gap-0 md:w-[446px]"],
+    ["sourceVisibleTrack", "flex flex-col gap-0 md:w-[33cqw]"],
   ] as const)("%s", (name, expected) => {
     expect(layoutClasses(name)).toBe(expected)
   })
@@ -258,6 +260,7 @@ function emittedTokens(): Set<string> {
   for (const name of Object.keys(pageLayouts) as Array<keyof typeof pageLayouts>) {
     if (pageLayouts[name].kind === "split") {
       for (const presentation of ["inline", "dialog"] as const) add(layoutClasses(name, { presentation }))
+      for (const open of [true, false]) add(layoutClasses(name, { presentation: "inline", open }))
       add(layoutClasses(name, { part: "pane" }))
       for (const open of [true, false]) add(layoutClasses(name, { part: "slot", open }))
     } else {
@@ -315,11 +318,11 @@ describe("the not-found and work pages have the desktop side inset", () => {
 // Round 4 fixes for issue 117: the reading row's widths come from the map, not from the component.
 describe("the reading row's widths come from pageLayouts", () => {
   it("the closed source track is the source column's width", () => {
-    expect(layoutClasses("sourceColumn", { part: "track" })).toBe(`md:w-[${pageLayouts.sourceColumn.width}px] md:shrink-0`)
+    expect(layoutClasses("sourceColumn", { part: "track" })).toBe(`md:w-[${pageLayouts.sourceColumn.share}cqw] md:shrink-0`)
   })
 
   it("the pane slot is the pane width when open and 0 when closed", () => {
-    expect(layoutClasses("splitWorkspace", { part: "slot", open: true })).toContain(`md:w-[${pageLayouts.splitWorkspace.paneWidth}px]`)
+    expect(layoutClasses("splitWorkspace", { part: "slot", open: true })).toContain(`md:w-[${pageLayouts.splitWorkspace.paneShare}cqw]`)
     expect(layoutClasses("splitWorkspace", { part: "slot", open: false })).toContain("md:w-0")
   })
 })
@@ -345,8 +348,9 @@ describe("content width follows the sidebar state", () => {
     expect(contentWidth("splitWorkspace", { frame, sidebar: "collapsed" })).toBe(1368)
   })
 
-  it("the split with the pane open adds up to the pen's parts: 446 visible track + 446 claims + 476 pane = 1368 px", () => {
-    expect(pageLayouts.sourceVisibleTrack.width * 2 + pageLayouts.splitWorkspace.paneWidth).toBe(1368)
+  it("the split with the pane open is a third (track), the rest (claims) and 35% (pane): the shares add up to the row", () => {
+    expect(pageLayouts.sourceVisibleTrack.share! + pageLayouts.splitWorkspace.paneShare!).toBe(68)
+    expect(contentWidth("sourceVisibleTrack", { frame, sidebar: "collapsed" })).toBe(Math.round(1368 * 0.33))
     expect(contentWidth("splitWorkspace", { frame, sidebar: "collapsed" })).toBe(1368)
   })
 

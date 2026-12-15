@@ -95,12 +95,13 @@ describe("pen: each desktop content column fills the content column beside the s
     expect(hasFixedWidth(classTokens(pageRoot()))).toBe(false)
   })
 
-  // Issue 117: the argument page is the 882 px column no more. Its source column is 684 px (HSSc8) and the claims fill.
-  it("Argument · Workspace · Desktop with the pane closed: source column 684, claims fill the rest", async () => {
+  // Issue 117: the argument page is the 882 px column no more. Its source column is half the row (HSSc8's 684 px of 1368), and
+  // the claims fill the rest.
+  it("Argument · Workspace · Desktop with the pane closed: source column half the row, claims fill the rest", async () => {
     renderPage("#/arguments/7")
     await screen.findByRole("region", { name: "Claims" })
     const column = document.querySelector('[data-slot="source-column"]') as HTMLElement
-    expect(classTokens(column)).toContain("md:w-[684px]")
+    expect(classTokens(column)).toContain("md:w-[50cqw]")
     expect(classTokens(column)).not.toContain("md:mx-auto")
     const workspace = document.querySelector('[data-slot="claim-workspace"]') as HTMLElement
     expect(classTokens(workspace)).toEqual(expect.arrayContaining(["flex-1", "min-w-0"]))

@@ -1,10 +1,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { SourceArgumentCard } from "@/components/design/source-argument-card"
 
-// Pen: Argument card y0tc5 (component vl6zX "Source argument card"; instances match in A4jsw5, AgZew and the
-// structuring frames). Padding 18, gap 11, fill $parchment-sheet, stroke $parchment-rule 1 px. The toggle AzmIi
-// reads "⌄  Show full argument" (U+2304, two spaces), 13 px, 600, $parchment-accent.
+// Pen: Argument Workspace · Source and claims (HSSc8). The source column is a sheet with no border; its toolbar is 28 px
+// high with a 1 px bottom rule and a 10 px label; the argument text is Inter 16 in ink, shown in full with no toggle.
+// In the source overlay (UhWnC) the toolbar carries a 28 px reveal icon.
 
 afterEach(() => cleanup())
 
@@ -13,42 +13,46 @@ const classTokens = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+
 
 const card = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-slot="source-argument-card"]') as HTMLElement
 
-describe("pen: source argument card (y0tc5)", () => {
-  it("pads 18 px and sets a gap of 11 px", () => {
+describe("pen: source argument card (HSSc8 source column)", () => {
+  it("has no box of its own: no border, no radius, no padding and no fill (the column carries the sheet)", () => {
     const { container } = render(<SourceArgumentCard text={TEXT} />)
     const tokens = classTokens(card(container))
-    expect(tokens).toEqual(expect.arrayContaining(["p-[18px]", "gap-[11px]"]))
-    expect(tokens).not.toContain("p-4")
-    expect(tokens).not.toContain("gap-2")
+    expect(tokens).not.toContain("bg-parchment-sheet")
+    expect(tokens).not.toContain("border")
+    expect(tokens.some((t) => t.startsWith("rounded"))).toBe(false)
+    expect(tokens.some((t) => t.startsWith("p-"))).toBe(false)
   })
 
-  it("fills with $parchment-sheet, not the card token", () => {
-    const { container } = render(<SourceArgumentCard text={TEXT} />)
-    const tokens = classTokens(card(container))
-    expect(tokens).toContain("bg-parchment-sheet")
-    expect(tokens).not.toContain("bg-card")
-  })
-
-  it("has a 1 px border in $parchment-rule", () => {
-    const { container } = render(<SourceArgumentCard text={TEXT} />)
-    const tokens = classTokens(card(container))
-    expect(tokens).toEqual(expect.arrayContaining(["border", "border-parchment-rule"]))
-    expect(tokens).not.toContain("border-border")
-  })
-
-  it("names its toggle with the pen's text: chevron, two spaces, Show full argument", () => {
+  it("has a 28 px toolbar with a 1 px bottom rule and a 10 px accent label", () => {
     render(<SourceArgumentCard text={TEXT} />)
-    const toggle = screen.getByRole("button", { name: /Show full argument/ })
-    expect(toggle.textContent).toBe("⌄  Show full argument")
+    const label = screen.getByText("SOURCE ARGUMENT")
+    const toolbar = label.parentElement as HTMLElement
+    expect(classTokens(toolbar)).toEqual(expect.arrayContaining(["h-7", "border-b", "border-parchment-rule"]))
+    expect(label.className).toContain("text-[10px]")
+    expect(label.className).toContain("text-parchment-accent")
   })
 
-  it("still collapses and expands: the toggle becomes Show less and the text loses its clamp", () => {
+  it("sets the argument text in Inter 16 in ink, in full", () => {
     render(<SourceArgumentCard text={TEXT} />)
-    const toggle = screen.getByRole("button", { name: /Show full argument/ })
-    expect(toggle.getAttribute("aria-expanded")).toBe("false")
-    fireEvent.click(toggle)
-    const after = screen.getByRole("button", { name: "Show less" })
-    expect(after.getAttribute("aria-expanded")).toBe("true")
-    expect(screen.getByText(TEXT).className).not.toContain("line-clamp-7")
+    const body = screen.getByText(TEXT)
+    expect(body.className).toContain("font-sans")
+    expect(body.className).toContain("text-[16px]")
+    expect(body.className).toContain("text-parchment-ink")
+    expect(body.className).not.toContain("line-clamp")
+  })
+
+  it("has no show-more or show-less control", () => {
+    render(<SourceArgumentCard text={TEXT} />)
+    expect(screen.queryByRole("button", { name: /Show full argument|Show less/ })).toBeNull()
+    expect(screen.queryByRole("button")).toBeNull()
+  })
+
+  it("shows the reveal control only when the reading pane clips the source, and calls it", () => {
+    const reveal = vi.fn()
+    const { rerender } = render(<SourceArgumentCard text={TEXT} />)
+    expect(screen.queryByRole("button", { name: "Show the full source argument" })).toBeNull()
+    rerender(<SourceArgumentCard text={TEXT} onReveal={reveal} />)
+    fireEvent.click(screen.getByRole("button", { name: "Show the full source argument" }))
+    expect(reveal).toHaveBeenCalledTimes(1)
   })
 })

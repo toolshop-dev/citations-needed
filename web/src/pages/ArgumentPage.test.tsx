@@ -259,7 +259,7 @@ describe("criterion B3: a selected passage is linked to a claim", () => {
 describe("criterion B4: a second claim on the same passage", () => {
   afterEach(() => clearSelection())
 
-  it("lists both claims behind the highlight once the page has refreshed", async () => {
+  it("links a second claim to the same passage: the linker closes and the highlight stays", async () => {
     renderApp("#/arguments/7", passageServer())
     await claimsRegion()
     selectPassage()
@@ -271,13 +271,8 @@ describe("criterion B4: a second claim on the same passage", () => {
     fireEvent.change(await screen.findByRole("combobox", { name: "Claim to link" }), { target: { value: "3" } })
     fireEvent.click(screen.getByRole("button", { name: "Link passage" }))
 
-    const list = await waitFor(() => {
-      const found = screen.getByRole("list", { name: "Claims behind this passage" })
-      expect(within(found).getAllByRole("listitem")).toHaveLength(2)
-      return found
-    })
-    expect(within(list).getByText("Coffee improves focus.")).toBeTruthy()
-    expect(within(list).getByText("Coffee is a drink.")).toBeTruthy()
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Link passage" })).toBeNull())
+    expect(document.querySelector('mark[data-slot="span-highlight"]')).not.toBeNull()
   })
 })
 

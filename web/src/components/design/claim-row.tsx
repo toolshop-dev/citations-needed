@@ -43,8 +43,11 @@ export function ClaimRow({
       tabIndex={-1}
       data-state={state}
       className={cn(
-        "flex flex-col gap-[7px] rounded-[var(--radius)] border border-border bg-card p-3",
-        accented && "border-t-0 border-r-0 border-b-parchment-accent border-l-[3px] border-l-parchment-accent bg-parchment-active-wash",
+        // A row of the claims list: a bottom rule, no card (Claims foreground, HSSc8). The selected row takes an accent rule on
+        // its left and bottom, with the active wash.
+        // The text sits at the same x in every row: the selected row's 3 px accent rule takes 3 of the 12 px left padding.
+        "flex flex-col gap-[7px] border-b border-parchment-rule py-3 pl-3",
+        accented && "border-t-0 border-r-0 border-b-parchment-accent border-l-[3px] border-l-parchment-accent bg-parchment-active-wash pl-[9px]",
         className,
       )}
     >

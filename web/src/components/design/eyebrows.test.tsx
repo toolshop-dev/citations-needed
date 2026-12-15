@@ -17,9 +17,13 @@ function expectEyebrow(el: HTMLElement) {
 }
 
 describe('pen: eyebrows', () => {
-  it('SOURCE ARGUMENT labels the source argument card', () => {
+  it('SOURCE ARGUMENT labels the source argument card at the pen\'s 10 px in its 28 px toolbar', () => {
     render(<SourceArgumentCard text="The argument." />)
-    expectEyebrow(screen.getByText('SOURCE ARGUMENT'))
+    const label = screen.getByText('SOURCE ARGUMENT')
+    expect(label.className).toContain('text-[10px]')
+    expect(label.className).toContain('font-bold')
+    expect(label.className).toContain('text-parchment-accent')
+    expect(label.className).toContain('uppercase')
   })
 
   it('SAVED READING labels the bookmark detail', () => {
