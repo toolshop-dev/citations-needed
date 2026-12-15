@@ -14,11 +14,11 @@ import { EMITTED_LAYOUT_CLASSES, SIDEBAR_WIDTH, contentWidth, layoutClasses, pag
 
 const SNAPSHOT = {
   shell: "mx-auto flex box-content flex-col gap-6 max-md:px-5 md:px-0 pb-9",
-  listColumn: "flex flex-col gap-4 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:max-w-[calc(100%-80px)]",
-  formColumn: "flex flex-col gap-3 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:max-w-[calc(100%-80px)]",
-  bookmarksColumn: "flex flex-col gap-4 pt-6 max-md:gap-5 md:mx-auto md:max-w-[calc(100%-80px)]",
-  settingsColumn: "flex flex-col gap-5 pt-6 md:mx-auto md:max-w-[calc(100%-80px)]",
-  argumentWithPaneClosed: "flex flex-col gap-6 pt-6 max-md:pt-5 md:mx-auto md:max-w-[calc(100%-80px)]",
+  listColumn: "flex flex-col gap-4 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:w-full md:max-w-[calc(100%-80px)]",
+  formColumn: "flex flex-col gap-3 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:w-full md:max-w-[calc(100%-80px)]",
+  bookmarksColumn: "flex flex-col gap-4 pt-6 max-md:gap-5 md:mx-auto md:w-full md:max-w-[calc(100%-80px)]",
+  settingsColumn: "flex flex-col gap-5 pt-6 md:mx-auto md:w-full md:max-w-[calc(100%-80px)]",
+  argumentWithPaneClosed: "flex flex-col gap-6 pt-6 max-md:pt-5 md:mx-auto md:w-full md:max-w-[calc(100%-80px)]",
   argumentWithPaneOpen: "flex flex-col gap-6 pt-6 max-md:pt-5",
   claimsInlinePaneOpen: "flex min-w-0 flex-1 flex-col gap-[15px] px-8 pt-6 pb-10",
   claimsInlinePaneClosed: "flex min-w-0 flex-1 flex-col gap-[15px] px-8 pt-6 pb-10 md:px-0",
@@ -228,6 +228,21 @@ describe("page layouts: the numbers match the pen", () => {
   })
 })
 
+// A column with a side cap is a flex-col child of the shell and takes the content column's width. Without md:w-full the
+// column shrinks to its content (a short page rendered about 35 px wide), so every such column must carry it.
+describe("column layouts fill the content column on desktop", () => {
+  it.each(["listColumn", "formColumn", "bookmarksColumn", "settingsColumn", "argumentWithPaneClosed", "textPage"] as const)(
+    "%s has md:w-full",
+    (name) => {
+      expect(layoutClasses(name).split(" ")).toContain("md:w-full")
+    },
+  )
+
+  it("EMITTED_LAYOUT_CLASSES lists md:w-full", () => {
+    expect(EMITTED_LAYOUT_CLASSES).toContain("md:w-full")
+  })
+})
+
 // The content width is computed from the sidebar state, at the pen's 1440 frame. Expanded is 248 px and collapsed 72 px.
 describe("content width follows the sidebar state", () => {
   const frame = 1440
@@ -326,7 +341,7 @@ describe("every class a layout emits is a literal Tailwind can see", () => {
 // The not-found paragraph and the work page are full-width text, with no pen frame. They take the same desktop side
 // inset as the fixed columns (40 px each side), so their text does not run to the shell's edge.
 describe("the not-found and work pages have the desktop side inset", () => {
-  const INSET = ["md:mx-auto", "md:max-w-[calc(100%-80px)]"]
+  const INSET = ["md:mx-auto", "md:w-full", "md:max-w-[calc(100%-80px)]"]
 
   it("the textPage layout is 40 px on each side on desktop", () => {
     expect(pageLayouts.textPage.sideCap).toBe(40)

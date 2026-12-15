@@ -8,7 +8,7 @@ import { json, stubApi } from "@/test/fake-api"
 
 // Desktop Layout frames are 1440 wide, each with the Desktop sidebar beside the content column (248 expanded, 72 collapsed).
 // A desktop content column has no fixed width: it fills the content column beside the sidebar, centred, with 40 px of side
-// padding on each side (md:max-w-[calc(100%-80px)] and md:mx-auto). The pen's 948, 810, 1080, 860 and 882 columns were
+// padding on each side (md:w-full, md:max-w-[calc(100%-80px)] and md:mx-auto). The pen's 948, 810, 1080, 860 and 882 columns were
 // centred with no sidebar and are not used.
 
 const ARGUMENT = {
@@ -65,7 +65,7 @@ describe("pen: the shell has no side padding on desktop, and keeps 20 px on phon
 })
 
 describe("pen: each desktop content column fills the content column beside the sidebar, with 40 px side padding", () => {
-  const FILLS = ["md:mx-auto", "md:max-w-[calc(100%-80px)]"]
+  const FILLS = ["md:mx-auto", "md:w-full", "md:max-w-[calc(100%-80px)]"]
 
   it("Arguments · List · Desktop (Full-width list M04Y1p): no fixed width", async () => {
     renderPage("#/arguments")

@@ -21,7 +21,8 @@ export type PageLayout = {
   gap: Spacing
   // Pen frames this layout was read from, for traceability. Names, with node ids where the pen gives them.
   penFrames: readonly string[]
-  // shell only: the frame's max width, its side padding and its bottom padding.
+  // shell only: the frame's max width, its side padding and its bottom padding. null max width: the shell fills its
+  // column (the content column beside the sidebar).
   maxWidth?: number | null
   side?: Spacing
   bottom?: number
@@ -174,7 +175,9 @@ export const EMITTED_LAYOUT_CLASSES = [
   "mx-auto", "flex", "box-content", "flex-col", "gap-6", "max-md:px-5", "md:px-0", "pb-9",
   // listColumn, formColumn, bookmarksColumn, settingsColumn, argumentWithPaneClosed, argumentWithPaneOpen
   "gap-4", "gap-3", "gap-5", "pt-6", "max-md:pt-[28px]", "max-md:pt-5", "max-md:gap-[22px]", "max-md:gap-5",
-  "md:mx-auto", "md:max-w-[calc(100%-80px)]",
+  // md:w-full is written as a literal because columnClasses() emits it from a string built at runtime. It keeps a
+  // centred column at the content column's width instead of shrinking it to its content.
+  "md:mx-auto", "md:w-full", "md:max-w-[calc(100%-80px)]",
   // sourceColumn, sourceVisibleTrack
   "gap-0", "md:w-[684px]", "md:w-[446px]",
   // splitWorkspace: inline claim workspace, dialog, and the reading pane
@@ -210,7 +213,10 @@ function columnClasses(l: PageLayout): string {
   }
   if (l.gap.phone !== l.gap.desktop) out.push(`max-md:${spacing("gap", l.gap.phone)}`)
   if (l.width !== null || l.sideCap !== null) out.push("md:mx-auto")
+  // A column with a side cap and no fixed width fills the content column. Without md:w-full it is a centred flex-col child
+  // (md:mx-auto turns off stretch), so it shrinks to fit its content.
   if (l.width !== null) out.push(`md:w-[${l.width}px]`)
+  else if (l.sideCap !== null) out.push("md:w-full")
   if (l.sideCap !== null) out.push(`md:max-w-[calc(100%-${2 * l.sideCap}px)]`)
   return out.join(" ")
 }
