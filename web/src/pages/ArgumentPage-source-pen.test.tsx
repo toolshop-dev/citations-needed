@@ -130,6 +130,7 @@ describe("issue 117: the pane slides in and the claims keep their open state", (
     await openFirstReading()
     expect(document.querySelector('[data-claim-id="1"]')).toBe(row)
     fireEvent.click(document.querySelector("[data-close-reading]") as HTMLElement)
+    fireEvent.transitionEnd(screen.getByRole("complementary", { name: "Reading" }).parentElement as HTMLElement)
     expect(screen.queryByRole("complementary", { name: "Reading" })).toBeNull()
     expect(document.querySelector('[data-claim-id="1"]')).toBe(row)
     expect(row.getAttribute("data-state")).toBe(stateBefore)
@@ -199,5 +200,41 @@ describe("issue 117 fix round 1: narrow desktop widths and the claims' move", ()
     await screen.findByRole("region", { name: "Claims" })
     expect(classTokens(sourceTrack())).toEqual(expect.arrayContaining(["transition-[width]", "motion-reduce:transition-none"]))
     expect(classTokens(sourceColumn())).toContain("md:w-[684px]")
+  })
+})
+
+// Slide-out on close (brief w1X). The closing pane stays in the same slot, slides out to the right with the closed
+// classes, and is removed when the slide ends. Under reduced motion it is removed at once.
+describe("issue 117: the pane slides out to the right on close", () => {
+  it("keeps the pane rendered and sliding out after paneOpen goes false, before it is removed", async () => {
+    renderArgument(1440)
+    await screen.findByRole("region", { name: "Claims" })
+    await openFirstReading()
+    fireEvent.click(document.querySelector("[data-close-reading]") as HTMLElement)
+    const closing = screen.queryByRole("complementary", { name: "Reading" })
+    expect(closing).not.toBeNull()
+    expect(classTokens(closing!.parentElement)).toEqual(expect.arrayContaining(["translate-x-full", "transition-transform"]))
+  })
+
+  it("removes the closing pane when its slide ends", async () => {
+    renderArgument(1440)
+    await screen.findByRole("region", { name: "Claims" })
+    await openFirstReading()
+    fireEvent.click(document.querySelector("[data-close-reading]") as HTMLElement)
+    fireEvent.transitionEnd(screen.getByRole("complementary", { name: "Reading" }).parentElement as HTMLElement)
+    expect(screen.queryByRole("complementary", { name: "Reading" })).toBeNull()
+  })
+
+  it("removes the pane at once on close when reduced motion is preferred", async () => {
+    renderArgument(1440)
+    await screen.findByRole("region", { name: "Claims" })
+    await openFirstReading()
+    const base = window.matchMedia
+    window.matchMedia = ((query: string) =>
+      query.includes("prefers-reduced-motion")
+        ? { matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} }
+        : base(query)) as unknown as typeof window.matchMedia
+    fireEvent.click(document.querySelector("[data-close-reading]") as HTMLElement)
+    expect(screen.queryByRole("complementary", { name: "Reading" })).toBeNull()
   })
 })

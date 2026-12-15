@@ -1,5 +1,6 @@
 import { layoutClasses } from "@/lib/page-layouts"
-import { useEffect, useRef, type ReactNode, type RefObject } from "react"
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react"
+import { useMediaQuery } from "@/lib/use-media-query"
 import { Dialog } from "@base-ui/react/dialog"
 import { ReadingToolbar } from "@/components/design/reading-toolbar"
 import { ReadingResultCard, type ReadingResult } from "@/components/design/reading-result"
@@ -232,9 +233,33 @@ type ReadingWorkspaceProps = {
 // The track's widths are literal here (684 and 446, as layoutClasses("sourceVisibleTrack") gives for 446) so the animation
 // classes sit beside them.
 const TRACK_TRANSITION = "transition-[width] duration-300 motion-reduce:transition-none"
+// How long the closing pane takes to slide out (the transition's duration); the removal timer runs a little longer, so
+// the pane goes away even if transitionend never fires.
+const PANE_EXIT_MS = 300
+const PANE_TRANSITION = "transition-transform duration-300 motion-reduce:transition-none"
+
 export function ReadingWorkspace({ source, tree, pane, paneOpen, presentation = "inline" }: ReadingWorkspaceProps) {
   const inline = presentation === "inline"
-  const trackOpen = paneOpen && inline
+  const open = paneOpen && inline
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)")
+  // The last inline pane shown, kept while it slides out after the pane closes.
+  const [lastPane, setLastPane] = useState<ReactNode>(null)
+  const [wasOpen, setWasOpen] = useState(open)
+  const [exiting, setExiting] = useState(false)
+  // A close starts the slide-out (none under reduced motion, where the pane is removed at once).
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    setExiting(!open && !reducedMotion)
+  }
+  if (open && lastPane !== pane) setLastPane(pane)
+  useEffect(() => {
+    if (!exiting) return
+    const timer = setTimeout(() => setExiting(false), PANE_EXIT_MS + 20)
+    return () => clearTimeout(timer)
+  }, [exiting])
+
+  const showExit = exiting && inline
+  const trackOpen = open
   const trackClasses = trackOpen
     ? `${layoutClasses("sourceVisibleTrack")} md:min-w-0 md:shrink-0 md:overflow-hidden ${TRACK_TRANSITION}`
     : `md:w-[684px] md:min-w-0 md:shrink md:overflow-hidden ${TRACK_TRANSITION}`
@@ -244,8 +269,15 @@ export function ReadingWorkspace({ source, tree, pane, paneOpen, presentation = 
         <div data-slot="source-column" className={layoutClasses("sourceColumn")}>{source}</div>
       </div>
       <div data-slot="claim-workspace" className={layoutClasses("splitWorkspace", { presentation: inline ? "inline" : "dialog" })}>{tree}</div>
-      {paneOpen && inline ? (
-        <div className={`${layoutClasses("splitWorkspace", { part: "pane" })} transition-transform duration-300 motion-reduce:transition-none starting:translate-x-full`}>{pane}</div>
+      {open || showExit ? (
+        <div
+          className={`${layoutClasses("splitWorkspace", { part: "pane" })} ${PANE_TRANSITION} ${open ? "starting:translate-x-full" : "translate-x-full"}`}
+          onTransitionEnd={(event) => {
+            if (event.target === event.currentTarget) setExiting(false)
+          }}
+        >
+          {open ? pane : lastPane}
+        </div>
       ) : null}
       {paneOpen && !inline ? pane : null}
     </div>
