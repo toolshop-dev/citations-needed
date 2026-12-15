@@ -19,8 +19,6 @@ afterEach(() => {
 const classTokens = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean)
 const TEXT = "Coffee improves focus. Caffeine blocks adenosine."
 
-const statusPanel = (container: HTMLElement) => within(container).getByRole("status")
-
 // The structuring panel is in the claims column, under the Claims heading. The source card holds only the argument text.
 describe("pen: structuring panel in the claims column", () => {
   const renderStructuring = () => {
