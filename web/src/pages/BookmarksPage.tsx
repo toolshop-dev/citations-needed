@@ -2,6 +2,7 @@ import { layoutClasses } from "@/lib/page-layouts"
 import { useEffect, useMemo, useState } from "react"
 import { ChevronRightIcon } from "lucide-react"
 import { BookmarksView } from "@/components/design/bookmarks-view"
+import { MastheadAnchor } from "@/components/design/sticky-masthead"
 import type { ReadingStatus } from "@/components/design/reading-status"
 import {
   addBookmarkNote,
@@ -90,6 +91,7 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
 
   return (
     <section className={layoutClasses("bookmarksColumn")}>
+      <MastheadAnchor title="Bookmarks" />
       <div className="flex flex-col gap-[5px] border-b border-parchment-rule pt-3 pb-3 md:px-10 md:pt-5 md:pb-[18px]">
         <nav aria-label="Breadcrumb">
           <ol className="flex items-center gap-2 text-xs">

@@ -2,6 +2,7 @@ import { ChevronRightIcon } from "lucide-react"
 import { layoutClasses } from "@/lib/page-layouts"
 import { ArgumentListRow } from "@/components/design/argument-list-row"
 import { ArgumentSkeletonRow } from "@/components/design/argument-skeleton-row"
+import { MastheadAnchor } from "@/components/design/sticky-masthead"
 import { FeedbackMessage } from "@/components/design/feedback-message"
 import { listArguments } from "@/lib/api"
 import { shortDate } from "@/lib/format"
@@ -90,6 +91,7 @@ export function AllArgumentsPage() {
   return (
     <section className={layoutClasses("listColumn")}>
       <div className="flex flex-col">
+        <MastheadAnchor title="All arguments" />
         <header data-slot="list-masthead" className="flex flex-col gap-[5px] border-b border-parchment-rule px-5 py-3 md:px-10 md:pt-5 md:pb-[18px]">
           <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[12px]">
             <a href={hashHref("/arguments")} className="text-[12px] font-medium text-parchment-accent">
