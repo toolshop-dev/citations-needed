@@ -15,13 +15,17 @@ const skipNoDocker = hasCompose ? false : 'docker compose is not available'
 
 // Resolves the compose files with a placeholder .env, in a scratch copy, so the
 // test never reads or needs a real .env.
-function composeConfig(files) {
+// extraEnv is added to the environment compose runs in; APP_HOST_PORT is always removed first, so a value in the
+// developer's shell cannot change a test that expects it unset.
+function composeConfig(files, extraEnv = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), 'stack-config-'))
   try {
     for (const file of [...files, 'Dockerfile']) copyFileSync(path.join(root, file), path.join(dir, path.basename(file)))
     copyFileSync(path.join(root, '.env.example'), path.join(dir, '.env'))
     const args = files.flatMap((file) => ['-f', path.join(dir, path.basename(file))])
-    const result = spawnSync('docker', ['compose', ...args, 'config', '--format', 'json'], { cwd: dir, encoding: 'utf8' })
+    const env = { ...process.env, ...extraEnv }
+    if (!('APP_HOST_PORT' in extraEnv)) delete env.APP_HOST_PORT
+    const result = spawnSync('docker', ['compose', ...args, 'config', '--format', 'json'], { cwd: dir, encoding: 'utf8', env })
     assert.equal(result.status, 0, result.stderr)
     return JSON.parse(result.stdout)
   } finally {
@@ -29,7 +33,7 @@ function composeConfig(files) {
   }
 }
 
-const stack = () => composeConfig(['compose.yaml'])
+const stack = (extraEnv) => composeConfig(['compose.yaml'], extraEnv)
 
 function service(cfg, name) {
   assert.ok(cfg.services[name], `compose.yaml must define service "${name}"`)
@@ -48,6 +52,13 @@ test('db publishes no host port', { skip: skipNoDocker }, () => {
 test('app publishes one random 127.0.0.1 host port for portless', { skip: skipNoDocker }, () => {
   const ports = (service(stack(), 'app').ports ?? []).map((p) => `${p.host_ip}:${p.published ?? ''}:${p.target}`)
   assert.deepEqual(ports, ['127.0.0.1::3000'])
+  // Unset APP_HOST_PORT means a random port, so plain compose (no Tilt) is unchanged.
+  assert.match(read('compose.yaml'), /^\s*- "127\.0\.0\.1:\$\{APP_HOST_PORT:-\}:3000"$/m)
+})
+
+test('APP_HOST_PORT=3123 publishes the app on host port 3123', { skip: skipNoDocker }, () => {
+  const ports = (service(stack({ APP_HOST_PORT: '3123' }), 'app').ports ?? []).map((p) => `${p.host_ip}:${p.published ?? ''}:${p.target}`)
+  assert.deepEqual(ports, ['127.0.0.1:3123:3000'])
 })
 
 test('migrate waits for healthy db, app waits for migrate to complete', { skip: skipNoDocker }, () => {
@@ -113,7 +124,7 @@ test('the Tiltfile REQUIRED_KEYS are exactly the five keys the stack needs', () 
 
 test('Tiltfile runs compose.yaml and orders db, migrate, app', () => {
   const tilt = read('Tiltfile')
-  assert.match(tilt, /^\s*local_resource\('portless', 'scripts\/portless-alias\.sh ' \+ app_name, resource_deps=\['app'\], links=\[app_url\]/m)
+  assert.match(tilt, /^\s*local_resource\('portless', serve_cmd='scripts\/portless-alias\.sh --watch ' \+ app_name, resource_deps=\['app'\], links=\[app_url\]/m)
   assert.match(tilt, /HERDR_WORKSPACE_ID/)
   assert.match(tilt, /^docker_compose\('compose\.yaml'\)/m)
   assert.match(tilt, /^dc_resource\('migrate',.*resource_deps=\['db'\]/m)
@@ -189,11 +200,19 @@ test('redactEnvironment leaves ordinary names alone and does not change its inpu
   assert.ok(Object.hasOwn(env, 'WORKOS_CLIENT_ID'), 'a name that is not secret stays in the output')
 })
 
+// Copies what the Tiltfile needs into dir: the Tiltfile, compose.yaml, the Dockerfile and scripts/app-port.sh, which
+// the Tiltfile runs for the app port.
+function copyTiltfileFiles(dir) {
+  for (const file of ['Tiltfile', 'compose.yaml', 'Dockerfile']) copyFileSync(path.join(root, file), path.join(dir, file))
+  mkdirSync(path.join(dir, 'scripts'))
+  copyFileSync(path.join(root, 'scripts/app-port.sh'), path.join(dir, 'scripts/app-port.sh'))
+}
+
 // Runs the Tiltfile in a scratch copy with the given POSTGRES_PASSWORD line.
 function tiltfileRun(passwordLine) {
   const dir = mkdtempSync(path.join(tmpdir(), 'stack-tilt-'))
   try {
-    for (const file of ['Tiltfile', 'compose.yaml', 'Dockerfile']) copyFileSync(path.join(root, file), path.join(dir, file))
+    copyTiltfileFiles(dir)
     writeFileSync(path.join(dir, '.env'), envWith({}).replace(/^POSTGRES_PASSWORD=.*$/m, passwordLine))
     const result = spawnSync('tilt', ['alpha', 'tiltfile-result', '-f', path.join(dir, 'Tiltfile')], { cwd: dir, encoding: 'utf8' })
     return { status: result.status, output: `${result.stdout}${result.stderr}` }
@@ -209,7 +228,7 @@ const skipNoTilt = hasTilt ? false : 'tilt is not available'
 function tiltfileRunEnv(envText) {
   const dir = mkdtempSync(path.join(tmpdir(), 'stack-tilt-'))
   try {
-    for (const file of ['Tiltfile', 'compose.yaml', 'Dockerfile']) copyFileSync(path.join(root, file), path.join(dir, file))
+    copyTiltfileFiles(dir)
     writeFileSync(path.join(dir, '.env'), envText)
     const result = spawnSync('tilt', ['alpha', 'tiltfile-result', '-f', path.join(dir, 'Tiltfile')], { cwd: dir, encoding: 'utf8' })
     return { status: result.status, output: `${result.stdout}${result.stderr}` }
@@ -344,7 +363,7 @@ function tiltRun({ worktree = false, worker = '', envText = envWith({}), verbose
   try {
     const main = path.join(base, 'main')
     mkdirSync(main)
-    for (const file of ['Tiltfile', 'compose.yaml', 'Dockerfile']) copyFileSync(path.join(root, file), path.join(main, file))
+    copyTiltfileFiles(main)
     writeFileSync(path.join(main, '.env'), envText)
     writeFileSync(path.join(main, '.gitignore'), '.env\n')
     const git = (cwd, args) => {
@@ -381,7 +400,7 @@ test('main checkout: app and portless link to app.citations-needed, storybook to
   assert.deepEqual(resource(r, 'app').links, ['https://app.citations-needed.localhost'])
   assert.deepEqual(resource(r, 'portless').links, ['https://app.citations-needed.localhost'])
   assert.deepEqual(resource(r, 'storybook').links, ['https://storybook.citations-needed.localhost'])
-  assert.match(resource(r, 'portless').cmd, /scripts\/portless-alias\.sh app\.citations-needed$/)
+  assert.match(resource(r, 'portless').cmd, /scripts\/portless-alias\.sh --watch app\.citations-needed$/)
   assert.match(resource(r, 'storybook').cmd, /scripts\/storybook\.sh storybook\.citations-needed$/)
   for (const [name, m] of Object.entries(r)) for (const link of m.links) assert.match(link, /^https:\/\/[^:\/]+$/, `${name} must link over https with no port`)
 })
@@ -396,7 +415,7 @@ test('worker wP: app and portless link to wP.app.citations-needed, and the app c
   assert.deepEqual(resource(r, 'app').links, ['https://wP.app.citations-needed.localhost'])
   assert.deepEqual(resource(r, 'portless').links, ['https://wP.app.citations-needed.localhost'])
   assert.match(resource(r, 'app').serviceYAML, /APP_ORIGIN: https:\/\/wP\.app\.citations-needed\.localhost$/m)
-  assert.match(resource(r, 'portless').cmd, /scripts\/portless-alias\.sh wP\.app\.citations-needed$/)
+  assert.match(resource(r, 'portless').cmd, /scripts\/portless-alias\.sh --watch wP\.app\.citations-needed$/)
 })
 
 test('worker wP: storybook links to wP.storybook.citations-needed over https, no port', { skip: skipNoTilt }, () => {
@@ -426,6 +445,19 @@ test('worker IDs wP, w1 and wW load', { skip: skipNoTilt }, () => {
     const run = tiltRun({ worktree: true, worker })
     assert.equal(run.status, 0, `${worker}\n${run.output}`)
   }
+})
+
+test('Tiltfile sets APP_HOST_PORT from app-port.sh, so the app service YAML publishes a host port from 3100 up', { skip: skipNoTilt }, () => {
+  // Tilt's ServiceYAML lists each port with host_ip and target, and published only when one is set.
+  const yaml = resource(tiltResult(), 'app').serviceYAML
+  const published = /published: "?(\d+)"?/.exec(yaml)?.[1]
+  assert.ok(published, `the app service YAML has no published port:\n${yaml}`)
+  assert.ok(Number(published) >= 3100, `published ${published} is below APP_PORT_START's default of 3100`)
+})
+
+test('README and the portless-alias.sh header no longer say a random port needs a manual re-run', () => {
+  assert.doesNotMatch(read('README.md'), /trigger the `portless` resource again/)
+  assert.doesNotMatch(read('scripts/portless-alias.sh'), /does not rerun/)
 })
 
 // Resolves compose.yaml with the production overlay in a scratch copy and the placeholder .env.
