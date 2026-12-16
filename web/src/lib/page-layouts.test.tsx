@@ -180,7 +180,10 @@ describe("page layouts: the numbers match the pen", () => {
   })
 
   // The bookmarks masthead (12 px top) and the list's content padding (16 px top) are the page's own, not the column's.
-  it("bookmarks column: full-bleed, no top padding and no gap (the masthead and list carry their own padding)", () => {
+  // Its 40 px desktop sides are the masthead's (md:px-10) and the list's (pl-10 at xl), checked by the inset test in
+  // desktop-columns-pen.test.tsx. The column itself adds none.
+  it("bookmarks column: full-bleed, no fixed width, no side cap, no top padding and no gap", () => {
+    expect(pageLayouts.bookmarksColumn.width).toBeNull()
     expect(pageLayouts.bookmarksColumn.top).toBeNull()
     expect(pageLayouts.bookmarksColumn.sideCap).toBeNull()
     expect(pageLayouts.bookmarksColumn.gap).toEqual({ phone: 0, desktop: 0 })

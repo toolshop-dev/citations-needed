@@ -81,10 +81,12 @@ describe("pen: each desktop content column fills the content column beside the s
     expect(classTokens(pageRoot())).not.toContain("md:w-full")
   })
 
-  // The bookmarks page is full-bleed in the pen: its masthead and list carry the 40 px side padding, not the column.
-  it("Bookmarks · Desktop: no fixed width and no side cap", async () => {
+  // The bookmarks page is full-bleed in the pen, so its column has no fixed width and no side cap: none of the fills
+  // above apply. Its masthead carries the 40 px desktop sides (checked in the inset test below).
+  it("Bookmarks · Desktop: full-bleed, no fixed width, and none of the centred-column fills", async () => {
     renderPage("#/bookmarks")
     await screen.findByRole("heading", { name: "Bookmarks" })
+    expect(classTokens(pageRoot())).not.toEqual(expect.arrayContaining(FILLS))
     expect(hasFixedWidth(classTokens(pageRoot()))).toBe(false)
     expect(classTokens(pageRoot())).not.toContain("md:w-full")
   })

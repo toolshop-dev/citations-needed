@@ -281,6 +281,12 @@ describe('criterion 10: ProvenanceDisclosure', () => {
     expect(positions).toEqual([...positions].sort((a, b) => a - b))
   })
 
+  it('shows the saved date as the value of the SAVED label', () => {
+    renderOpen()
+    const label = screen.getByText('SAVED')
+    expect(label.nextElementSibling?.textContent).toBe('2026-11-03')
+  })
+
   it('marks the chosen candidate', () => {
     renderOpen()
     const chosen = screen.getByText(p.candidates[0].title).closest('li')
