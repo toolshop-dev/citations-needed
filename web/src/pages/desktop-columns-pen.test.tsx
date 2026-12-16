@@ -69,7 +69,7 @@ describe("pen: each desktop content column fills the content column beside the s
 
   it("Arguments · List · Desktop (Full-width list M04Y1p): no fixed width", async () => {
     renderPage("#/arguments/all")
-    await screen.findByRole("heading", { name: "Arguments" })
+    await screen.findByRole("heading", { name: "All arguments" })
     expect(classTokens(pageRoot())).toEqual(expect.arrayContaining(FILLS))
     expect(hasFixedWidth(classTokens(pageRoot()))).toBe(false)
   })

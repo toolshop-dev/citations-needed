@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-// Pen (#57 glyphs): the New argument action starts with a decorative "+". It lives on the list screen (#128); the home has none.
+// Pen (s7AAOs, XfrS4): the list screen header has no New argument button; the home has none either.
 describe('pen: New argument glyph', () => {
-  it('the list screen button has a decorative + outside its accessible name', () => {
+  it('the list screen has no New argument button', () => {
     const s = readFileSync(`${process.cwd()}/src/pages/AllArgumentsPage.tsx`, 'utf8')
-    expect(s).toContain('<span aria-hidden="true">＋  </span>New argument')
+    expect(s).not.toContain('New argument')
+    expect(s).not.toContain('＋')
   })
 
   it('the home has no New argument action', () => {

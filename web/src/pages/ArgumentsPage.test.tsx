@@ -14,7 +14,8 @@ afterEach(() => {
   window.location.hash = ""
 })
 
-const EMPTY = "No arguments yet. Start by creating a new argument."
+const EMPTY = "No arguments yet. Start a new one from Arguments."
+const HOME_EMPTY = "No arguments yet. Start by creating a new argument."
 const ROW = ARGUMENT_ROWS[0]
 const rowsOf = (n: number) => Array.from({ length: n }, (_, i) => ({ ...ROW, id: 100 + i, title: `Argument ${i + 1}` }))
 const PLACEHOLDER = "Write your argument…"
@@ -174,11 +175,30 @@ describe("criterion 4: View all arguments", () => {
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy()
   })
 
-  it("the list screen has a back link to #/arguments", async () => {
+  it("the list screen breadcrumb links Arguments to #/arguments", async () => {
     stubApi({ "GET /api/arguments": () => json([]) })
     render(<AllArgumentsPage />)
     await screen.findByText(EMPTY)
-    expect(screen.getByRole("link", { name: "← Arguments" }).getAttribute("href")).toBe("#/arguments")
+    expect(screen.getByRole("link", { name: "Arguments" }).getAttribute("href")).toBe("#/arguments")
+    expect(screen.queryByRole("link", { name: "← Arguments" })).toBeNull()
+  })
+})
+
+// A8: the home keeps its own empty copy and its outline Retry button; the list has its own states.
+describe("A8: the home keeps its empty and error states", () => {
+  it("the home empty state keeps its copy and has no action", async () => {
+    stubApi({ "GET /api/arguments": () => json([]) })
+    render(<ArgumentsPage />)
+    const message = await screen.findByText(HOME_EMPTY)
+    expect(message.className).toContain("text-sm")
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull()
+  })
+
+  it("the home error keeps the outline Retry button", async () => {
+    stubApi({ "GET /api/arguments": () => json({}, 500) })
+    render(<ArgumentsPage />)
+    await screen.findByText("Could not load your arguments.")
+    expect(screen.getByRole("button", { name: "Try again" }).className).toContain("border")
   })
 })
 

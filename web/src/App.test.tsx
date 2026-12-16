@@ -82,7 +82,7 @@ describe("criterion 8: routes, header and bookmark count", () => {
 
   it("#/arguments/all renders the list screen, not the home", async () => {
     renderAt("#/arguments/all")
-    expect(await screen.findByRole("heading", { level: 1, name: "Arguments" })).toBeTruthy()
+    expect(await screen.findByRole("heading", { level: 1, name: "All arguments" })).toBeTruthy()
     expect(screen.queryByRole("heading", { name: "Make your case." })).toBeNull()
   })
 

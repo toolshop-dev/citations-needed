@@ -91,20 +91,6 @@ describe("pen: structuring panel in the claims column", () => {
   })
 })
 
-describe("pen: list screen back link", () => {
-  it("is a 13px semibold accent link with 7px vertical padding to #/arguments, above the heading", async () => {
-    stubApi({ "GET /api/arguments": () => json([]) })
-    const { container } = render(<AllArgumentsPage />)
-    const link = screen.getByRole("link", { name: "← Arguments" })
-    expect(link.textContent).toBe("←  Arguments")
-    expect(link.getAttribute("href")).toBe("#/arguments")
-    expect(classTokens(link)).toEqual(expect.arrayContaining(["self-start", "py-[7px]", "text-[13px]", "font-semibold", "text-parchment-accent"]))
-    const heading = await screen.findByRole("heading", { level: 1, name: "Arguments" })
-    expect(link.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(container.contains(link)).toBe(true)
-  })
-})
-
 describe("pen: submit button states", () => {
   it("disabled: count-wash fill that beats the disabled opacity, and a pending-ink arrow", () => {
     render(<SubmitButton disabled />)
@@ -161,5 +147,129 @@ describe("pen: structure error and no-claims messages are 14px", () => {
     const message = await within(region).findByText("Could not structure this argument. Your text is still here.")
     expect(classTokens(message)).toEqual(expect.arrayContaining(["text-[14px]", "text-parchment-destructive-ink"]))
     expect(classTokens(message)).not.toContain("text-[13px]")
+  })
+})
+
+// Pen: the list screen (s7AAOs, XfrS4) has its own masthead, label, rows and states. The home keeps its own states.
+const listRows = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({
+    id: 200 + i,
+    title: `List argument ${i + 1}`,
+    claimCount: 1,
+    flaggedCount: 0,
+    bookmarkCount: 0,
+    updatedAt: "2026-12-08T10:00:00.000Z",
+  }))
+
+describe("pen: list masthead, breadcrumbs and title", () => {
+  it("the breadcrumb reads Arguments (link to #/arguments) then All arguments, with a muted 12px separator", async () => {
+    stubApi({ "GET /api/arguments": () => json([]) })
+    render(<AllArgumentsPage />)
+    const nav = screen.getByRole("navigation", { name: "Breadcrumb" })
+    const crumb = within(nav).getByRole("link", { name: "Arguments" })
+    expect(crumb.getAttribute("href")).toBe("#/arguments")
+    expect(classTokens(crumb)).toEqual(expect.arrayContaining(["text-[12px]", "font-medium", "text-parchment-accent"]))
+    const current = within(nav).getByText("All arguments")
+    expect(classTokens(current)).toEqual(expect.arrayContaining(["text-[12px]", "font-semibold", "text-parchment-ink"]))
+    const separator = nav.querySelector("svg")!
+    expect(classTokens(separator)).toEqual(expect.arrayContaining(["size-3", "text-parchment-muted-ink"]))
+    expect(screen.queryByRole("link", { name: "← Arguments" })).toBeNull()
+  })
+
+  it("the title is All arguments, Source Serif 4 at 30px on phone and 38px from md, weight 500", async () => {
+    stubApi({ "GET /api/arguments": () => json([]) })
+    render(<AllArgumentsPage />)
+    const h1 = await screen.findByRole("heading", { level: 1, name: "All arguments" })
+    expect(classTokens(h1)).toEqual(expect.arrayContaining(["font-heading", "text-[30px]", "md:text-[38px]", "font-medium", "text-parchment-ink", "leading-[1.08]"]))
+    expect(classTokens(h1)).not.toContain("md:text-[48px]")
+  })
+
+  it("the masthead has the pen's padding and a bottom-only 1px parchment rule", async () => {
+    stubApi({ "GET /api/arguments": () => json([]) })
+    const { container } = render(<AllArgumentsPage />)
+    await screen.findByText(EMPTY_LIST)
+    const masthead = container.querySelector('[data-slot="list-masthead"]')!
+    expect(classTokens(masthead)).toEqual(
+      expect.arrayContaining(["border-b", "border-parchment-rule", "px-5", "py-3", "md:px-10", "md:pt-5", "md:pb-[18px]"]),
+    )
+    expect(classTokens(masthead)).not.toContain("border")
+  })
+
+  it("the context line is Inter 14px at 1.46 leading in muted ink, with the curly apostrophe", async () => {
+    stubApi({ "GET /api/arguments": () => json([]) })
+    render(<AllArgumentsPage />)
+    const line = await screen.findByText("Revisit saved works and the claims they’re linked to.")
+    expect(classTokens(line)).toEqual(expect.arrayContaining(["text-[14px]", "leading-[1.46]", "text-parchment-muted-ink"]))
+  })
+
+  it("there is no WORKSPACE eyebrow and no New argument button on the list", async () => {
+    stubApi({ "GET /api/arguments": () => json(listRows(1)) })
+    render(<AllArgumentsPage />)
+    await screen.findByText("List argument 1")
+    expect(screen.queryByText("WORKSPACE")).toBeNull()
+    expect(screen.queryByRole("button", { name: /New argument/ })).toBeNull()
+    expect(screen.queryByRole("link", { name: /New argument/ })).toBeNull()
+  })
+})
+
+const EMPTY_LIST = "No arguments yet. Start a new one from Arguments."
+
+describe("pen: list empty, error and loading states", () => {
+  it("empty: one 14px muted line with the list copy and no action", async () => {
+    stubApi({ "GET /api/arguments": () => json([]) })
+    render(<AllArgumentsPage />)
+    const line = await screen.findByText(EMPTY_LIST)
+    expect(classTokens(line)).toEqual(expect.arrayContaining(["text-sm", "text-parchment-muted-ink"]))
+    expect(screen.queryAllByRole("button")).toHaveLength(0)
+  })
+
+  it("error: a 14px destructive line, then Try again as a 14px semibold accent text action, not an outline button", async () => {
+    stubApi({ "GET /api/arguments": () => json({}, 500) })
+    render(<AllArgumentsPage />)
+    const line = await screen.findByText("Could not load your arguments.")
+    expect(classTokens(line)).toEqual(expect.arrayContaining(["text-sm", "text-parchment-destructive-ink"]))
+    const action = screen.getByRole("button", { name: "Try again" })
+    expect(classTokens(action)).toEqual(expect.arrayContaining(["text-sm", "font-semibold", "text-parchment-accent"]))
+    expect(classTokens(action)).not.toContain("border")
+  })
+
+  it("loading: three skeleton rows, each 5px vertical padding, two bars (370px, 206px) and a 1px rule", () => {
+    stubApi({ "GET /api/arguments": () => new Promise<Response>(() => {}) })
+    const { container } = render(<AllArgumentsPage />)
+    const busy = container.querySelector('[aria-busy="true"]')!
+    expect(busy.children).toHaveLength(3)
+    for (const row of Array.from(busy.children)) {
+      expect(classTokens(row)).toContain("py-[5px]")
+      const bars = row.querySelectorAll(".h-3")
+      expect(bars).toHaveLength(2)
+      expect(classTokens(bars[0])).toEqual(expect.arrayContaining(["w-[370px]", "h-3", "rounded-[3px]", "bg-parchment-skeleton"]))
+      expect(classTokens(bars[1])).toEqual(expect.arrayContaining(["w-[206px]", "h-3", "rounded-[3px]", "bg-parchment-skeleton"]))
+      expect(classTokens(row.querySelector(".h-px")!)).toContain("bg-parchment-rule")
+    }
+  })
+})
+
+describe("pen: list rows are separated by a 1px rule with 12px above and below", () => {
+  it("the list is a gap-3 column; each row sits in an li with 12px below it and a bottom rule, including the last", async () => {
+    stubApi({ "GET /api/arguments": () => json(listRows(2)) })
+    const { container } = render(<AllArgumentsPage />)
+    await screen.findByText("List argument 2")
+    const list = container.querySelector("ul")!
+    expect(classTokens(list)).toContain("gap-3")
+    const items = Array.from(list.querySelectorAll(":scope > li"))
+    expect(items).toHaveLength(2)
+    for (const item of items) {
+      expect(classTokens(item)).toEqual(expect.arrayContaining(["pb-3", "border-b", "border-parchment-rule"]))
+      const row = item.querySelector('[data-slot="argument-list-row"]')!
+      expect(classTokens(row)).not.toContain("bg-card")
+    }
+  })
+
+  it("the list content column uses the pen's padding and 12px gap", async () => {
+    stubApi({ "GET /api/arguments": () => json(listRows(1)) })
+    render(<AllArgumentsPage />)
+    const label = await screen.findByText("List argument 1")
+    const content = label.closest('[data-slot="list-content"]')!
+    expect(classTokens(content)).toEqual(expect.arrayContaining(["px-5", "pt-4", "pb-7", "md:px-10", "md:pb-9", "gap-3"]))
   })
 })

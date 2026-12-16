@@ -56,10 +56,11 @@ describe('pen: eyebrows', () => {
 describe('pen: eyebrows in page sources', () => {
   const src = (path: string) => readFileSync(`${process.cwd()}/src/${path}`, 'utf8')
 
-  it('WORKSPACE sits above the arguments list heading', () => {
+  it('LAST UPDATED sits above the list rows, in Inter 11 bold with 1.35 px tracking and accent ink', () => {
     const s = src('pages/AllArgumentsPage.tsx')
-    expect(s).toMatch(/text-\[11px\][^"]*font-bold[^"]*uppercase[^"]*text-parchment-accent[^>]*>WORKSPACE</)
-    expect(s.indexOf('WORKSPACE')).toBeLessThan(s.indexOf('>Arguments</h1>'))
+    expect(s).toMatch(/<p[^>]*text-\[11px\][^"]*font-bold[^"]*tracking-\[1\.35px\][^"]*text-parchment-accent[^>]*>LAST UPDATED<\/p>/)
+    expect(s).not.toContain('WORKSPACE')
+    expect(s.indexOf('LAST UPDATED')).toBeLessThan(s.indexOf('<ArgumentRows'))
   })
 
   it('READING labels the reading pane in the pen style', () => {
