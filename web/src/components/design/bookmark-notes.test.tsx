@@ -26,3 +26,14 @@ describe("BookmarkNotes note text", () => {
     expect(body.className).toContain("text-parchment-ink")
   })
 })
+
+describe("BookmarkNotes on the paper", () => {
+  it("draws no card behind a note: no border, fill, radius or inset", () => {
+    render(<BookmarkNotes notes={notes} onAddNote={vi.fn()} onDeleteNote={vi.fn()} />)
+    const item = screen.getByText("Check the pilot sites.").closest("li") as HTMLElement
+    const tokens = item.className.split(/\s+/)
+    for (const token of ["border", "border-border", "bg-card", "rounded-[var(--radius)]", "px-3", "py-2"]) {
+      expect(tokens).not.toContain(token)
+    }
+  })
+})

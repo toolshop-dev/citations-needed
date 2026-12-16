@@ -18,7 +18,7 @@ const SNAPSHOT = {
   // The Arguments home (pen AwZsr, k5udzz): a fixed 760 px track, centred in the content area on desktop.
   homeColumn: "flex flex-col gap-4 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:w-[760px] md:max-w-[calc(100%-80px)]",
   formColumn: "flex flex-col gap-3 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:w-full md:max-w-[calc(100%-80px)]",
-  bookmarksColumn: "flex flex-col gap-4 pt-6 max-md:gap-5 md:mx-auto md:w-full md:max-w-[calc(100%-80px)]",
+  bookmarksColumn: "flex flex-col gap-0",
   settingsColumn: "flex flex-col gap-5 pt-6 md:mx-auto md:w-full md:max-w-[calc(100%-80px)]",
   // Issue 117 (pen: Argument Workspace HSSc8, Reading UhWnC). The argument route's shell is wide: no 1240 px cap.
   shellWide: "mx-auto flex box-content flex-col gap-6 max-md:px-5 md:px-0 pb-9",
@@ -173,11 +173,20 @@ describe("page layout classes: snapshot at HEAD", () => {
 
 // The pen values from results-w18.md (desktop widths and phone values) and fix5-adhoc-3.md (desktop side padding).
 describe("page layouts: the numbers match the pen", () => {
-  it("phone top and gap: Arguments 28/22, New Argument 28/22, Settings 24/20, Bookmarks 24/20", () => {
+  it("phone top and gap: Arguments 28/22, New Argument 28/22, Settings 24/20", () => {
     expect([pageLayouts.listColumn.top.phone, pageLayouts.listColumn.gap.phone]).toEqual([28, 22])
     expect([pageLayouts.formColumn.top.phone, pageLayouts.formColumn.gap.phone]).toEqual([28, 22])
     expect([pageLayouts.settingsColumn.top.phone, pageLayouts.settingsColumn.gap.phone]).toEqual([24, 20])
-    expect([pageLayouts.bookmarksColumn.top.phone, pageLayouts.bookmarksColumn.gap.phone]).toEqual([24, 20])
+  })
+
+  // The bookmarks masthead (12 px top) and the list's content padding (16 px top) are the page's own, not the column's.
+  // Its 40 px desktop sides are the masthead's (md:px-10) and the list's (pl-10 at xl), checked by the inset test in
+  // desktop-columns-pen.test.tsx. The column itself adds none.
+  it("bookmarks column: full-bleed, no fixed width, no side cap, no top padding and no gap", () => {
+    expect(pageLayouts.bookmarksColumn.width).toBeNull()
+    expect(pageLayouts.bookmarksColumn.top).toBeNull()
+    expect(pageLayouts.bookmarksColumn.sideCap).toBeNull()
+    expect(pageLayouts.bookmarksColumn.gap).toEqual({ phone: 0, desktop: 0 })
   })
 
   // Issue 117: the argument page's phone top 20 is the source column's (it stacks above the claims). The claims in the
@@ -198,7 +207,7 @@ describe("page layouts: the numbers match the pen", () => {
   })
 
   it("no column has a fixed desktop width: each fills the content column, with 40 px sides", () => {
-    for (const name of ["listColumn", "formColumn", "bookmarksColumn", "settingsColumn"] as const) {
+    for (const name of ["listColumn", "formColumn", "settingsColumn"] as const) {
       expect(pageLayouts[name].width).toBeNull()
       expect(pageLayouts[name].sideCap).toBe(40)
     }

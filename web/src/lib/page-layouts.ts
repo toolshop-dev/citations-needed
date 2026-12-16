@@ -87,13 +87,15 @@ export const pageLayouts = {
     gap: { phone: 22, desktop: 12 },
     penFrames: ["Desktop Layout · Full-width list (M04Y1p)", "New Argument · draft · Phone (CpZEn)"],
   },
+  // The bookmarks page is full-bleed in the pen: the masthead and the list each carry their own 40 px side padding, so
+  // the column has no side cap, no top padding and no gap of its own.
   bookmarksColumn: {
     kind: "column",
     width: null,
-    sideCap: 40,
-    top: { phone: 24, desktop: 24 },
-    gap: { phone: 20, desktop: 16 },
-    penFrames: ["Desktop Layout · Full-width list (M04Y1p)", "Bookmarks · list · Phone (BCwSg)"],
+    sideCap: null,
+    top: null,
+    gap: { phone: 0, desktop: 0 },
+    penFrames: ["Bookmarks · selected · Desktop (xiPHw)", "Bookmarks · list · Phone (BCwSg)"],
   },
   settingsColumn: {
     kind: "column",
@@ -196,7 +198,7 @@ export const EMITTED_LAYOUT_CLASSES = [
   // listColumn, formColumn, bookmarksColumn, settingsColumn, textPage
   // homeColumn: the fixed 760 px track on desktop
   "md:w-[760px]",
-  "gap-4", "gap-3", "gap-5", "pt-6", "max-md:pt-[28px]", "max-md:pt-5", "max-md:gap-[22px]", "max-md:gap-5",
+  "gap-4", "gap-3", "gap-5", "pt-6", "max-md:pt-[28px]", "max-md:pt-5", "max-md:gap-[22px]",
   // md:w-full is written as a literal because columnClasses() emits it from a string built at runtime. It keeps a
   // centred column at the content column's width instead of shrinking it to its content.
   "md:mx-auto", "md:w-full", "md:max-w-[calc(100%-80px)]",

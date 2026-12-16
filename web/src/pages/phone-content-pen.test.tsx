@@ -102,11 +102,13 @@ describe("pen: each page sets its own phone top padding and gap", () => {
     expect(classTokens(root)).not.toContain("max-md:pt-[28px]")
   })
 
-  it("Bookmarks · list · Phone: top 24 (the desktop top), gap 20", async () => {
+  it("Bookmarks · list · Phone: masthead top 12, content top 16 and bottom 28 (BCwSg)", async () => {
     renderPage("#/bookmarks")
-    await screen.findByRole("heading", { name: "Bookmarks" })
-    const root = pageRoot()
-    expect(classTokens(root)).toEqual(expect.arrayContaining(["pt-6", "max-md:gap-5"]))
+    const masthead = (await screen.findByRole("heading", { name: "Bookmarks" })).parentElement as HTMLElement
+    expect(classTokens(masthead)).toContain("pt-3")
+    expect(classTokens(masthead.nextElementSibling as HTMLElement)).toEqual(
+      expect.arrayContaining(["max-md:pt-4", "max-md:pb-7"]),
+    )
   })
 
   // Issue 117: the source column (back control and card) carries the phone top 20 and gap 18 on the argument page.

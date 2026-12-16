@@ -15,9 +15,9 @@ export const NOT_RECORDED = "Not recorded for this bookmark"
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-0.5">
+    <div className="flex flex-col gap-[11px]">
       <dt className="text-[11px] font-bold uppercase tracking-wider text-parchment-accent">{label}</dt>
-      <dd className="break-words text-[13px] text-parchment-muted-ink">{children}</dd>
+      <dd className="break-words text-[13px] leading-[1.44] text-parchment-muted-ink">{children}</dd>
     </div>
   )
 }
@@ -35,50 +35,47 @@ export function ProvenanceDisclosure({ provenance: p, crossReferences, onOpenBoo
   const text = (value: string | null | undefined) => (value ? value : NOT_RECORDED)
 
   return (
-    <CollapsibleSection
-      title="How this was found"
-      defaultOpen={defaultOpen}
-      variant="provenance"
-      className="rounded-[var(--radius)] bg-parchment-annotation-paper p-3"
-    >
-      <dl className="flex flex-col gap-3">
-        <Row label="Why recommended">{text(p?.why)}</Row>
-        <Row label="Claim path">{p && p.claimPath.length > 0 ? p.claimPath.join(" > ") : NOT_RECORDED}</Row>
-        <Row label="Evidence type and recency">
-          {p && (p.evidence || p.recency) ? [p.evidence, p.recency].filter(Boolean).join("; ") : NOT_RECORDED}
-        </Row>
-        <Row label="Gap note">{text(p?.gapNote)}</Row>
-        <Row label="Sub-claims sent as context">
-          {p?.subClaims ? (p.subClaims.length === 0 ? "None" : <ul>{p.subClaims.map((s, i) => <li key={`${i}-${s}`}>{s}</li>)}</ul>) : NOT_RECORDED}
-        </Row>
-        <Row label="Search queries">
-          {p ? (p.queries.length === 0 ? "None" : <ul>{p.queries.map((q) => <li key={q}>{q}</li>)}</ul>) : NOT_RECORDED}
-        </Row>
-        <Row label="Candidates">
-          {p ? (
-            p.candidates.length === 0 ? (
-              "None"
+    <CollapsibleSection title="How this was found" defaultOpen={defaultOpen} variant="provenance">
+      <div className="flex flex-col gap-[11px] bg-parchment-annotation-paper p-[15px]">
+        <dl className="flex flex-col gap-[11px]">
+          <Row label="WHY IT WAS RECOMMENDED">{text(p?.why)}</Row>
+          <Row label="CLAIM PATH">{p && p.claimPath.length > 0 ? p.claimPath.join(" → ") : NOT_RECORDED}</Row>
+          <Row label="EVIDENCE AND RECENCY">
+            {p && (p.evidence || p.recency) ? [p.evidence, p.recency].filter(Boolean).join(" · ") : NOT_RECORDED}
+          </Row>
+          <Row label="GAP NOTE">{text(p?.gapNote)}</Row>
+          <Row label="SUB-CLAIMS SENT AS CONTEXT">
+            {p?.subClaims ? (p.subClaims.length === 0 ? "None" : <ul>{p.subClaims.map((s, i) => <li key={`${i}-${s}`}>{s}</li>)}</ul>) : NOT_RECORDED}
+          </Row>
+          <Row label="SEARCH QUERIES">
+            {p ? (p.queries.length === 0 ? "None" : <ul>{p.queries.map((q) => <li key={q}>{q}</li>)}</ul>) : NOT_RECORDED}
+          </Row>
+          <Row label="CANDIDATES">
+            {p ? (
+              p.candidates.length === 0 ? (
+                "None"
+              ) : (
+                <ul className="flex flex-col gap-1">
+                  {p.candidates.map((c) => (
+                    <li key={c.id}>
+                      {c.title}
+                      {c.chosen && <span className="ml-2 text-xs font-semibold">Chosen</span>}
+                    </li>
+                  ))}
+                </ul>
+              )
             ) : (
-              <ul className="flex flex-col gap-1">
-                {p.candidates.map((c) => (
-                  <li key={c.id}>
-                    {c.title}
-                    {c.chosen && <span className="ml-2 text-xs font-semibold">Chosen</span>}
-                  </li>
-                ))}
-              </ul>
-            )
-          ) : (
-            NOT_RECORDED
-          )}
-        </Row>
-        <Row label="Run choices">{p ? modelsText(p.models) : NOT_RECORDED}</Row>
-        <Row label="Saved">{p ? `Saved ${p.savedAt.slice(0, 10)}` : NOT_RECORDED}</Row>
-      </dl>
-      <CollapsibleSection title="Argument text at time of saving">
-        <p className="break-words">{text(p?.argumentText)}</p>
-      </CollapsibleSection>
-      {crossReferences ? <ProvenanceCrossReferences crossReferences={crossReferences} onOpenBookmark={onOpenBookmark} /> : null}
+              NOT_RECORDED
+            )}
+          </Row>
+          <Row label="RUN CHOICES">{p ? modelsText(p.models) : NOT_RECORDED}</Row>
+          <Row label="SAVED">{p ? p.savedAt.slice(0, 10) : NOT_RECORDED}</Row>
+        </dl>
+        <CollapsibleSection title="Argument text at time of saving">
+          <p className="break-words">{text(p?.argumentText)}</p>
+        </CollapsibleSection>
+        {crossReferences ? <ProvenanceCrossReferences crossReferences={crossReferences} onOpenBookmark={onOpenBookmark} /> : null}
+      </div>
     </CollapsibleSection>
   )
 }

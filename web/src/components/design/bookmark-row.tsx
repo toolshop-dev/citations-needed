@@ -15,11 +15,14 @@ export function BookmarkRow({ bookmark, selected, onSelect }: BookmarkRowProps) 
       aria-current={selected ? "true" : undefined}
       onClick={() => onSelect(bookmark.id)}
       className={cn(
-        "flex w-full min-w-0 flex-col gap-1 rounded-[var(--radius)] border border-border bg-card px-3 py-2.5 text-left text-parchment-accent hover:bg-accent",
-        selected && "border-parchment-accent bg-parchment-selected-wash"
+        "flex w-full min-w-0 flex-col gap-1.5 rounded-[4px] p-3 text-left leading-[1.44] text-parchment-accent hover:bg-accent",
+        // The selected row marks its left and bottom edges with the accent; the other edges have no line.
+        selected
+          ? "border-0 border-b border-l-[3px] border-parchment-accent bg-parchment-selected-wash"
+          : "border border-parchment-rule bg-parchment-sheet"
       )}
     >
-      <span className={cn("text-sm font-semibold", selected && "text-parchment-ink")}>{bookmark.title}</span>
+      <span className="text-sm font-semibold text-parchment-ink">{bookmark.title}</span>
       <span className="text-xs text-parchment-muted-ink">
         {[bookmark.authors, bookmark.year].filter(Boolean).join(" · ")}
       </span>

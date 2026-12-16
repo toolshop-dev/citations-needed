@@ -13,7 +13,8 @@ const TITLE_PAGES: Record<string, [number, number]> = {
   'ArgumentsPage.tsx': [38, 48],
   'AllArgumentsPage.tsx': [30, 38],
   'WorkPage.tsx': [38, 48],
-  'BookmarksPage.tsx': [38, 48],
+  // The bookmarks masthead: 30 px on phone (BCwSg), 38 px on desktop (xiPHw), both weight 500.
+  'BookmarksPage.tsx': [30, 38],
   'SettingsPage.tsx': [38, 48],
 }
 
