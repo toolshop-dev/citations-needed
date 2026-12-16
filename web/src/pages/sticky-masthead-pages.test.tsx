@@ -56,6 +56,7 @@ function pageStates(name: string, heading: string, breadcrumb: boolean, renderPa
         const block = nav.closest<HTMLElement>('[aria-hidden="true"]')!
         expect(block, "breadcrumbs hidden from assistive tech").not.toBeNull()
         expect(classTokens(block)).toContain("invisible")
+        expect(classTokens(block), "breadcrumbs fade out instantly").toContain("transition-none")
       }
       expect(screen.getAllByRole("heading", { name: heading })).toHaveLength(1)
     })
@@ -66,6 +67,10 @@ function pageStates(name: string, heading: string, breadcrumb: boolean, renderPa
       scrollTo(0)
       expect(classTokens(masthead())).not.toContain("h-14")
       expect(masthead().querySelector('nav[aria-label="Breadcrumb"]') !== null).toBe(breadcrumb)
+      if (breadcrumb) {
+        const nav = masthead().querySelector('nav[aria-label="Breadcrumb"]')!
+        expect(classTokens(nav.parentElement!), "breadcrumbs fade in after expanding").toContain("delay-200")
+      }
       expect(screen.getAllByRole("heading", { name: heading })).toHaveLength(1)
     })
 

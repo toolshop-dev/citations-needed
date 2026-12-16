@@ -16,6 +16,7 @@ afterEach(() => {
   sizes.chrome = CHROME
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 function titleHeight(h1: HTMLElement) {
@@ -76,6 +77,81 @@ describe("Masthead at the top of the page", () => {
     const { container } = renderMasthead()
     expectTokens(titleOf(container), ["text-[30px]", "md:text-[38px]", "font-heading"])
     expect(classTokens(masthead(container))).not.toContain("h-14")
+  })
+})
+
+describe("Masthead switches state at the full masthead height", () => {
+  it("stays full while the page has scrolled less than the full masthead height", () => {
+    stubLayout()
+    const { container } = renderMasthead()
+    scrollTo(100)
+    expect(classTokens(masthead(container))).not.toContain("h-14")
+    expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toBeTruthy()
+  })
+
+  it("compacts once the page has scrolled the full masthead height", () => {
+    stubLayout()
+    const { container } = renderMasthead()
+    scrollTo(100)
+    scrollTo(101)
+    expect(classTokens(masthead(container))).toContain("h-14")
+  })
+
+  it("expands once scrollY drops back below the threshold", () => {
+    stubLayout()
+    const { container } = renderMasthead()
+    scrollTo(240)
+    scrollTo(100)
+    expect(classTokens(masthead(container))).not.toContain("h-14")
+  })
+})
+
+describe("Masthead text group transitions", () => {
+  // The breadcrumbs are aria-hidden while compact, so they are found with hidden: true.
+  const navWrapper = () => screen.getByRole("navigation", { hidden: true, name: "Breadcrumb" }).parentElement!
+  const contextWrapper = () => screen.getByText("Revisit saved works.").parentElement!
+
+  it("fades the breadcrumbs and context out instantly when compact", () => {
+    stubLayout()
+    renderMasthead()
+    scrollTo(240)
+    for (const wrapper of [navWrapper(), contextWrapper()]) {
+      expectTokens(wrapper, ["transition-none", "opacity-0", "invisible"])
+    }
+  })
+
+  it("fades the breadcrumbs and context in after the masthead expands, when back at the top", () => {
+    stubLayout()
+    renderMasthead()
+    scrollTo(240)
+    scrollTo(0)
+    for (const wrapper of [navWrapper(), contextWrapper()]) {
+      expectTokens(wrapper, ["transition-opacity", "duration-200", "delay-200", "opacity-100"])
+    }
+  })
+
+  it("has no text group transition or delay under reduced motion, in either state", () => {
+    stubLayout()
+    renderMasthead()
+    const reduced = ["motion-reduce:transition-none", "motion-reduce:delay-0"]
+    scrollTo(240)
+    for (const wrapper of [navWrapper(), contextWrapper()]) expectTokens(wrapper, reduced)
+    scrollTo(0)
+    for (const wrapper of [navWrapper(), contextWrapper()]) expectTokens(wrapper, reduced)
+  })
+
+  it("keeps the compact title box while the masthead expands, then lets the title take its full size", () => {
+    vi.useFakeTimers()
+    stubLayout()
+    const { container } = renderMasthead()
+    scrollTo(240)
+    scrollTo(0)
+    expectTokens(titleOf(container), ["flex", "items-center"])
+    expect(titleOf(container).style.height).toBe("41px")
+    act(() => {
+      vi.advanceTimersByTime(200)
+    })
+    expect(titleOf(container).style.height).toBe("")
   })
 })
 
@@ -249,7 +325,7 @@ describe("Masthead scroll listener", () => {
 
   it("reads the offset on mount, so a page already scrolled starts compact", () => {
     stubLayout()
-    window.scrollY = 90
+    window.scrollY = 150
     const { container } = renderMasthead()
     expect(classTokens(masthead(container))).toContain("h-14")
   })
