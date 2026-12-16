@@ -61,3 +61,27 @@ describe('pen: bookmark detail title', () => {
     expect(tokens).toContain('text-parchment-accent')
   })
 })
+
+// Pen "Bookmarks · detail · Phone" (oFLkn): the title is 28 px weight 500 on phone, and the provenance is closed.
+describe('pen state: Bookmarks · detail · Phone (oFLkn)', () => {
+  it('pen: Bookmarks · detail · Phone (oFLkn)', () => {
+    render(
+      <BookmarkDetail
+        bookmark={{ ...BOOKMARK_FIXTURE, passages: [], url: 'https://example.org/W1' }}
+        onStatusChange={vi.fn()}
+        onAddNote={vi.fn()}
+        onDeleteNote={vi.fn()}
+        onRemove={vi.fn()}
+        onOpenBookmark={vi.fn()}
+      />,
+    )
+    const title = screen.getByRole('link', { name: BOOKMARK_FIXTURE.title })
+    expect(title.className).toContain('text-[28px]')
+    expect(title.className).toContain('font-medium')
+    const provenance = screen.getByRole('button', { name: 'How this was found' })
+    expect(provenance.getAttribute('aria-expanded')).toBe('false')
+    // The provenance block is part of the detail screen, not a separate panel.
+    expect(screen.getByRole('article').contains(provenance)).toBe(true)
+    expect(screen.getByRole('button', { name: 'Remove bookmark' })).toBeTruthy()
+  })
+})

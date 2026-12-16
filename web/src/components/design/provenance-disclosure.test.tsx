@@ -100,3 +100,13 @@ describe("pen: Bookmarks · provenance (HfBJ6)", () => {
     expect(value.className).toContain("text-[13px]")
   })
 })
+
+describe("pen state: Bookmarks · provenance (HfBJ6)", () => {
+  it("pen: Bookmarks · provenance (HfBJ6)", () => {
+    renderOpen()
+    expect(screen.getByText("WHY IT WAS RECOMMENDED")).toBeTruthy()
+    expect(screen.getByText(p.claimPath.join(" → "))).toBeTruthy()
+    expect(screen.getByText("RUN CHOICES")).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Argument text at time of saving" })).toBeTruthy()
+  })
+})

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, render, screen } from "@testing-library/react"
 import { BookmarksView } from "@/components/design/bookmarks-view"
 import { BookmarksPage } from "@/pages/BookmarksPage"
+import { BOOKMARK_ROWS } from "@/test/api-fixtures"
 
 afterEach(() => cleanup())
 
@@ -118,5 +119,88 @@ describe("pen: Bookmarks · desktop list column", () => {
     renderSplit("b1")
     const detail = screen.getByRole("article").parentElement as HTMLElement
     expect(tokensOf(detail)).toEqual(expect.arrayContaining(["border-l", "border-parchment-rule", "pt-[18px]", "pr-10", "pb-8", "pl-6"]))
+  })
+})
+
+// Phone width for the page: matchMedia reports the phone query as matching.
+function setPhone() {
+  window.matchMedia = ((query: string) => ({
+    matches: query.includes("max-width: 767px"),
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia
+}
+
+afterEach(() => {
+  delete (window as { matchMedia?: unknown }).matchMedia
+})
+
+describe("pen state: Bookmarks · selected · Desktop (xiPHw)", () => {
+  it("pen: Bookmarks · selected · Desktop (xiPHw)", () => {
+    renderSplit("b1")
+    const selected = screen.getByRole("button", { name: /Ferry study/ })
+    expect(selected.getAttribute("aria-current")).toBe("true")
+    expect(tokensOf(selected)).toEqual(expect.arrayContaining(["border-l-[3px]", "border-b", "bg-parchment-selected-wash"]))
+    expect(screen.getByRole("article").parentElement?.className).toContain("border-l")
+    expect(screen.getByText("Bookmarked for:")).toBeTruthy()
+  })
+})
+
+describe("pen state: Bookmarks · unselected · Desktop (OB5NA)", () => {
+  it("pen: Bookmarks · unselected · Desktop (OB5NA)", () => {
+    renderSplit(null)
+    const row = screen.getByText("Ferry study").closest("button") as HTMLElement
+    expect(row.getAttribute("aria-current")).toBeNull()
+    expect(tokensOf(row)).toEqual(expect.arrayContaining(["border", "border-parchment-rule", "bg-parchment-sheet"]))
+    const prompt = screen.getByText("Select a bookmark to see its details and notes.")
+    expect(tokensOf(prompt.parentElement as HTMLElement)).toEqual(expect.arrayContaining(["border-l", "pl-6"]))
+  })
+})
+
+describe("pen state: Bookmarks · list · Phone (BCwSg)", () => {
+  it("pen: Bookmarks · list · Phone (BCwSg)", () => {
+    setPhone()
+    render(<BookmarksPage id={null} bookmarks={BOOKMARK_ROWS.map((row) => ({ ...row, id: String(row.id) }))} status="ready" onChanged={vi.fn()} />)
+    expect(screen.getByRole("heading", { level: 1, name: "Bookmarks" }).className).toContain("text-[30px]")
+    expect(screen.getByRole("navigation", { name: "Breadcrumb" }).textContent).toBe("WorkspaceBookmarks")
+    expect(screen.getAllByRole("button", { name: /For:/ })).toHaveLength(BOOKMARK_ROWS.length)
+    expect(screen.queryByRole("button", { name: "← Bookmarks" })).toBeNull()
+  })
+})
+
+describe("pen state: Bookmarks · empty · Phone (TxIYW)", () => {
+  it("pen: Bookmarks · empty · Phone (TxIYW)", () => {
+    setPhone()
+    render(<BookmarksPage id={null} bookmarks={[]} status="ready" onChanged={vi.fn()} />)
+    expect(screen.getByText(EMPTY_COPY)).toBeTruthy()
+    expect(screen.queryByRole("region", { name: "Bookmarks" })).not.toBeNull()
+  })
+})
+
+describe("pen state: Bookmarks · filtered · Phone (rTAUZ)", () => {
+  it("pen: Bookmarks · filtered · Phone (rTAUZ)", () => {
+    setPhone()
+    render(
+      <BookmarksView
+        bookmarks={TWO_BOOKMARKS}
+        layout="stack"
+        selectedId={null}
+        onSelect={vi.fn()}
+        onBack={vi.fn()}
+        onOpenBookmark={vi.fn()}
+        onStatusChange={vi.fn()}
+        onAddNote={vi.fn()}
+        onDeleteNote={vi.fn()}
+        onRemove={vi.fn()}
+        initialFilters={{ argument: "Nothing matches", claim: "all", evidenceType: "all", savedDate: "all" }}
+      />,
+    )
+    expect(screen.getByText("No bookmarks match these filters.")).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Clear filters" })).toBeTruthy()
   })
 })
