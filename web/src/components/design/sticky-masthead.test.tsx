@@ -2,12 +2,36 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { Masthead } from "@/components/design/sticky-masthead"
 
+// jsdom has no layout, so heights come from stubs that follow the element's state, as a browser would lay it out.
+// The title is its full line box while full and its 24px compact line box when compact, unless it has an explicit
+// height style, which wins. The inner block is the chrome (padding, breadcrumbs, context) plus the title.
+const TITLE_FULL = 41
+const CHROME = 60
+const sizes = { title: TITLE_FULL, chrome: CHROME }
+
 afterEach(() => {
   cleanup()
   window.scrollY = 0
+  sizes.title = TITLE_FULL
+  sizes.chrome = CHROME
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
+
+function titleHeight(h1: HTMLElement) {
+  if (h1.style.height) return parseFloat(h1.style.height)
+  return h1.classList.contains("text-[24px]") ? 24 : sizes.title
+}
+
+function stubLayout() {
+  return vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
+    if (this.tagName === "H1") return titleHeight(this)
+    if (this.parentElement?.getAttribute("data-slot") === "masthead") {
+      return sizes.chrome + titleHeight(this.querySelector("h1")!)
+    }
+    return 0
+  })
+}
 
 const classTokens = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean)
 const expectTokens = (el: Element, tokens: string[]) => {
@@ -96,50 +120,54 @@ describe("Masthead once the page scrolls", () => {
 })
 
 describe("Masthead keeps the content below in place", () => {
-  // jsdom has no layout, so the measured height of the full masthead is stubbed.
-  function stubFullHeight(px: number) {
-    return vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(px)
-  }
+  // Full block: 60 chrome + 41 title = 101. Compact margin: 101 - 56 = 45.
 
   it("takes the full masthead height from the page while it is full", () => {
-    stubFullHeight(130)
+    stubLayout()
     const { container } = renderMasthead()
-    expect(masthead(container).style.height).toBe("130px")
+    expect(masthead(container).style.height).toBe("101px")
   })
 
   it("adds a bottom margin of the difference so the page below does not move", () => {
-    stubFullHeight(130)
+    stubLayout()
     const { container } = renderMasthead()
     scrollTo(240)
-    expect(masthead(container).style.marginBottom).toBe("74px")
+    expect(masthead(container).style.marginBottom).toBe("45px")
   })
 
   it("keeps the content below in place when the page mounts already scrolled", () => {
-    stubFullHeight(130)
+    stubLayout()
     window.scrollY = 300
     const { container } = renderMasthead()
-    expect(masthead(container).style.marginBottom).toBe("74px")
     expect(masthead(container).style.height).toBe("56px")
+    expect(masthead(container).style.marginBottom).toBe("45px")
+  })
+
+  it("gives the compact title the full title height, so the block keeps its height", () => {
+    stubLayout()
+    const { container } = renderMasthead()
+    scrollTo(240)
+    expect(titleOf(container).style.height).toBe("41px")
   })
 
   it("re-measures when the content grows while the page is full, so the margin uses the new height", () => {
-    const height = stubFullHeight(130)
+    stubLayout()
     const { container } = renderMasthead()
-    height.mockReturnValue(170)
+    sizes.title = 50
     scrollTo(240)
-    expect(masthead(container).style.marginBottom).toBe("114px")
+    expect(masthead(container).style.marginBottom).toBe("54px")
   })
 
   it("re-measures on resize while compact", () => {
-    const height = stubFullHeight(130)
+    stubLayout()
     const { container } = renderMasthead()
     scrollTo(240)
-    height.mockReturnValue(170)
+    sizes.chrome = 80
     fireEvent(window, new Event("resize"))
-    expect(masthead(container).style.marginBottom).toBe("114px")
+    expect(masthead(container).style.marginBottom).toBe("65px")
   })
 
-  it("re-measures when the inner block resizes, in both states", () => {
+  it("re-measures when the inner block resizes while compact", () => {
     const observed: Array<() => void> = []
     class FakeResizeObserver {
       constructor(callback: () => void) {
@@ -150,16 +178,16 @@ describe("Masthead keeps the content below in place", () => {
       disconnect() {}
     }
     vi.stubGlobal("ResizeObserver", FakeResizeObserver)
-    const height = stubFullHeight(130)
+    stubLayout()
     const { container } = renderMasthead()
     scrollTo(240)
-    height.mockReturnValue(170)
+    sizes.chrome = 80
     act(() => observed.forEach((callback) => callback()))
-    expect(masthead(container).style.marginBottom).toBe("114px")
+    expect(masthead(container).style.marginBottom).toBe("65px")
   })
 
   it("removes the margin when back at the top", () => {
-    stubFullHeight(130)
+    stubLayout()
     const { container } = renderMasthead()
     scrollTo(240)
     scrollTo(0)
@@ -210,15 +238,17 @@ describe("Masthead scroll listener", () => {
   })
 
   it("centres the compact title in the 56px bar", () => {
-    // The title sits 20px into the inner block. Its 24px compact line box centred on 28px puts the block 4px up.
+    // The title sits 20px into the inner block and is 41px tall. Its centre (40.5px) lands on 28px, so the block moves up 12.5px.
     vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockReturnValue(20)
+    stubLayout()
     const { container } = renderMasthead()
     scrollTo(240)
     const inner = titleOf(container).parentElement!
-    expect(inner.style.top).toBe("-4px")
+    expect(inner.style.top).toBe("-12.5px")
   })
 
   it("reads the offset on mount, so a page already scrolled starts compact", () => {
+    stubLayout()
     window.scrollY = 90
     const { container } = renderMasthead()
     expect(classTokens(masthead(container))).toContain("h-14")
