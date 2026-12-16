@@ -104,9 +104,10 @@ describe("pen: each page sets its own phone top padding and gap", () => {
 
   it("Bookmarks · list · Phone: masthead top 12, content top 16 and bottom 28 (BCwSg)", async () => {
     renderPage("#/bookmarks")
-    const masthead = (await screen.findByRole("heading", { name: "Bookmarks" })).parentElement as HTMLElement
-    expect(classTokens(masthead)).toContain("pt-3")
-    expect(classTokens(masthead.nextElementSibling as HTMLElement)).toEqual(
+    const inset = (await screen.findByRole("heading", { name: "Bookmarks" })).parentElement as HTMLElement
+    expect(classTokens(inset)).toContain("pt-3")
+    const body = inset.closest('[data-slot="masthead"]')!.nextElementSibling as HTMLElement
+    expect(classTokens(body)).toEqual(
       expect.arrayContaining(["max-md:pt-4", "max-md:pb-7"]),
     )
   })

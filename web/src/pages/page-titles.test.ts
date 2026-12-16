@@ -18,19 +18,24 @@ const TITLE_PAGES: Record<string, [number, number]> = {
   'SettingsPage.tsx': [38, 48],
 }
 
+// A page that uses the shared Masthead passes its title size as a size= prop; the h1 and its font live in the component.
+const mastheadSource = readFileSync(join(here, '../components/design/sticky-masthead.tsx'), 'utf8')
+
 function h1Lines(source: string): string[] {
-  return source.split('\n').filter((line) => line.includes('<h1'))
+  return source.split('\n').filter((line) => line.includes('<h1') || line.includes('size="text-'))
 }
 
 // Match whole class tokens, not substrings: md:text-[39px] contains text-[39px],
 // so a substring check passes even when the phone size is missing.
 function hasClass(line: string, token: string): boolean {
-  const className = line.match(/className="([^"]*)"/)?.[1] ?? ''
+  const className = line.match(/(?:className|size)="([^"]*)"/)?.[1] ?? ''
   return className.split(/\s+/).includes(token)
 }
 
 function expectTitleLine(line: string, phone: number, desktop: number) {
-  expect(hasClass(line, 'font-heading')).toBe(true)
+  // The masthead sets the heading face on every title it renders.
+  const fontHeading = line.includes('size="') ? mastheadSource.includes('font-heading') : hasClass(line, 'font-heading')
+  expect(fontHeading).toBe(true)
   expect(hasClass(line, `text-[${phone}px]`)).toBe(true)
   expect(hasClass(line, `md:text-[${desktop}px]`)).toBe(true)
   expect(hasClass(line, 'text-2xl')).toBe(false)

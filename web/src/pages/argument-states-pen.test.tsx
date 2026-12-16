@@ -186,13 +186,15 @@ describe("pen: list masthead, breadcrumbs and title", () => {
 
   it("the masthead has the pen's padding and a bottom-only 1px parchment rule", async () => {
     stubApi({ "GET /api/arguments": () => json([]) })
-    const { container } = render(<AllArgumentsPage />)
+    render(<AllArgumentsPage />)
     await screen.findByText(EMPTY_LIST)
-    const masthead = container.querySelector('[data-slot="list-masthead"]')!
-    expect(classTokens(masthead)).toEqual(
+    // The inner block carries the padding and the bottom rule; the masthead header spans the full width.
+    const inset = screen.getByRole("heading", { level: 1, name: "All arguments" }).parentElement!
+    expect(classTokens(inset)).toEqual(
       expect.arrayContaining(["border-b", "border-parchment-rule", "px-5", "py-3", "md:px-10", "md:pt-5", "md:pb-[18px]"]),
     )
-    expect(classTokens(masthead)).not.toContain("border")
+    expect(classTokens(inset)).not.toContain("border")
+    expect(classTokens(inset.parentElement!)).not.toContain("border-b")
   })
 
   it("the context line is Inter 14px at 1.46 leading in muted ink, with the curly apostrophe", async () => {

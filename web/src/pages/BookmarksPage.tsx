@@ -2,7 +2,7 @@ import { layoutClasses } from "@/lib/page-layouts"
 import { useEffect, useMemo, useState } from "react"
 import { ChevronRightIcon } from "lucide-react"
 import { BookmarksView } from "@/components/design/bookmarks-view"
-import { MastheadAnchor } from "@/components/design/sticky-masthead"
+import { Masthead } from "@/components/design/sticky-masthead"
 import type { ReadingStatus } from "@/components/design/reading-status"
 import {
   addBookmarkNote,
@@ -91,22 +91,24 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
 
   return (
     <section className={layoutClasses("bookmarksColumn")}>
-      <MastheadAnchor title="Bookmarks" className="md:px-10" />
-      <div className="flex flex-col gap-[5px] border-b border-parchment-rule pt-3 pb-3 md:px-10 md:pt-5 md:pb-[18px]">
-        <nav aria-label="Breadcrumb">
-          <ol className="flex items-center gap-2 text-xs">
-            <li className="font-medium text-parchment-muted-ink">Workspace</li>
-            <li aria-hidden="true" className="flex text-parchment-muted-ink">
-              <ChevronRightIcon className="size-3" />
-            </li>
-            <li aria-current="page" className="font-semibold text-parchment-ink">Bookmarks</li>
-          </ol>
-        </nav>
-        <h1 className="font-heading text-[30px] font-medium leading-[1.08] text-parchment-ink md:text-[38px]">Bookmarks</h1>
-        <p className="text-[13px] leading-[1.46] text-parchment-muted-ink md:text-[14px]">
-          Revisit saved works and the claims they’re linked to.
-        </p>
-      </div>
+      <Masthead
+        title="Bookmarks"
+        size="text-[30px] font-medium leading-[1.08] md:text-[38px]"
+        inset="md:px-10"
+        spacing="gap-[5px] pt-3 pb-3 md:pt-5 md:pb-[18px]"
+        breadcrumbs={
+          <nav aria-label="Breadcrumb">
+            <ol className="flex items-center gap-2 text-xs">
+              <li className="font-medium text-parchment-muted-ink">Workspace</li>
+              <li aria-hidden="true" className="flex text-parchment-muted-ink">
+                <ChevronRightIcon className="size-3" />
+              </li>
+              <li aria-current="page" className="font-semibold text-parchment-ink">Bookmarks</li>
+            </ol>
+          </nav>
+        }
+        context={<p className="text-[13px] leading-[1.46] text-parchment-muted-ink md:text-[14px]">Revisit saved works and the claims they’re linked to.</p>}
+      />
       <div className="flex flex-col gap-4 max-md:pt-4 max-md:pb-7">
         {status === "loading" ? <p className="text-sm text-parchment-muted-ink">Loading bookmarks…</p> : null}
         {status === "error" ? (

@@ -194,11 +194,12 @@ describe("pen: the bookmarks page's total side inset, through the shell", () => 
     setViewport(390)
     renderPage("#/bookmarks")
     const title = await screen.findByRole("heading", { level: 1, name: "Bookmarks" })
-    const masthead = title.parentElement as HTMLElement
+    const inset = title.parentElement as HTMLElement
+    const masthead = title.closest('[data-slot="masthead"]') as HTMLElement
     const body = masthead.nextElementSibling as HTMLElement
-    expect(insetFromMain(masthead, 390)).toEqual({ left: 20, right: 20 })
+    expect(insetFromMain(inset, 390)).toEqual({ left: 20, right: 20 })
     expect(insetFromMain(body, 390)).toEqual({ left: 20, right: 20 })
-    // The rule is the masthead's own border, so it spans the content width only if the masthead adds no side padding.
+    // The rule spans the full width, so the masthead itself adds no side padding; the inset block does.
     expect(sideInset(masthead, 390)).toEqual({ left: 0, right: 0 })
   })
 

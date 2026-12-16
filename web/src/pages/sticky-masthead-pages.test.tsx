@@ -17,6 +17,7 @@ const SETTINGS = {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   window.scrollY = 0
 })
 
@@ -26,90 +27,91 @@ const scrollTo = (y: number) => {
   fireEvent.scroll(window)
 }
 
-const bar = () => document.querySelector<HTMLElement>('[data-slot="compact-masthead"]')
+const classTokens = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean)
 
-// One block per screen: the full masthead at the top, the compact bar with the page title once scrolled, and the full
-// masthead back at the top with no bar.
-function pageStates(name: string, title: string, heading: string, renderPage: () => Promise<void> | void) {
+const masthead = () => document.querySelector<HTMLElement>('[data-slot="masthead"]')!
+// The masthead's inner block carries the side padding, so it is the h1's parent.
+const insetBlock = (h1: HTMLElement) => h1.parentElement!
+
+// One block per screen: the full masthead at the top, the same masthead shrunk once scrolled, and the full masthead
+// back at the top. Each state has exactly one heading with the page title.
+function pageStates(name: string, heading: string, breadcrumb: boolean, renderPage: () => Promise<void> | void) {
   describe(`sticky masthead on ${name}`, () => {
-    it("shows the full masthead and no compact bar at the top", async () => {
+    it("shows the full masthead with breadcrumbs and context at the top", async () => {
       await renderPage()
+      expect(masthead()).not.toBeNull()
       expect(screen.getByRole("heading", { level: 1, name: heading })).toBeTruthy()
-      expect(bar()).toBeNull()
+      expect(classTokens(masthead())).not.toContain("h-14")
     })
 
-    it("shows the compact bar with the page title once the page scrolls", async () => {
+    it("shrinks the same masthead once the page scrolls, with one heading and no breadcrumbs", async () => {
       await renderPage()
       scrollTo(240)
-      expect(bar()).not.toBeNull()
-      expect(bar()?.textContent).toBe(title)
-      expect(bar()?.getAttribute("aria-hidden")).toBe("true")
+      expect(classTokens(masthead())).toContain("h-14")
+      expect(classTokens(masthead().querySelector("h1")!)).toContain("text-[24px]")
+      expect(classTokens(masthead().querySelector("h1")!)).toContain("font-medium")
+      expect(masthead().querySelector('nav[aria-label="Breadcrumb"]')).toBeNull()
+      expect(screen.getAllByRole("heading", { name: heading })).toHaveLength(1)
     })
 
-    it("removes the compact bar when the page is back at the top", async () => {
+    it("restores the full masthead when the page is back at the top", async () => {
       await renderPage()
       scrollTo(240)
-      expect(bar()).not.toBeNull()
       scrollTo(0)
-      expect(bar()).toBeNull()
-      expect(screen.getByRole("heading", { level: 1, name: heading })).toBeTruthy()
+      expect(classTokens(masthead())).not.toContain("h-14")
+      expect(masthead().querySelector('nav[aria-label="Breadcrumb"]') !== null).toBe(breadcrumb)
+      expect(screen.getAllByRole("heading", { name: heading })).toHaveLength(1)
+    })
+
+    it("turns off the masthead transition under reduced motion", async () => {
+      await renderPage()
+      scrollTo(240)
+      expect(classTokens(masthead())).toContain("motion-reduce:transition-none")
+      expect(classTokens(masthead().querySelector("h1")!)).toContain("motion-reduce:transition-none")
     })
   })
 }
 
-pageStates("All arguments", "All arguments", "All arguments", () => {
+pageStates("All arguments", "All arguments", true, () => {
   stubApi({ "GET /api/arguments": () => json([]) })
   render(<AllArgumentsPage />)
   return screen.findByText("No arguments yet. Start a new one from Arguments.").then(() => undefined)
 })
 
-pageStates("Bookmarks", "Bookmarks", "Bookmarks", () => {
+pageStates("Bookmarks", "Bookmarks", true, () => {
   render(<BookmarksPage id={null} bookmarks={[]} status="ready" onChanged={() => {}} />)
 })
 
-pageStates("Settings", "Model settings", "Model settings", async () => {
+pageStates("Settings", "Model settings", false, async () => {
   stubApi({ "GET /api/settings": () => json(SETTINGS) })
   render(<SettingsPage />)
   await screen.findByText(/Structuring/)
 })
 
-// The bar's side padding must match where each page's h1 sits: All arguments insets its header itself, Bookmarks gets
-// the main pad on phone and its own md:px-10 on desktop, and Settings has no inset of its own.
-describe("compact bar side padding per page", () => {
-  const classTokens = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean)
-
-  async function barFor(render: () => Promise<void> | void) {
-    await render()
-    scrollTo(240)
-    const el = bar()
-    expect(el).not.toBeNull()
-    return classTokens(el!)
-  }
-
-  it("All arguments pads the bar px-5 on phone and md:px-10 on desktop", async () => {
-    const tokens = await barFor(() => {
-      stubApi({ "GET /api/arguments": () => json([]) })
-      render(<AllArgumentsPage />)
-      return screen.findByText("No arguments yet. Start a new one from Arguments.").then(() => undefined)
-    })
+// The masthead's side padding must match where each page's content sits: All arguments insets px-5 on phone and
+// md:px-10 on desktop, Bookmarks gets only md:px-10 (phone takes the main pad), and Settings has no inset.
+describe("masthead side padding per page", () => {
+  it("All arguments insets px-5 on phone and md:px-10 on desktop", async () => {
+    stubApi({ "GET /api/arguments": () => json([]) })
+    render(<AllArgumentsPage />)
+    await screen.findByText("No arguments yet. Start a new one from Arguments.")
+    const tokens = classTokens(insetBlock(screen.getByRole("heading", { level: 1, name: "All arguments" })))
     expect(tokens).toContain("px-5")
     expect(tokens).toContain("md:px-10")
   })
 
-  it("Bookmarks pads the bar md:px-10 only, so phone adds nothing beyond main's 20px", async () => {
-    const tokens = await barFor(() => {
-      render(<BookmarksPage id={null} bookmarks={[]} status="ready" onChanged={() => {}} />)
-    })
+  it("Bookmarks insets md:px-10 only", () => {
+    render(<BookmarksPage id={null} bookmarks={[]} status="ready" onChanged={() => {}} />)
+    const tokens = classTokens(insetBlock(screen.getByRole("heading", { level: 1, name: "Bookmarks" })))
     expect(tokens).toContain("md:px-10")
     expect(tokens).not.toContain("px-5")
   })
 
-  it("Settings pads the bar px-0, so it matches the h1 at both widths", async () => {
-    const tokens = await barFor(async () => {
-      stubApi({ "GET /api/settings": () => json(SETTINGS) })
-      render(<SettingsPage />)
-      await screen.findByText(/Structuring/)
-    })
+  it("Settings insets px-0 at both widths", async () => {
+    stubApi({ "GET /api/settings": () => json(SETTINGS) })
+    render(<SettingsPage />)
+    await screen.findByText(/Structuring/)
+    const tokens = classTokens(insetBlock(screen.getByRole("heading", { level: 1, name: "Model settings" })))
     expect(tokens).toContain("px-0")
     expect(tokens).not.toContain("md:px-10")
   })
