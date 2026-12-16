@@ -264,7 +264,7 @@ describe('criterion 10: ProvenanceDisclosure', () => {
     const markers = [
       p.why,
       p.claimPath.join(' → '),
-      'statistic; recent',
+      'statistic · recent',
       p.gapNote,
       p.subClaims?.[0] ?? '',
       p.queries[0],

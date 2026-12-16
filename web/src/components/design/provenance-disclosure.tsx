@@ -41,7 +41,7 @@ export function ProvenanceDisclosure({ provenance: p, crossReferences, onOpenBoo
           <Row label="WHY IT WAS RECOMMENDED">{text(p?.why)}</Row>
           <Row label="CLAIM PATH">{p && p.claimPath.length > 0 ? p.claimPath.join(" → ") : NOT_RECORDED}</Row>
           <Row label="EVIDENCE AND RECENCY">
-            {p && (p.evidence || p.recency) ? [p.evidence, p.recency].filter(Boolean).join("; ") : NOT_RECORDED}
+            {p && (p.evidence || p.recency) ? [p.evidence, p.recency].filter(Boolean).join(" · ") : NOT_RECORDED}
           </Row>
           <Row label="GAP NOTE">{text(p?.gapNote)}</Row>
           <Row label="SUB-CLAIMS SENT AS CONTEXT">
