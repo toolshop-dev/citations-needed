@@ -69,7 +69,7 @@ function pageStates(name: string, heading: string, breadcrumb: boolean, renderPa
       expect(masthead().querySelector('nav[aria-label="Breadcrumb"]') !== null).toBe(breadcrumb)
       if (breadcrumb) {
         const nav = masthead().querySelector('nav[aria-label="Breadcrumb"]')!
-        expect(classTokens(nav.parentElement!), "breadcrumbs fade in after expanding").toContain("delay-200")
+        expect(classTokens(nav.parentElement!), "breadcrumbs stay hidden until the expansion ends").toContain("invisible")
       }
       expect(screen.getAllByRole("heading", { name: heading })).toHaveLength(1)
     })

@@ -6,22 +6,44 @@ import { Masthead } from "@/components/design/sticky-masthead"
 // The title is its full line box while full and its 24px compact line box when compact, unless it has an explicit
 // height style, which wins. The inner block is the chrome (padding, breadcrumbs, context) plus the title.
 const TITLE_FULL = 41
+const TITLE_COMPACT = 24
 const CHROME = 60
-const sizes = { title: TITLE_FULL, chrome: CHROME }
+// compactTitle is the title's natural line box while compact (it can change, for example when a web font loads).
+const sizes = { title: TITLE_FULL, compactTitle: TITLE_COMPACT, chrome: CHROME }
 
 afterEach(() => {
   cleanup()
   window.scrollY = 0
   sizes.title = TITLE_FULL
+  sizes.compactTitle = TITLE_COMPACT
   sizes.chrome = CHROME
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   vi.useRealTimers()
 })
 
+// The title's box is its natural height, or its min-height pin when that is larger, as a browser lays it out. An
+// explicit height is a fixed box and wins over the natural height.
 function titleHeight(h1: HTMLElement) {
   if (h1.style.height) return parseFloat(h1.style.height)
-  return h1.classList.contains("text-[24px]") ? 24 : sizes.title
+  const natural = h1.classList.contains("text-[24px]") ? sizes.compactTitle : sizes.title
+  return Math.max(natural, parseFloat(h1.style.minHeight) || 0)
+}
+
+function stubMatchMedia(reducedMotion: boolean) {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      matches: reducedMotion && query === "(prefers-reduced-motion: reduce)",
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    })),
+  )
 }
 
 function stubLayout() {
@@ -120,14 +142,38 @@ describe("Masthead text group transitions", () => {
     }
   })
 
-  it("fades the breadcrumbs and context in after the masthead expands, when back at the top", () => {
+  it("fades the breadcrumbs and context in once the masthead has expanded, when back at the top", () => {
+    vi.useFakeTimers()
     stubLayout()
     renderMasthead()
     scrollTo(240)
     scrollTo(0)
     for (const wrapper of [navWrapper(), contextWrapper()]) {
-      expectTokens(wrapper, ["transition-opacity", "duration-200", "delay-200", "opacity-100"])
+      expectTokens(wrapper, ["invisible", "opacity-0", "transition-none"])
     }
+    act(() => {
+      vi.advanceTimersByTime(200)
+    })
+    for (const wrapper of [navWrapper(), contextWrapper()]) {
+      expectTokens(wrapper, ["transition-opacity", "duration-200", "opacity-100"])
+      expect(classTokens(wrapper)).not.toContain("invisible")
+    }
+  })
+
+  it("keeps the breadcrumbs and context invisible and out of the accessibility tree until the expansion ends", () => {
+    vi.useFakeTimers()
+    stubLayout()
+    renderMasthead()
+    scrollTo(240)
+    scrollTo(0)
+    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull()
+    expectTokens(contextWrapper(), ["invisible"])
+    expect(contextWrapper().closest('[aria-hidden="true"]')).not.toBeNull()
+    act(() => {
+      vi.advanceTimersByTime(200)
+    })
+    expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toBeTruthy()
+    expect(screen.getByText("Revisit saved works.").closest('[aria-hidden="true"]')).toBeNull()
   })
 
   it("has no text group transition or delay under reduced motion, in either state", () => {
@@ -147,11 +193,33 @@ describe("Masthead text group transitions", () => {
     scrollTo(240)
     scrollTo(0)
     expectTokens(titleOf(container), ["flex", "items-center"])
-    expect(titleOf(container).style.height).toBe("41px")
+    expect(titleOf(container).style.minHeight).toBe("41px")
     act(() => {
       vi.advanceTimersByTime(200)
     })
-    expect(titleOf(container).style.height).toBe("")
+    expect(titleOf(container).style.minHeight).toBe("")
+  })
+
+  it("releases the compact title height at once under reduced motion, with no hold timer", () => {
+    vi.useFakeTimers()
+    stubMatchMedia(true)
+    stubLayout()
+    const { container } = renderMasthead()
+    scrollTo(240)
+    scrollTo(0)
+    expect(titleOf(container).style.minHeight).toBe("")
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it("still holds the compact title height for the expansion when reduced motion is off", () => {
+    vi.useFakeTimers()
+    stubMatchMedia(false)
+    stubLayout()
+    const { container } = renderMasthead()
+    scrollTo(240)
+    scrollTo(0)
+    expect(titleOf(container).style.minHeight).toBe("41px")
+    expect(vi.getTimerCount()).toBe(1)
   })
 })
 
@@ -187,7 +255,8 @@ describe("Masthead once the page scrolls", () => {
     const { container } = renderMasthead()
     scrollTo(240)
     scrollTo(0)
-    expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toBeTruthy()
+    // Still hidden from assistive tech for the expansion hold, so found with hidden: true.
+    expect(screen.getByRole("navigation", { hidden: true, name: "Breadcrumb" })).toBeTruthy()
     expect(screen.getByText("Revisit saved works.")).toBeTruthy()
     expect(classTokens(masthead(container))).not.toContain("h-14")
     expect(classTokens(titleOf(container))).not.toContain("text-[24px]")
@@ -223,7 +292,26 @@ describe("Masthead keeps the content below in place", () => {
     stubLayout()
     const { container } = renderMasthead()
     scrollTo(240)
-    expect(titleOf(container).style.height).toBe("41px")
+    expect(titleOf(container).style.minHeight).toBe("41px")
+    expect(titleOf(container).style.height).toBe("")
+  })
+
+  it("follows a compact title that grows, so the margin and the 56px bar stay right", () => {
+    stubLayout()
+    const { container } = renderMasthead()
+    scrollTo(240)
+    sizes.compactTitle = 50
+    scrollTo(241)
+    expect(masthead(container).style.height).toBe("56px")
+    expect(masthead(container).style.marginBottom).toBe("54px")
+  })
+
+  it("starts the inner block's top at a numeric 0 in the full state, so the offset transitions from px", () => {
+    stubLayout()
+    const { container } = renderMasthead()
+    expect(titleOf(container).parentElement!.style.top).toBe("0px")
+    scrollTo(240)
+    expect(titleOf(container).parentElement!.style.top).toMatch(/^-?[\d.]+px$/)
   })
 
   it("re-measures when the content grows while the page is full, so the margin uses the new height", () => {

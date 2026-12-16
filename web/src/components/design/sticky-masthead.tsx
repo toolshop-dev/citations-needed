@@ -5,6 +5,10 @@ const COMPACT_HEIGHT = 56
 // The expansion duration. Matches the duration-200 classes on the masthead, the title and the text group.
 const EXPAND_MS = 200
 
+// Reduced motion: no hold and no fade delay. jsdom has no matchMedia, so the check is guarded.
+const prefersReducedMotion = () =>
+  typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
 type MastheadProps = {
   title: string
   // The full-size title classes, used at the top of the page.
@@ -20,7 +24,7 @@ type MastheadProps = {
 type Layout = {
   // The inner block's natural height.
   height: number
-  // The title's full line box height. Kept while compact by an explicit height on the title.
+  // The title's full line box height. Kept while compact by a min-height on the title, so a larger natural height shows.
   titleHeight: number
   // The title's offset from the top of the inner block.
   titleTop: number
@@ -31,8 +35,8 @@ type Layout = {
 // masthead's height it shrinks in place to the compact title bar (56px, 24px title) and stays pinned to the top.
 //
 // The compact state keeps the full layout: the breadcrumbs and context stay in layout (hidden with opacity-0 and
-// invisible), and the title keeps its full line box as an explicit height (centred, so the 24px text sits in the
-// middle). So the inner block has the same natural height in both states, and the masthead gets a bottom margin of the
+// invisible), and the title keeps its full line box as a min-height (centred, so the 24px text sits in the middle, and
+// a larger natural height still shows). So the inner block has the same natural height in both states, and the masthead gets a bottom margin of the
 // difference (natural height minus 56). The page below stays where it was.
 //
 // The threshold is the full height, measured from the block. The compact state keeps that height, so the threshold does
@@ -52,8 +56,8 @@ export function Masthead({ title, size, inset, spacing = "", breadcrumbs, contex
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [layout, setLayout] = useState<Layout>({ height: 0, titleHeight: 0, titleTop: 0 })
 
-  // Reads the block and the title as they are rendered now and returns the block's height. While full these are the
-  // full sizes. While compact the title's height is its explicit full height, so the block reads the same as at the top.
+  // Reads the block and the title as they are rendered now and returns the block's height. While compact the title is
+  // at least its full height (the min-height pin), and grows past it if its natural height grows.
   const measure = useCallback((): number => {
     const block = contentRef.current
     const title = titleRef.current
@@ -72,7 +76,7 @@ export function Masthead({ title, size, inset, spacing = "", breadcrumbs, contex
       const full = measure()
       const y = window.scrollY
       const next = y > 0 && y >= full
-      if (scrolledRef.current && !next) {
+      if (scrolledRef.current && !next && !prefersReducedMotion()) {
         window.clearTimeout(holdTimer.current)
         setHolding(true)
         holdTimer.current = window.setTimeout(() => setHolding(false), EXPAND_MS)
@@ -100,14 +104,16 @@ export function Masthead({ title, size, inset, spacing = "", breadcrumbs, contex
     }
   }, [measure])
 
-  // The breadcrumbs and context. Compact: instant, no transition, so the text goes at once. Full: fades in after the
-  // masthead has expanded (the delay). Reduced motion: no transition and no delay.
-  const textGroup = scrolled
+  // The breadcrumbs and context. Compact, and for the EXPAND_MS hold after expanding, they are invisible and hidden from
+  // assistive tech, so they cannot be tabbed to while transparent. Compact: instant, no transition. Once the hold ends
+  // they fade in. Reduced motion: there is no hold, so they switch at once with no transition.
+  const textHidden = scrolled || holding
+  const textGroup = textHidden
     ? "invisible opacity-0 transition-none motion-reduce:transition-none motion-reduce:delay-0"
-    : "opacity-100 transition-opacity duration-200 delay-200 motion-reduce:transition-none motion-reduce:delay-0"
+    : "opacity-100 transition-opacity duration-200 motion-reduce:transition-none motion-reduce:delay-0"
 
-  // The title keeps its explicit compact box while compact and while holding after the expansion starts.
-  const pinTitle = (scrolled || holding) && layout.titleHeight > 0
+  // The title keeps its compact box (a min-height pin) while compact and while holding after the expansion starts.
+  const pinTitle = textHidden && layout.titleHeight > 0
 
   return (
     <header
@@ -124,21 +130,22 @@ export function Masthead({ title, size, inset, spacing = "", breadcrumbs, contex
     >
       <div
         ref={contentRef}
+        // Numeric in both states (0 in full), so the transition interpolates between the two px values.
         style={{
-          top: scrolled ? COMPACT_HEIGHT / 2 - (layout.titleTop + layout.titleHeight / 2) : undefined,
+          top: scrolled ? COMPACT_HEIGHT / 2 - (layout.titleTop + layout.titleHeight / 2) : 0,
         }}
         className={`relative flex flex-col justify-center transition-[top] duration-200 motion-reduce:transition-none ${inset} ${spacing} ${
           scrolled ? "" : "border-b border-parchment-rule"
         }`}
       >
         {breadcrumbs ? (
-          <div aria-hidden={scrolled || undefined} className={textGroup}>
+          <div aria-hidden={textHidden || undefined} className={textGroup}>
             {breadcrumbs}
           </div>
         ) : null}
         <h1
           ref={titleRef}
-          style={pinTitle ? { height: layout.titleHeight } : undefined}
+          style={pinTitle ? { minHeight: layout.titleHeight } : undefined}
           className={`font-heading flex items-center text-parchment-ink transition-[font-size] duration-200 motion-reduce:transition-none ${
             scrolled ? "text-[24px] font-medium leading-none" : size
           }`}
@@ -146,7 +153,7 @@ export function Masthead({ title, size, inset, spacing = "", breadcrumbs, contex
           {title}
         </h1>
         {context ? (
-          <div aria-hidden={scrolled || undefined} className={textGroup}>
+          <div aria-hidden={textHidden || undefined} className={textGroup}>
             {context}
           </div>
         ) : null}
