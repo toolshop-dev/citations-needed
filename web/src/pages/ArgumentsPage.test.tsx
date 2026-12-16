@@ -285,3 +285,29 @@ describe("criterion 10: submitting a new argument", () => {
     create.resolve(json({ id: 3 }, 201))
   })
 })
+
+// The home's recent rows and the list screen's rows are the same flush row, wrapped the same way.
+describe("the home and the list screen render the same row markup", () => {
+  it("each home row's li and a match the list screen's, and the row is flush", async () => {
+    const data = rowsOf(3)
+    stubApi({ "GET /api/arguments": () => json(data) })
+    const home = render(<ArgumentsPage />)
+    await screen.findByText("Argument 3")
+    const homeRows = data.map((r) => {
+      const a = screen.getByText(r.title).closest("a")!
+      return { li: a.parentElement!.outerHTML, a: a.outerHTML, slot: a.querySelector('[data-slot="argument-list-row"]') }
+    })
+    home.unmount()
+
+    stubApi({ "GET /api/arguments": () => json(data) })
+    render(<AllArgumentsPage />)
+    await screen.findByText("Argument 3")
+    data.forEach((r, i) => {
+      const a = screen.getByText(r.title).closest("a")!
+      expect(homeRows[i].li).toBe(a.parentElement!.outerHTML)
+      expect(homeRows[i].a).toBe(a.outerHTML)
+      expect(homeRows[i].slot).not.toBeNull()
+      expect(a.querySelector('[data-slot="argument-list-row"]')!.className).not.toContain("bg-card")
+    })
+  })
+})
