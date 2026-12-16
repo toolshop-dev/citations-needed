@@ -116,3 +116,15 @@ describe("masthead side padding per page", () => {
     expect(tokens).not.toContain("md:px-10")
   })
 })
+
+// The rule sits on the masthead's inner block, so bottom padding there keeps the context line off the rule.
+describe("masthead bottom padding per page", () => {
+  it("Settings pads below the context line, as the other pages do", async () => {
+    stubApi({ "GET /api/settings": () => json(SETTINGS) })
+    render(<SettingsPage />)
+    await screen.findByText(/Structuring/)
+    const tokens = classTokens(insetBlock(screen.getByRole("heading", { level: 1, name: "Model settings" })))
+    expect(tokens).toContain("pb-3")
+    expect(tokens).toContain("md:pb-[18px]")
+  })
+})

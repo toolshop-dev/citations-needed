@@ -59,7 +59,7 @@ export function SettingsPage() {
         title="Model settings"
         size="text-[38px] md:text-[48px]"
         inset="px-0"
-        spacing="gap-5"
+        spacing="gap-5 pb-3 md:pb-[18px]"
         context={<p className="text-sm text-parchment-muted-ink">These choices apply to new runs. Each run records the choices it used.</p>}
       />
       {status === "loading" ? <p className="text-sm text-parchment-muted-ink">Loading settings…</p> : null}
