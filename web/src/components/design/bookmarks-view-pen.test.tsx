@@ -110,15 +110,15 @@ describe("pen: Bookmarks · desktop list column", () => {
   it("the list column is 356 px and the list has the pen's padding 18/16/32/40 and gap 14", () => {
     renderSplit("b1")
     const list = screen.getByRole("region", { name: "Bookmarks" })
-    expect(list.parentElement?.className).toContain("grid-cols-[356px_minmax(0,1fr)]")
-    expect(tokensOf(list)).toEqual(expect.arrayContaining(["pt-[18px]", "pr-4", "pb-8", "pl-10", "gap-[14px]"]))
+    expect(list.parentElement?.className).toContain("xl:grid-cols-[356px_minmax(0,1fr)]")
+    expect(tokensOf(list)).toEqual(expect.arrayContaining(["pt-[18px]", "pr-4", "pb-8", "xl:pl-10", "gap-[14px]"]))
     expect(tokensOf(screen.getByRole("list"))).toContain("gap-[14px]")
   })
 
   it("the detail has a 1 px left rule and the pen's padding 18/40/32/24", () => {
     renderSplit("b1")
     const detail = screen.getByRole("article").parentElement as HTMLElement
-    expect(tokensOf(detail)).toEqual(expect.arrayContaining(["border-l", "border-parchment-rule", "pt-[18px]", "pr-10", "pb-8", "pl-6"]))
+    expect(tokensOf(detail)).toEqual(expect.arrayContaining(["border-l", "border-parchment-rule", "pt-[18px]", "xl:pr-10", "pb-8", "xl:pl-6"]))
   })
 })
 
@@ -140,6 +140,30 @@ afterEach(() => {
   delete (window as { matchMedia?: unknown }).matchMedia
 })
 
+// The split is shown from md (768 px) up. At 768 the sidebar takes 248 px, so the split has 768 - 248 = 520 px. The list
+// column is 260 px below xl so the detail keeps room for its text; xl (1280 px) takes the pen's 356 px. The list and detail
+// padding narrow with it below xl (pl-6 / pl-4, pr-4 / pr-6) and take the pen's values at xl (pl-10, pr-10, pl-6).
+// Arithmetic at 768 with the sidebar expanded: detail text = 520 - 260 (list) - 16 (detail pl-4) - 24 (detail pr-6) - 1 (rule) = 219 px.
+describe("bookmarks split: list width and detail padding by breakpoint", () => {
+  it("the list column is 260 px below xl and the pen's 356 px at xl", () => {
+    renderSplit("b1")
+    const grid = screen.getByRole("region", { name: "Bookmarks" }).parentElement as HTMLElement
+    expect(tokensOf(grid)).toEqual(expect.arrayContaining(["grid-cols-[260px_minmax(0,1fr)]", "xl:grid-cols-[356px_minmax(0,1fr)]"]))
+  })
+
+  it("the list's left padding is 24 px below xl and the pen's 40 px at xl", () => {
+    renderSplit("b1")
+    const list = screen.getByRole("region", { name: "Bookmarks" })
+    expect(tokensOf(list)).toEqual(expect.arrayContaining(["pl-6", "xl:pl-10"]))
+  })
+
+  it("the detail's padding is 16 left and 24 right below xl, and the pen's 24 left and 40 right at xl", () => {
+    renderSplit("b1")
+    const detail = screen.getByRole("article").parentElement as HTMLElement
+    expect(tokensOf(detail)).toEqual(expect.arrayContaining(["pl-4", "pr-6", "xl:pl-6", "xl:pr-10"]))
+  })
+})
+
 describe("pen state: Bookmarks · selected · Desktop (xiPHw)", () => {
   it("pen: Bookmarks · selected · Desktop (xiPHw)", () => {
     renderSplit("b1")
@@ -158,7 +182,7 @@ describe("pen state: Bookmarks · unselected · Desktop (OB5NA)", () => {
     expect(row.getAttribute("aria-current")).toBeNull()
     expect(tokensOf(row)).toEqual(expect.arrayContaining(["border", "border-parchment-rule", "bg-parchment-sheet"]))
     const prompt = screen.getByText("Select a bookmark to see its details and notes.")
-    expect(tokensOf(prompt.parentElement as HTMLElement)).toEqual(expect.arrayContaining(["border-l", "pl-6"]))
+    expect(tokensOf(prompt.parentElement as HTMLElement)).toEqual(expect.arrayContaining(["border-l", "pl-4", "xl:pl-6"]))
   })
 })
 
