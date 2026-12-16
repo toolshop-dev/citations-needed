@@ -29,7 +29,7 @@ export function BookmarkNotes({ notes, onAddNote, onDeleteNote }: BookmarkNotesP
           {ordered.map((note) => (
             <li
               key={note.id}
-              className="flex items-start justify-between gap-2 rounded-[var(--radius)] border border-border bg-card px-3 py-2 text-sm text-parchment-accent"
+              className="flex items-start justify-between gap-2 text-sm text-parchment-accent"
             >
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="text-xs text-parchment-muted-ink">{note.savedAt.slice(0, 10)}</span>
