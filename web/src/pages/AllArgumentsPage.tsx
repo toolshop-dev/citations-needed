@@ -14,7 +14,8 @@ export type ArgumentsList = ReturnType<typeof useRequest<Awaited<ReturnType<type
 
 // The argument rows, or the skeleton, error or empty state in their place. The home and the list screen both use it.
 // limit shows only the first rows; the list screen shows them all. variant "list" is the list screen's own rows and
-// states (pen s7AAOs, XfrS4, y1aeYq, GcCW2, FgpZk); the home keeps its card rows and its own states.
+// states (pen s7AAOs, XfrS4, y1aeYq, GcCW2, FgpZk); the home keeps its own skeleton, error and empty states but
+// draws the same rows as the list.
 export function ArgumentRows({ list, limit, variant = "home" }: { list: ArgumentsList; limit?: number; variant?: "home" | "list" }) {
   if (variant === "list") return <ListArgumentRows list={list} />
   if (list.status === "loading") {
@@ -28,13 +29,18 @@ export function ArgumentRows({ list, limit, variant = "home" }: { list: Argument
   }
   if (list.status === "error") return <FeedbackMessage variant="error" onAction={list.retry} />
   if (list.data.length === 0) return <FeedbackMessage variant="empty" />
-  const rows = limit === undefined ? list.data : list.data.slice(0, limit)
+  return <ArgumentRowList rows={limit === undefined ? list.data : list.data.slice(0, limit)} />
+}
+
+// One wrapper for every argument row: the list screen's flush row with its rule. The home and the list both use it.
+function ArgumentRowList({ rows }: { rows: Awaited<ReturnType<typeof listArguments>> }) {
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="flex flex-col gap-3">
       {rows.map((row) => (
-        <li key={row.id}>
+        <li key={row.id} className="border-b border-parchment-rule pb-3">
           <a href={hashHref(`/arguments/${row.id}`)} className="block">
             <ArgumentListRow
+              flush
               title={row.title}
               claimCount={row.claimCount}
               flaggedCount={row.flaggedCount}
@@ -48,7 +54,7 @@ export function ArgumentRows({ list, limit, variant = "home" }: { list: Argument
   )
 }
 
-// The list screen's states and flush rows. The rule after each row is drawn here, not on the row.
+// The list screen's states. Its rows come from ArgumentRowList.
 function ListArgumentRows({ list }: { list: ArgumentsList }) {
   if (list.status === "loading") {
     return (
@@ -72,24 +78,7 @@ function ListArgumentRows({ list }: { list: ArgumentsList }) {
   if (list.data.length === 0) {
     return <p className="text-sm text-parchment-muted-ink">No arguments yet. Start a new one from Arguments.</p>
   }
-  return (
-    <ul className="flex flex-col gap-3">
-      {list.data.map((row) => (
-        <li key={row.id} className="border-b border-parchment-rule pb-3">
-          <a href={hashHref(`/arguments/${row.id}`)} className="block">
-            <ArgumentListRow
-              flush
-              title={row.title}
-              claimCount={row.claimCount}
-              flaggedCount={row.flaggedCount}
-              bookmarkCount={row.bookmarkCount}
-              lastChanged={shortDate(row.updatedAt)}
-            />
-          </a>
-        </li>
-      ))}
-    </ul>
-  )
+  return <ArgumentRowList rows={list.data} />
 }
 
 // The full list of arguments, reached from "View all arguments" on the home. The masthead carries the breadcrumb
