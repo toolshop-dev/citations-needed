@@ -86,7 +86,7 @@ describe("pen: each desktop content column fills the content column beside the s
   it("Bookmarks · Desktop: full-bleed, no fixed width, and none of the centred-column fills", async () => {
     renderPage("#/bookmarks")
     await screen.findByRole("heading", { name: "Bookmarks" })
-    expect(classTokens(pageRoot())).not.toEqual(expect.arrayContaining(FILLS))
+    for (const f of FILLS) expect(classTokens(pageRoot())).not.toContain(f)
     expect(hasFixedWidth(classTokens(pageRoot()))).toBe(false)
     expect(classTokens(pageRoot())).not.toContain("md:w-full")
   })
