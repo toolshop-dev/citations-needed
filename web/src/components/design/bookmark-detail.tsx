@@ -29,12 +29,12 @@ export function BookmarkDetail({
       <p className="text-[11px] font-bold uppercase tracking-wide text-parchment-accent">SAVED READING</p>
       <header className="flex flex-col gap-1">
         {safeHref(b.url) ? (
-          <a href={safeHref(b.url)} target="_blank" rel="noopener noreferrer" className="font-heading text-[33px] text-parchment-accent md:text-[39px]">
+          <a href={safeHref(b.url)} target="_blank" rel="noopener noreferrer" className="font-heading text-[28px] font-medium text-parchment-accent md:text-[39px] md:font-normal">
             {b.title}
             <span aria-hidden="true"> ↗</span>
           </a>
         ) : (
-          <p className="font-heading text-[33px] text-parchment-accent md:text-[39px]">{b.title}</p>
+          <p className="font-heading text-[28px] font-medium text-parchment-accent md:text-[39px] md:font-normal">{b.title}</p>
         )}
         <p className="text-xs text-parchment-muted-ink">{[b.authors, b.year].filter(Boolean).join(" · ")}</p>
         <p className="text-xs text-parchment-positive-ink">{accessText(b.access)}</p>
