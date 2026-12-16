@@ -1,5 +1,6 @@
 import { layoutClasses } from "@/lib/page-layouts"
 import { useEffect, useMemo, useState } from "react"
+import { ChevronRightIcon } from "lucide-react"
 import { BookmarksView } from "@/components/design/bookmarks-view"
 import type { ReadingStatus } from "@/components/design/reading-status"
 import {
@@ -89,28 +90,44 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
 
   return (
     <section className={layoutClasses("bookmarksColumn")}>
-      <h1 className="font-heading text-[38px] text-parchment-ink md:text-[48px]">Bookmarks</h1>
-      {status === "loading" ? <p className="text-sm text-parchment-muted-ink">Loading bookmarks…</p> : null}
-      {status === "error" ? (
-        <p role="alert" className="text-sm text-parchment-destructive-ink">Could not load your bookmarks.</p>
-      ) : null}
-      {actionError ? (
-        <p role="alert" className="text-sm text-parchment-destructive-ink">{actionError}</p>
-      ) : null}
-      {status === "ready" ? (
-        <BookmarksView
-          bookmarks={views}
-          layout={phone ? "stack" : "split"}
-          selectedId={id}
-          onSelect={(next) => navigate(`/bookmarks/${next}`)}
-          onBack={() => navigate("/bookmarks")}
-          onOpenBookmark={(next) => navigate(`/bookmarks/${next}`)}
-          onStatusChange={changeStatus}
-          onAddNote={(bookmarkId, text) => void change(() => addBookmarkNote(bookmarkId, text))}
-          onDeleteNote={(bookmarkId, noteId) => void change(() => deleteBookmarkNote(bookmarkId, noteId))}
-          onRemove={(bookmarkId) => void remove(bookmarkId)}
-        />
-      ) : null}
+      <div className="flex flex-col gap-[5px] border-b border-parchment-rule px-5 pt-3 pb-3 md:px-10 md:pt-5 md:pb-[18px]">
+        <nav aria-label="Breadcrumb">
+          <ol className="flex items-center gap-2 text-xs">
+            <li className="font-medium text-parchment-muted-ink">Workspace</li>
+            <li aria-hidden="true" className="flex text-parchment-muted-ink">
+              <ChevronRightIcon className="size-3" />
+            </li>
+            <li aria-current="page" className="font-semibold text-parchment-ink">Bookmarks</li>
+          </ol>
+        </nav>
+        <h1 className="font-heading text-[30px] font-medium leading-[1.08] text-parchment-ink md:text-[38px]">Bookmarks</h1>
+        <p className="text-[13px] leading-[1.46] text-parchment-muted-ink md:text-[14px]">
+          Revisit saved works and the claims they’re linked to.
+        </p>
+      </div>
+      <div className="flex flex-col gap-4 max-md:px-5 max-md:pt-4 max-md:pb-7">
+        {status === "loading" ? <p className="text-sm text-parchment-muted-ink">Loading bookmarks…</p> : null}
+        {status === "error" ? (
+          <p role="alert" className="text-sm text-parchment-destructive-ink">Could not load your bookmarks.</p>
+        ) : null}
+        {actionError ? (
+          <p role="alert" className="text-sm text-parchment-destructive-ink">{actionError}</p>
+        ) : null}
+        {status === "ready" ? (
+          <BookmarksView
+            bookmarks={views}
+            layout={phone ? "stack" : "split"}
+            selectedId={id}
+            onSelect={(next) => navigate(`/bookmarks/${next}`)}
+            onBack={() => navigate("/bookmarks")}
+            onOpenBookmark={(next) => navigate(`/bookmarks/${next}`)}
+            onStatusChange={changeStatus}
+            onAddNote={(bookmarkId, text) => void change(() => addBookmarkNote(bookmarkId, text))}
+            onDeleteNote={(bookmarkId, noteId) => void change(() => deleteBookmarkNote(bookmarkId, noteId))}
+            onRemove={(bookmarkId) => void remove(bookmarkId)}
+          />
+        ) : null}
+      </div>
     </section>
   )
 }
