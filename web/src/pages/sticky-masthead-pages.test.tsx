@@ -44,13 +44,19 @@ function pageStates(name: string, heading: string, breadcrumb: boolean, renderPa
       expect(classTokens(masthead())).not.toContain("h-14")
     })
 
-    it("shrinks the same masthead once the page scrolls, with one heading and no breadcrumbs", async () => {
+    it("shrinks the same masthead once the page scrolls, with one heading and the breadcrumbs hidden", async () => {
       await renderPage()
       scrollTo(240)
       expect(classTokens(masthead())).toContain("h-14")
       expect(classTokens(masthead().querySelector("h1")!)).toContain("text-[24px]")
       expect(classTokens(masthead().querySelector("h1")!)).toContain("font-medium")
-      expect(masthead().querySelector('nav[aria-label="Breadcrumb"]')).toBeNull()
+      if (breadcrumb) {
+        const nav = masthead().querySelector('nav[aria-label="Breadcrumb"]')!
+        expect(nav, "breadcrumbs kept in layout").not.toBeNull()
+        const block = nav.closest<HTMLElement>('[aria-hidden="true"]')!
+        expect(block, "breadcrumbs hidden from assistive tech").not.toBeNull()
+        expect(classTokens(block)).toContain("invisible")
+      }
       expect(screen.getAllByRole("heading", { name: heading })).toHaveLength(1)
     })
 

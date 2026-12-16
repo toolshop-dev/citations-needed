@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { Masthead } from "@/components/design/sticky-masthead"
 
 afterEach(() => {
   cleanup()
   window.scrollY = 0
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 const classTokens = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean)
@@ -55,19 +56,24 @@ describe("Masthead at the top of the page", () => {
 })
 
 describe("Masthead once the page scrolls", () => {
-  it("hides the breadcrumbs and the context line", () => {
-    const { container } = renderMasthead()
+  it("keeps the breadcrumbs and the context line in layout, hidden and out of the accessibility tree", () => {
+    renderMasthead()
     scrollTo(240)
+    const nav = screen.getByRole("navigation", { hidden: true, name: "Breadcrumb" })
+    const navBlock = nav.closest<HTMLElement>('[aria-hidden="true"]')!
+    expect(navBlock, "breadcrumbs wrapper aria-hidden").not.toBeNull()
+    expect(classTokens(navBlock), "breadcrumbs wrapper class").toContain("invisible")
+    const context = screen.getByText("Revisit saved works.")
+    const contextBlock = context.closest<HTMLElement>('[aria-hidden="true"]')!
+    expect(contextBlock, "context wrapper aria-hidden").not.toBeNull()
+    expect(classTokens(contextBlock), "context wrapper class").toContain("invisible")
     expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull()
-    expect(screen.queryByText("Revisit saved works.")).toBeNull()
-    expect(masthead(container)).not.toBeNull()
   })
 
-  it("is the 56px sticky masthead with the 24px title and the paper fill and rule", () => {
+  it("is the 56px sticky masthead with the 24px title and the paper fill and a full-width rule", () => {
     const { container } = renderMasthead()
     scrollTo(240)
-    expectTokens(masthead(container), ["sticky", "top-0", "h-14", "bg-parchment-paper"])
-    expect(masthead(container).querySelector(".border-b.border-parchment-rule")).not.toBeNull()
+    expectTokens(masthead(container), ["sticky", "top-0", "h-14", "bg-parchment-paper", "border-b", "border-parchment-rule"])
     expectTokens(titleOf(container), ["font-heading", "text-[24px]", "font-medium", "leading-none"])
   })
 
@@ -92,7 +98,7 @@ describe("Masthead once the page scrolls", () => {
 describe("Masthead keeps the content below in place", () => {
   // jsdom has no layout, so the measured height of the full masthead is stubbed.
   function stubFullHeight(px: number) {
-    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(px)
+    return vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(px)
   }
 
   it("takes the full masthead height from the page while it is full", () => {
@@ -106,6 +112,50 @@ describe("Masthead keeps the content below in place", () => {
     const { container } = renderMasthead()
     scrollTo(240)
     expect(masthead(container).style.marginBottom).toBe("74px")
+  })
+
+  it("keeps the content below in place when the page mounts already scrolled", () => {
+    stubFullHeight(130)
+    window.scrollY = 300
+    const { container } = renderMasthead()
+    expect(masthead(container).style.marginBottom).toBe("74px")
+    expect(masthead(container).style.height).toBe("56px")
+  })
+
+  it("re-measures when the content grows while the page is full, so the margin uses the new height", () => {
+    const height = stubFullHeight(130)
+    const { container } = renderMasthead()
+    height.mockReturnValue(170)
+    scrollTo(240)
+    expect(masthead(container).style.marginBottom).toBe("114px")
+  })
+
+  it("re-measures on resize while compact", () => {
+    const height = stubFullHeight(130)
+    const { container } = renderMasthead()
+    scrollTo(240)
+    height.mockReturnValue(170)
+    fireEvent(window, new Event("resize"))
+    expect(masthead(container).style.marginBottom).toBe("114px")
+  })
+
+  it("re-measures when the inner block resizes, in both states", () => {
+    const observed: Array<() => void> = []
+    class FakeResizeObserver {
+      constructor(callback: () => void) {
+        observed.push(callback)
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver)
+    const height = stubFullHeight(130)
+    const { container } = renderMasthead()
+    scrollTo(240)
+    height.mockReturnValue(170)
+    act(() => observed.forEach((callback) => callback()))
+    expect(masthead(container).style.marginBottom).toBe("114px")
   })
 
   it("removes the margin when back at the top", () => {
@@ -157,6 +207,15 @@ describe("Masthead scroll listener", () => {
     unmount()
     const removed = remove.mock.calls.find(([type]) => type === "scroll")
     expect(removed?.[1]).toBe(added?.[1])
+  })
+
+  it("centres the compact title in the 56px bar", () => {
+    // The title sits 20px into the inner block. Its 24px compact line box centred on 28px puts the block 4px up.
+    vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockReturnValue(20)
+    const { container } = renderMasthead()
+    scrollTo(240)
+    const inner = titleOf(container).parentElement!
+    expect(inner.style.top).toBe("-4px")
   })
 
   it("reads the offset on mount, so a page already scrolled starts compact", () => {
