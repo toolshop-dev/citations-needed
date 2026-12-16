@@ -91,7 +91,7 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
 
   return (
     <section className={layoutClasses("bookmarksColumn")}>
-      <MastheadAnchor title="Bookmarks" />
+      <MastheadAnchor title="Bookmarks" className="md:px-10" />
       <div className="flex flex-col gap-[5px] border-b border-parchment-rule pt-3 pb-3 md:px-10 md:pt-5 md:pb-[18px]">
         <nav aria-label="Breadcrumb">
           <ol className="flex items-center gap-2 text-xs">

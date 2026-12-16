@@ -72,3 +72,45 @@ pageStates("Settings", "Model settings", "Model settings", async () => {
   render(<SettingsPage />)
   await screen.findByText(/Structuring/)
 })
+
+// The bar's side padding must match where each page's h1 sits: All arguments insets its header itself, Bookmarks gets
+// the main pad on phone and its own md:px-10 on desktop, and Settings has no inset of its own.
+describe("compact bar side padding per page", () => {
+  const classTokens = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean)
+
+  async function barFor(render: () => Promise<void> | void) {
+    await render()
+    scrollTo(240)
+    const el = bar()
+    expect(el).not.toBeNull()
+    return classTokens(el!)
+  }
+
+  it("All arguments pads the bar px-5 on phone and md:px-10 on desktop", async () => {
+    const tokens = await barFor(() => {
+      stubApi({ "GET /api/arguments": () => json([]) })
+      render(<AllArgumentsPage />)
+      return screen.findByText("No arguments yet. Start a new one from Arguments.").then(() => undefined)
+    })
+    expect(tokens).toContain("px-5")
+    expect(tokens).toContain("md:px-10")
+  })
+
+  it("Bookmarks pads the bar md:px-10 only, so phone adds nothing beyond main's 20px", async () => {
+    const tokens = await barFor(() => {
+      render(<BookmarksPage id={null} bookmarks={[]} status="ready" onChanged={() => {}} />)
+    })
+    expect(tokens).toContain("md:px-10")
+    expect(tokens).not.toContain("px-5")
+  })
+
+  it("Settings pads the bar px-0, so it matches the h1 at both widths", async () => {
+    const tokens = await barFor(async () => {
+      stubApi({ "GET /api/settings": () => json(SETTINGS) })
+      render(<SettingsPage />)
+      await screen.findByText(/Structuring/)
+    })
+    expect(tokens).toContain("px-0")
+    expect(tokens).not.toContain("md:px-10")
+  })
+})

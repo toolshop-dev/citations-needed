@@ -57,7 +57,7 @@ export function SettingsPage() {
     <section className={layoutClasses("settingsColumn")}>
       {/* The column's gap is 20, so the anchor sits in a block wrapper: the inner column keeps the gap between the page's own children. */}
       <div>
-        <MastheadAnchor title="Model settings" />
+        <MastheadAnchor title="Model settings" className="px-0" />
         <div className="flex flex-col gap-5">
           <h1 className="font-heading text-[38px] text-parchment-ink md:text-[48px]">Model settings</h1>
           <p className="text-sm text-parchment-muted-ink">These choices apply to new runs. Each run records the choices it used.</p>

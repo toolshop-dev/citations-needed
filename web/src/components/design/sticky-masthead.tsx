@@ -15,7 +15,8 @@ function useScrolled(): boolean {
 // The compact title bar that pins to the top of the viewport once a page scrolls. The anchor is zero-height and sticky,
 // so it takes no space in the column and the page's own masthead does not move when the bar appears. It must be the
 // first child of a column with no gap, so the anchor adds no space above the masthead.
-export function MastheadAnchor({ title }: { title: string }) {
+// The bar's side padding (className) must match where the page's own h1 sits, so each page passes its inset.
+export function MastheadAnchor({ title, className = "px-5 md:px-10" }: { title: string; className?: string }) {
   const scrolled = useScrolled()
   return (
     <div className="sticky top-0 z-20 h-0">
@@ -23,7 +24,7 @@ export function MastheadAnchor({ title }: { title: string }) {
         <div
           aria-hidden="true"
           data-slot="compact-masthead"
-          className="absolute inset-x-0 top-0 flex h-14 items-center border-b border-parchment-rule bg-parchment-paper px-5 md:px-10 animate-in fade-in duration-200 motion-reduce:animate-none"
+          className={`absolute inset-x-0 top-0 flex h-14 items-center border-b border-parchment-rule bg-parchment-paper ${className} animate-in fade-in duration-200 motion-reduce:animate-none`}
         >
           <p className="truncate font-heading text-[24px] font-medium leading-none text-parchment-ink">{title}</p>
         </div>
