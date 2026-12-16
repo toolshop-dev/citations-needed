@@ -263,14 +263,14 @@ describe('criterion 10: ProvenanceDisclosure', () => {
     const body = document.body.textContent ?? ''
     const markers = [
       p.why,
-      p.claimPath.join(' > '),
+      p.claimPath.join(' → '),
       'statistic; recent',
       p.gapNote,
       p.subClaims?.[0] ?? '',
       p.queries[0],
       p.candidates[0].title,
       'Search planning claude-haiku-5-5, low effort',
-      'Saved 2026-11-03',
+      '2026-11-03',
       'Surfaced for 2 claims',
     ]
     const positions = markers.map((m) => {
@@ -558,7 +558,7 @@ describe('ProvenanceDisclosure: no sub-claims sent', () => {
       />,
     )
     fireEvent.click(screen.getByRole('button', { name: 'How this was found' }))
-    const label = screen.getByText('Sub-claims sent as context')
+    const label = screen.getByText('SUB-CLAIMS SENT AS CONTEXT')
     const value = label.nextElementSibling as HTMLElement
     expect(value.textContent).toBe('None')
     expect(value.querySelector('ul')).toBeNull()

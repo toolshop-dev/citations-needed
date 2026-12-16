@@ -12,9 +12,9 @@ const renderOpen = () =>
   render(<ProvenanceDisclosure provenance={p} crossReferences={null} onOpenBookmark={vi.fn()} defaultOpen />)
 
 describe("criterion 15: provenance panel and labels", () => {
-  it("sets the panel on the annotation paper background", () => {
+  it("sets the expanded block on the annotation paper background", () => {
     renderOpen()
-    const panel = screen.getByRole("button", { name: "How this was found" }).closest("[class*='bg-parchment-annotation-paper']")
+    const panel = screen.getByText("WHY IT WAS RECOMMENDED").closest("[class*='bg-parchment-annotation-paper']")
     expect(panel).not.toBeNull()
   })
 
@@ -29,7 +29,7 @@ describe("criterion 15: provenance panel and labels", () => {
 
   it("sets the row labels in 11 px uppercase tracked type", () => {
     renderOpen()
-    const label = screen.getByText("Why recommended")
+    const label = screen.getByText("WHY IT WAS RECOMMENDED")
     expect(label.className).toContain("text-[11px]")
     expect(label.className).toContain("uppercase")
     expect(label.className).toContain("tracking-wider")
@@ -46,7 +46,7 @@ describe("criterion 15: provenance panel and labels", () => {
 
   it("uses the pen's wording for the run choices and the saved argument text", () => {
     renderOpen()
-    expect(screen.getByText("Run choices")).toBeTruthy()
+    expect(screen.getByText("RUN CHOICES")).toBeTruthy()
     expect(screen.queryByText("Models and effort")).toBeNull()
     expect(screen.getByRole("button", { name: "Argument text at time of saving" })).toBeTruthy()
     expect(screen.queryByRole("button", { name: "Argument text as it was" })).toBeNull()
@@ -63,9 +63,40 @@ describe("empty provenance lists", () => {
         defaultOpen
       />,
     )
-    const queries = screen.getByText("Search queries").closest("div")
-    const candidates = screen.getByText("Candidates").closest("div")
+    const queries = screen.getByText("SEARCH QUERIES").closest("div")
+    const candidates = screen.getByText("CANDIDATES").closest("div")
     expect(queries?.textContent).toContain("None")
     expect(candidates?.textContent).toContain("None")
+  })
+})
+
+// Pen "Bookmarks · provenance · Phone" (HfBJ6): the expanded provenance block's labels, copy and spacing.
+describe("pen: Bookmarks · provenance (HfBJ6)", () => {
+  it("uses the pen's section labels, in its order", () => {
+    renderOpen()
+    const labels = ["WHY IT WAS RECOMMENDED", "CLAIM PATH", "EVIDENCE AND RECENCY", "GAP NOTE", "SUB-CLAIMS SENT AS CONTEXT", "SEARCH QUERIES", "CANDIDATES", "RUN CHOICES", "SAVED"]
+    for (const label of labels) expect(screen.getByText(label).tagName).toBe("DT")
+    const dts = Array.from(document.querySelectorAll("dt")).map((dt) => dt.textContent)
+    expect(dts).toEqual(labels)
+  })
+
+  it("joins the claim path with an arrow", () => {
+    renderOpen()
+    expect(screen.getByText(p.claimPath.join(" → "))).toBeTruthy()
+  })
+
+  it("shows the saved date as ISO, with no prefix", () => {
+    renderOpen()
+    expect(screen.getByText(p.savedAt.slice(0, 10))).toBeTruthy()
+  })
+
+  it("uses the pen's 15 px padding, 11 px gap, and 13 px muted values with 1.44 line height", () => {
+    renderOpen()
+    const block = screen.getByText("WHY IT WAS RECOMMENDED").closest("[class*='bg-parchment-annotation-paper']") as HTMLElement
+    expect(block.className).toContain("p-[15px]")
+    expect(block.querySelector("dl")?.className).toContain("gap-[11px]")
+    const value = screen.getByText(p.why)
+    expect(value.className).toContain("leading-[1.44]")
+    expect(value.className).toContain("text-[13px]")
   })
 })
