@@ -122,7 +122,7 @@ describe("page layout classes: snapshot at HEAD", () => {
 
   it("Arguments list (#/arguments/all): the full content column", async () => {
     renderApp("#/arguments/all")
-    await screen.findByRole("heading", { name: "Arguments" })
+    await screen.findByRole("heading", { name: "All arguments" })
     expect(classOf(pageRoot())).toBe(SNAPSHOT.listColumn)
   })
 
@@ -406,7 +406,7 @@ describe("the rendered app in both sidebar states", () => {
 
   it("expanded by default: the aside is 248 px, and the list page fills the content column", async () => {
     renderApp("#/arguments/all", 1440)
-    await screen.findByRole("heading", { name: "Arguments" })
+    await screen.findByRole("heading", { name: "All arguments" })
     const aside = sidebarOf(screen.getByRole("button", { name: "Collapse sidebar" }))
     expect(classOf(aside)).toContain("w-[248px]")
     expect(classOf(pageRoot())).toBe(layoutClasses("listColumn"))

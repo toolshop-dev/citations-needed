@@ -58,3 +58,62 @@ describe("pen: the arrow after the date is desktop only", () => {
     expect(container.textContent).toContain("→")
   })
 })
+
+// Pen (r4yo6 desktop, kut4j phone): the list row has no card, no border and no padding of its own. The list draws the
+// 1px rule after each row; the row is the summary and the date.
+const tokensOf = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean)
+
+describe("A1: the flush list row has no card, border or padding", () => {
+  it("the row element has no bg-card, no border and no padding or radius classes", () => {
+    const { container } = render(<ArgumentListRow {...base} flush />)
+    const row = container.querySelector('[data-slot="argument-list-row"]')!
+    const tokens = tokensOf(row)
+    expect(tokens).not.toContain("bg-card")
+    expect(tokens.filter((t) => /^(border|rounded)/.test(t))).toEqual([])
+    expect(tokens.filter((t) => /^p[xytrblse]?-/.test(t))).toEqual([])
+  })
+
+  it("the home row keeps its card (the flush row is opt-in)", () => {
+    const { container } = render(<ArgumentListRow {...base} />)
+    expect(tokensOf(container.querySelector('[data-slot="argument-list-row"]')!)).toContain("bg-card")
+  })
+})
+
+describe("A4: the flush row lays out summary left and date with arrow right on desktop, stacked on phone", () => {
+  it("the row is a column on phone and a space-between row from sm", () => {
+    const { container } = render(<ArgumentListRow {...base} flush />)
+    const tokens = tokensOf(container.querySelector('[data-slot="argument-list-row"]')!)
+    expect(tokens).toEqual(expect.arrayContaining(["flex", "flex-col", "gap-2", "sm:flex-row", "sm:items-center", "sm:justify-between"]))
+  })
+
+  it("the summary holds the title and counts, and the date sits outside it", () => {
+    render(<ArgumentListRow {...base} flush />)
+    const title = screen.getByText(base.title)
+    const summary = title.parentElement!
+    expect(tokensOf(summary)).toEqual(expect.arrayContaining(["flex", "flex-col", "gap-[5px]"]))
+    expect(summary.textContent).toContain("9 claims")
+    expect(summary.textContent).not.toContain(base.lastChanged)
+  })
+
+  it("the desktop date is followed by the arrow", () => {
+    render(<ArgumentListRow {...base} flush variant="desktop" lastChanged="12 Mar 2025" />)
+    const date = screen.getByText("12 Mar 2025")
+    expect(tokensOf(date)).toEqual(expect.arrayContaining(["text-[12px]", "text-parchment-muted-ink"]))
+    expect(date.nextElementSibling?.textContent).toContain("→")
+  })
+
+  it("the phone row has no arrow", () => {
+    const { container } = render(<ArgumentListRow {...base} flush variant="phone" lastChanged="12 Mar 2025" />)
+    expect(screen.getByText("12 Mar 2025")).toBeTruthy()
+    expect(container.textContent).not.toContain("→")
+  })
+})
+
+describe("A2 and pen: titles wrap, with no truncation, at 15px weight 600", () => {
+  it("the flush title does not truncate", () => {
+    render(<ArgumentListRow {...base} flush />)
+    const title = screen.getByText(base.title)
+    expect(tokensOf(title)).toEqual(expect.arrayContaining(["text-[15px]", "font-semibold", "text-parchment-ink"]))
+    expect(tokensOf(title)).not.toContain("truncate")
+  })
+})

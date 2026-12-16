@@ -9,6 +9,8 @@ export type ArgumentListRowProps = {
   bookmarkCount: number
   lastChanged: string
   variant?: ArgumentListRowVariant
+  // flush: the list screen's row (pen r4yo6, kut4j). No card, border or padding; the list draws the rule.
+  flush?: boolean
   className?: string
 }
 
@@ -21,6 +23,7 @@ export function ArgumentListRow({
   bookmarkCount,
   lastChanged,
   variant = "desktop",
+  flush = false,
   className,
 }: ArgumentListRowProps) {
   // Pen (Argument list row): one counts line joined with " · ". The desktop date is followed by an
@@ -31,6 +34,27 @@ export function ArgumentListRow({
     plural(flaggedCount, "flagged claim", "flagged claims"),
     plural(bookmarkCount, "bookmark", "bookmarks"),
   ].join(" · ")
+  if (flush) {
+    return (
+      <div
+        data-slot="argument-list-row"
+        data-variant={variant}
+        className={cn(
+          "flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2",
+          className,
+        )}
+      >
+        <div className="flex min-w-0 flex-col gap-[5px]">
+          <span className="text-[15px] font-semibold text-parchment-ink">{title}</span>
+          <span className="text-[12px] text-parchment-muted-ink">{counts}</span>
+        </div>
+        <div className="flex items-center text-[12px] text-parchment-muted-ink">
+          <span className="text-[12px] text-parchment-muted-ink">{lastChanged}</span>
+          {variant === "desktop" && <span className="hidden sm:inline">{"    →"}</span>}
+        </div>
+      </div>
+    )
+  }
   return (
     <div
       data-slot="argument-list-row"
