@@ -3,6 +3,7 @@ import { BookmarkDetail } from "@/components/design/bookmark-detail"
 import { BookmarkFilters, NO_FILTERS, type BookmarkFilterValue } from "@/components/design/bookmark-filters"
 import { BookmarkRow } from "@/components/design/bookmark-row"
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import type { ReadingStatus } from "@/components/design/reading-status"
 import type { Bookmark } from "@/types/bookmarks"
 
@@ -64,7 +65,7 @@ export function BookmarksView({
   const selected = bookmarks.find((b) => b.id === selectedId) ?? null
 
   const list = (
-    <section aria-label="Bookmarks" className="flex min-w-0 flex-col gap-3">
+    <section aria-label="Bookmarks" className={cn("flex min-w-0 flex-col gap-[14px]", layout === "split" && "pt-[18px] pr-4 pb-8 pl-10")}>
       {bookmarks.length === 0 ? (
         <p className="text-sm text-parchment-muted-ink">
           No bookmarks yet. Open Find reading on a claim, then bookmark a result.
@@ -80,7 +81,7 @@ export function BookmarksView({
           {visible.length === 0 ? (
             <p className="text-sm text-parchment-muted-ink">No bookmarks match these filters.</p>
           ) : (
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col gap-[14px]">
               {visible.map((b) => (
                 <li key={b.id}>
                   <BookmarkRow bookmark={b} selected={b.id === selectedId} onSelect={onSelect} />
@@ -120,9 +121,9 @@ export function BookmarksView({
   }
 
   return (
-    <div className="grid grid-cols-[300px_minmax(0,1fr)] gap-6">
+    <div className="grid grid-cols-[356px_minmax(0,1fr)]">
       {list}
-      <div className="min-w-0">
+      <div className="min-w-0 border-l border-parchment-rule pt-[18px] pr-10 pb-8 pl-6">
         {selected ? (
           detailFor(selected)
         ) : bookmarks.length > 0 ? (

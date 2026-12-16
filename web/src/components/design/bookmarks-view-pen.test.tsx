@@ -79,3 +79,44 @@ describe("pen: Bookmarks masthead", () => {
     expect(masthead?.className).toContain("border-parchment-rule")
   })
 })
+
+// Two saved works for the split layout: the list and the detail beside it.
+const TWO_BOOKMARKS = [
+  { id: "b1", title: "Ferry study", url: "https://example.org/b1", authors: "A. One", year: 2021, claimText: "Ferries emit less", access: "open access", abstract: "", notes: [], provenance: null, crossReferences: null, status: "To read", argumentTitle: "Transport", evidenceType: "statistic", savedAt: "2026-11-03T09:12:00Z" },
+  { id: "b2", title: "Bus lanes", url: "https://example.org/b2", authors: "B. Two", year: 2020, claimText: "Bus lanes speed buses", access: "closed", abstract: "", notes: [], provenance: null, crossReferences: null, status: "Read", argumentTitle: "Transport", evidenceType: "source", savedAt: "2026-11-04T09:12:00Z" },
+] as unknown as Parameters<typeof BookmarksView>[0]["bookmarks"]
+
+function renderSplit(selectedId: string | null) {
+  render(
+    <BookmarksView
+      bookmarks={TWO_BOOKMARKS}
+      layout="split"
+      selectedId={selectedId}
+      onSelect={vi.fn()}
+      onBack={vi.fn()}
+      onOpenBookmark={vi.fn()}
+      onStatusChange={vi.fn()}
+      onAddNote={vi.fn()}
+      onDeleteNote={vi.fn()}
+      onRemove={vi.fn()}
+    />,
+  )
+}
+
+const tokensOf = (el: HTMLElement) => el.className.split(/\s+/)
+
+describe("pen: Bookmarks · desktop list column", () => {
+  it("the list column is 356 px and the list has the pen's padding 18/16/32/40 and gap 14", () => {
+    renderSplit("b1")
+    const list = screen.getByRole("region", { name: "Bookmarks" })
+    expect(list.parentElement?.className).toContain("grid-cols-[356px_minmax(0,1fr)]")
+    expect(tokensOf(list)).toEqual(expect.arrayContaining(["pt-[18px]", "pr-4", "pb-8", "pl-10", "gap-[14px]"]))
+    expect(tokensOf(screen.getByRole("list"))).toContain("gap-[14px]")
+  })
+
+  it("the detail has a 1 px left rule and the pen's padding 18/40/32/24", () => {
+    renderSplit("b1")
+    const detail = screen.getByRole("article").parentElement as HTMLElement
+    expect(tokensOf(detail)).toEqual(expect.arrayContaining(["border-l", "border-parchment-rule", "pt-[18px]", "pr-10", "pb-8", "pl-6"]))
+  })
+})
