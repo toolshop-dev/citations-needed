@@ -90,7 +90,7 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
 
   return (
     <section className={layoutClasses("bookmarksColumn")}>
-      <div className="flex flex-col gap-[5px] border-b border-parchment-rule px-5 pt-3 pb-3 md:px-10 md:pt-5 md:pb-[18px]">
+      <div className="flex flex-col gap-[5px] border-b border-parchment-rule pt-3 pb-3 md:px-10 md:pt-5 md:pb-[18px]">
         <nav aria-label="Breadcrumb">
           <ol className="flex items-center gap-2 text-xs">
             <li className="font-medium text-parchment-muted-ink">Workspace</li>
@@ -105,7 +105,7 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
           Revisit saved works and the claims they’re linked to.
         </p>
       </div>
-      <div className="flex flex-col gap-4 max-md:px-5 max-md:pt-4 max-md:pb-7">
+      <div className="flex flex-col gap-4 max-md:pt-4 max-md:pb-7">
         {status === "loading" ? <p className="text-sm text-parchment-muted-ink">Loading bookmarks…</p> : null}
         {status === "error" ? (
           <p role="alert" className="text-sm text-parchment-destructive-ink">Could not load your bookmarks.</p>

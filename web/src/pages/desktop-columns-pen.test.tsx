@@ -127,3 +127,83 @@ describe("pen: the split keeps the claim workspace at the sides and the 476 px p
     expect(container.querySelector("aside[aria-label='Reading']")?.parentElement?.className).toContain("w-[476px]")
   })
 })
+
+// Horizontal padding a rendered element gets at the given viewport width, read from its class tokens. Only the
+// unprefixed token and the one for the active breakpoint apply (max-md at phone, md at desktop), as they do in the browser.
+const SPACE_PX: Record<string, number> = { "0": 0, "3": 12, "4": 16, "5": 20, "6": 24, "8": 32, "9": 36, "10": 40 }
+const spacePx = (value: string) => {
+  const arbitrary = /^\[(\d+)px\]$/.exec(value)
+  return arbitrary ? Number(arbitrary[1]) : (SPACE_PX[value] ?? null)
+}
+function sideInset(el: Element, width: number): { left: number; right: number } {
+  const scope = width < 768 ? "max-md:" : "md:"
+  const tokens = classTokens(el)
+  let left = 0
+  let right = 0
+  for (const prefix of ["", scope]) {
+    for (const kind of ["p", "px", "pl", "pr"]) {
+      for (const token of tokens) {
+        if (!token.startsWith(prefix + kind + "-")) continue
+        // A bare "p-" or "px-" under no prefix must not match a prefixed token of the other breakpoint.
+        if (prefix === "" && /^(max-md|md):/.test(token)) continue
+        const value = spacePx(token.slice(prefix.length + kind.length + 1))
+        if (value === null) continue
+        if (kind === "p" || kind === "px") {
+          left = value
+          right = value
+        }
+        if (kind === "pl") left = value
+        if (kind === "pr") right = value
+      }
+    }
+  }
+  return { left, right }
+}
+// Summed over the element and its ancestors up to the shell's main, as the browser lays the content out.
+function insetFromMain(el: Element, width: number): { left: number; right: number } {
+  let left = 0
+  let right = 0
+  for (let node: Element | null = el; node && node.tagName !== "BODY"; node = node.parentElement) {
+    const inset = sideInset(node, width)
+    left += inset.left
+    right += inset.right
+    if (node.tagName === "MAIN") break
+  }
+  return { left, right }
+}
+
+function setViewport(width: number) {
+  window.matchMedia = ((query: string) => {
+    const max = /max-width:\s*(\d+)px/.exec(query)
+    const min = /min-width:\s*(\d+)px/.exec(query)
+    const matches = max ? width <= Number(max[1]) : min ? width >= Number(min[1]) : false
+    return { matches, media: query, onchange: null, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false }
+  }) as unknown as typeof window.matchMedia
+}
+
+// The bookmarks masthead and the list below it, rendered by App inside the shell. The shell gives 20 px on each side at
+// phone; the page must not add a second 20 px, so the total inset is 20 px on each side (the pen's BCwSg).
+describe("pen: the bookmarks page's total side inset, through the shell", () => {
+  afterEach(() => {
+    delete (window as { matchMedia?: unknown }).matchMedia
+  })
+
+  it("phone: the masthead and the list each sit 20 px from the edge, once", async () => {
+    setViewport(390)
+    renderPage("#/bookmarks")
+    const title = await screen.findByRole("heading", { level: 1, name: "Bookmarks" })
+    const masthead = title.parentElement as HTMLElement
+    const body = masthead.nextElementSibling as HTMLElement
+    expect(insetFromMain(masthead, 390)).toEqual({ left: 20, right: 20 })
+    expect(insetFromMain(body, 390)).toEqual({ left: 20, right: 20 })
+    // The rule is the masthead's own border, so it spans the content width only if the masthead adds no side padding.
+    expect(sideInset(masthead, 390)).toEqual({ left: 0, right: 0 })
+  })
+
+  it("desktop: the masthead sits 40 px from the content column's edges, from the shell's md:px-0", async () => {
+    setViewport(1280)
+    renderPage("#/bookmarks")
+    const title = await screen.findByRole("heading", { level: 1, name: "Bookmarks" })
+    expect(insetFromMain(title.parentElement as HTMLElement, 1280)).toEqual({ left: 40, right: 40 })
+  })
+})
