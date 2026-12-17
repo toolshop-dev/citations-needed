@@ -175,3 +175,5 @@ Put `.env` at `/home/deploy/citations-needed.env` on the host (`app_env_file` in
 `app_ref` in `ansible/inventory/hosts.yml` picks the git ref to deploy. It is `main` for now; set a tag or commit for each host.
 
 A second run with the same ref should report `changed=0`, except for a rebuild that a changed image needs.
+
+After a deploy, run the checks in [docs/deploy-verification.md](docs/deploy-verification.md).
