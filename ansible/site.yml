@@ -16,10 +16,13 @@
           This playbook targets Ubuntu; found
           {{ ansible_facts['distribution'] }}.
 
+    # A cache refresh changes no host state, so it never reports changed.
+    # Without this, a run after the daily apt refresh would report changed.
     - name: Refresh the apt package lists
       ansible.builtin.apt:
         update_cache: true
         cache_valid_time: 3600
+      changed_when: false
 
     # Ubuntu's docker.io package creates this group too. Creating it first lets
     # the user join it at creation.

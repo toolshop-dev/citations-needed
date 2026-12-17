@@ -198,6 +198,11 @@ test('playbook asserts Ubuntu before it changes anything, and updates apt before
   assert.ok(update < install, 'apt update must come before the package installs')
 })
 
+test('apt cache refresh reports no change, so a second run more than an hour later stays changed=0', () => {
+  const refresh = findBlock('ansible.builtin.apt', (text) => /update_cache: true/.test(text))[0]
+  assert.match(refresh.text, /^ {6}changed_when: false\s*$/m)
+})
+
 test('playbook has no shell or command task and every task names an FQCN module', () => {
   assert.doesNotMatch(read('site.yml'), /^ {6}(ansible\.builtin\.)?(shell|command|raw|script)\s*:/m)
   for (const block of allBlocks()) {
