@@ -1,5 +1,6 @@
 import { layoutClasses } from "@/lib/page-layouts"
 import { useEffect, useState } from "react"
+import { Masthead } from "@/components/design/sticky-masthead"
 import { SettingsStageRow, type EffortLevel } from "@/components/design/settings-stage-row"
 import type { SelectOption } from "@/components/design/select-field"
 import { getSettings, saveStageChoice, type SettingsResponse, type Stage, type StageChoice } from "@/lib/api"
@@ -54,8 +55,13 @@ export function SettingsPage() {
 
   return (
     <section className={layoutClasses("settingsColumn")}>
-      <h1 className="font-heading text-[38px] text-parchment-ink md:text-[48px]">Model settings</h1>
-      <p className="text-sm text-parchment-muted-ink">These choices apply to new runs. Each run records the choices it used.</p>
+      <Masthead
+        title="Model settings"
+        size="text-[38px] md:text-[48px]"
+        inset="px-0"
+        spacing="gap-5 pb-3 md:pb-[18px]"
+        context={<p className="text-sm text-parchment-muted-ink">These choices apply to new runs. Each run records the choices it used.</p>}
+      />
       {status === "loading" ? <p className="text-sm text-parchment-muted-ink">Loading settings…</p> : null}
       {status === "error" ? (
         <p role="alert" className="text-sm text-parchment-destructive-ink">Could not load your settings. Try again.</p>

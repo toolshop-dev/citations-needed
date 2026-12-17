@@ -50,6 +50,14 @@ describe("issue 116: sidebar width and toggle", () => {
       "gap-[18px]",
     ])
   })
+
+  it("stays sticky at the top with full viewport height in both the expanded and collapsed states", () => {
+    render(<AppSidebar bookmarkCount={0} />)
+    expectTokens(sidebar(), ["sticky", "top-0", "h-dvh"])
+    fireEvent.click(toggle())
+    expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeTruthy()
+    expectTokens(sidebar(), ["sticky", "top-0", "h-dvh"])
+  })
 })
 
 describe("issue 116: expanded contents", () => {

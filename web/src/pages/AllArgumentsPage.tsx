@@ -2,6 +2,7 @@ import { ChevronRightIcon } from "lucide-react"
 import { layoutClasses } from "@/lib/page-layouts"
 import { ArgumentListRow } from "@/components/design/argument-list-row"
 import { ArgumentSkeletonRow } from "@/components/design/argument-skeleton-row"
+import { Masthead } from "@/components/design/sticky-masthead"
 import { FeedbackMessage } from "@/components/design/feedback-message"
 import { listArguments } from "@/lib/api"
 import { shortDate } from "@/lib/format"
@@ -90,17 +91,22 @@ export function AllArgumentsPage() {
   return (
     <section className={layoutClasses("listColumn")}>
       <div className="flex flex-col">
-        <header data-slot="list-masthead" className="flex flex-col gap-[5px] border-b border-parchment-rule px-5 py-3 md:px-10 md:pt-5 md:pb-[18px]">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[12px]">
-            <a href={hashHref("/arguments")} className="text-[12px] font-medium text-parchment-accent">
-              Arguments
-            </a>
-            <ChevronRightIcon aria-hidden="true" className="size-3 text-parchment-muted-ink" />
-            <span className="text-[12px] font-semibold text-parchment-ink">All arguments</span>
-          </nav>
-          <h1 className="font-heading text-[30px] font-medium leading-[1.08] text-parchment-ink md:text-[38px]">All arguments</h1>
-          <p className="text-[14px] leading-[1.46] text-parchment-muted-ink">Revisit saved works and the claims they’re linked to.</p>
-        </header>
+        <Masthead
+          title="All arguments"
+          size="text-[30px] font-medium leading-[1.08] md:text-[38px]"
+          inset="px-5 md:px-10"
+          spacing="gap-[5px] py-3 md:pt-5 md:pb-[18px]"
+          breadcrumbs={
+            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[12px]">
+              <a href={hashHref("/arguments")} className="text-[12px] font-medium text-parchment-accent">
+                Arguments
+              </a>
+              <ChevronRightIcon aria-hidden="true" className="size-3 text-parchment-muted-ink" />
+              <span className="text-[12px] font-semibold text-parchment-ink">All arguments</span>
+            </nav>
+          }
+          context={<p className="text-[14px] leading-[1.46] text-parchment-muted-ink">Revisit saved works and the claims they’re linked to.</p>}
+        />
         <div data-slot="list-content" className="flex flex-col gap-3 px-5 pt-4 pb-7 md:px-10 md:pb-9">
           {hasRows && <p className="text-[11px] font-bold tracking-[1.35px] text-parchment-accent">LAST UPDATED</p>}
           <ArgumentRows list={list} variant="list" />

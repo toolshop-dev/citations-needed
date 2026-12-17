@@ -154,7 +154,8 @@ describe("AC16: header at desktop and phone widths", () => {
     const nav = within(sidebar).getByRole("navigation", { name: "Main" })
     expect(within(nav).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["#/arguments", "#/bookmarks"])
     expect(within(nav).getByRole("link", { name: /Bookmarks/ }).getAttribute("aria-current")).toBe("page")
-    expect(screen.queryByRole("banner")).toBeNull()
+    // The page masthead is a header inside its section, which is not the app's banner.
+    expect(screen.queryAllByRole("banner").filter((el) => !el.closest("section"))).toHaveLength(0)
     expect(screen.queryByRole("button", { name: "Menu" })).toBeNull()
   })
 
