@@ -1,0 +1,7 @@
+# Managed by ansible/site.yml. Overrides /etc/fail2ban/jail.conf.
+[DEFAULT]
+bantime = {{ fail2ban_bantime }}
+maxretry = {{ fail2ban_maxretry }}
+
+[sshd]
+enabled = true

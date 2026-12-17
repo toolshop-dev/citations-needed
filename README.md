@@ -89,6 +89,33 @@ Run the migrations, then the server, against the local database, for example:
 
 Replace `change-me` with the `POSTGRES_PASSWORD` in your `.env`. `host.docker.internal` resolves on Docker Desktop; on Linux Docker Engine add `--add-host=host.docker.internal:host-gateway` to each `docker run`.
 
+## Provisioning the host
+
+The playbook in `ansible/` prepares a new Ubuntu VPS: a `deploy` user, SSH with root login and passwords turned off, ufw allowing only ports 22, 80 and 443, fail2ban, unattended upgrades and Docker from the Ubuntu archive. Run it from your own machine, in the `ansible` directory, with Ansible installed. Install its collections first:
+
+    ansible-galaxy collection install -r ansible/requirements.yml
+
+Before the first run, replace the `ansible_host` addresses in `ansible/inventory/hosts.yml` with the staging and production addresses. The playbook reads your public key from `~/.ssh/id_ed25519.pub`; change `operator_pubkey_path` in `ansible/group_vars/all.yml` if the key is elsewhere.
+
+The first run connects as root, since the deploy user and its key do not exist yet. Run it against staging, then production:
+
+    cd ansible
+    ansible-playbook -i inventory/hosts.yml site.yml -e ansible_user=root --limit staging
+
+The run turns root login off, so every later run connects as `deploy`, which the inventory sets. Run it again without the override:
+
+    ansible-playbook -i inventory/hosts.yml site.yml --limit staging
+
+A second run should change nothing. If it reports changes, read them before going on. Use `--limit production` for the production host.
+
+Put `.env` on the host by hand, as in the next section. The playbook does not create it.
+
+These points matter for the firewall:
+
+- ufw allows only 22, 80 and 443. The same three ports are open over IPv6, because ufw's IPv6 setting is on by default.
+- Docker publishes container ports through its own firewall rules, which ufw does not filter. A new `ports:` entry in compose must bind to `127.0.0.1`, as `app` does, or be covered by a ufw rule.
+- The deploy user has passwordless sudo, and the docker group is root-equivalent too. Anyone with the deploy key controls the host.
+
 ## Deploying to Scaleway
 
 The host needs Docker with the `docker compose` plugin, and this repo checked out.
