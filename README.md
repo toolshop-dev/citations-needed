@@ -158,3 +158,20 @@ The restore check, which restores a dump into a scratch database, checks it, and
     docker compose -f compose.yaml -f compose.prod.yaml run --rm backup /usr/local/bin/restore.sh <key>
 
 The Scaleway product, region and price are recorded in the issue, not here.
+
+### Deploying with Ansible
+
+`ansible/deploy.yml` is an alternative to the manual commands above. It clones or updates the repo in `/home/deploy/citations-needed`, starts the stack with `compose.yaml` and `compose.prod.yaml`, and checks that `db`, `app`, `caddy` and `backup` are running. Run it from your own machine, in the `ansible` directory, after the host is provisioned:
+
+    cd ansible
+    ansible-playbook -i inventory/hosts.yml deploy.yml --limit staging
+
+For production, run the same command with `--limit production`:
+
+    ansible-playbook -i inventory/hosts.yml deploy.yml --limit production
+
+Put `.env` at `/home/deploy/citations-needed.env` on the host (`app_env_file` in `ansible/group_vars/all.yml`), not in the checkout. The playbook refuses to run without it, and changes nothing when it is missing. The playbook links that file into the checkout as `.env`.
+
+`app_ref` in `ansible/inventory/hosts.yml` picks the git ref to deploy. It is `main` for now; set a tag or commit for each host.
+
+A second run with the same ref should report `changed=0`, except for a rebuild that a changed image needs.

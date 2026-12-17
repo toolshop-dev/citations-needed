@@ -3,6 +3,15 @@
 # inventory/hosts.yml.
 deploy_user: deploy
 
+# The app deploy (deploy.yml) clones this repo into app_dir at the ref each
+# inventory host sets as app_ref.
+app_repo_url: https://github.com/toolshop-dev/citations-needed.git
+app_dir: /home/deploy/citations-needed
+
+# The env file is placed by hand, outside the checkout, because git clone needs
+# an empty directory. deploy.yml links it into the checkout as .env.
+app_env_file: /home/deploy/citations-needed.env
+
 # The operator's public key, read on the machine that runs ansible-playbook.
 operator_pubkey_path: "~/.ssh/id_ed25519.pub"
 
