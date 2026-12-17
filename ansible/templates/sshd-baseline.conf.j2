@@ -1,0 +1,4 @@
+# Managed by ansible/site.yml. Change ansible/group_vars/all.yml, not this file.
+{% for key, value in sshd_settings.items() %}
+{{ key }} {{ value }}
+{% endfor %}

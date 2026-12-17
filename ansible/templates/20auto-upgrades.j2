@@ -1,0 +1,3 @@
+// Managed by ansible/site.yml. Change ansible/group_vars/all.yml, not this file.
+APT::Periodic::Update-Package-Lists "{{ apt_periodic_update_interval }}";
+APT::Periodic::Unattended-Upgrade "{{ apt_periodic_unattended_upgrade }}";
