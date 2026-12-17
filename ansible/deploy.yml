@@ -1,0 +1,100 @@
+# Deploys the app to a host that site.yml has already prepared. Run it from the
+# ansible/ directory, after the host baseline. See the README section
+# "Deploying with Ansible". Tasks run as the deploy user, so the checkout is
+# owned by that user; only the git install uses become.
+- name: Deploy the citations-needed app
+  hosts: all
+  gather_facts: false
+
+  tasks:
+    # Read-only checks come first, so a missing .env stops the run before any
+    # change. The .env lives outside the checkout because git clone needs an
+    # empty directory.
+    - name: Look for the env file on the host
+      ansible.builtin.stat:
+        path: "{{ app_env_file }}"
+      register: app_env
+
+    - name: Stop unless the env file is a regular file
+      ansible.builtin.assert:
+        that:
+          - app_env.stat.exists
+          - app_env.stat.isreg
+        fail_msg: >-
+          {{ app_env_file }} is missing or is not a regular file. Copy
+          .env.example to {{ app_env_file }} on this host and fill in its
+          values, then run the playbook again. Nothing was changed.
+
+    - name: Install git
+      ansible.builtin.apt:
+        name: git
+        state: present
+      become: true
+      tags: [packages]
+
+    - name: Clone or update the app repo at app_ref
+      ansible.builtin.git:
+        repo: "{{ app_repo_url }}"
+        dest: "{{ app_dir }}"
+        version: "{{ app_ref }}"
+        update: true
+        force: false
+
+    # force false: a regular .env already in the checkout makes this task fail
+    # rather than replace it.
+    - name: Link the checkout's .env to the env file
+      ansible.builtin.file:
+        src: "{{ app_env_file }}"
+        dest: "{{ app_dir }}/.env"
+        state: link
+        force: false
+
+    # migrate is a one-shot service that runs on every up, so its Started line
+    # is not a change. A real change is a Created, Recreated or Started line for
+    # any other service. Compose writes its progress to stderr.
+    - name: Start the stack, building images that changed
+      ansible.builtin.command:
+        argv:
+          - docker
+          - compose
+          - -f
+          - compose.yaml
+          - -f
+          - compose.prod.yaml
+          - up
+          - -d
+          - --build
+        chdir: "{{ app_dir }}"
+      register: up
+      changed_when: 'up.stderr | regex_search("(?m)^(?!.*migrate).*\\b(Created|Recreated|Started)\\b") is not none'
+
+    - name: List the running services
+      ansible.builtin.command:
+        argv:
+          - docker
+          - compose
+          - -f
+          - compose.yaml
+          - -f
+          - compose.prod.yaml
+          - ps
+          - --status
+          - running
+          - --services
+        chdir: "{{ app_dir }}"
+      register: running
+      changed_when: false
+
+    # backup is the nightly dump service in compose.prod.yaml. Checking it is
+    # up means the schedule runs after this deploy.
+    - name: Check that db, app, caddy and backup are running
+      ansible.builtin.assert:
+        that:
+          - item in running.stdout_lines
+        fail_msg: "{{ item }} is not running after the deploy. See docker compose ps in {{ app_dir }}."
+        quiet: true
+      loop:
+        - db
+        - app
+        - caddy
+        - backup
