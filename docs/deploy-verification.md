@@ -44,15 +44,19 @@ Each row is one check, named as the script prints it. The command is what the ch
 | `unauthenticated-refused` | `curl -s -o /dev/null -w '%{http_code}' https://<site>/api/session` | Prints `401`. The request has no cookie. | yes |
 | `port-scan` | `nmap -Pn -sT -p 1-65535 --open -oG - <address>` | The open TCP ports are exactly 22, 80 and 443. Takes minutes. | yes |
 | `env-file` | `ssh deploy@<address> 'ls -l /home/deploy/citations-needed.env'` | Owner `deploy`, mode `-rw-------` (600), a regular file. | yes |
-| `env-keys` | `ssh deploy@<address> "awk -F= '/^[A-Z_][A-Z0-9_]*=/ {print \$1}' /home/deploy/citations-needed.env"` | Every name printed for `/home/deploy/citations-needed/.env.example` (run the same command on that file) is in the env file list. Names only. | yes |
-| `no-exported-secrets` | `ssh deploy@<address> "bash -lc 'env \| cut -d= -f1'"` | No name from the env file list appears in the output. Names only. | yes |
+| `env-keys` | `ssh deploy@<address> "awk '{ sub(/^[ \t]*/, \"\"); sub(/^export[ \t]+/, \"\"); if (match(\$0, /^[A-Za-z_][A-Za-z0-9_]*/) && substr(\$0, RLENGTH + 1) ~ /^[ \t]*=/) print substr(\$0, 1, RLENGTH) }' '/home/deploy/citations-needed.env'"` | Every name printed for `/home/deploy/citations-needed/.env.example` (run the same command on that file) is in the env file list. Names only. | yes |
+| `no-exported-secrets` | `ssh deploy@<address> "bash -lc 'compgen -e'"` | No name from the env file list appears in the output. Names only. | yes |
 | `compose-resolves-env` | `ssh deploy@<address> "cd /home/deploy/citations-needed && docker compose -f compose.yaml -f compose.prod.yaml config --format json"` | `app` and `migrate` have every env file key, `db` has `POSTGRES_PASSWORD`, and `backup` has `BACKUP_BUCKET`, `BACKUP_REGION`, `BACKUP_RETENTION_DAYS`, `SCW_ACCESS_KEY`, `SCW_SECRET_KEY` and `DATABASE_URL`. The output holds values: do not paste it anywhere. | yes |
 | `backup-and-restore` | `ssh deploy@<address> "cd /home/deploy/citations-needed && docker compose -f compose.yaml -f compose.prod.yaml run --rm backup /usr/local/bin/backup.sh"`, then the same with `/usr/local/bin/restore.sh <key>` | Only with `--backup`; without it the script prints SKIP. backup.sh prints `backup.sh: uploaded backups/citations-needed-<UTC stamp>.dump`, and restore.sh prints `restore check passed`. | yes |
-| `nightly-backup` | `ssh deploy@<address> "cd /home/deploy/citations-needed && docker compose -f compose.yaml -f compose.prod.yaml logs --no-color --since 30h backup"` | The last `nightly.sh: <UTC stamp> backup ok` line is within 30 hours. A failed or missing run is a FAIL. | yes |
+| `nightly-backup` | `ssh deploy@<address> "cd /home/deploy/citations-needed && docker compose -f compose.yaml -f compose.prod.yaml logs --no-color --since 30h backup"` | The last `nightly.sh: <UTC stamp> backup ok` line is no more than 30 hours old and no more than 5 minutes in the future. A failed or missing run is a FAIL. | yes |
 
 The `env-file` and `env-keys` checks cover `.env` as the file at `app_env_file`. The checkout's `.env` is a link to that file, so checking the file checks what the containers read.
 
-The script runs `env-file` with `python3`, not GNU `stat`, so it works the same on a host and on a Mac.
+The script runs `env-file` with `python3`, not GNU `stat`, so it works the same on a host and on a Mac. It uses `lstat`, so a symlink at the env file path reports kind `link` and FAILS, even when the file it points to is mode 600.
+
+`env-keys` and `no-exported-secrets` read names only. Both accept a name at the start of a line, with optional leading spaces, an optional `export ` prefix, and any letters, digits or underscores (lower case too), before optional spaces and `=`.
+
+`backup-and-restore` passes only when `restore.sh` exits 0, prints `restore check passed`, and prints no line that says `restore check failed` (in any case).
 
 ## Manual steps
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -438,4 +438,125 @@ test('README links the runbook from the Deploying with Ansible section', () => {
   assert.notEqual(start, -1, 'missing Ansible heading')
   const section = readme.slice(start)
   assert.ok(section.includes('[docs/deploy-verification.md](docs/deploy-verification.md)'), 'no link to the runbook in the Ansible section')
+})
+
+// --- review fixes for #141: the runbook commands match the script's builders --------------------
+
+// The cells of a runbook table row: [name, how to run, expected result, scripted].
+const cellsOf = (line) => line.split(/(?<!\\)\|/).map((cell) => cell.trim()).slice(1, -1)
+const runbookRow = (name) => runbook().split('\n').filter((line) => line.startsWith('|')).find((line) => cellsOf(line)[0] === `\`${name}\``)
+
+// The remote command a runbook row documents: the text inside `ssh deploy@<address> "..."`, with double-quote escapes undone.
+function documentedRemoteCommand(name) {
+  const command = cellsOf(runbookRow(name))[1].replace(/^`|`$/g, '')
+  const match = /^ssh deploy@<address> "(.*)"$/.exec(command)
+  assert.ok(match, `${name} is not an ssh command in double quotes: ${command}`)
+  return match[1].replace(/\\(["$`\\])/g, '$1')
+}
+
+test('F1 no-exported-secrets: the runbook command has no backslash-pipe and is the script command inside ssh', async () => {
+  const { exportedNamesCommand } = await load()
+  const row = runbookRow('no-exported-secrets')
+  assert.ok(row, 'no table row for no-exported-secrets')
+  assert.ok(!row.includes('\\|'), 'the runbook pipeline must not contain a backslash-pipe')
+  assert.equal(typeof exportedNamesCommand, 'function', 'the script exports exportedNamesCommand')
+  assert.equal(documentedRemoteCommand('no-exported-secrets'), exportedNamesCommand())
+})
+
+test('F2 key names: an indented line and an export line are both named, and the runbook shows the script command', async () => {
+  const { keyNamesCommand, parseKeyNames } = await load()
+  await scratch((dir) => {
+    const file = path.join(dir, 'citations-needed.env')
+    writeFileSync(file, `  INDENTED=${FAKE}\nexport FOO=x\nPLAIN=\n`)
+    const names = parseKeyNames(localRun(keyNamesCommand(file)).stdout)
+    assert.ok(names.includes('INDENTED'), `indented line not named: ${names}`)
+    assert.ok(names.includes('FOO'), `export line not named: ${names}`)
+    assert.ok(names.includes('PLAIN'), names.join(','))
+    assert.ok(!names.join(',').includes(FAKE), 'no value is ever named')
+  })
+  assert.equal(documentedRemoteCommand('env-keys'), keyNamesCommand('/home/deploy/citations-needed.env'))
+})
+
+test('F3 key names: export, lower-case and spaced names are all named, and no-exported-secrets fails on them', async () => {
+  const { keyNamesCommand, parseKeyNames, exportedCheck } = await load()
+  await scratch(async (dir) => {
+    const file = path.join(dir, 'citations-needed.env')
+    writeFileSync(file, `export SECRET=${FAKE}\ndb_password=${FAKE}\nBAR =y\n`)
+    const names = parseKeyNames(localRun(keyNamesCommand(file)).stdout)
+    assert.deepEqual(names, ['SECRET', 'db_password', 'BAR'])
+    const leaked = exportedCheck((command) => localRun(command, { ...process.env, db_password: FAKE }), file)
+    assert.equal(leaked.pass, false, leaked.detail)
+    assert.match(leaked.detail, /db_password/)
+    assert.ok(!leaked.detail.includes(FAKE), leaked.detail)
+  })
+})
+
+test('F4 env-file: a symlink to a mode 600 file is reported as a link and fails, a real file still passes', async () => {
+  const { envFileStatCommand, parseEnvFileStat, envFileResult } = await load()
+  const me = os.userInfo().username
+  await scratch((dir) => {
+    const target = path.join(dir, 'real.env')
+    writeFileSync(target, 'SITE_ADDRESS=\n')
+    chmodSync(target, 0o600)
+    const link = path.join(dir, 'citations-needed.env')
+    symlinkSync(target, link)
+    const stat = parseEnvFileStat(localRun(envFileStatCommand(link)).stdout)
+    assert.equal(stat?.kind, 'link', `symlink reported as ${JSON.stringify(stat)}`)
+    const result = envFileResult(stat, me)
+    assert.equal(result.pass, false, result.detail)
+    assert.match(result.detail, /link file/)
+    const real = parseEnvFileStat(localRun(envFileStatCommand(target)).stdout)
+    assert.deepEqual(real, { owner: me, mode: '600', kind: 'regular' })
+    assert.equal(envFileResult(real, me).pass, true)
+  })
+})
+
+test('F5 backup-and-restore: a failure line after the pass line fails, and a non-zero restore exit fails', async () => {
+  const { backupCheck } = await load()
+  const key = 'backups/citations-needed-20261217T030001Z.dump'
+  const uploaded = (command) => (command.includes('backup.sh') ? { status: 0, stdout: `backup.sh: uploaded ${key}\n` } : null)
+  const mixed = backupCheck((command) => uploaded(command) ?? { status: 0, stdout: 'restore.sh: restore check passed\nrestore.sh: restore check FAILED: 0 tables\n' }, '/home/deploy/citations-needed')
+  assert.equal(mixed.pass, false, mixed.detail)
+  const exitOne = backupCheck((command) => uploaded(command) ?? { status: 1, stdout: 'restore.sh: restore check passed\n' }, '/home/deploy/citations-needed')
+  assert.equal(exitOne.pass, false, exitOne.detail)
+  const clean = backupCheck((command) => uploaded(command) ?? { status: 0, stdout: 'restore.sh: restore check passed, 9 table(s)\n' }, '/home/deploy/citations-needed')
+  assert.equal(clean.pass, true, clean.detail)
+})
+
+test('F6 nightly-backup: a stamp more than 5 minutes ahead fails, 30 hours old passes, 30 hours and 1 second old fails', async () => {
+  const { nightlyResult } = await load()
+  const at = (ms) => ({ stamp: new Date(ms).toISOString().replace('.000Z', 'Z'), status: 'ok' })
+  const hour = 60 * 60 * 1000
+  const future25h = nightlyResult(at(NOW + 25 * hour), NOW)
+  assert.equal(future25h.pass, false, future25h.detail)
+  assert.equal(nightlyResult(at(NOW + 5 * 60 * 1000), NOW).pass, true, 'five minutes of skew is allowed')
+  assert.equal(nightlyResult(at(NOW + 5 * 60 * 1000 + 1000), NOW).pass, false, 'more than five minutes of skew fails')
+  assert.equal(nightlyResult(at(NOW - 30 * hour), NOW).pass, true, 'exactly 30 hours old passes')
+  const tooOld = nightlyResult(at(NOW - 30 * hour - 1000), NOW)
+  assert.equal(tooOld.pass, false, tooOld.detail)
+  assert.match(tooOld.detail, /30 hours/)
+})
+
+test('F7 parseArgs: an unknown argument error never echoes a value', async () => {
+  const { parseArgs } = await load()
+  const withValue = parseArgs(['SCW_SECRET_KEY=abc123'])
+  assert.ok(withValue.error, 'unknown argument is an error')
+  assert.ok(!withValue.error.includes('abc123'), withValue.error)
+  assert.match(withValue.error, /SCW_SECRET_KEY/)
+  const flagValue = parseArgs(['--bogus=abc123'])
+  assert.ok(!flagValue.error.includes('abc123'), flagValue.error)
+  assert.match(flagValue.error, /--bogus/)
+  const bare = parseArgs(['abc123'])
+  assert.ok(bare.error, 'a bare word is an error')
+  assert.ok(!bare.error.includes('abc123'), bare.error)
+})
+
+test('F8 parseArgs: a repeated value option is a usage error, not a silent overwrite', async () => {
+  const { parseArgs } = await load()
+  const repeated = parseArgs(['--ssh', 'deploy@192.0.2.10', '--site', 'a.example.test', '--site', 'b.example.test', '--address', '192.0.2.10'])
+  assert.ok(repeated.error, 'a repeated --site is an error')
+  assert.match(repeated.error, /--site/)
+  assert.equal(repeated.options, undefined)
+  const repeatedSsh = parseArgs(['--ssh', 'deploy@192.0.2.10', '--ssh', 'deploy@192.0.2.11', '--site', 'example.test', '--address', '192.0.2.10'])
+  assert.match(repeatedSsh.error ?? '', /--ssh/)
 })

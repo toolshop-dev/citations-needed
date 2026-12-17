@@ -28,10 +28,11 @@ const DEFAULTS = { appDir: '/home/deploy/citations-needed', envFile: '/home/depl
 const COMPOSE = 'docker compose -f compose.yaml -f compose.prod.yaml'
 const OPEN_PORTS = [22, 80, 443]
 const NIGHTLY_WINDOW_MS = 30 * 60 * 60 * 1000
+const CLOCK_SKEW_MS = 5 * 60 * 1000
 const HTTP_TIMEOUT_MS = 15000
 const BACKUP_ENV_NAMES = ['BACKUP_BUCKET', 'BACKUP_REGION', 'BACKUP_RETENTION_DAYS', 'SCW_ACCESS_KEY', 'SCW_SECRET_KEY', 'DATABASE_URL']
 const BACKUP_KEY = /^backups\/citations-needed-[0-9TZ]+\.dump$/
-const KEY_NAME = /^[A-Z_][A-Z0-9_]*$/
+const KEY_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
 const USAGE = `Usage: node scripts/deploy-verify.mjs --ssh <target> --site <SITE_ADDRESS> --address <IPv4>
                               [--app-dir DIR] [--env-file FILE] [--deploy-user USER] [--backup]
 
@@ -53,6 +54,7 @@ export function shQuote(value) {
 export function parseArgs(argv) {
   const options = { ssh: undefined, site: undefined, address: undefined, ...DEFAULTS, backup: false, help: false }
   const valued = { '--ssh': 'ssh', '--site': 'site', '--address': 'address', '--app-dir': 'appDir', '--env-file': 'envFile', '--deploy-user': 'deployUser' }
+  const seen = new Set()
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i]
     if (flag === '--help' || flag === '-h') {
@@ -60,12 +62,17 @@ export function parseArgs(argv) {
     } else if (flag === '--backup') {
       options.backup = true
     } else if (Object.hasOwn(valued, flag)) {
+      if (seen.has(flag)) return { error: `${flag} given more than once` }
+      seen.add(flag)
       const value = argv[i + 1]
       if (value === undefined || value.startsWith('--')) return { error: `${flag} needs a value` }
       options[valued[flag]] = value
       i++
     } else {
-      return { error: `unknown argument ${flag}` }
+      // Echo only the name before the first =: text after it may be a secret. A bare word with no = is not echoed at all.
+      if (flag.includes('=')) return { error: `unknown argument ${flag.split('=')[0]}` }
+      if (flag.startsWith('-')) return { error: `unknown argument ${flag}` }
+      return { error: 'unexpected argument (not an option)' }
     }
   }
   if (options.help) return { options }
@@ -98,16 +105,16 @@ export function formatLine({ name, pass, detail, expected }) {
 
 // --- command builders (pure: the same strings run over ssh on the host, or locally in tests) -----------
 
-// Prints "owner mode kind" for a file. os.stat follows symlinks; the mode is octal without the 0o prefix.
+// Prints "owner mode kind" for a file. os.lstat does not follow symlinks, so a link is kind "link"; the mode is octal without the 0o prefix.
 const STAT_PY =
-  'import os,pwd,stat,sys; st=os.stat(sys.argv[1]); print(pwd.getpwuid(st.st_uid).pw_name, oct(stat.S_IMODE(st.st_mode))[2:], "regular" if stat.S_ISREG(st.st_mode) else "other")'
+  'import os,pwd,stat,sys; st=os.lstat(sys.argv[1]); print(pwd.getpwuid(st.st_uid).pw_name, oct(stat.S_IMODE(st.st_mode))[2:], "link" if stat.S_ISLNK(st.st_mode) else "regular" if stat.S_ISREG(st.st_mode) else "other")'
 
 export function envFileStatCommand(file) {
   return `python3 -c ${shQuote(STAT_PY)} ${shQuote(file)}`
 }
 
 // Prints the name before = for each key line. Values never leave awk.
-const KEY_NAMES_AWK = '{ sub(/^[ \\t]*/, ""); if (match($0, /^[A-Z_][A-Z0-9_]*=/)) print substr($0, 1, RLENGTH - 1) }'
+const KEY_NAMES_AWK = '{ sub(/^[ \\t]*/, ""); sub(/^export[ \\t]+/, ""); if (match($0, /^[A-Za-z_][A-Za-z0-9_]*/) && substr($0, RLENGTH + 1) ~ /^[ \\t]*=/) print substr($0, 1, RLENGTH) }'
 
 export function keyNamesCommand(file) {
   return `awk ${shQuote(KEY_NAMES_AWK)} ${shQuote(file)}`
@@ -155,7 +162,7 @@ export function exportedSecretNames(envNames, shellNamesText) {
 }
 
 export function parseEnvFileStat(text) {
-  const match = /^(\S+) ([0-7]+) (regular|other)$/m.exec(text.trim())
+  const match = /^(\S+) ([0-7]+) (regular|link|other)$/m.exec(text.trim())
   return match ? { owner: match[1], mode: match[2], kind: match[3] } : null
 }
 
@@ -296,10 +303,15 @@ export function envKeysCheck(run, envFile, exampleFile) {
   return { pass: true, detail: `env file has all ${exampleNames.length} keys in .env.example` }
 }
 
+// Prints the exported variable names of a login shell, one per line. compgen -e needs no pipe, so the runbook shows this same string.
+export function exportedNamesCommand() {
+  return `bash -lc ${shQuote('compgen -e')}`
+}
+
 export function exportedCheck(run, envFile) {
   const envNames = readKeyNames(run, envFile)
   if (!envNames) return { pass: false, detail: 'env file missing or unreadable' }
-  const shell = run(`bash -lc ${shQuote('env | cut -d= -f1')}`)
+  const shell = run(exportedNamesCommand())
   if (shell.status !== 0) return { pass: false, detail: `login shell did not run (exit ${shell.status})` }
   const exported = exportedSecretNames(envNames, shell.stdout)
   if (exported.length > 0) return { pass: false, detail: `exported in the login shell: ${exported.join(', ')}` }
@@ -327,6 +339,7 @@ export function backupCheck(run, appDir) {
   if (!key) return { pass: false, detail: 'backup.sh did not print a valid uploaded key' }
   const restore = run(restoreCommand(appDir, key))
   if (restore.status !== 0) return { pass: false, detail: `restore.sh exited ${restore.status} for ${key}` }
+  if (/restore check failed/i.test(restore.stdout)) return { pass: false, detail: `restore.sh reported a failed restore check for ${key}` }
   if (!/^restore\.sh: restore check passed/m.test(restore.stdout)) return { pass: false, detail: `restore.sh did not report a passed check for ${key}` }
   return { pass: true, detail: `uploaded ${key}, restore check passed` }
 }
@@ -334,7 +347,8 @@ export function backupCheck(run, appDir) {
 export function nightlyResult(found, now = Date.now()) {
   const none = { pass: false, detail: 'no nightly run in the last 30 hours' }
   if (!found) return none
-  if (Math.abs(now - Date.parse(found.stamp)) > NIGHTLY_WINDOW_MS) return { pass: false, detail: `newest nightly run ${found.stamp} is outside the last 30 hours` }
+  const age = now - Date.parse(found.stamp)
+  if (age < -CLOCK_SKEW_MS || age > NIGHTLY_WINDOW_MS) return { pass: false, detail: `newest nightly run ${found.stamp} is outside the last 30 hours` }
   if (found.status !== 'ok') return { pass: false, detail: `nightly run ${found.stamp} failed` }
   return { pass: true, detail: `nightly run ${found.stamp} ok` }
 }
