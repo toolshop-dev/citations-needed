@@ -1334,7 +1334,12 @@
               "variant": {
                 "state": "expanded"
               },
-              "height": "fill_container"
+              "height": "fill_container",
+              "descendants": {
+                "Z6qUvd": {
+                  "enabled": false
+                }
+              }
             },
             {
               "type": "frame",
@@ -1381,34 +1386,34 @@
                   "height": "fill_container",
                   "layout": "vertical",
                   "padding": [
-                    16,
+                    72,
                     40,
-                    36,
+                    40,
                     40
                   ],
+                  "alignItems": "center",
                   "children": [
                     {
-                      "type": "frame",
-                      "id": "kJPCc",
-                      "name": "Content",
-                      "width": "fill_container",
-                      "layout": "vertical",
-                      "gap": 12,
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "xqGS5",
-                          "name": "List status",
-                          "width": "fill_container",
-                          "fill": "$parchment-muted-ink",
-                          "fontFamily": "Inter",
-                          "fontSize": 14,
-                          "fontWeight": "normal",
-                          "lineHeight": 1.43,
-                          "content": "No arguments yet. Start a new one from Arguments.",
-                          "textGrowth": "fixed-width"
+                      "id": "HOVyQ",
+                      "type": "ref",
+                      "ref": "z5EUm",
+                      "name": "No arguments state",
+                      "width": 440,
+                      "descendants": {
+                        "o3nkyA": {
+                          "icon": "files"
+                        },
+                        "l3swNg": {
+                          "content": "No arguments yet",
+                          "fontSize": 30
+                        },
+                        "CbSny": {
+                          "content": "Start with a claim or a rough draft. Your arguments will appear here after you submit them."
+                        },
+                        "KyXfk/t8GzM1": {
+                          "content": "Start an argument"
                         }
-                      ]
+                      }
                     }
                   ]
                 }
@@ -2597,6 +2602,513 @@
                           ]
                         }
                       ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "F0fcCu",
+          "x": 0,
+          "y": 2008,
+          "name": "Arguments · Home empty · Desktop",
+          "width": 1440,
+          "height": 900,
+          "fill": "$parchment-paper",
+          "clip": true,
+          "children": [
+            {
+              "id": "gKZAI",
+              "type": "ref",
+              "ref": "Z0nXB3",
+              "name": "Desktop sidebar",
+              "height": "fill_container",
+              "variant": {
+                "state": "expanded"
+              },
+              "descendants": {
+                "Z6qUvd": {
+                  "enabled": false
+                }
+              }
+            },
+            {
+              "type": "frame",
+              "id": "E5Bqp",
+              "name": "Page content shell",
+              "width": "fill_container",
+              "height": "fill_container",
+              "layout": "vertical",
+              "children": [
+                {
+                  "id": "J787S",
+                  "type": "ref",
+                  "ref": "L1Zbb1",
+                  "name": "Page masthead",
+                  "width": "fill_container",
+                  "padding": [
+                    20,
+                    216,
+                    18,
+                    216
+                  ],
+                  "descendants": {
+                    "OpagE": {
+                      "content": "Workspace"
+                    },
+                    "ZPqvw": {
+                      "content": "Arguments"
+                    },
+                    "eVUlF": {
+                      "content": "Make your case.",
+                      "fontSize": 38
+                    },
+                    "GiKwl": {
+                      "content": "Paste or describe an argument. Rough is fine.",
+                      "fontSize": 14
+                    }
+                  }
+                },
+                {
+                  "type": "frame",
+                  "id": "UCvDE",
+                  "name": "Content area",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "layout": "vertical",
+                  "padding": [
+                    20,
+                    40,
+                    36,
+                    40
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "Okuyz",
+                      "name": "Home content track",
+                      "width": 760,
+                      "layout": "vertical",
+                      "gap": 38,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "P9J1Yk",
+                          "name": "New argument section",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 12,
+                          "children": [
+                            {
+                              "id": "O50W7r",
+                              "type": "ref",
+                              "ref": "J75OHe",
+                              "name": "Home argument composer",
+                              "width": "fill_container",
+                              "stroke": "$parchment-rule",
+                              "strokeWidth": 1,
+                              "gap": 12,
+                              "padding": [
+                                16,
+                                16,
+                                12,
+                                16
+                              ],
+                              "descendants": {
+                                "my55h": {
+                                  "height": 84,
+                                  "fill": "$parchment-muted-ink",
+                                  "content": "Write your argument…",
+                                  "textGrowth": "fixed-width-height",
+                                  "fontSize": 16,
+                                  "fontWeight": "normal"
+                                }
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "id": "T67o8",
+                              "name": "Keyboard hint",
+                              "fill": "$parchment-muted-ink",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "content": "Enter to send · Shift+Enter for a new line"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "R5x81",
+                          "name": "Recent arguments section",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 12,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "U36ER",
+                              "name": "Recent arguments header",
+                              "width": "fill_container",
+                              "gap": 8,
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "N5PP9",
+                                  "name": "Recent arguments heading",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Source Serif 4",
+                                  "fontSize": 27,
+                                  "fontWeight": "500",
+                                  "content": "Recent arguments"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "T8eayc",
+                              "name": "Recent list top rule",
+                              "width": "fill_container",
+                              "height": 1,
+                              "fill": "$parchment-rule"
+                            },
+                            {
+                              "id": "Huyot",
+                              "type": "ref",
+                              "ref": "z5EUm",
+                              "name": "No recent arguments",
+                              "width": "fill_container",
+                              "alignItems": "start",
+                              "gap": 0,
+                              "descendants": {
+                                "d6gFYg": {
+                                  "enabled": false
+                                },
+                                "l3swNg": {
+                                  "content": "Nothing to revisit yet",
+                                  "fontSize": 21,
+                                  "textAlign": "left"
+                                },
+                                "CbSny": {
+                                  "content": "Submit your first argument above, and it’ll appear here.",
+                                  "textAlign": "left"
+                                },
+                                "KyXfk": {
+                                  "enabled": false
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "ybRpQ",
+          "x": 1488,
+          "y": 2008,
+          "name": "Arguments · Home empty · Phone",
+          "width": 390,
+          "fill": "$parchment-paper",
+          "layout": "vertical",
+          "clip": true,
+          "children": [
+            {
+              "id": "ewN0t",
+              "type": "ref",
+              "ref": "q24Vl",
+              "name": "Global header",
+              "width": "fill_container",
+              "stroke": "$parchment-rule",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "gap": 12,
+              "padding": [
+                0,
+                20
+              ],
+              "variant": {
+                "viewport": "phone"
+              }
+            },
+            {
+              "type": "frame",
+              "id": "xnjUG",
+              "name": "Page content shell",
+              "width": "fill_container",
+              "layout": "vertical",
+              "children": [
+                {
+                  "id": "yezHA",
+                  "type": "ref",
+                  "ref": "L1Zbb1",
+                  "name": "Page masthead",
+                  "width": "fill_container",
+                  "padding": [
+                    12,
+                    20
+                  ],
+                  "descendants": {
+                    "OpagE": {
+                      "content": "Workspace"
+                    },
+                    "ZPqvw": {
+                      "content": "Arguments"
+                    },
+                    "eVUlF": {
+                      "content": "Make your case.",
+                      "fontSize": 30
+                    },
+                    "GiKwl": {
+                      "content": "Paste or describe an argument. Rough is fine.",
+                      "fontSize": 13
+                    }
+                  }
+                },
+                {
+                  "type": "frame",
+                  "id": "he78M",
+                  "name": "Content area",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "padding": [
+                    16,
+                    20,
+                    28,
+                    20
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "AJIyw",
+                      "name": "Home content track",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 28,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "A5PsX6",
+                          "name": "New argument section",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 10,
+                          "children": [
+                            {
+                              "id": "t5YUeT",
+                              "type": "ref",
+                              "ref": "J75OHe",
+                              "name": "Home argument composer",
+                              "width": "fill_container",
+                              "stroke": "$parchment-rule",
+                              "strokeWidth": 1,
+                              "gap": 12,
+                              "padding": [
+                                16,
+                                16,
+                                12,
+                                16
+                              ],
+                              "descendants": {
+                                "my55h": {
+                                  "height": 64,
+                                  "fill": "$parchment-muted-ink",
+                                  "content": "Write your argument…",
+                                  "textGrowth": "fixed-width-height",
+                                  "fontSize": 16,
+                                  "fontWeight": "normal"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "i2cZIr",
+                          "name": "Recent arguments section",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 10,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "E0hgg",
+                              "name": "Recent arguments header",
+                              "width": "fill_container",
+                              "gap": 8,
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "RtOCU",
+                                  "name": "Recent arguments heading",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Source Serif 4",
+                                  "fontSize": 23,
+                                  "fontWeight": "500",
+                                  "content": "Recent arguments"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "lo9zw",
+                              "name": "Recent list top rule",
+                              "width": "fill_container",
+                              "height": 1,
+                              "fill": "$parchment-rule"
+                            },
+                            {
+                              "id": "c4JIT",
+                              "type": "ref",
+                              "ref": "z5EUm",
+                              "name": "No recent arguments",
+                              "width": "fill_container",
+                              "alignItems": "start",
+                              "gap": 0,
+                              "descendants": {
+                                "d6gFYg": {
+                                  "enabled": false
+                                },
+                                "l3swNg": {
+                                  "content": "Nothing to revisit yet",
+                                  "fontSize": 21,
+                                  "textAlign": "left"
+                                },
+                                "CbSny": {
+                                  "content": "Submit your first argument above, and it’ll appear here.",
+                                  "textAlign": "left"
+                                },
+                                "KyXfk": {
+                                  "enabled": false
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "SUr0D",
+          "x": 4512,
+          "y": 1072,
+          "name": "All arguments · Empty · Phone",
+          "width": 390,
+          "height": 620,
+          "fill": "$parchment-paper",
+          "layout": "vertical",
+          "clip": true,
+          "children": [
+            {
+              "id": "Yfx5t",
+              "type": "ref",
+              "ref": "q24Vl",
+              "name": "Global header",
+              "width": "fill_container",
+              "stroke": "$parchment-rule",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "gap": 12,
+              "padding": [
+                0,
+                20
+              ],
+              "variant": {
+                "viewport": "phone"
+              }
+            },
+            {
+              "type": "frame",
+              "id": "tAbkq",
+              "name": "Page content shell",
+              "width": "fill_container",
+              "layout": "vertical",
+              "children": [
+                {
+                  "id": "DWs3O",
+                  "type": "ref",
+                  "ref": "L1Zbb1",
+                  "name": "Page masthead",
+                  "width": "fill_container",
+                  "padding": [
+                    12,
+                    20
+                  ],
+                  "descendants": {
+                    "OpagE": {
+                      "fill": "$parchment-accent",
+                      "content": "Arguments"
+                    },
+                    "ZPqvw": {
+                      "content": "All arguments"
+                    },
+                    "eVUlF": {
+                      "content": "All arguments",
+                      "fontSize": 30
+                    },
+                    "GiKwl": {
+                      "enabled": false
+                    }
+                  }
+                },
+                {
+                  "type": "frame",
+                  "id": "c7fjo0",
+                  "name": "Content area",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "padding": [
+                    42,
+                    20,
+                    32,
+                    20
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "id": "drvNS",
+                      "type": "ref",
+                      "ref": "z5EUm",
+                      "name": "No arguments state",
+                      "width": "fill_container",
+                      "descendants": {
+                        "o3nkyA": {
+                          "icon": "files"
+                        },
+                        "l3swNg": {
+                          "content": "No arguments yet",
+                          "fontSize": 27
+                        },
+                        "CbSny": {
+                          "content": "Start with a claim or a rough draft. Your arguments will appear here after you submit them."
+                        },
+                        "KyXfk/t8GzM1": {
+                          "content": "Start an argument"
+                        }
+                      }
                     }
                   ]
                 }
@@ -10128,9 +10640,10 @@
           "type": "frame",
           "id": "TxIYW",
           "x": 1488,
-          "y": 2122,
-          "name": "Bookmarks · empty · Phone",
+          "y": 3100,
+          "name": "Bookmarks · Empty · Phone",
           "width": 390,
+          "height": 620,
           "fill": "$parchment-paper",
           "layout": "vertical",
           "clip": true,
@@ -10189,24 +10702,34 @@
                   "layout": "vertical",
                   "gap": 18,
                   "padding": [
-                    16,
+                    42,
                     20,
-                    28,
+                    32,
                     20
                   ],
+                  "alignItems": "center",
                   "children": [
                     {
-                      "type": "text",
-                      "id": "lMu7R",
-                      "name": "Empty bookmarks",
+                      "id": "y7nRxr",
+                      "type": "ref",
+                      "ref": "z5EUm",
+                      "name": "No bookmarks state",
                       "width": "fill_container",
-                      "fill": "$parchment-muted-ink",
-                      "fontFamily": "Inter",
-                      "fontSize": 14,
-                      "fontWeight": "normal",
-                      "lineHeight": 1.44,
-                      "content": "No bookmarks yet. Open Find reading on a claim, then bookmark a result.",
-                      "textGrowth": "fixed-width"
+                      "descendants": {
+                        "o3nkyA": {
+                          "icon": "bookmark"
+                        },
+                        "l3swNg": {
+                          "content": "No bookmarks yet",
+                          "fontSize": 27
+                        },
+                        "CbSny": {
+                          "content": "Open a claim’s reading list and bookmark a result to save it here."
+                        },
+                        "KyXfk/t8GzM1": {
+                          "content": "Browse arguments"
+                        }
+                      }
                     }
                   ]
                 }
@@ -10802,6 +11325,110 @@
                           "content": "Write a note…",
                           "fontSize": 13,
                           "fontWeight": "normal"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "w6Lip",
+          "x": 0,
+          "y": 3100,
+          "name": "Bookmarks · Empty · Desktop",
+          "width": 1440,
+          "height": 900,
+          "fill": "$parchment-paper",
+          "clip": true,
+          "children": [
+            {
+              "id": "BhGvr",
+              "type": "ref",
+              "ref": "Z0nXB3",
+              "name": "Desktop sidebar",
+              "height": "fill_container",
+              "variant": {
+                "state": "expanded"
+              },
+              "descendants": {
+                "Xee2S": {
+                  "fill": "#00000000"
+                },
+                "PrcGF": {
+                  "fill": "$parchment-muted-ink"
+                },
+                "tl1hk": {
+                  "fill": "$parchment-ink",
+                  "fontWeight": "500"
+                },
+                "a9r6zi": {
+                  "fill": "$parchment-selected-wash"
+                },
+                "TyJ5L": {
+                  "fill": "$parchment-accent"
+                },
+                "KVfFj": {
+                  "fill": "$parchment-accent",
+                  "fontWeight": "700"
+                },
+                "Z6qUvd": {
+                  "enabled": false
+                }
+              }
+            },
+            {
+              "type": "frame",
+              "id": "NYUAP",
+              "name": "Content area",
+              "width": "fill_container",
+              "height": "fill_container",
+              "layout": "vertical",
+              "children": [
+                {
+                  "id": "YNt5w",
+                  "type": "ref",
+                  "ref": "L1Zbb1",
+                  "name": "Bookmarks masthead",
+                  "width": "fill_container"
+                },
+                {
+                  "type": "frame",
+                  "id": "iSCT2",
+                  "name": "Empty collection content",
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "layout": "vertical",
+                  "padding": [
+                    72,
+                    40,
+                    40,
+                    40
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "id": "wGyTV",
+                      "type": "ref",
+                      "ref": "z5EUm",
+                      "name": "No bookmarks state",
+                      "width": 440,
+                      "descendants": {
+                        "o3nkyA": {
+                          "icon": "bookmark"
+                        },
+                        "l3swNg": {
+                          "content": "No bookmarks yet",
+                          "fontSize": 30
+                        },
+                        "CbSny": {
+                          "content": "Open a claim’s reading list and bookmark a result to save it here."
+                        },
+                        "KyXfk/t8GzM1": {
+                          "content": "Browse arguments"
                         }
                       }
                     }
@@ -23595,6 +24222,102 @@
               "lineHeight": 1.12,
               "content": "Bookmarks",
               "textGrowth": "fixed-width"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "z5EUm",
+          "x": 8294,
+          "y": -324,
+          "name": "Empty State · Collection",
+          "width": 440,
+          "reusable": true,
+          "layout": "vertical",
+          "gap": 14,
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "frame",
+              "id": "d6gFYg",
+              "name": "Empty state icon tile",
+              "width": 52,
+              "height": 52,
+              "fill": "$parchment-active-wash",
+              "cornerRadius": 8,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "o3nkyA",
+                  "name": "Collection icon",
+                  "width": 23,
+                  "height": 23,
+                  "library": "lucide",
+                  "icon": "files",
+                  "fill": "$parchment-accent"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "CYoTZ",
+              "name": "Empty state message",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 6,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "l3swNg",
+                  "name": "Empty state title",
+                  "width": "fill_container",
+                  "fill": "$parchment-ink",
+                  "fontFamily": "Source Serif 4",
+                  "fontSize": 30,
+                  "fontWeight": "500",
+                  "lineHeight": 1.08,
+                  "textAlign": "center",
+                  "content": "No arguments yet",
+                  "textGrowth": "fixed-width"
+                },
+                {
+                  "type": "text",
+                  "id": "CbSny",
+                  "name": "Empty state guidance",
+                  "width": "fill_container",
+                  "fill": "$parchment-muted-ink",
+                  "fontFamily": "Inter",
+                  "fontSize": 14,
+                  "fontWeight": "normal",
+                  "lineHeight": 1.5,
+                  "textAlign": "center",
+                  "content": "Start with a claim or a rough draft. Your arguments will appear here after you submit them.",
+                  "textGrowth": "fixed-width"
+                }
+              ]
+            },
+            {
+              "id": "KyXfk",
+              "type": "ref",
+              "ref": "o02a4",
+              "name": "Empty state action",
+              "variant": {
+                "variant": "default"
+              },
+              "padding": [
+                12,
+                16
+              ],
+              "fill": "$parchment-accent",
+              "descendants": {
+                "t8GzM1": {
+                  "content": "Start an argument",
+                  "fill": "$parchment-sheet",
+                  "fontWeight": "600"
+                }
+              }
             }
           ]
         }
