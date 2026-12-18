@@ -41,34 +41,33 @@ export function ArgumentsPage() {
   }
 
   return (
-    <>
-      {/* A section, so the masthead header is not the app's banner landmark. Full width, above the home column. */}
-      <section className="w-full">
-        <Masthead
-          title="Make your case."
-          size="text-[30px] font-medium leading-[1.08] md:text-[38px]"
-          inset="px-5 md:px-[216px]"
-          spacing="gap-[5px] py-3 md:pt-5 md:pb-[18px]"
-          breadcrumbs={
-            <nav aria-label="Breadcrumb">
-              <ol className="flex items-center gap-2 text-[12px]">
-                <li className="font-medium text-parchment-muted-ink">Workspace</li>
-                <li aria-hidden="true" className="flex text-parchment-muted-ink">
-                  <ChevronRightIcon className="size-3" />
-                </li>
-                <li aria-current="page" className="font-semibold text-parchment-ink">
-                  Arguments
-                </li>
-              </ol>
-            </nav>
-          }
-          context={
-            <p id={strapline} className="text-[13px] leading-[1.46] text-parchment-muted-ink md:text-[14px]">
-              Paste or describe an argument. Rough is fine.
-            </p>
-          }
-        />
-      </section>
+    // One section holds the masthead and the home column. The masthead is sticky within its containing block, so that
+    // block must be the whole page, not the masthead alone. As a section, the masthead header is not the app's banner.
+    <section className="flex w-full flex-col">
+      <Masthead
+        title="Make your case."
+        size="text-[30px] font-medium leading-[1.08] md:text-[38px]"
+        inset="px-5 md:px-[216px]"
+        spacing="gap-[5px] py-3 md:pt-5 md:pb-[18px]"
+        breadcrumbs={
+          <nav aria-label="Breadcrumb">
+            <ol className="flex items-center gap-2 text-[12px]">
+              <li className="font-medium text-parchment-muted-ink">Workspace</li>
+              <li aria-hidden="true" className="flex text-parchment-muted-ink">
+                <ChevronRightIcon className="size-3" />
+              </li>
+              <li aria-current="page" className="font-semibold text-parchment-ink">
+                Arguments
+              </li>
+            </ol>
+          </nav>
+        }
+        context={
+          <p id={strapline} className="text-[13px] leading-[1.46] text-parchment-muted-ink md:text-[14px]">
+            Paste or describe an argument. Rough is fine.
+          </p>
+        }
+      />
       <section className={layoutClasses("homeColumn")}>
         {/* A disabled fieldset disables the composer's textarea and send button while the POST runs. */}
         <fieldset ref={composer} disabled={saving} className="contents">
@@ -89,6 +88,6 @@ export function ArgumentsPage() {
           <ArgumentRows list={list} limit={RECENT_LIMIT} onStart={focusComposer} />
         </div>
       </section>
-    </>
+    </section>
   )
 }

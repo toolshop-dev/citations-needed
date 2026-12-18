@@ -126,6 +126,15 @@ describe("#157: the home masthead", () => {
     expect(tokens(strapline)).toEqual(expect.arrayContaining(["text-[13px]", "md:text-[14px]", "text-parchment-muted-ink"]))
   })
 
+  // The masthead is sticky within its containing block, so that block must hold the page content, not the masthead alone.
+  it("the masthead's parent holds the composer too, and has more than one child", () => {
+    stubApi({ "GET /api/arguments": () => json([]) })
+    render(<ArgumentsPage />)
+    const parent = masthead().parentElement!
+    expect(parent.querySelector('[data-slot="argument-composer"]')).not.toBeNull()
+    expect(parent.children.length).toBeGreaterThan(1)
+  })
+
   it("collapses on scroll into the one shared masthead, with one heading", () => {
     stubApi({ "GET /api/arguments": () => json([]) })
     render(<ArgumentsPage />)
