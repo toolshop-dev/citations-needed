@@ -30,6 +30,14 @@ Sign-in needs no WorkOS redirect or callback, so a worktree needs no sign-in ste
 
 To find the port of a Tilt that is already running, run `lsof -nP -iTCP -sTCP:LISTEN | grep tilt`. Each listening Tilt has a line that shows the port it listens on, and that port is its UI at `http://localhost:<port>`. This works however the Tilt was started. A Tilt started by `scripts/tilt-up.sh` also has `--port` in its arguments, which `ps -axo pid,args | grep '[t]ilt up'` shows: the number after it is its port. A Tilt started by hand with `--port` is on the port after that flag, because `--port` overrides `TILT_PORT` (tilt's own help says so). A Tilt started by hand without `--port` is on the port in `TILT_PORT` from its environment if that is set, and otherwise on 10350. The environment is not in the arguments, so confirm such a Tilt's port in its `lsof` line. To run a `tilt` CLI command against a Tilt on another port, set `TILT_PORT` to that port for the command, for example `TILT_PORT=10351 tilt get uiresources`.
 
+### Resetting the database
+
+The `db-reset` resource in the Tilt UI clears this checkout's database and seeds it again. It is manual: it runs only when you trigger it from the Tilt UI, not on a reload. It runs `scripts/db-reset.sh`, which runs `docker compose -f compose.yaml down -v`, so it removes only this checkout's `pgdata` volume (the compose project name comes from the checkout's directory, so another checkout's volume is not touched). Then it starts `db`, runs the migrations, and seeds the database. The `down -v` also stops `app` and `migrate`, so start `app` again from the Tilt UI when the reset finishes.
+
+On the main checkout, `db-reset` refuses to run and prints a message that names the main checkout, so the main database is never cleared from Tilt. Run it from a worktree.
+
+The seed (`server/src/db/seed.ts`, run as `node dist/db/seed.js` in the `migrate` container) writes 2 arguments, 4 claims, 3 works and 2 bookmarks, with their links, all owned by one user. That owner's WorkOS user ID is `SEED_WORKOS_USER_ID` from `.env` when it is set, and `seed-owner` otherwise. The data is invented and holds no credentials or personal data. The seed refuses a database whose `users` table is not empty, so to seed again, run the reset rather than the seed alone.
+
 ## Worker worktrees and .env
 
 inky copies the repo-root `.env` into each new worker worktree when it spawns a worker. The stream profile's env list includes `.`, so the copy comes from the main checkout first. A worker does not copy `.env` by hand.
