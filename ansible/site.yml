@@ -136,7 +136,7 @@
 
     # The file is created once. filesize would resize an existing file in place,
     # and mkswap on a swap file in use can break it, so a different size stops
-    # the run before anything changes.
+    # the run before the swap file is touched.
     - name: Read the swap file state before any change
       ansible.builtin.stat:
         path: "{{ swap_file }}"
@@ -149,7 +149,7 @@
         fail_msg: >-
           {{ swap_file }} exists at a size other than swap_file_size
           ({{ swap_file_size }}). This playbook does not resize the swap file.
-          Nothing was changed. To apply the new size, run swapoff {{ swap_file }},
+          The swap file was left as it is. To apply the new size, run swapoff {{ swap_file }},
           remove {{ swap_file }}, and run the playbook again.
       when: swap_file_before.stat.exists
 

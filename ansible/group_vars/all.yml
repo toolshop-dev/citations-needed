@@ -37,7 +37,8 @@ apt_periodic_update_interval: "1"
 apt_periodic_unattended_upgrade: "1"
 
 # Swap is a safety net for app builds, not a plan for memory. The file is
-# created once; a different swap_file_size on a host stops the run, not resizes.
+# created once; a different swap_file_size on a host stops the run instead of
+# resizing the file.
 swap_file: /swapfile
 swap_file_size: 2G
 
