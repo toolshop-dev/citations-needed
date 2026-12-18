@@ -2,18 +2,21 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, render, screen } from "@testing-library/react"
 import { BookmarksView } from "@/components/design/bookmarks-view"
 import { BookmarksPage } from "@/pages/BookmarksPage"
+import { hashHref } from "@/lib/router"
 import { BOOKMARK_ROWS } from "@/test/api-fixtures"
 
 afterEach(() => cleanup())
 
-// Pen "Bookmarks · empty · Phone" (TxIYW): one text, 14px, normal weight, muted ink.
-const EMPTY_COPY = "No bookmarks yet. Open Find reading on a claim, then bookmark a result."
+// Pen "Bookmarks · empty" (frames w6Lip desktop, TxIYW phone; component z5EUm, refs y7nRxr phone and wGyTV desktop).
+const EMPTY_HEADING = "No bookmarks yet"
+const EMPTY_GUIDANCE = "Open a claim’s reading list and bookmark a result to save it here."
+const OLD_EMPTY_COPY = "No bookmarks yet. Open Find reading on a claim, then bookmark a result."
 
-function renderEmpty() {
+function renderEmpty(layout: "split" | "stack" = "stack") {
   render(
     <BookmarksView
       bookmarks={[]}
-      layout="stack"
+      layout={layout}
       selectedId={null}
       onSelect={vi.fn()}
       onBack={vi.fn()}
@@ -27,19 +30,77 @@ function renderEmpty() {
 }
 
 describe("pen: Bookmarks · empty", () => {
-  it("renders the pen's single empty-state text as one element with the pen's styling", () => {
+  it("sets the heading 'No bookmarks yet' in Source Serif 4, 27 px on phone and 30 px from md up", () => {
     renderEmpty()
-    const text = screen.getByText(EMPTY_COPY)
-    expect(text.tagName).toBe("P")
-    expect(text.className).toContain("text-sm")
-    expect(text.className).toContain("text-parchment-muted-ink")
-    expect(text.className).not.toContain("font-semibold")
-    expect(text.className).not.toContain("text-parchment-accent")
+    const heading = screen.getByRole("heading", { level: 2, name: EMPTY_HEADING })
+    expect(heading.className).toContain("font-heading")
+    expect(heading.className).toContain("text-[27px]")
+    expect(heading.className).toContain("md:text-[30px]")
   })
 
-  it("does not split the copy into a separate heading line", () => {
+  it("sets the guidance in Inter 14 px, muted ink", () => {
     renderEmpty()
-    expect(screen.queryByText("No bookmarks yet.")).toBeNull()
+    const guidance = screen.getByText(EMPTY_GUIDANCE)
+    expect(guidance.tagName).toBe("P")
+    expect(guidance.className).toContain("font-sans")
+    expect(guidance.className).toContain("text-[14px]")
+    expect(guidance.className).toContain("text-parchment-muted-ink")
+  })
+
+  it("shows a bookmark icon in an icon tile", () => {
+    renderEmpty()
+    const tile = document.querySelector('[data-slot="empty-state-tile"]') as HTMLElement
+    expect(tile).not.toBeNull()
+    expect(tile.querySelector("svg")).not.toBeNull()
+  })
+
+  it("links 'Browse arguments' to the All arguments route", () => {
+    renderEmpty()
+    const action = screen.getByRole("link", { name: "Browse arguments" })
+    expect(action.getAttribute("href")).toBe(hashHref("/arguments/all"))
+    expect(action.getAttribute("href")).toBe("#/arguments/all")
+  })
+
+  it("no longer shows the old copy", () => {
+    renderEmpty()
+    expect(screen.queryByText(OLD_EMPTY_COPY)).toBeNull()
+    expect(screen.queryByText(/Find reading/)).toBeNull()
+  })
+
+  it("shows the empty state in the split layout too", () => {
+    renderEmpty("split")
+    expect(screen.getByRole("heading", { level: 2, name: EMPTY_HEADING })).toBeTruthy()
+    expect(screen.getByText(EMPTY_GUIDANCE)).toBeTruthy()
+    expect(screen.getByRole("link", { name: "Browse arguments" }).getAttribute("href")).toBe("#/arguments/all")
+  })
+})
+
+describe("populated: Bookmarks with rows", () => {
+  it("renders the rows and no empty state in the stack layout", () => {
+    render(
+      <BookmarksView
+        bookmarks={TWO_BOOKMARKS}
+        layout="stack"
+        selectedId={null}
+        onSelect={vi.fn()}
+        onBack={vi.fn()}
+        onOpenBookmark={vi.fn()}
+        onStatusChange={vi.fn()}
+        onAddNote={vi.fn()}
+        onDeleteNote={vi.fn()}
+        onRemove={vi.fn()}
+      />,
+    )
+    expect(screen.getAllByRole("button", { name: /For:/ })).toHaveLength(2)
+    expect(screen.queryByRole("heading", { name: EMPTY_HEADING })).toBeNull()
+    expect(screen.queryByRole("link", { name: "Browse arguments" })).toBeNull()
+  })
+
+  it("renders the rows and no empty state in the split layout", () => {
+    renderSplit(null)
+    expect(screen.getAllByRole("button", { name: /For:/ })).toHaveLength(2)
+    expect(screen.queryByRole("heading", { name: EMPTY_HEADING })).toBeNull()
+    expect(screen.queryByRole("link", { name: "Browse arguments" })).toBeNull()
   })
 })
 
@@ -201,7 +262,9 @@ describe("pen state: Bookmarks · empty · Phone (TxIYW)", () => {
   it("pen: Bookmarks · empty · Phone (TxIYW)", () => {
     setPhone()
     render(<BookmarksPage id={null} bookmarks={[]} status="ready" onChanged={vi.fn()} />)
-    expect(screen.getByText(EMPTY_COPY)).toBeTruthy()
+    expect(screen.getByRole("heading", { level: 2, name: EMPTY_HEADING })).toBeTruthy()
+    expect(screen.getByText(EMPTY_GUIDANCE)).toBeTruthy()
+    expect(screen.getByRole("link", { name: "Browse arguments" }).getAttribute("href")).toBe("#/arguments/all")
     expect(screen.queryByRole("region", { name: "Bookmarks" })).not.toBeNull()
   })
 })

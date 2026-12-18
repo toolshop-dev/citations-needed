@@ -1,8 +1,11 @@
 import { useMemo, useState } from "react"
+import { Bookmark as BookmarkIcon } from "lucide-react"
+import { ArgumentsEmptyState } from "@/components/design/arguments-empty-state"
 import { BookmarkDetail } from "@/components/design/bookmark-detail"
 import { BookmarkFilters, NO_FILTERS, type BookmarkFilterValue } from "@/components/design/bookmark-filters"
 import { BookmarkRow } from "@/components/design/bookmark-row"
 import { Button } from "@/components/ui/button"
+import { hashHref } from "@/lib/router"
 import { cn } from "@/lib/utils"
 import type { ReadingStatus } from "@/components/design/reading-status"
 import type { Bookmark } from "@/types/bookmarks"
@@ -67,9 +70,13 @@ export function BookmarksView({
   const list = (
     <section aria-label="Bookmarks" className={cn("flex min-w-0 flex-col gap-[14px]", layout === "split" && "pt-[18px] pr-4 pb-8 pl-6 xl:pl-10")}>
       {bookmarks.length === 0 ? (
-        <p className="text-sm text-parchment-muted-ink">
-          No bookmarks yet. Open Find reading on a claim, then bookmark a result.
-        </p>
+        <ArgumentsEmptyState
+          icon={BookmarkIcon}
+          titleSize="list"
+          title="No bookmarks yet"
+          guidance="Open a claim’s reading list and bookmark a result to save it here."
+          action={{ label: "Browse arguments", href: hashHref("/arguments/all") }}
+        />
       ) : (
         <>
           <BookmarkFilters

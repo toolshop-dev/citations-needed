@@ -20,7 +20,9 @@ describe("criterion 15: bookmarks view", () => {
 
   it("shows the empty state text when there are no bookmarks", () => {
     render(<BookmarksPage id={null} bookmarks={[]} status="ready" onChanged={() => {}} />)
-    expect(screen.getByText("No bookmarks yet. Open Find reading on a claim, then bookmark a result.")).toBeTruthy()
+    expect(screen.getByRole("heading", { name: "No bookmarks yet" })).toBeTruthy()
+    expect(screen.getByText("Open a claim’s reading list and bookmark a result to save it here.")).toBeTruthy()
+    expect(screen.getByRole("link", { name: "Browse arguments" }).getAttribute("href")).toBe("#/arguments/all")
   })
 
   it("shows the detail for the selected bookmark: title, claim, access and abstract", () => {
