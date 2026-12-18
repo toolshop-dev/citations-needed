@@ -242,7 +242,25 @@ test('swap file is created with community.general.filesize, sized from swap_file
   assert.match(task.text, /^ {8}size: "?\{\{ swap_file_size \}\}"?\s*$/m)
   assert.match(task.text, /^ {8}force: false\s*$/m)
   assert.match(task.text, /^ {8}sparse: false\s*$/m)
-  assert.match(task.text, /^ {6}register: swap_file_size_result\s*$/m)
+  assert.doesNotMatch(task.text, /register:/, 'filesize resizes in place, so its result is not used')
+})
+
+test('swap file size is checked before anything changes: stat, then an assert refusing a different size, then filesize', () => {
+  const [stat] = findBlock('ansible.builtin.stat')
+  assert.match(stat.text, /^ {8}path: "?\{\{ swap_file \}\}"?\s*$/m)
+  assert.match(stat.text, /^ {6}register: swap_file_before\s*$/m)
+  const [check] = findBlock('ansible.builtin.assert', (text) => /swap_file_before/.test(text))
+  assert.match(check.text, /swap_file_before\.stat\.exists/)
+  assert.match(check.text, /swap_file_before\.stat\.size == \(swap_file_size \| human_to_bytes\)/)
+  assert.match(check.text, /fail_msg:/)
+  assert.match(check.text, /does not resize/)
+  assert.match(check.text, /swapoff/)
+  const names = allBlocks()
+  const statIndex = names.findIndex((b) => b.module === 'ansible.builtin.stat' && /swap_file_before/.test(b.text))
+  const assertIndex = names.findIndex((b) => b.module === 'ansible.builtin.assert' && /swap_file_before/.test(b.text))
+  const fileIndex = names.findIndex((b) => b.module === 'community.general.filesize')
+  assert.ok(statIndex < assertIndex, 'the stat must come before the assert')
+  assert.ok(assertIndex < fileIndex, 'the assert must come before the filesize task')
 })
 
 test('swap file is mode 0600 and owned by root', () => {
@@ -261,7 +279,7 @@ test('swap commands are argv tasks: blkid, guarded mkswap, swapon --show, guarde
   assert.match(blkid.text, /^ {6}failed_when: false\s*$/m)
   const [mkswap] = findBlock('ansible.builtin.command', (text) => argvOf(text)?.[0] === 'mkswap')
   assert.deepEqual(argvOf(mkswap.text), ['mkswap', '{{ swap_file }}'])
-  assert.match(mkswap.text, /^ {6}when: swap_signature\.stdout != 'swap' or swap_file_size_result\.changed\s*$/m)
+  assert.match(mkswap.text, /^ {6}when: swap_signature\.stdout != 'swap'\s*$/m)
   const [list] = findBlock('ansible.builtin.command', (text) => argvOf(text)?.[1] === '--show=NAME')
   assert.deepEqual(argvOf(list.text), ['swapon', '--show=NAME', '--noheadings'])
   assert.match(list.text, /^ {6}register: active_swap\s*$/m)
@@ -292,7 +310,7 @@ test('swappiness: ansible.posix.sysctl sets vm.swappiness from group_vars, in a 
   assert.match(sysctl.text, /^ {8}state: present\s*$/m)
 })
 
-test('swap tasks run in order: create file, chmod, blkid, mkswap, fstab, active list, swapon, swappiness', () => {
+test('swap tasks run in order: size check, create file, chmod, blkid, mkswap, fstab, active list, swapon, swappiness', () => {
   const names = allBlocks()
   const at = (pred, what) => {
     const i = names.findIndex(pred)
@@ -300,6 +318,8 @@ test('swap tasks run in order: create file, chmod, blkid, mkswap, fstab, active 
     return i
   }
   const steps = [
+    at((b) => b.module === 'ansible.builtin.stat' && /swap_file_before/.test(b.text), 'stat'),
+    at((b) => b.module === 'ansible.builtin.assert' && /swap_file_before/.test(b.text), 'size assert'),
     at((b) => b.module === 'community.general.filesize', 'filesize'),
     at((b) => b.module === 'ansible.builtin.file' && /swap_file/.test(b.text), 'chmod'),
     at((b) => argvOf(b.text)?.[0] === 'blkid', 'blkid'),
@@ -336,6 +356,16 @@ test('README Provisioning the host says the host gets a 2 GB swap file at /swapf
   assert.match(section, /swap file/)
   assert.match(section, /\/swapfile/)
   assert.match(section, /2 GB/)
+})
+
+test('README says a different swap size on an existing host is refused by the playbook, not resized', () => {
+  const text = readme()
+  const start = text.indexOf('## Provisioning the host')
+  const section = text.slice(start, text.indexOf('\n## ', start + 1))
+  assert.match(section, /created once/)
+  assert.match(section, /refuses|refused/)
+  assert.match(section, /not (applied|resized)/)
+  assert.match(section, /remove the file by hand/)
 })
 
 test('ansible-playbook --syntax-check passes on ansible/', { skip: skipNoPlaybook }, () => {

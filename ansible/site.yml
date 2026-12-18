@@ -134,15 +134,33 @@
         enabled: true
         state: started
 
-    # filesize leaves an existing file alone (force: false), so a second run
-    # does not rewrite it. sparse: false allocates the blocks swap needs.
-    - name: Create the swap file at swap_file_size
+    # The file is created once. filesize would resize an existing file in place,
+    # and mkswap on a swap file in use can break it, so a different size stops
+    # the run before anything changes.
+    - name: Read the swap file state before any change
+      ansible.builtin.stat:
+        path: "{{ swap_file }}"
+      register: swap_file_before
+
+    - name: Stop when the swap file exists at a different size
+      ansible.builtin.assert:
+        that:
+          - swap_file_before.stat.size == (swap_file_size | human_to_bytes)
+        fail_msg: >-
+          {{ swap_file }} exists at a size other than swap_file_size
+          ({{ swap_file_size }}). This playbook does not resize the swap file.
+          Nothing was changed. To apply the new size, run swapoff {{ swap_file }},
+          remove {{ swap_file }}, and run the playbook again.
+      when: swap_file_before.stat.exists
+
+    # force: false leaves an existing file alone, so this only creates a missing
+    # file. sparse: false allocates the blocks swap needs.
+    - name: Create the swap file at swap_file_size when it is missing
       community.general.filesize:
         path: "{{ swap_file }}"
         size: "{{ swap_file_size }}"
         force: false
         sparse: false
-      register: swap_file_size_result
 
     # Swap holds process memory, so only root may read it.
     - name: Make the swap file readable by root only
@@ -169,13 +187,13 @@
       failed_when: false
 
     # Formatting again would wipe a swap file that is in use, so only format
-    # when there is no signature or the file was just resized.
-    - name: Format the swap file when it has no swap signature or was just resized
+    # when there is no signature.
+    - name: Format the swap file when it has no swap signature
       ansible.builtin.command:
         argv:
           - mkswap
           - "{{ swap_file }}"
-      when: swap_signature.stdout != 'swap' or swap_file_size_result.changed
+      when: swap_signature.stdout != 'swap'
 
     # The fstab entry makes swap come back after a reboot. state present only
     # writes the entry; swapon below turns it on now.
