@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { seedDatabase } from '../src/db/seed.ts'
+import { listArgumentSummaries } from '../src/data/argument.ts'
+import { argumentIdOfBookmark } from '../src/data/bookmark.ts'
 import { argument, bookmark, claim, users, work, workLink } from '../src/db/schema.ts'
 import { createTestDb, type TestDb } from './support/pglite.ts'
 
@@ -51,6 +53,22 @@ describe('seedDatabase', () => {
     const links = await ctx.db.select().from(workLink)
     expect(links.filter((l) => l.claimId !== null)).toHaveLength(4)
     expect(links.filter((l) => l.bookmarkId !== null)).toHaveLength(2)
+  })
+
+  it('the seeded arguments count their bookmarks, and each bookmark resolves to its argument', async () => {
+    await seedDatabase(ctx.db)
+    const [owner] = await ctx.db.select().from(users)
+    const summaries = await listArgumentSummaries(ctx.db, owner.id)
+    const byTitle = Object.fromEntries(summaries.map((s) => [s.title, s.bookmarkCount]))
+    expect(byTitle).toEqual({ 'Seed argument: shaded streets': 1, 'Seed argument: shared tools': 1 })
+
+    const argumentIds = new Map(summaries.map((s) => [s.title, s.id]))
+    const shaded = argumentIds.get('Seed argument: shaded streets')
+    const shared = argumentIds.get('Seed argument: shared tools')
+    const bookmarks = await ctx.db.select().from(bookmark)
+    expect(bookmarks).toHaveLength(2)
+    const resolved = await Promise.all(bookmarks.map((b) => argumentIdOfBookmark(ctx.db, owner.id, b.id)))
+    expect(resolved.sort()).toEqual([shaded, shared].sort())
   })
 
   it('a second seed on a non-empty database throws and changes nothing', async () => {

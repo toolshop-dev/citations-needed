@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
 import type { BookmarkSnapshot } from '../data/bookmark.ts'
 import { requireEnv } from '../config.ts'
 import { type Database, createDatabase } from './client.ts'
-import { argument, bookmark, claim, users, work, workLink } from './schema.ts'
+import { argument, bookmark, claim, run, users, work, workLink } from './schema.ts'
 
 // The owner the seed belongs to when SEED_WORKOS_USER_ID is unset or empty. It is a placeholder, not a WorkOS user,
 // so no real account owns the seed rows.
@@ -137,6 +137,7 @@ export async function seedDatabase(db: Database): Promise<void> {
       workIds.push(row.id)
     }
 
+    const claimIds: number[] = []
     for (const c of CLAIMS) {
       const [row] = await tx
         .insert(claim)
@@ -150,17 +151,26 @@ export async function seedDatabase(db: Database): Promise<void> {
           subClaimTexts: c.subClaimTexts,
         })
         .returning({ id: claim.id })
+      claimIds.push(row.id)
       await tx.insert(workLink).values({ ownerId, workId: workIds[c.work], claimId: row.id })
     }
 
     for (let i = 0; i < BOOKMARKS.length; i++) {
       const b = BOOKMARKS[i]
+      const snapshot = snapshotFor(i)
+      // A bookmark belongs to a run, and the argument counts are read through it, so each seeded bookmark gets the
+      // run of its own claim, with the queries its snapshot records.
+      const [runRow] = await tx
+        .insert(run)
+        .values({ ownerId, claimId: claimIds[b.claim], queriesJson: snapshot.provenance.queries })
+        .returning({ id: run.id })
       const [row] = await tx
         .insert(bookmark)
         .values({
           ownerId,
+          runId: runRow.id,
           workId: workIds[b.work],
-          snapshotJson: snapshotFor(i),
+          snapshotJson: snapshot,
           status: b.status,
         })
         .returning({ id: bookmark.id })
