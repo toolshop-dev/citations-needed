@@ -35,3 +35,11 @@ fail2ban_maxretry: 5
 # Daily package list refresh and unattended upgrades.
 apt_periodic_update_interval: "1"
 apt_periodic_unattended_upgrade: "1"
+
+# Swap is a safety net for app builds, not a plan for memory. The file is
+# created once; changing swap_file_size later does not resize it.
+swap_file: /swapfile
+swap_file_size: 2G
+
+# Lower than Ubuntu's default of 60, so the kernel prefers RAM and swaps less.
+swappiness: 10

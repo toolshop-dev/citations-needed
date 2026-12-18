@@ -32,7 +32,7 @@ function section(name) {
 }
 
 // Keywords Ansible accepts beside a task's module; the module is the one key left over.
-const TASK_KEYWORDS = new Set(['name', 'notify', 'when', 'loop', 'become', 'become_user', 'register', 'tags', 'vars', 'changed_when', 'ignore_errors'])
+const TASK_KEYWORDS = new Set(['name', 'notify', 'when', 'loop', 'become', 'become_user', 'register', 'tags', 'vars', 'changed_when', 'failed_when', 'ignore_errors'])
 
 // Each task (or handler) as { name, module, text }, in playbook order.
 function blocks(name) {
@@ -53,6 +53,20 @@ function findBlock(module, predicate = () => true) {
   const found = allBlocks().filter((b) => b.module === module && predicate(b.text))
   assert.ok(found.length > 0, `no ${module} task matches`)
   return found
+}
+
+// The argv list of a command task, unquoted; null when the task has no argv.
+function argvOf(text) {
+  const lines = text.split('\n')
+  const start = lines.findIndex((line) => /^ {8}argv:\s*$/.test(line))
+  if (start === -1) return null
+  const argv = []
+  for (const line of lines.slice(start + 1)) {
+    const item = /^ {10}- (.*?)\s*$/.exec(line)
+    if (!item) break
+    argv.push(item[1].replace(/^"(.*)"$/, '$1'))
+  }
+  return argv
 }
 
 // The list items under a top-level key in a YAML file, as text.
@@ -203,12 +217,100 @@ test('apt cache refresh reports no change, so a second run more than an hour lat
   assert.match(refresh.text, /^ {6}changed_when: false\s*$/m)
 })
 
-test('playbook has no shell or command task and every task names an FQCN module', () => {
-  assert.doesNotMatch(read('site.yml'), /^ {6}(ansible\.builtin\.)?(shell|command|raw|script)\s*:/m)
+test('playbook has no shell, raw or script task, command only for the swap tasks, and every task names an FQCN module', () => {
+  assert.doesNotMatch(read('site.yml'), /^ {6}(ansible\.builtin\.)?(shell|raw|script)\s*:/m)
   for (const block of allBlocks()) {
     assert.ok(block.module, `task "${block.name}" has no module`)
     assert.match(block.module, /^[a-z_]+\.[a-z_]+\.[a-z_]+$/, `task "${block.name}" uses ${block.module}, not an FQCN`)
-    assert.doesNotMatch(block.module, /\.(shell|command|raw|script)$/)
+    assert.doesNotMatch(block.module, /\.(shell|raw|script)$/)
+    if (block.module === 'ansible.builtin.command') {
+      assert.ok(['blkid', 'mkswap', 'swapon'].includes(argvOf(block.text)?.[0]), `task "${block.name}" runs a command outside the swap tasks`)
+    }
+  }
+})
+
+test('swap file settings live in group_vars: /swapfile, 2G, swappiness 10', () => {
+  const settings = read('group_vars/all.yml')
+  assert.match(settings, /^swap_file: \/swapfile\s*$/m)
+  assert.match(settings, /^swap_file_size: 2G\s*$/m)
+  assert.match(settings, /^swappiness: 10\s*$/m)
+})
+
+test('swap file is created with community.general.filesize, sized from swap_file_size, without force or sparse', () => {
+  const [task] = findBlock('community.general.filesize')
+  assert.match(task.text, /^ {8}path: "?\{\{ swap_file \}\}"?\s*$/m)
+  assert.match(task.text, /^ {8}size: "?\{\{ swap_file_size \}\}"?\s*$/m)
+  assert.match(task.text, /^ {8}force: false\s*$/m)
+  assert.match(task.text, /^ {8}sparse: false\s*$/m)
+  assert.match(task.text, /^ {6}register: swap_file_size_result\s*$/m)
+})
+
+test('swap file is mode 0600 and owned by root', () => {
+  const [task] = findBlock('ansible.builtin.file', (text) => /path: "?\{\{ swap_file \}\}"?/.test(text))
+  assert.match(task.text, /^ {8}owner: root\s*$/m)
+  assert.match(task.text, /^ {8}group: root\s*$/m)
+  assert.match(task.text, /^ {8}mode: "0600"\s*$/m)
+})
+
+test('swap commands are argv tasks: blkid, guarded mkswap, swapon --show, guarded swapon; exactly four command tasks', () => {
+  assert.equal(allBlocks().filter((b) => b.module === 'ansible.builtin.command').length, 4)
+  const [blkid] = findBlock('ansible.builtin.command', (text) => argvOf(text)?.[0] === 'blkid')
+  assert.deepEqual(argvOf(blkid.text), ['blkid', '-p', '-s', 'TYPE', '-o', 'value', '{{ swap_file }}'])
+  assert.match(blkid.text, /^ {6}register: swap_signature\s*$/m)
+  assert.match(blkid.text, /^ {6}changed_when: false\s*$/m)
+  assert.match(blkid.text, /^ {6}failed_when: false\s*$/m)
+  const [mkswap] = findBlock('ansible.builtin.command', (text) => argvOf(text)?.[0] === 'mkswap')
+  assert.deepEqual(argvOf(mkswap.text), ['mkswap', '{{ swap_file }}'])
+  assert.match(mkswap.text, /^ {6}when: swap_signature\.stdout != 'swap' or swap_file_size_result\.changed\s*$/m)
+  const [list] = findBlock('ansible.builtin.command', (text) => argvOf(text)?.[1] === '--show=NAME')
+  assert.deepEqual(argvOf(list.text), ['swapon', '--show=NAME', '--noheadings'])
+  assert.match(list.text, /^ {6}register: active_swap\s*$/m)
+  assert.match(list.text, /^ {6}changed_when: false\s*$/m)
+  const [enable] = findBlock('ansible.builtin.command', (text) => argvOf(text)?.[0] === 'swapon' && argvOf(text)?.[1] === '{{ swap_file }}')
+  assert.deepEqual(argvOf(enable.text), ['swapon', '{{ swap_file }}'])
+  assert.match(enable.text, /^ {6}when: swap_file not in active_swap\.stdout_lines\s*$/m)
+})
+
+test('fstab entry: ansible.posix.mount with state present, fstype swap, opts sw, src swap_file', () => {
+  const [mount] = findBlock('ansible.posix.mount')
+  assert.match(mount.text, /^ {8}name: none\s*$/m)
+  assert.match(mount.text, /^ {8}src: "?\{\{ swap_file \}\}"?\s*$/m)
+  assert.match(mount.text, /^ {8}fstype: swap\s*$/m)
+  assert.match(mount.text, /^ {8}opts: sw\s*$/m)
+  assert.match(mount.text, /^ {8}dump: 0\s*$/m)
+  assert.match(mount.text, /^ {8}passno: 0\s*$/m)
+  assert.match(mount.text, /^ {8}state: present\s*$/m)
+})
+
+test('swappiness: ansible.posix.sysctl sets vm.swappiness from group_vars, in a sysctl.d file, applied live', () => {
+  const [sysctl] = findBlock('ansible.posix.sysctl')
+  assert.match(sysctl.text, /^ {8}name: vm\.swappiness\s*$/m)
+  assert.match(sysctl.text, /^ {8}value: "?\{\{ swappiness \}\}"?\s*$/m)
+  assert.match(sysctl.text, /^ {8}sysctl_file: \/etc\/sysctl\.d\/99-swappiness\.conf\s*$/m)
+  assert.match(sysctl.text, /^ {8}sysctl_set: true\s*$/m)
+  assert.match(sysctl.text, /^ {8}reload: true\s*$/m)
+  assert.match(sysctl.text, /^ {8}state: present\s*$/m)
+})
+
+test('swap tasks run in order: create file, chmod, blkid, mkswap, fstab, active list, swapon, swappiness', () => {
+  const names = allBlocks()
+  const at = (pred, what) => {
+    const i = names.findIndex(pred)
+    assert.notEqual(i, -1, `no ${what} task`)
+    return i
+  }
+  const steps = [
+    at((b) => b.module === 'community.general.filesize', 'filesize'),
+    at((b) => b.module === 'ansible.builtin.file' && /swap_file/.test(b.text), 'chmod'),
+    at((b) => argvOf(b.text)?.[0] === 'blkid', 'blkid'),
+    at((b) => argvOf(b.text)?.[0] === 'mkswap', 'mkswap'),
+    at((b) => b.module === 'ansible.posix.mount', 'fstab mount'),
+    at((b) => argvOf(b.text)?.[1] === '--show=NAME', 'active list'),
+    at((b) => argvOf(b.text)?.[0] === 'swapon' && argvOf(b.text)?.[1] === '{{ swap_file }}', 'swapon'),
+    at((b) => b.module === 'ansible.posix.sysctl', 'sysctl'),
+  ]
+  for (let i = 1; i < steps.length; i++) {
+    assert.ok(steps[i - 1] < steps[i], `swap task ${i - 1} must come before swap task ${i}`)
   }
 })
 
@@ -225,6 +327,15 @@ test('README has a Provisioning the host section before Deploying to Scaleway, w
   assert.match(section, /staging/)
   assert.match(section, /production/)
   assert.match(section, /ansible-galaxy collection install -r ansible\/requirements\.yml/)
+})
+
+test('README Provisioning the host says the host gets a 2 GB swap file at /swapfile', () => {
+  const text = readme()
+  const start = text.indexOf('## Provisioning the host')
+  const section = text.slice(start, text.indexOf('\n## ', start + 1))
+  assert.match(section, /swap file/)
+  assert.match(section, /\/swapfile/)
+  assert.match(section, /2 GB/)
 })
 
 test('ansible-playbook --syntax-check passes on ansible/', { skip: skipNoPlaybook }, () => {

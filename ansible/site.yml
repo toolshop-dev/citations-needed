@@ -134,6 +134,87 @@
         enabled: true
         state: started
 
+    # filesize leaves an existing file alone (force: false), so a second run
+    # does not rewrite it. sparse: false allocates the blocks swap needs.
+    - name: Create the swap file at swap_file_size
+      community.general.filesize:
+        path: "{{ swap_file }}"
+        size: "{{ swap_file_size }}"
+        force: false
+        sparse: false
+      register: swap_file_size_result
+
+    # Swap holds process memory, so only root may read it.
+    - name: Make the swap file readable by root only
+      ansible.builtin.file:
+        path: "{{ swap_file }}"
+        owner: root
+        group: root
+        mode: "0600"
+
+    # No swap module exists in the pinned collections, so these run as argv.
+    # failed_when: false because blkid exits non-zero when there is no signature.
+    - name: Read the swap signature
+      ansible.builtin.command:
+        argv:
+          - blkid
+          - -p
+          - -s
+          - TYPE
+          - -o
+          - value
+          - "{{ swap_file }}"
+      register: swap_signature
+      changed_when: false
+      failed_when: false
+
+    # Formatting again would wipe a swap file that is in use, so only format
+    # when there is no signature or the file was just resized.
+    - name: Format the swap file when it has no swap signature or was just resized
+      ansible.builtin.command:
+        argv:
+          - mkswap
+          - "{{ swap_file }}"
+      when: swap_signature.stdout != 'swap' or swap_file_size_result.changed
+
+    # The fstab entry makes swap come back after a reboot. state present only
+    # writes the entry; swapon below turns it on now.
+    - name: Add the swap file to /etc/fstab
+      ansible.posix.mount:
+        name: none
+        src: "{{ swap_file }}"
+        fstype: swap
+        opts: sw
+        dump: 0
+        passno: 0
+        state: present
+
+    - name: List the active swap devices
+      ansible.builtin.command:
+        argv:
+          - swapon
+          - --show=NAME
+          - --noheadings
+      register: active_swap
+      changed_when: false
+
+    - name: Enable the swap file now when it is not active
+      ansible.builtin.command:
+        argv:
+          - swapon
+          - "{{ swap_file }}"
+      when: swap_file not in active_swap.stdout_lines
+
+    # Set in a sysctl.d file so it survives a reboot, and live so it applies now.
+    - name: Lower vm.swappiness so swap is a safety net, applied now and at boot
+      ansible.posix.sysctl:
+        name: vm.swappiness
+        value: "{{ swappiness }}"
+        sysctl_file: /etc/sysctl.d/99-swappiness.conf
+        sysctl_set: true
+        reload: true
+        state: present
+
   handlers:
     - name: Reload ssh
       ansible.builtin.systemd:

@@ -91,7 +91,7 @@ Replace `change-me` with the `POSTGRES_PASSWORD` in your `.env`. `host.docker.in
 
 ## Provisioning the host
 
-The playbook in `ansible/` prepares a new Ubuntu VPS: a `deploy` user, SSH with root login and passwords turned off, ufw allowing only ports 22, 80 and 443, fail2ban, unattended upgrades and Docker from the Ubuntu archive. Run it from your own machine, in the `ansible` directory, with Ansible installed. Install its collections first:
+The playbook in `ansible/` prepares a new Ubuntu VPS: a `deploy` user, SSH with root login and passwords turned off, ufw allowing only ports 22, 80 and 443, fail2ban, unattended upgrades, Docker from the Ubuntu archive, and a 2 GB swap file at `/swapfile`, created once, with swappiness lowered. Run it from your own machine, in the `ansible` directory, with Ansible installed. Install its collections first:
 
     ansible-galaxy collection install -r ansible/requirements.yml
 
