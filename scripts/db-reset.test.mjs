@@ -180,3 +180,10 @@ test('the README resetting paragraph says what the reset removes and when it ref
   assert.match(section, /same directory name[^.]*share/s)
   assert.match(section, /renam/i)
 })
+
+test('the README resetting paragraph says that rerunning db-reset recovers a failed reset, and that a failed seed leaves no rows', () => {
+  const readme = readFileSync(path.join(root, 'README.md'), 'utf8')
+  const section = readme.slice(readme.indexOf('### Resetting the database'), readme.indexOf('## Worker worktrees'))
+  assert.match(section, /fails after the volume is removed, rerun `db-reset`/)
+  assert.match(section, /in one transaction, so a failed seed leaves no rows/)
+})
