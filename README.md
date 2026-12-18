@@ -32,7 +32,10 @@ To find the port of a Tilt that is already running, run `lsof -nP -iTCP -sTCP:LI
 
 ### Resetting the database
 
-The `db-reset` resource in the Tilt UI clears this checkout's database and seeds it again. It is manual: it runs only when you trigger it from the Tilt UI, not on a reload. It runs `scripts/db-reset.sh`, which runs `docker compose -f compose.yaml down -v`, so it removes only this checkout's `pgdata` volume (the compose project name comes from the checkout's directory, so another checkout's volume is not touched). Then it starts `db`, runs the migrations, and seeds the database. The `down -v` also stops `app` and `migrate`, so start `app` again from the Tilt UI when the reset finishes.
+The `db-reset` resource in the Tilt UI clears this checkout's database and seeds it again. It is manual: it runs only when you trigger it from the Tilt UI, not on a reload. It runs `scripts/db-reset.sh`, which first checks the compose project's `pgdata` volume and then runs `docker compose -f compose.yaml down -v`.
+What is guaranteed: the reset removes only the `pgdata` volume of this checkout's compose project. It refuses, and changes nothing, when that volume's containers were made from another checkout directory, or when no container shows which checkout made it (then run `docker compose -f compose.yaml up -d db` from this checkout, and run the reset again).
+What is not guaranteed: the compose project name is the checkout directory's basename, so two checkouts with the same directory name share one project, one `pgdata` volume and one Tilt stack. The refusal stops the reset from clearing the other checkout's volume, but it does not separate the two stacks. Renaming the project would orphan existing volumes, so that is a follow-up.
+Then it starts `db`, runs the migrations, and seeds the database. The `down -v` also stops `app` and `migrate`, so start `app` again from the Tilt UI when the reset finishes.
 
 On the main checkout, `db-reset` refuses to run and prints a message that names the main checkout, so the main database is never cleared from Tilt. Run it from a worktree.
 
