@@ -214,15 +214,17 @@ describe("pen: list masthead, breadcrumbs and title", () => {
   })
 })
 
-const EMPTY_LIST = "No arguments yet. Start a new one from Arguments."
+const EMPTY_LIST = "Start with a claim or a rough draft. Your arguments will appear here after you submit them."
 
 describe("pen: list empty, error and loading states", () => {
-  it("empty: one 14px muted line with the list copy and no action", async () => {
+  it("empty: a heading, a 14px muted guidance line and a Start an argument link, not a button", async () => {
     stubApi({ "GET /api/arguments": () => json([]) })
     render(<AllArgumentsPage />)
     const line = await screen.findByText(EMPTY_LIST)
-    expect(classTokens(line)).toEqual(expect.arrayContaining(["text-sm", "text-parchment-muted-ink"]))
+    expect(classTokens(line)).toEqual(expect.arrayContaining(["text-[14px]", "text-parchment-muted-ink"]))
+    expect(screen.getByRole("heading", { name: "No arguments yet" })).toBeTruthy()
     expect(screen.queryAllByRole("button")).toHaveLength(0)
+    expect(screen.getByRole("link", { name: "Start an argument" })).toBeTruthy()
   })
 
   it("error: a 14px destructive line, then Try again as a 14px semibold accent text action, not an outline button", async () => {
