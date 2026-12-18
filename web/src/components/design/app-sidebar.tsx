@@ -3,6 +3,7 @@ import { Bookmark, Files, PanelLeftClose, PanelLeftOpen, type LucideIcon } from 
 import { AccountMenu } from "@/components/design/account-menu"
 import { NAV_DESTINATIONS, type NavDestinationId } from "@/components/design/app-header"
 import { BrandLockup, BrandMark } from "@/components/design/logo"
+import { readSidebarCollapsed, writeSidebarCollapsed } from "@/lib/sidebar-state"
 import { cn } from "@/lib/utils"
 
 // Pen (Desktop Sidebar, expanded cZYoA and collapsed Xu776): 248px expanded, 72px collapsed, full height.
@@ -28,7 +29,7 @@ type AppSidebarProps = {
   toHref?: (href: string) => string
   // Called when Sign out is chosen in the account menu.
   onSignOut?: () => void
-  // Stories use this to show the collapsed state.
+  // Stories and tests use this to set the collapsed state. When it is set, the stored value is neither read nor written.
   defaultCollapsed?: boolean
 }
 
@@ -38,9 +39,10 @@ export function AppSidebar({
   onNavigate,
   toHref = (href) => href,
   onSignOut,
-  defaultCollapsed = false,
+  defaultCollapsed,
 }: AppSidebarProps) {
-  const [collapsed, setCollapsed] = useState(defaultCollapsed)
+  // Read in the initialiser so the first paint already has the right width.
+  const [collapsed, setCollapsed] = useState(() => defaultCollapsed ?? readSidebarCollapsed())
   const expanded = !collapsed
   const countFor = (id: NavDestinationId) => (id === "bookmarks" ? bookmarkCount : null)
 
@@ -48,6 +50,7 @@ export function AppSidebar({
     <aside
       className={cn(
         "sticky top-0 flex h-dvh shrink-0 flex-col gap-[18px] border-r border-parchment-rule bg-parchment-secondary-paper px-4 pt-5 pb-4 text-parchment-ink",
+        "transition-[width] duration-300 motion-reduce:transition-none",
         expanded ? EXPANDED_WIDTH : COLLAPSED_WIDTH,
       )}
     >
@@ -104,7 +107,11 @@ export function AppSidebar({
           aria-expanded={expanded}
           aria-label={expanded ? "Collapse sidebar" : "Expand sidebar"}
           title={expanded ? undefined : "Expand sidebar"}
-          onClick={() => setCollapsed((value) => !value)}
+          onClick={() => {
+            const next = !collapsed
+            setCollapsed(next)
+            if (defaultCollapsed === undefined) writeSidebarCollapsed(next)
+          }}
           className={cn(toggleClass, expanded ? "gap-2.5 px-2.5" : "justify-center")}
         >
           {expanded ? (

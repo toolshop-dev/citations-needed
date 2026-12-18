@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { AppSidebar } from "@/components/design/app-sidebar"
 
+beforeEach(() => localStorage.clear())
 afterEach(() => cleanup())
 
 const classTokens = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean)
@@ -186,5 +187,87 @@ describe("issue 116: account control", () => {
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
     fireEvent.click(screen.getByRole("menuitem", { name: "Sign out" }))
     expect(onSignOut).toHaveBeenCalled()
+  })
+})
+
+describe("issue 151: animated width and persisted collapse", () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it("animates only the width, with the 300ms timing used by the reading pane", () => {
+    render(<AppSidebar bookmarkCount={0} />)
+    expectTokens(sidebar(), ["transition-[width]", "duration-300"])
+    expect(classTokens(sidebar())).not.toContain("transition-all")
+  })
+
+  it("switches at once under reduced motion", () => {
+    render(<AppSidebar bookmarkCount={0} />)
+    expectTokens(sidebar(), ["motion-reduce:transition-none"])
+  })
+
+  it("stays a flex sibling, not absolute or fixed, so the content column reflows with it", () => {
+    render(<AppSidebar bookmarkCount={0} />)
+    expect(classTokens(sidebar())).not.toContain("absolute")
+    expect(classTokens(sidebar())).not.toContain("fixed")
+  })
+
+  it("restores collapsed after a collapse and a remount, which is a reload", () => {
+    const first = render(<AppSidebar bookmarkCount={0} />)
+    fireEvent.click(toggle())
+    first.unmount()
+    render(<AppSidebar bookmarkCount={0} />)
+    expectTokens(sidebar(), ["w-[72px]"])
+    expect(screen.getByRole("button", { name: "Expand sidebar" }).getAttribute("aria-expanded")).toBe("false")
+  })
+
+  it("restores expanded after an expand and a remount", () => {
+    const first = render(<AppSidebar bookmarkCount={0} />)
+    fireEvent.click(toggle())
+    fireEvent.click(toggle())
+    first.unmount()
+    render(<AppSidebar bookmarkCount={0} />)
+    expectTokens(sidebar(), ["w-[248px]"])
+  })
+
+  it("stores the state under the single key citations-needed.sidebar as collapsed", () => {
+    render(<AppSidebar bookmarkCount={0} />)
+    fireEvent.click(toggle())
+    expect(localStorage.length).toBe(1)
+    expect(localStorage.getItem("citations-needed.sidebar")).toBe("collapsed")
+  })
+
+  it("renders expanded for an invalid stored value", () => {
+    localStorage.setItem("citations-needed.sidebar", "bogus")
+    render(<AppSidebar bookmarkCount={0} />)
+    expectTokens(sidebar(), ["w-[248px]"])
+    expect(screen.getByRole("button", { name: "Collapse sidebar" }).getAttribute("aria-expanded")).toBe("true")
+  })
+
+  it("renders expanded and does not throw when localStorage throws on read", () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("storage disabled")
+    })
+    expect(() => render(<AppSidebar bookmarkCount={0} />)).not.toThrow()
+    expectTokens(sidebar(), ["w-[248px]"])
+  })
+
+  it("lets defaultCollapsed={false} win over a stored collapsed value", () => {
+    localStorage.setItem("citations-needed.sidebar", "collapsed")
+    render(<AppSidebar bookmarkCount={0} defaultCollapsed={false} />)
+    expectTokens(sidebar(), ["w-[248px]"])
+  })
+
+  it("lets defaultCollapsed={true} win over a stored expanded value", () => {
+    localStorage.setItem("citations-needed.sidebar", "expanded")
+    render(<AppSidebar bookmarkCount={0} defaultCollapsed={true} />)
+    expectTokens(sidebar(), ["w-[72px]"])
+  })
+
+  it("writes nothing to storage when defaultCollapsed is set, even when toggled", () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem")
+    render(<AppSidebar bookmarkCount={0} defaultCollapsed={true} />)
+    fireEvent.click(toggle())
+    expectTokens(sidebar(), ["w-[248px]"])
+    expect(setItem).not.toHaveBeenCalled()
+    expect(localStorage.length).toBe(0)
   })
 })

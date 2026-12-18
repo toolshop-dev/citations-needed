@@ -11,5 +11,5 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Expanded: Story = {}
+export const Expanded: Story = { args: { defaultCollapsed: false } }
 export const Collapsed: Story = { args: { defaultCollapsed: true } }
