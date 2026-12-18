@@ -86,7 +86,7 @@ function pageStates(name: string, heading: string, breadcrumb: boolean, renderPa
 pageStates("All arguments", "All arguments", true, () => {
   stubApi({ "GET /api/arguments": () => json([]) })
   render(<AllArgumentsPage />)
-  return screen.findByText("No arguments yet. Start a new one from Arguments.").then(() => undefined)
+  return screen.findByText("Start with a claim or a rough draft. Your arguments will appear here after you submit them.").then(() => undefined)
 })
 
 pageStates("Bookmarks", "Bookmarks", true, () => {
@@ -105,7 +105,7 @@ describe("masthead side padding per page", () => {
   it("All arguments insets px-5 on phone and md:px-10 on desktop", async () => {
     stubApi({ "GET /api/arguments": () => json([]) })
     render(<AllArgumentsPage />)
-    await screen.findByText("No arguments yet. Start a new one from Arguments.")
+    await screen.findByText("Start with a claim or a rough draft. Your arguments will appear here after you submit them.")
     const tokens = classTokens(insetBlock(screen.getByRole("heading", { level: 1, name: "All arguments" })))
     expect(tokens).toContain("px-5")
     expect(tokens).toContain("md:px-10")

@@ -1,7 +1,8 @@
-import { ChevronRightIcon } from "lucide-react"
+import { ChevronRightIcon, Files } from "lucide-react"
 import { layoutClasses } from "@/lib/page-layouts"
 import { ArgumentListRow } from "@/components/design/argument-list-row"
 import { ArgumentSkeletonRow } from "@/components/design/argument-skeleton-row"
+import { ArgumentsEmptyState } from "@/components/design/arguments-empty-state"
 import { Masthead } from "@/components/design/sticky-masthead"
 import { FeedbackMessage } from "@/components/design/feedback-message"
 import { listArguments } from "@/lib/api"
@@ -17,7 +18,17 @@ export type ArgumentsList = ReturnType<typeof useRequest<Awaited<ReturnType<type
 // limit shows only the first rows; the list screen shows them all. variant "list" is the list screen's own rows and
 // states (pen s7AAOs, XfrS4, y1aeYq, GcCW2, FgpZk); the home keeps its own skeleton, error and empty states but
 // draws the same rows as the list.
-export function ArgumentRows({ list, limit, variant = "home" }: { list: ArgumentsList; limit?: number; variant?: "home" | "list" }) {
+export function ArgumentRows({
+  list,
+  limit,
+  variant = "home",
+  onStart,
+}: {
+  list: ArgumentsList
+  limit?: number
+  variant?: "home" | "list"
+  onStart?: () => void
+}) {
   if (variant === "list") return <ListArgumentRows list={list} />
   if (list.status === "loading") {
     return (
@@ -29,7 +40,17 @@ export function ArgumentRows({ list, limit, variant = "home" }: { list: Argument
     )
   }
   if (list.status === "error") return <FeedbackMessage variant="error" onAction={list.retry} />
-  if (list.data.length === 0) return <FeedbackMessage variant="empty" />
+  if (list.data.length === 0) {
+    return (
+      <ArgumentsEmptyState
+        icon={Files}
+        titleSize="home"
+        title="Nothing to revisit yet"
+        guidance="Submit your first argument above, and it’ll appear here."
+        action={{ label: "Start an argument", onClick: onStart }}
+      />
+    )
+  }
   return <ArgumentRowList rows={limit === undefined ? list.data : list.data.slice(0, limit)} />
 }
 
@@ -77,7 +98,15 @@ function ListArgumentRows({ list }: { list: ArgumentsList }) {
     )
   }
   if (list.data.length === 0) {
-    return <p className="text-sm text-parchment-muted-ink">No arguments yet. Start a new one from Arguments.</p>
+    return (
+      <ArgumentsEmptyState
+        icon={Files}
+        titleSize="list"
+        title="No arguments yet"
+        guidance="Start with a claim or a rough draft. Your arguments will appear here after you submit them."
+        action={{ label: "Start an argument", href: hashHref("/arguments") }}
+      />
+    )
   }
   return <ArgumentRowList rows={list.data} />
 }
@@ -87,6 +116,7 @@ function ListArgumentRows({ list }: { list: ArgumentsList }) {
 export function AllArgumentsPage() {
   const list = useRequest((signal) => listArguments(signal), [])
   const hasRows = list.status === "ready" && list.data.length > 0
+  const isEmpty = list.status === "ready" && list.data.length === 0
 
   return (
     <section className={layoutClasses("listColumn")}>
@@ -107,7 +137,12 @@ export function AllArgumentsPage() {
           }
           context={<p className="text-[14px] leading-[1.46] text-parchment-muted-ink">Revisit saved works and the claims they’re linked to.</p>}
         />
-        <div data-slot="list-content" className="flex flex-col gap-3 px-5 pt-4 pb-7 md:px-10 md:pb-9">
+        <div
+          data-slot="list-content"
+          className={
+            isEmpty ? "flex flex-col px-5 pt-[42px] pb-8 md:px-10 md:pt-[72px] md:pb-10" : "flex flex-col gap-3 px-5 pt-4 pb-7 md:px-10 md:pb-9"
+          }
+        >
           {hasRows && <p className="text-[11px] font-bold tracking-[1.35px] text-parchment-accent">LAST UPDATED</p>}
           <ArgumentRows list={list} variant="list" />
         </div>

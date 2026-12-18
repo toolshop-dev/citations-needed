@@ -14,8 +14,8 @@ afterEach(() => {
   window.location.hash = ""
 })
 
-const EMPTY = "No arguments yet. Start a new one from Arguments."
-const HOME_EMPTY = "No arguments yet. Start by creating a new argument."
+const EMPTY = "Start with a claim or a rough draft. Your arguments will appear here after you submit them."
+const HOME_EMPTY = "Submit your first argument above, and it’ll appear here."
 const ROW = ARGUMENT_ROWS[0]
 const rowsOf = (n: number) => Array.from({ length: n }, (_, i) => ({ ...ROW, id: 100 + i, title: `Argument ${i + 1}` }))
 const PLACEHOLDER = "Write your argument…"
@@ -119,19 +119,22 @@ describe("criterion 4: View all arguments", () => {
     expect(screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("#/arguments/1"))).toHaveLength(4)
   })
 
-  it("the list screen empty state shows only the message", async () => {
+  it("the list screen empty state shows its message and a link, and no button", async () => {
     stubApi({ "GET /api/arguments": () => json([]) })
     render(<AllArgumentsPage />)
     await screen.findByText(EMPTY)
     expect(screen.queryAllByRole("button").length).toBe(0)
+    expect(screen.getByRole("link", { name: "Start an argument" })).toBeTruthy()
   })
 
-  it("the list screen empty state message is 14px on the page", async () => {
+  it("the list screen empty state guidance is 14px and its title is 27px, 30px from md", async () => {
     stubApi({ "GET /api/arguments": () => json([]) })
     render(<AllArgumentsPage />)
-    const message = await screen.findByText(EMPTY)
-    expect(message.className).toContain("text-sm")
-    expect(message.className).not.toContain("text-[13px]")
+    const guidance = await screen.findByText(EMPTY)
+    expect(guidance.className).toContain("text-[14px]")
+    const title = screen.getByRole("heading", { name: "No arguments yet" })
+    expect(title.className).toContain("text-[27px]")
+    expect(title.className).toContain("md:text-[30px]")
   })
 
   it("the list screen shows placeholder rows with aria-busy while loading", () => {
@@ -184,13 +187,14 @@ describe("criterion 4: View all arguments", () => {
   })
 })
 
-// A8: the home keeps its own empty copy and its outline Retry button; the list has its own states.
+// A8: the home has its own empty state with a Start an argument button; the error keeps its outline Retry button.
 describe("A8: the home keeps its empty and error states", () => {
-  it("the home empty state keeps its copy and has no action", async () => {
+  it("the home empty state shows its guidance and a Start an argument button, and no Try again", async () => {
     stubApi({ "GET /api/arguments": () => json([]) })
     render(<ArgumentsPage />)
     const message = await screen.findByText(HOME_EMPTY)
-    expect(message.className).toContain("text-sm")
+    expect(message.className).toContain("text-[14px]")
+    expect(screen.getByRole("button", { name: "Start an argument" })).toBeTruthy()
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull()
   })
 
