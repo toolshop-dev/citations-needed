@@ -14,7 +14,7 @@ const root = path.resolve(import.meta.dirname, '..')
 // project's pgdata label, and the checkout directory each container that mounts a volume was created from.
 // `containers` is a list of [volume, checkoutDir]; the dir `$ROOT` stands for this checkout's root.
 // The scratch directory is removed.
-function runReset({ worktree = true, failMatch = '', project = 'main', volumes = [], containers = [] } = {}) {
+function runReset({ worktree = true, failMatch = '', project = 'main', volumes = [], containers = [], psFails = false } = {}) {
   const base = mkdtempSync(path.join(tmpdir(), 'db-reset-'))
   try {
     const main = path.join(base, 'main')
@@ -51,7 +51,7 @@ function runReset({ worktree = true, failMatch = '', project = 'main', volumes =
         'case "$*" in',
         `  "compose -f compose.yaml config --format json") printf '{"name": "%s"}\\n' "$(cat '${projectFile}')"; exit 0 ;;`,
         `  "volume ls "*) cat '${volumesFile}'; exit 0 ;;`,
-        `  "ps -a --filter volume="*) v=$(echo "$*" | sed 's/^ps -a --filter volume=\\([^ ]*\\).*/\\1/'); awk -F'\\t' -v v="$v" '$1==v {print $2}' '${containersFile}'; exit 0 ;;`,
+        `  "ps -a --filter volume="*) ${psFails ? 'exit 1; ' : ''}v=$(echo "$*" | sed 's/^ps -a --filter volume=\\([^ ]*\\).*/\\1/'); awk -F'\\t' -v v="$v" '$1==v {print $2}' '${containersFile}'; exit 0 ;;`,
         'esac',
         `case "$*" in *"${failMatch}"*) [ -n "${failMatch}" ] && exit 1 ;; esac`,
         'exit 0',
@@ -143,6 +143,33 @@ test('db-reset.sh proceeds when this project volume was made by this checkout', 
   assert.deepEqual(r.calls, [...guardCalls, ownerLookup, ...expectedCalls])
 })
 
+test('db-reset.sh refuses when a container that mounts the volume has no checkout label, even beside this checkout', () => {
+  const r = runReset({
+    volumes: ['main_pgdata'],
+    containers: [
+      ['main_pgdata', '$ROOT'],
+      ['main_pgdata', ''],
+    ],
+  })
+  assert.notEqual(r.status, 0, r.stderr)
+  assert.match(r.stderr, /unknown|no checkout label/, r.stderr)
+  assert.ok(!r.calls.some(isDestructive), r.calls.join('\n'))
+})
+
+test('db-reset.sh refuses when the only container that mounts the volume has no checkout label, and calls no destructive step', () => {
+  const r = runReset({ volumes: ['main_pgdata'], containers: [['main_pgdata', '']] })
+  assert.notEqual(r.status, 0, r.stderr)
+  assert.match(r.stderr, /unknown|no checkout label/, r.stderr)
+  assert.ok(!r.calls.some(isDestructive), r.calls.join('\n'))
+})
+
+test('db-reset.sh refuses when the container label list cannot be read, and calls no destructive step', () => {
+  const r = runReset({ volumes: ['main_pgdata'], containers: [['main_pgdata', '$ROOT']], psFails: true })
+  assert.equal(r.status, 1, r.stderr)
+  assert.match(r.stderr, /could not read/, r.stderr)
+  assert.ok(!r.calls.some(isDestructive), r.calls.join('\n'))
+})
+
 test('db-reset.sh proceeds when this project has no volume yet', () => {
   const r = runReset({ volumes: [] })
   assert.equal(r.status, 0, r.stderr)
@@ -186,4 +213,10 @@ test('the README resetting paragraph says that rerunning db-reset recovers a fai
   const section = readme.slice(readme.indexOf('### Resetting the database'), readme.indexOf('## Worker worktrees'))
   assert.match(section, /fails after the volume is removed, rerun `db-reset`/)
   assert.match(section, /in one transaction, so a failed seed leaves no rows/)
+})
+
+test('the README seed paragraph says each seeded bookmark has its own run row', () => {
+  const readme = readFileSync(path.join(root, 'README.md'), 'utf8')
+  const section = readme.slice(readme.indexOf('### Resetting the database'), readme.indexOf('## Worker worktrees'))
+  assert.match(section, /Each seeded bookmark has its own run row\./)
 })

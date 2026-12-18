@@ -35,9 +35,19 @@ root_logical=$(pwd)
 root_physical=$(pwd -P)
 
 for volume in $(docker volume ls -q --filter "label=com.docker.compose.project=$project" --filter "label=com.docker.compose.volume=pgdata"); do
-  owners=$(docker ps -a --filter "volume=$volume" --format '{{.Label "com.docker.compose.project.working_dir"}}')
+  # The trailing x keeps the output's final newline: $(...) would strip an empty last line, which is a container with no label.
+  owners_raw=$(docker ps -a --filter "volume=$volume" --format '{{.Label "com.docker.compose.project.working_dir"}}' && printf x) || {
+    echo "db-reset refuses: could not read the containers that mount volume $volume, so it cannot tell which checkout made it. Nothing was changed." >&2
+    exit 1
+  }
+  owners=${owners_raw%x}
   if [ -z "$owners" ]; then
     echo "db-reset refuses: volume $volume has no container to show which checkout made it. Run 'docker compose -f compose.yaml up -d db' from this checkout, then run db-reset again. Nothing was changed." >&2
+    exit 1
+  fi
+  # A container with no working_dir label prints an empty line. Its checkout is unknown, so it is refused like another checkout.
+  if printf '%s' "$owners" | grep -qx ''; then
+    echo "db-reset refuses: volume $volume is mounted by a container with no checkout label, so its checkout is unknown. This checkout is '$root_logical'. Nothing was changed." >&2
     exit 1
   fi
   other=$(printf '%s\n' "$owners" | grep -vxF -e "$root_logical" -e "$root_physical" | head -n 1 || true)

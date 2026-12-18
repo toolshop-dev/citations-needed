@@ -39,7 +39,7 @@ Then it starts `db`, runs the migrations, and seeds the database. The seed runs 
 
 On the main checkout, `db-reset` refuses to run and prints a message that names the main checkout, so the main database is never cleared from Tilt. Run it from a worktree.
 
-The seed (`server/src/db/seed.ts`, run as `node dist/db/seed.js` in the `migrate` container) writes 2 arguments, 4 claims, 3 works and 2 bookmarks, with their links, all owned by one user. That owner's WorkOS user ID is `SEED_WORKOS_USER_ID` from `.env` when it is set, and `seed-owner` otherwise. The data is invented and holds no credentials or personal data. The seed refuses a database whose `users` table is not empty, so to seed again, run the reset rather than the seed alone.
+The seed (`server/src/db/seed.ts`, run as `node dist/db/seed.js` in the `migrate` container) writes 2 arguments, 4 claims, 3 works and 2 bookmarks, with their links, all owned by one user. Each seeded bookmark has its own run row. That owner's WorkOS user ID is `SEED_WORKOS_USER_ID` from `.env` when it is set, and `seed-owner` otherwise. The data is invented and holds no credentials or personal data. The seed refuses a database whose `users` table is not empty, so to seed again, run the reset rather than the seed alone.
 
 ## Worker worktrees and .env
 
