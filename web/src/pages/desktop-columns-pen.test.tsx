@@ -22,6 +22,8 @@ const classTokens = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+
 
 // The page's content root: the first element inside the shell's main.
 const pageRoot = () => (document.querySelector("main") as HTMLElement).firstElementChild as HTMLElement
+// The home's masthead is its own full-width section above the home column, so the home column is found by its composer.
+const homeColumn = () => document.querySelector('[data-slot="argument-composer"]')!.closest("section") as HTMLElement
 
 function renderPage(hash: string) {
   window.location.hash = hash
@@ -77,8 +79,8 @@ describe("pen: each desktop content column fills the content column beside the s
   it("Arguments · Home · Desktop (AwZsr): a fixed 760 px track, centred", async () => {
     renderPage("#/arguments")
     await screen.findByRole("heading", { name: "Make your case." })
-    expect(classTokens(pageRoot())).toEqual(expect.arrayContaining(["md:mx-auto", "md:w-[760px]", "md:max-w-[calc(100%-80px)]"]))
-    expect(classTokens(pageRoot())).not.toContain("md:w-full")
+    expect(classTokens(homeColumn())).toEqual(expect.arrayContaining(["md:mx-auto", "md:w-[760px]", "md:max-w-[calc(100%-80px)]"]))
+    expect(classTokens(homeColumn())).not.toContain("md:w-full")
   })
 
   // The bookmarks page is full-bleed in the pen, so its column has no fixed width and no side cap: none of the fills

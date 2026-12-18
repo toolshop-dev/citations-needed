@@ -98,6 +98,8 @@ function renderApp(hash: string, width = 1280) {
 
 // The page's content root: the first element inside the shell's main.
 const pageRoot = () => (document.querySelector("main") as HTMLElement).firstElementChild as HTMLElement
+// The home's masthead is its own full-width section above the home column, so the home column is found by its composer.
+const homeColumn = () => document.querySelector('[data-slot="argument-composer"]')!.closest("section") as HTMLElement
 const claimWorkspace = () => document.querySelector('[data-slot="claim-workspace"]') as HTMLElement
 const classOf = (el: Element | null | undefined) => el?.getAttribute("class") ?? ""
 
@@ -117,7 +119,7 @@ describe("page layout classes: snapshot at HEAD", () => {
   it("Arguments home: the fixed 760 px track", async () => {
     renderApp("#/arguments")
     await screen.findByRole("heading", { name: "Make your case." })
-    expect(classOf(pageRoot())).toBe(SNAPSHOT.homeColumn)
+    expect(classOf(homeColumn())).toBe(SNAPSHOT.homeColumn)
   })
 
   it("Arguments list (#/arguments/all): the full content column", async () => {
@@ -130,7 +132,7 @@ describe("page layout classes: snapshot at HEAD", () => {
     renderApp("#/arguments/new")
     await screen.findByRole("heading", { name: "Make your case." })
     expect(window.location.hash).toBe("#/arguments")
-    expect(classOf(pageRoot())).toBe(SNAPSHOT.homeColumn)
+    expect(classOf(homeColumn())).toBe(SNAPSHOT.homeColumn)
   })
 
   it("Bookmarks", async () => {

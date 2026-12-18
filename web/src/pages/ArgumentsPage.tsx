@@ -1,6 +1,8 @@
 import { layoutClasses } from "@/lib/page-layouts"
-import { useRef, useState } from "react"
+import { useId, useRef, useState } from "react"
+import { ChevronRightIcon } from "lucide-react"
 import { ArgumentComposer } from "@/components/design/argument-composer"
+import { Masthead } from "@/components/design/sticky-masthead"
 import { ArgumentRows } from "@/pages/AllArgumentsPage"
 import { createArgument, listArguments } from "@/lib/api"
 import { hashHref, navigate } from "@/lib/router"
@@ -17,6 +19,8 @@ export function ArgumentsPage() {
   const inFlight = useRef(false)
   const list = useRequest((signal) => listArguments(signal), [])
   const composer = useRef<HTMLFieldSetElement>(null)
+  // The strapline is the masthead's context line; the composer's textarea is described by it.
+  const strapline = useId()
 
   // The home's empty state action: focus the composer. It posts nothing.
   const focusComposer = () => composer.current?.querySelector("textarea")?.focus()
@@ -37,26 +41,54 @@ export function ArgumentsPage() {
   }
 
   return (
-    <section className={layoutClasses("homeColumn")}>
-      <h1 className="font-heading text-[38px] text-parchment-ink md:text-[48px]">Make your case.</h1>
-      {/* A disabled fieldset disables the composer's textarea and send button while the POST runs. */}
-      <fieldset ref={composer} disabled={saving} className="contents">
-        <ArgumentComposer onSubmit={submit} />
-      </fieldset>
-      {error ? (
-        <p role="alert" className="text-[13px] text-parchment-destructive-ink">
-          {error}
-        </p>
-      ) : null}
-      <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-heading text-[23px] text-parchment-ink md:text-[27px]">Recent arguments</h2>
-          <a href={hashHref("/arguments/all")} className="text-[13px] font-semibold text-parchment-accent">
-            View all arguments
-          </a>
+    <>
+      {/* A section, so the masthead header is not the app's banner landmark. Full width, above the home column. */}
+      <section className="w-full">
+        <Masthead
+          title="Make your case."
+          size="text-[30px] font-medium leading-[1.08] md:text-[38px]"
+          inset="px-5 md:px-[216px]"
+          spacing="gap-[5px] py-3 md:pt-5 md:pb-[18px]"
+          breadcrumbs={
+            <nav aria-label="Breadcrumb">
+              <ol className="flex items-center gap-2 text-[12px]">
+                <li className="font-medium text-parchment-muted-ink">Workspace</li>
+                <li aria-hidden="true" className="flex text-parchment-muted-ink">
+                  <ChevronRightIcon className="size-3" />
+                </li>
+                <li aria-current="page" className="font-semibold text-parchment-ink">
+                  Arguments
+                </li>
+              </ol>
+            </nav>
+          }
+          context={
+            <p id={strapline} className="text-[13px] leading-[1.46] text-parchment-muted-ink md:text-[14px]">
+              Paste or describe an argument. Rough is fine.
+            </p>
+          }
+        />
+      </section>
+      <section className={layoutClasses("homeColumn")}>
+        {/* A disabled fieldset disables the composer's textarea and send button while the POST runs. */}
+        <fieldset ref={composer} disabled={saving} className="contents">
+          <ArgumentComposer onSubmit={submit} describedBy={strapline} />
+        </fieldset>
+        {error ? (
+          <p role="alert" className="text-[13px] text-parchment-destructive-ink">
+            {error}
+          </p>
+        ) : null}
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-heading text-[23px] text-parchment-ink md:text-[27px]">Recent arguments</h2>
+            <a href={hashHref("/arguments/all")} className="text-[13px] font-semibold text-parchment-accent">
+              View all arguments
+            </a>
+          </div>
+          <ArgumentRows list={list} limit={RECENT_LIMIT} onStart={focusComposer} />
         </div>
-        <ArgumentRows list={list} limit={RECENT_LIMIT} onStart={focusComposer} />
-      </div>
-    </section>
+      </section>
+    </>
   )
 }
