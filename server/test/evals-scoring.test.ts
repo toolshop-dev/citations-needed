@@ -3,7 +3,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parseJudgeReply, judgePrompt, JUDGE_MODEL } from '../evals/judge.ts'
-import { parsePicks, sameSet, score, main as selectMain } from '../evals/select.ts'
+import { parsePicks, sameSet, score, summarise as summariseSelect, main as selectMain } from '../evals/select.ts'
+import { checkStructureReply } from '../evals/structure.ts'
 import { checkPlanQueries, keyTerms, queriesFrom } from '../evals/plan.ts'
 import type { Dataset, HarnessDeps, ModelCall } from '../evals/shared.ts'
 import type { Claim } from '../src/pipeline/claims.ts'
@@ -164,6 +165,51 @@ describe('select judge branch', () => {
     const judged: string[] = []
     const r = routedDeps({ [HAIKU_LOW]: 'k1', [SONNET]: 'k2' }, 'a fine answer, no JSON', judged)
     expect(await selectMain(['--run', '--max-usd', '5', '--config', `${SONNET}:medium`], r.deps)).toBe(0)
-    expect(r.saved().cases[0].configs[0].judge).toEqual(expect.stringContaining('judge'))
+    expect(r.saved().cases[0].configs[0].judge).toBe('judge failed: the response had no JSON in it')
+  })
+})
+
+describe('checkStructureReply', () => {
+  const good = '{"claims":[{"text":"Remote work lifts output.","evidence":"statistic"},{"text":"Commutes cost time.","evidence":"none"}]}'
+
+  it('passes a reply with valid JSON, a count in range, and allowed evidence labels', () => {
+    expect(checkStructureReply(good, 1, 3)).toMatchObject({ json: true, claimCount: 2, countOk: true, badEvidence: [], ok: true })
+  })
+
+  it('fails a reply with no JSON in it', () => {
+    expect(checkStructureReply('Here are some claims: none.', 1, 3)).toMatchObject({ json: false, ok: false })
+  })
+
+  it('fails a reply whose claims are not an array', () => {
+    expect(checkStructureReply('{"claims":"many"}', 1, 3)).toMatchObject({ json: true, ok: false })
+  })
+
+  it('fails a claim count below the labelled minimum or above the maximum', () => {
+    expect(checkStructureReply(good, 3, 5)).toMatchObject({ claimCount: 2, countOk: false, ok: false })
+    expect(checkStructureReply(good, 1, 1)).toMatchObject({ claimCount: 2, countOk: false, ok: false })
+  })
+
+  it('fails an evidence label that is not in the allowed set, and names it', () => {
+    const bad = '{"claims":[{"text":"x","evidence":"vibes"}]}'
+    expect(checkStructureReply(bad, 1, 3)).toMatchObject({ badEvidence: ['vibes'], ok: false })
+  })
+
+  it('fails a claim with no evidence label at all', () => {
+    expect(checkStructureReply('{"claims":[{"text":"x"}]}', 1, 3)).toMatchObject({ ok: false })
+  })
+})
+
+describe('summarise (select) and cut-short cases', () => {
+  const configs = [{ model: 'anthropic:claude-haiku-5-5', effort: 'low' as const }]
+  const complete = { id: 'a', agree: true, configs: [{ model: 'anthropic:claude-haiku-5-5', effort: 'low', selected: ['k1'], recall: 1, precision: 1 }] }
+  const cutShort = { id: 'b', agree: false, incomplete: true, configs: [] }
+
+  it('leaves an incomplete case out of the agreement denominator and reports it as incomplete', () => {
+    const s = summariseSelect([complete, cutShort], configs)
+    expect(s).toMatchObject({ cases: 1, agreed: 1, agreementRate: 1, incomplete: 1 })
+  })
+
+  it('gives a null agreement rate when every case is incomplete', () => {
+    expect(summariseSelect([cutShort], configs)).toMatchObject({ cases: 0, agreementRate: null, incomplete: 1 })
   })
 })

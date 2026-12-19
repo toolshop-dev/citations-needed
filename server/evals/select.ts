@@ -200,8 +200,16 @@ export function summarise(results: Record<string, unknown>[], configs: StageConf
       judgeMeanScore: judged.length ? judged.reduce((a, b) => a + b, 0) / judged.length : null,
     }
   })
-  const agreed = results.filter((r) => r.agree === true).length
-  return { cases: results.length, agreed, perConfig }
+  // A case cut short by the cap is not finished, so it is left out of the agreement rate and counted apart.
+  const finished = results.filter((r) => r.incomplete !== true)
+  const agreed = finished.filter((r) => r.agree === true).length
+  return {
+    cases: finished.length,
+    agreed,
+    agreementRate: finished.length ? agreed / finished.length : null,
+    incomplete: results.length - finished.length,
+    perConfig,
+  }
 }
 
 function fail(deps: HarnessDeps, message: string): number {
