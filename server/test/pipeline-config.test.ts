@@ -1,13 +1,31 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { loadPipelineConfig } from '../src/pipeline/config.ts'
+import { DEFAULTS, loadPipelineConfig } from '../src/pipeline/config.ts'
+
+const repoRoot = path.resolve(import.meta.dirname, '../..')
 
 describe('loadPipelineConfig', () => {
   it('returns the prototype defaults when no variable is set', () => {
     expect(loadPipelineConfig({})).toEqual({
       structure: { model: 'anthropic:claude-haiku-5-5', effort: 'low' },
       plan: { model: 'anthropic:claude-haiku-5-5', effort: 'low' },
-      select: { model: 'anthropic:claude-sonnet-5-5', effort: 'medium' },
+      select: { model: 'anthropic:claude-haiku-5-5', effort: 'medium' },
     })
+  })
+
+  it('returns Sonnet 5.5 for select when PIPELINE_SELECT_MODEL is set to it, keeping the effort default', () => {
+    expect(loadPipelineConfig({ PIPELINE_SELECT_MODEL: 'anthropic:claude-sonnet-5-5' }).select).toEqual({
+      model: 'anthropic:claude-sonnet-5-5',
+      effort: 'medium',
+    })
+  })
+
+  it('.env.example sets PIPELINE_SELECT_MODEL and PIPELINE_SELECT_EFFORT to the select defaults', () => {
+    const example = readFileSync(path.join(repoRoot, '.env.example'), 'utf8')
+    const value = (name: string) => example.match(new RegExp(`^${name}=(.*)$`, 'm'))?.[1]
+    expect(value('PIPELINE_SELECT_MODEL')).toBe(DEFAULTS.select.model)
+    expect(value('PIPELINE_SELECT_EFFORT')).toBe(DEFAULTS.select.effort)
   })
 
   it('reads the six PIPELINE_* variables when they are set', () => {

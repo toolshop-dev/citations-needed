@@ -37,7 +37,7 @@ Flags:
 - `--run` makes model calls. Needs `--max-usd`.
 - `--dry-run` is the default. It prints calls and cost, and makes no call.
 - `--max-usd <n>` is the spend cap in US dollars. The run stops before any call that would take the estimated total past it, writes the results so far, and exits 3.
-- `--config provider:model:effort` (select only, repeatable). The baseline is first: `PIPELINE_SELECT_MODEL` and `PIPELINE_SELECT_EFFORT` when either is set, otherwise the defaults in `src/pipeline/config.ts` (Sonnet, medium). Each `--config` is added once.
+- `--config provider:model:effort` (select only, repeatable). The baseline is first: `PIPELINE_SELECT_MODEL` and `PIPELINE_SELECT_EFFORT` when either is set, otherwise the defaults in `src/pipeline/config.ts` (Haiku, medium). Each `--config` is added once.
 - `--openalex` (plan only). In a real run each query is also sent to OpenAlex keyword search. Zero-hit queries are listed. A dry run skips it and says so. It makes no model call and costs no USD.
 
 `ANTHROPIC_API_KEY` is read by the Anthropic SDK from the environment, as the server does. These scripts do not read `.env`; export the variable in your shell, or the real run fails.
