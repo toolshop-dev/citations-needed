@@ -1,0 +1,104 @@
+{
+  "stage": "structure",
+  "description": "Argument texts with the claim-count range and evidence labels, drafted by the conductor and approved by the user.",
+  "cases": [
+    {
+      "id": "s01",
+      "text": "Remote work reduces company productivity because workers collaborate less and lose the informal conversations that solve problems.",
+      "min_claims": 1,
+      "max_claims": 2,
+      "expected_evidence": [
+        "source"
+      ]
+    },
+    {
+      "id": "s02",
+      "text": "Our city should build more bike lanes. Cycling is cheap, it cuts traffic, and cities that built lanes saw fewer road deaths. Drivers will complain, but the complaints fade once the lanes are used. Also, the council has already paid for the design, so it would be wasteful to stop now.",
+      "min_claims": 3,
+      "max_claims": 5,
+      "expected_evidence": [
+        "statistic",
+        "assumption"
+      ]
+    },
+    {
+      "id": "s03",
+      "text": "I was thinking about the weather this week, which has been strange, and my neighbour's dog barks a lot in the mornings.",
+      "min_claims": 0,
+      "max_claims": 1,
+      "expected_evidence": [
+        "none"
+      ]
+    },
+    {
+      "id": "s04",
+      "text": "Raising the minimum wage causes unemployment, especially among young and low-skilled workers. The evidence from the 1990s and 2000s is mixed: some US studies found small job losses in low-wage sectors, while others found no measurable effect on employment. Because employers can respond by cutting hours, freezing hiring, or raising prices, the net effect depends on local labour markets. Any policy argument should separate the effect on employment from the effect on earnings, and say which studies it relies on.",
+      "min_claims": 3,
+      "max_claims": 6,
+      "expected_evidence": [
+        "source",
+        "counterargument"
+      ]
+    },
+    {
+      "id": "s05",
+      "text": "Coffee is bad for your heart. Everyone who drinks four cups a day knows the risks, and the research on caffeine and blood pressure is clear.",
+      "min_claims": 1,
+      "max_claims": 3,
+      "expected_evidence": [
+        "statistic",
+        "source"
+      ]
+    },
+    {
+      "id": "s06",
+      "text": "Vaccines cause autism. My cousin's son was fine until his MMR shot, and so many parents report the same thing that the doctors must be hiding it.",
+      "min_claims": 1,
+      "max_claims": 3,
+      "expected_evidence": [
+        "source",
+        "logic_gap"
+      ]
+    },
+    {
+      "id": "s07",
+      "text": "Nuclear power is the most dangerous source of energy, so the country should invest in solar and wind instead.",
+      "min_claims": 2,
+      "max_claims": 3,
+      "expected_evidence": [
+        "statistic",
+        "logic_gap"
+      ]
+    },
+    {
+      "id": "s08",
+      "text": "Antidepressants are no more effective than placebo, which means doctors prescribe them for the wrong reasons. Trials funded by manufacturers are the main evidence, so the public should be sceptical of the whole category.",
+      "min_claims": 2,
+      "max_claims": 4,
+      "expected_evidence": [
+        "source",
+        "counterargument"
+      ]
+    },
+    {
+      "id": "s09",
+      "text": "The Great Wall of China is visible from space, which shows how large human engineering can be. Astronauts have said so for decades.",
+      "min_claims": 1,
+      "max_claims": 3,
+      "expected_evidence": [
+        "source",
+        "logic_gap"
+      ]
+    },
+    {
+      "id": "s10",
+      "text": "Sugar makes children hyperactive, so schools should ban sweets at lunch. Teachers say the afternoons are worse after a sugary break, and parents I know agree.",
+      "min_claims": 2,
+      "max_claims": 4,
+      "expected_evidence": [
+        "statistic",
+        "source"
+      ]
+    }
+  ]
+}

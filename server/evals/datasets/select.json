@@ -1,0 +1,19 @@
+{
+  "stage": "select",
+  "description": "Claims with OpenAlex candidates and a graded relevance for each candidate (1, 0.75, 0.5, 0.25 or 0). Labels are TODO until a person labels them.",
+  "cases": [
+    {
+      "id": "TODO",
+      "claim": {
+        "id": "TODO",
+        "text": "TODO",
+        "evidence": "TODO",
+        "note": "TODO",
+        "recency": "TODO",
+        "sub_claims": ["TODO"]
+      },
+      "candidates": [],
+      "relevance": "TODO"
+    }
+  ]
+}

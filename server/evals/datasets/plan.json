@@ -1,0 +1,152 @@
+{
+  "stage": "plan",
+  "description": "One case per claim from the eight-claim set, drafted by the conductor and approved by the user.",
+  "cases": [
+    {
+      "id": "p01",
+      "claim": {
+        "id": "c1",
+        "text": "Vaccines cause autism",
+        "evidence": "source",
+        "note": "Needs a source that tests the MMR and other vaccine links to autism.",
+        "recency": "either",
+        "sub_claims": []
+      },
+      "min_queries": 2,
+      "max_queries": 3,
+      "key_terms": [
+        "vaccine",
+        "autism"
+      ]
+    },
+    {
+      "id": "p02",
+      "claim": {
+        "id": "c2",
+        "text": "Drinking coffee regularly increases the risk of cardiovascular disease",
+        "evidence": "statistic",
+        "note": "Needs cohort studies or meta-analyses of coffee intake and cardiovascular outcomes.",
+        "recency": "recent",
+        "sub_claims": [
+          "Coffee intake raises blood pressure",
+          "Caffeine from coffee causes irregular heartbeat"
+        ]
+      },
+      "min_queries": 2,
+      "max_queries": 3,
+      "key_terms": [
+        "coffee",
+        "cardiovascular"
+      ]
+    },
+    {
+      "id": "p03",
+      "claim": {
+        "id": "c3",
+        "text": "The Great Wall of China is visible from space",
+        "evidence": "statistic",
+        "note": "Needs astronaut reports or a review of what is visible from orbit.",
+        "recency": "foundational",
+        "sub_claims": []
+      },
+      "min_queries": 2,
+      "max_queries": 3,
+      "key_terms": [
+        "Great Wall",
+        "space"
+      ]
+    },
+    {
+      "id": "p04",
+      "claim": {
+        "id": "c4",
+        "text": "Humans use only ten percent of their brain (the ten-percent myth)",
+        "evidence": "source",
+        "note": "Needs a source that addresses the myth, such as a neuroscience review.",
+        "recency": "foundational",
+        "sub_claims": []
+      },
+      "min_queries": 2,
+      "max_queries": 3,
+      "key_terms": [
+        "ten percent",
+        "brain"
+      ]
+    },
+    {
+      "id": "p05",
+      "claim": {
+        "id": "c5",
+        "text": "Minimum wage increases cause unemployment",
+        "evidence": "statistic",
+        "note": "Needs empirical work on minimum wage and employment, including studies that find no effect.",
+        "recency": "recent",
+        "sub_claims": [
+          "Minimum wage increases reduce teenage employment",
+          "Minimum wage increases raise unemployment among low-skilled workers"
+        ]
+      },
+      "min_queries": 2,
+      "max_queries": 4,
+      "key_terms": [
+        "minimum wage",
+        "unemployment"
+      ]
+    },
+    {
+      "id": "p06",
+      "claim": {
+        "id": "c6",
+        "text": "Sugar makes children hyperactive",
+        "evidence": "source",
+        "note": "Needs controlled trials or meta-analyses on sugar and children's behaviour.",
+        "recency": "either",
+        "sub_claims": []
+      },
+      "min_queries": 2,
+      "max_queries": 3,
+      "key_terms": [
+        "sugar",
+        "hyperactive"
+      ]
+    },
+    {
+      "id": "p07",
+      "claim": {
+        "id": "c7",
+        "text": "Nuclear power is the most dangerous source of energy",
+        "evidence": "statistic",
+        "note": "Needs comparisons of death rates per unit of energy across sources.",
+        "recency": "recent",
+        "sub_claims": [
+          "Nuclear power causes more deaths per unit of energy than other sources",
+          "Nuclear accidents cause long-term harm to health and land"
+        ]
+      },
+      "min_queries": 2,
+      "max_queries": 4,
+      "key_terms": [
+        "nuclear",
+        "dangerous",
+        "energy"
+      ]
+    },
+    {
+      "id": "p08",
+      "claim": {
+        "id": "c8",
+        "text": "Antidepressants are no more effective than placebo",
+        "evidence": "source",
+        "note": "Needs meta-analyses of antidepressant trials against placebo.",
+        "recency": "either",
+        "sub_claims": []
+      },
+      "min_queries": 2,
+      "max_queries": 3,
+      "key_terms": [
+        "antidepressants",
+        "placebo"
+      ]
+    }
+  ]
+}
