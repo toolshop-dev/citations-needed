@@ -47,6 +47,8 @@ Flags:
   - claude-sonnet-5-5: $2 / $10
   - claude-opus-5-5: $4 / $20
 - Input tokens are estimated as characters / 4. This is an estimate, not a tokenizer count.
+- CJK text (Chinese, Japanese, Korean) is undercounted by this estimate. Those scripts often take about one token per character, so the input estimate for them can be several times too low.
+- `--max-usd` bounds ESTIMATED spend, not billed spend. The estimate is characters / 4 for input plus the assumed output tokens for each call. The provider's bill can be higher or lower. Keep a margin under the cap, and check the provider's usage page after a run.
 - Output tokens are an assumed figure per call, since the reply is not known in advance: structure 1500, plan 300, select 800, judge 300 (`EXPECTED_OUTPUT_TOKENS`).
 - The spend recorded for each call is the estimate made before it. The total is therefore an upper estimate, not a bill.
 - Select costs one call per case per configuration. With two or more configurations, the judge (claude-opus-5-5) runs once per configuration only for cases where the picks disagree. The dry run counts the judge as "up to" its worst case.

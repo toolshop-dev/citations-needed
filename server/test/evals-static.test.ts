@@ -42,3 +42,28 @@ describe('the harness stays off the database and off .env', () => {
     }
   })
 })
+
+// The import graph reachable from the eval scripts, following relative value imports (type-only imports are erased).
+function reachableFrom(entries: string[]): Set<string> {
+  const seen = new Set<string>()
+  const queue = [...entries]
+  while (queue.length) {
+    const file = queue.shift()!
+    if (seen.has(file)) continue
+    seen.add(file)
+    const text = readFileSync(file, 'utf8')
+    for (const m of text.matchAll(/^import\s+(?!type\s)[^']*?\sfrom\s+'(\.[^']+)'/gm)) {
+      queue.push(path.resolve(path.dirname(file), m[1]))
+    }
+  }
+  return seen
+}
+
+describe('the import graph of the harness', () => {
+  it('reaches no database connection module: only the schema definitions under src/db', () => {
+    const entries = sources()
+    const reached = [...reachableFrom(entries)].map((f) => path.relative(path.resolve(EVALS, '..'), f).split(path.sep).join('/'))
+    const db = reached.filter((f) => f.startsWith('src/db/'))
+    expect(db).toEqual(['src/db/schema.ts'])
+  })
+})

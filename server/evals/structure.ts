@@ -16,6 +16,8 @@ import {
   loadDatasetFile,
   parseHarnessArgs,
   printDryRun,
+  requirePriced,
+  validateDataset,
   type HarnessDeps,
   type PlannedCall,
 } from './shared.ts'
@@ -58,7 +60,8 @@ export async function main(argv: string[] = process.argv.slice(2), overrides: Pa
   let dataset
   try {
     cfg = loadPipelineConfig(deps.env).structure
-    dataset = deps.dataset ? deps.dataset(STAGE) : loadDatasetFile(STAGE)
+    requirePriced('PIPELINE_STRUCTURE_MODEL', cfg.model)
+    dataset = deps.dataset ? validateDataset(deps.dataset(STAGE), STAGE) : loadDatasetFile(STAGE)
   } catch (error) {
     return fail(deps, error instanceof Error ? error.message : String(error))
   }

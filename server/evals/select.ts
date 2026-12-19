@@ -7,6 +7,7 @@ import { selectPrompt } from '../src/pipeline/prompts.ts'
 import { extractJson } from '../src/pipeline/json.ts'
 import type { Claim } from '../src/pipeline/claims.ts'
 import type { Candidate } from '../src/pipeline/find-reading.ts'
+import type { StageConfig } from '../src/pipeline/config.ts'
 import { JUDGE_EFFORT, JUDGE_MODEL, judgeJustifications, judgePrompt, type JudgeVerdict } from './judge.ts'
 import {
   CapReached,
@@ -20,17 +21,21 @@ import {
   parseHarnessArgs,
   printDryRun,
   selectConfigs,
+  validateDataset,
   type HarnessDeps,
-  type PlannedCall,
   type ModelCall,
+  type PlannedCall,
 } from './shared.ts'
-import type { StageConfig } from '../src/pipeline/config.ts'
 
 const STAGE = 'select' as const
 
+// The judge sees at most this many characters of each justification. The dry run sizes the judge input with the same
+// limit, so its estimate is never below the real call.
+export const JUSTIFICATION_CHARS = 300
+
 type Picks = { selected: { id: string; why: string }[]; invalidIds: string[] }
 
-// Reads a select reply: the picks, keeping only ids that were in the candidate list, and the ids that were not.
+// Reads a select reply: the picks, keeping only ids that were in the candidate list (each once), and the ids that were not.
 export function parsePicks(text: string, candidateIds: Set<string>): Picks {
   const data = extractJson(text) as { selected?: unknown }
   const list = Array.isArray(data.selected) ? data.selected : []
@@ -39,8 +44,8 @@ export function parsePicks(text: string, candidateIds: Set<string>): Picks {
   for (const s of list) {
     const item = (s ?? {}) as { candidate_id?: unknown; why?: unknown }
     const id = String(item.candidate_id ?? '')
-    if (candidateIds.has(id)) selected.push({ id, why: String(item.why ?? '') })
-    else invalidIds.push(id)
+    if (!candidateIds.has(id)) invalidIds.push(id)
+    else if (!selected.some((p) => p.id === id)) selected.push({ id, why: String(item.why ?? '') })
   }
   return { selected, invalidIds }
 }
@@ -62,6 +67,11 @@ export function sameSet(a: string[], b: string[]): boolean {
   return x.length === y.length && x.every((id, i) => id === y[i])
 }
 
+// The dry run's judge prompt: every candidate picked, each justification at the full limit. No real run can send more.
+export function worstCaseJudgePrompt(claimText: string, candidates: Candidate[]): string {
+  return judgePrompt(claimText, candidates.map(() => 'x'.repeat(JUSTIFICATION_CHARS)))
+}
+
 function candidatesOf(c: Record<string, unknown>): Candidate[] {
   return c.candidates as Candidate[]
 }
@@ -71,12 +81,13 @@ export async function main(argv: string[] = process.argv.slice(2), overrides: Pa
   const parsed = parseHarnessArgs(argv)
   if (!parsed.ok) return fail(deps, parsed.message)
   const { args } = parsed
+  if (args.openalex) return fail(deps, '--openalex applies to plan only')
 
   let configs: StageConfig[]
   let dataset
   try {
     configs = selectConfigs(deps.env, args.configs)
-    dataset = deps.dataset ? deps.dataset(STAGE) : loadDatasetFile(STAGE)
+    dataset = deps.dataset ? validateDataset(deps.dataset(STAGE), STAGE) : loadDatasetFile(STAGE)
   } catch (error) {
     return fail(deps, error instanceof Error ? error.message : String(error))
   }
@@ -97,7 +108,7 @@ export async function main(argv: string[] = process.argv.slice(2), overrides: Pa
           caseId: String(c.id),
           label: 'judge',
           model: JUDGE_MODEL,
-          prompt: judgePrompt(claim.text, candidates.map((x) => x.title)),
+          prompt: worstCaseJudgePrompt(claim.text, candidates),
           outputTokens: EXPECTED_OUTPUT_TOKENS.judge,
           worstCase: true,
         })
@@ -115,41 +126,50 @@ export async function main(argv: string[] = process.argv.slice(2), overrides: Pa
   const results: Record<string, unknown>[] = []
   let stopped = false
   for (const c of cases) {
+    const claim = c.claim as Claim
+    const candidates = candidatesOf(c)
+    const ids = new Set(candidates.map((x) => x.id))
+    const relevant = (c.relevant_ids as string[]) ?? []
+    const perConfig: Record<string, unknown>[] = []
+    const picksByRow: (Picks | undefined)[] = []
     try {
-      const claim = c.claim as Claim
-      const candidates = candidatesOf(c)
-      const ids = new Set(candidates.map((x) => x.id))
-      const relevant = (c.relevant_ids as string[]) ?? []
-      const perConfig: Record<string, unknown>[] = []
       for (const { cfg, call } of calls) {
-        const prompt = selectPrompt(claim, candidates)
         try {
-          const reply = await guardedCall(guard, call, cfg.model, prompt, EXPECTED_OUTPUT_TOKENS.select)
+          const reply = await guardedCall(guard, call, cfg.model, selectPrompt(claim, candidates), EXPECTED_OUTPUT_TOKENS.select)
           const picks = parsePicks(reply, ids)
-          perConfig.push({ model: cfg.model, effort: cfg.effort, selected: picks.selected.map((p) => p.id), invalidIds: picks.invalidIds, ...score(picks.selected.map((p) => p.id), relevant), _picks: picks })
+          const pickedIds = picks.selected.map((p) => p.id)
+          perConfig.push({ model: cfg.model, effort: cfg.effort, selected: pickedIds, invalidIds: picks.invalidIds, ...score(pickedIds, relevant) })
+          picksByRow.push(picks)
         } catch (error) {
           if (error instanceof CapReached) throw error
           perConfig.push({ model: cfg.model, effort: cfg.effort, error: error instanceof Error ? error.message : String(error) })
+          picksByRow.push(undefined)
         }
       }
-      const agree = perConfig.every((row) => Array.isArray(row.selected) && sameSet(row.selected as string[], (perConfig[0].selected as string[]) ?? []))
-      if (!agree && configs.length > 1) {
-        for (const row of perConfig) {
-          const picks = row._picks as Picks | undefined
+      const allPicked = perConfig.every((row) => Array.isArray(row.selected))
+      const agree = allPicked && perConfig.every((row) => sameSet(row.selected as string[], perConfig[0].selected as string[]))
+      if (!agree && calls.length > 1) {
+        for (const [i, row] of perConfig.entries()) {
+          const picks = picksByRow[i]
           if (!picks?.selected.length) continue
-          const verdict = await judgeJustifications(claim.text, picks.selected.map((p) => p.why), (p) =>
-            guardedCall(guard, judgeCall, JUDGE_MODEL, p, EXPECTED_OUTPUT_TOKENS.judge),
-          ).catch((error: unknown) => {
+          try {
+            const verdict: JudgeVerdict = await judgeJustifications(
+              claim.text,
+              picks.selected.map((p) => p.why.slice(0, JUSTIFICATION_CHARS)),
+              (p) => guardedCall(guard, judgeCall, JUDGE_MODEL, p, EXPECTED_OUTPUT_TOKENS.judge),
+            )
+            row.judge = verdict
+          } catch (error) {
             if (error instanceof CapReached) throw error
-            return undefined
-          })
-          row.judge = verdict ?? 'judge reply not usable'
+            row.judge = `judge failed: ${error instanceof Error ? error.message : String(error)}`
+          }
         }
       }
-      for (const row of perConfig) delete row._picks
       results.push({ id: c.id, agree, configs: perConfig })
     } catch (error) {
       if (error instanceof CapReached) {
+        // Keep the configurations of this case that finished before the cap, so their spend is not lost from the record.
+        results.push({ id: c.id, agree: false, incomplete: true, configs: perConfig })
         stopped = true
         break
       }
@@ -162,7 +182,11 @@ export async function main(argv: string[] = process.argv.slice(2), overrides: Pa
 // Mean recall and precision per configuration, the agreement rate, and the mean judge score where the judge ran.
 export function summarise(results: Record<string, unknown>[], configs: StageConfig[]) {
   const perConfig = configs.map((cfg, index) => {
-    const rows = results.flatMap((r) => (Array.isArray(r.configs) ? [(r.configs as Record<string, unknown>[])[index]] : []))
+    // A case cut short by the cap may have fewer rows than configurations, so a missing row is skipped.
+    const rows = results.flatMap((r) => {
+      const row = Array.isArray(r.configs) ? (r.configs as Record<string, unknown>[])[index] : undefined
+      return row ? [row] : []
+    })
     const mean = (key: string) => {
       const values = rows.map((row) => row[key]).filter((v): v is number => typeof v === 'number')
       return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null

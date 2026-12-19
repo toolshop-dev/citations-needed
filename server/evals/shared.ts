@@ -73,6 +73,13 @@ export function priceFor(model: string): { input: number; output: number } {
   return price
 }
 
+// Names the environment variable that chose an unpriced model, so the error points at the setting to change.
+export function requirePriced(variable: string, model: string): void {
+  if (!PRICES_USD_PER_MTOK[model]) {
+    throw new Error(`${variable} is ${model}, which has no price in server/evals/shared.ts; add a price there or set ${variable} to a priced model`)
+  }
+}
+
 export function estimateCallUsd(model: string, prompt: string, outputTokens: number): number {
   const price = priceFor(model)
   return (estimateTokens(prompt) * price.input + outputTokens * price.output) / 1_000_000
@@ -133,6 +140,7 @@ export function parseConfigFlag(raw: string): { ok: true; config: StageConfig } 
 // Select configurations: the baseline first (from PIPELINE_SELECT_* when either is set, else DEFAULTS), then each --config once.
 export function selectConfigs(env: Env, flags: string[]): StageConfig[] {
   const baseline = env.PIPELINE_SELECT_MODEL || env.PIPELINE_SELECT_EFFORT ? loadPipelineConfig(env).select : DEFAULTS.select
+  requirePriced('PIPELINE_SELECT_MODEL', baseline.model)
   const configs: StageConfig[] = [baseline]
   for (const flag of flags) {
     const parsed = parseConfigFlag(flag)
@@ -222,6 +230,12 @@ export function validateDataset(raw: unknown, stage: Stage): Dataset {
       const ok =
         type === 'array' ? Array.isArray(value) : type === 'object' ? typeof value === 'object' && value !== null && !Array.isArray(value) : typeof value === type
       if (!ok) problems.push(`case ${i} field ${field} must be ${type} or "TODO"`)
+    }
+    // The plan prompt reads the claim's sub_claims, so a plan claim must carry them as an array (or TODO).
+    if (stage === 'plan' && typeof item.claim === 'object' && item.claim !== null) {
+      const subClaims = (item.claim as Record<string, unknown>).sub_claims
+      if (subClaims === undefined) problems.push(`case ${i} claim is missing sub_claims`)
+      else if (subClaims !== 'TODO' && !Array.isArray(subClaims)) problems.push(`case ${i} claim sub_claims must be an array or "TODO"`)
     }
   })
   if (problems.length) throw new Error(`dataset ${stage} does not match its shape: ${problems.join('; ')}`)

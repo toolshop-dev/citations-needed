@@ -36,6 +36,7 @@ export function parseJudgeReply(text: string): JudgeVerdict {
   return { score: data.score, reason: data.reason }
 }
 
+// The judge's whole-number score and reason, from one configuration's justifications. The caller truncates each one first.
 export async function judgeJustifications(
   claimText: string,
   justifications: string[],

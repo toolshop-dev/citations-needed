@@ -3,7 +3,7 @@
 // Usage (from server/): npx tsx evals/plan.ts [--dry-run | --run --max-usd <n> [--openalex]]
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { CapReached, EXPECTED_OUTPUT_TOKENS, SpendGuard, defaultDeps, finish, guardedCall, isTodoCase, loadDatasetFile, parseHarnessArgs, printDryRun, type HarnessDeps, type PlannedCall } from './shared.ts'
+import { CapReached, EXPECTED_OUTPUT_TOKENS, SpendGuard, defaultDeps, finish, guardedCall, isTodoCase, loadDatasetFile, parseHarnessArgs, printDryRun, requirePriced, validateDataset, type HarnessDeps, type PlannedCall } from './shared.ts'
 import { summarise } from './structure.ts'
 import { searchPlanPrompt } from '../src/pipeline/prompts.ts'
 import { extractJson } from '../src/pipeline/json.ts'
@@ -66,7 +66,8 @@ export async function main(argv: string[] = process.argv.slice(2), overrides: Pa
   let dataset
   try {
     cfg = loadPipelineConfig(deps.env).plan
-    dataset = deps.dataset ? deps.dataset(STAGE) : loadDatasetFile(STAGE)
+    requirePriced('PIPELINE_PLAN_MODEL', cfg.model)
+    dataset = deps.dataset ? validateDataset(deps.dataset(STAGE), STAGE) : loadDatasetFile(STAGE)
   } catch (error) {
     return fail(deps, error instanceof Error ? error.message : String(error))
   }
