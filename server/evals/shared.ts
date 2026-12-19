@@ -332,8 +332,8 @@ export type RunResult = {
   summary: Record<string, unknown>
 }
 
-// Writes the results file and the summary. Exit 3 when the run stopped at the cap; the results so far are kept.
-export function finish(deps: HarnessDeps, run: RunResult): number {
+// Writes the results file from the run so far. Called after every completed call, so a run that stops or is killed keeps its record.
+export function saveRun(deps: HarnessDeps, run: RunResult): string {
   const file = resultsPath(run.stage, deps.date, deps.resultsRoot)
   writeResults(file, {
     stage: run.stage,
@@ -345,6 +345,12 @@ export function finish(deps: HarnessDeps, run: RunResult): number {
     cases: run.results,
     summary: run.summary,
   })
+  return file
+}
+
+// Writes the results file and the summary. Exit 3 when the run stopped at the cap; the results so far are kept.
+export function finish(deps: HarnessDeps, run: RunResult): number {
+  const file = saveRun(deps, run)
   deps.out(`${run.stage} run: ${run.results.length} case(s) called, estimated spend $${run.guard.spentUsd.toFixed(4)}`)
   deps.out(`summary: ${JSON.stringify(run.summary)}`)
   deps.out(`results: ${file}`)

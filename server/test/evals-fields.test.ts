@@ -192,3 +192,53 @@ describe('fix round 9: plan query ranges, blank text, negatives, empty candidate
     expect(() => validateDataset(placeholder, 'select')).not.toThrow()
   })
 })
+
+describe('fix round 10: agreed key terms, and results saved after each call', () => {
+  it('every plan case key term appears in its claim text, case-insensitively', () => {
+    const plan = JSON.parse(readFileSync(path.join(import.meta.dirname, '..', 'evals', 'datasets', 'plan.json'), 'utf8'))
+    for (const c of plan.cases) {
+      const text = String(c.claim.text).toLowerCase()
+      for (const term of c.key_terms) {
+        expect(text, `${c.id} key term "${term}"`).toContain(String(term).toLowerCase())
+      }
+    }
+  })
+
+  it('the results file is on disk before the second call is made', async () => {
+    const dataset: Dataset = {
+      stage: 'structure',
+      description: 'd',
+      cases: [
+        { id: 's1', text: 'Remote work lifts output.', min_claims: 1, max_claims: 3 },
+        { id: 's2', text: 'Commutes cost time.', min_claims: 1, max_claims: 3 },
+      ],
+    }
+    const resultsRoot = mkdtempSync(path.join(os.tmpdir(), 'evals-test-'))
+    const file = path.join(resultsRoot, 'structure-2026-12-19.json')
+    const seenBySecondCall: string[] = []
+    let calls = 0
+    const deps: Partial<HarnessDeps> = {
+      env: {},
+      dataset: () => dataset,
+      makeCall: () => async () => {
+        calls++
+        if (calls === 2) {
+          try {
+            seenBySecondCall.push(readFileSync(file, 'utf8'))
+          } catch {
+            seenBySecondCall.push('no file yet')
+          }
+        }
+        return '{"claims":[{"text":"x","evidence":"none"}]}'
+      },
+      out: () => {},
+      err: () => {},
+      date: '2026-12-19',
+      resultsRoot,
+    }
+    expect(await structureMain(['--run', '--max-usd', '5'], deps)).toBe(0)
+    expect(seenBySecondCall[0]).not.toBe('no file yet')
+    const before = JSON.parse(seenBySecondCall[0])
+    expect(before.cases.map((c: { id: string }) => c.id)).toEqual(['s1'])
+  })
+})

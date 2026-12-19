@@ -16,6 +16,7 @@ import {
   defaultDeps,
   finish,
   guardedCall,
+  saveRun,
   isTodoCase,
   loadDatasetFile,
   parseHarnessArgs,
@@ -151,6 +152,17 @@ export async function main(argv: string[] = process.argv.slice(2), overrides: Pa
   const calls = configs.map((cfg) => ({ cfg, call: deps.makeCall(STAGE, cfg) }))
   const judgeCall: ModelCall = deps.makeCall(STAGE, { model: JUDGE_MODEL, effort: JUDGE_EFFORT })
   const results: Record<string, unknown>[] = []
+  // Writes the results file with the completed cases, plus an in-progress case if one is given.
+  const flush = (partial?: Record<string, unknown>) =>
+    saveRun(deps, {
+      stage: STAGE,
+      cfg: configs,
+      guard,
+      stopped: false,
+      results: partial ? [...results, partial] : results,
+      maxUsd: args.maxUsd ?? 0,
+      summary: summarise(partial ? [...results, partial] : results, configs),
+    })
   let stopped = false
   for (const c of cases) {
     const claim = c.claim as Claim
@@ -173,6 +185,8 @@ export async function main(argv: string[] = process.argv.slice(2), overrides: Pa
           perConfig.push({ model: cfg.model, effort: cfg.effort, error: error instanceof Error ? error.message : String(error) })
           picksByRow.push(undefined)
         }
+        // Saved after each configuration's call, with this case as incomplete until it finishes.
+        flush({ id: c.id, agree: false, incomplete: true, configs: perConfig })
       }
       const allPicked = perConfig.every((row) => Array.isArray(row.selected))
       const agree = allPicked && perConfig.every((row) => sameSet(row.selected as string[], perConfig[0].selected as string[]))
@@ -191,9 +205,11 @@ export async function main(argv: string[] = process.argv.slice(2), overrides: Pa
             if (error instanceof CapReached) throw error
             row.judge = `judge failed: ${error instanceof Error ? error.message : String(error)}`
           }
+          flush({ id: c.id, agree: false, incomplete: true, configs: perConfig })
         }
       }
       results.push({ id: c.id, agree, configs: perConfig })
+      flush()
     } catch (error) {
       if (error instanceof CapReached) {
         // Keep the configurations of this case that finished before the cap, so their spend is not lost from the record.

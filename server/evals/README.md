@@ -97,6 +97,8 @@ written. The harness never reads `.env`.
 A real run writes `audit/evals/<stage>-<YYYY-MM-DD>.json` at the repo root. `audit/` is git-ignored. The file holds the
 config, the spend estimate, whether the run stopped at the cap, and one entry per case.
 
+The file is saved after each completed call, not only at the end, so a run that is killed midway keeps its spend record and the cases it finished. The cap is checked before each call against the estimate for that call: if the call would take the estimated total past `--max-usd`, it is not made and the run stops.
+
 The harness never writes to the database. Every model call is made without the model cache, so the cache is not read or changed.
 
 A select case in the documented shape, with its labels still TODO:

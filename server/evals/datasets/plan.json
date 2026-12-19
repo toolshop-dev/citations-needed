@@ -101,8 +101,7 @@
       "max_queries": 3,
       "key_terms": [
         "sugar",
-        "hyperactivity",
-        "children"
+        "hyperactive"
       ]
     },
     {
@@ -119,8 +118,8 @@
       "max_queries": 4,
       "key_terms": [
         "nuclear",
-        "mortality",
-        "energy sources"
+        "dangerous",
+        "energy"
       ]
     },
     {
@@ -136,9 +135,8 @@
       "min_queries": 1,
       "max_queries": 3,
       "key_terms": [
-        "antidepressant",
-        "placebo",
-        "meta-analysis"
+        "antidepressants",
+        "placebo"
       ]
     }
   ]
