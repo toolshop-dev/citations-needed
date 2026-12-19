@@ -29,7 +29,7 @@ export type Env = Record<string, string | undefined>
 
 export type Dataset = { stage: string; description: string; cases: Record<string, unknown>[] }
 
-export type HarnessArgs = { run: boolean; maxUsd?: number; configs: string[]; openalex: boolean; caseIds: string[] }
+export type HarnessArgs = { run: boolean; maxUsd?: number; configs: string[]; openalex: boolean; caseIds: string[]; noBaseline: boolean }
 export type ParsedArgs = { ok: true; args: HarnessArgs } | { ok: false; message: string }
 
 // Everything a script touches from outside. main() takes overrides; tests replace the model call and the dataset.
@@ -103,6 +103,7 @@ export function parseHarnessArgs(argv: string[]): ParsedArgs {
         config: { type: 'string', multiple: true },
         openalex: { type: 'boolean' },
         case: { type: 'string', multiple: true },
+        'no-baseline': { type: 'boolean' },
       },
     }).values
   } catch (error) {
@@ -121,7 +122,9 @@ export function parseHarnessArgs(argv: string[]): ParsedArgs {
   }
   const configs = Array.isArray(values.config) ? values.config.map(String) : []
   const caseIds = Array.isArray(values.case) ? values.case.map(String) : []
-  return { ok: true, args: { run: values.run === true, maxUsd, configs, openalex: values.openalex === true, caseIds } }
+  const noBaseline = values['no-baseline'] === true
+  if (noBaseline && configs.length === 0) return fail('--no-baseline needs at least one --config, or there is nothing to run')
+  return { ok: true, args: { run: values.run === true, maxUsd, configs, openalex: values.openalex === true, caseIds, noBaseline } }
 }
 
 function fail(message: string): ParsedArgs {
@@ -142,10 +145,11 @@ export function parseConfigFlag(raw: string): { ok: true; config: StageConfig } 
 }
 
 // Select configurations: the baseline first (from PIPELINE_SELECT_* when either is set, else DEFAULTS), then each --config once.
-export function selectConfigs(env: Env, flags: string[]): StageConfig[] {
+// With noBaseline, the baseline is left out: only the --config values run, so a model can be tested without a second call per case.
+export function selectConfigs(env: Env, flags: string[], noBaseline = false): StageConfig[] {
   const baseline = env.PIPELINE_SELECT_MODEL || env.PIPELINE_SELECT_EFFORT ? loadPipelineConfig(env).select : DEFAULTS.select
-  requirePriced('PIPELINE_SELECT_MODEL', baseline.model)
-  const configs: StageConfig[] = [baseline]
+  if (!noBaseline) requirePriced('PIPELINE_SELECT_MODEL', baseline.model)
+  const configs: StageConfig[] = noBaseline ? [] : [baseline]
   for (const flag of flags) {
     const parsed = parseConfigFlag(flag)
     if (!parsed.ok) throw new Error(parsed.message)

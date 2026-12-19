@@ -19,13 +19,19 @@ const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..')
 describe('parseHarnessArgs', () => {
   it('is a dry run when no mode flag is given', () => {
     const r = parseHarnessArgs([])
-    expect(r).toEqual({ ok: true, args: { run: false, maxUsd: undefined, configs: [], openalex: false, caseIds: [] } })
+    expect(r).toEqual({ ok: true, args: { run: false, maxUsd: undefined, configs: [], openalex: false, caseIds: [], noBaseline: false } })
+  })
+
+  it('--no-baseline keeps only the --config values and needs at least one', () => {
+    expect(parseHarnessArgs(['--dry-run', '--no-baseline']).ok).toBe(false)
+    const r = parseHarnessArgs(['--dry-run', '--no-baseline', '--config', 'anthropic:claude-haiku-5-5:medium'])
+    expect(r.ok && r.args.noBaseline).toBe(true)
   })
 
   it('collects repeatable --case ids and defaults to none', () => {
     expect(parseHarnessArgs([]).ok && (parseHarnessArgs([]) as { args: { caseIds: string[] } }).args.caseIds).toEqual([])
     const r = parseHarnessArgs(['--dry-run', '--case', 'sel11', '--case', 'sel15'])
-    expect(r).toEqual({ ok: true, args: { run: false, maxUsd: undefined, configs: [], openalex: false, caseIds: ['sel11', 'sel15'] } })
+    expect(r).toEqual({ ok: true, args: { run: false, maxUsd: undefined, configs: [], openalex: false, caseIds: ['sel11', 'sel15'], noBaseline: false } })
   })
 
   it('refuses --run without --max-usd and names both flags', () => {
@@ -76,6 +82,11 @@ describe('parseConfigFlag', () => {
 describe('selectConfigs', () => {
   it('starts with the DEFAULTS select configuration when no PIPELINE_SELECT_* is set', () => {
     expect(selectConfigs({}, [])).toEqual([DEFAULTS.select])
+  })
+
+  it('with noBaseline, runs only the --config values and never the baseline', () => {
+    const configs = selectConfigs({}, ['anthropic:claude-haiku-5-5:medium'], true)
+    expect(configs).toEqual([{ model: 'anthropic:claude-haiku-5-5', effort: 'medium' }])
   })
 
   it('starts with the process.env baseline when PIPELINE_SELECT_* is set, and adds --config flags once each', () => {

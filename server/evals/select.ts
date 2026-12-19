@@ -121,7 +121,7 @@ export async function main(argv: string[] = process.argv.slice(2), overrides: Pa
   let configs: StageConfig[]
   let dataset
   try {
-    configs = selectConfigs(deps.env, args.configs)
+    configs = selectConfigs(deps.env, args.configs, args.noBaseline)
     dataset = deps.dataset ? validateDataset(deps.dataset(STAGE), STAGE) : loadDatasetFile(STAGE)
   } catch (error) {
     return fail(deps, error instanceof Error ? error.message : String(error))
