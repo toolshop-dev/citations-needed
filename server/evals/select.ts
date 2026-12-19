@@ -63,7 +63,7 @@ export type Score = { recall: number | null; precision: number | null; ndcg: num
  * Scores one configuration's picks, in the order the model returned them (the order is its ranking).
  * Recall: share of the candidates graded RELEVANT_AT or above that were picked. Precision: share of the picks
  * graded RELEVANT_AT or above. nDCG: DCG of the picks with gain = grade and discount log2(rank+1), over the ideal
- * DCG of the best grades among all candidates for the same number of positions (the picks' count, at least 1).
+ * DCG: every candidate sorted by grade, in the same order, over all candidates.
  * Null where a denominator is zero: recall with nothing relevant, precision with no picks, nDCG with no grade above 0.
  */
 export function score(picked: string[], relevance: Record<string, number>, candidateIds: string[]): Score {

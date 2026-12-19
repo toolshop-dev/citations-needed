@@ -82,7 +82,7 @@ until a person labels cases.
 
 - A candidate counts as relevant for recall and precision when its grade is 0.5 or above. A 0.25 candidate is not relevant.
 - Recall: share of the relevant candidates that were picked. Precision: share of the picks that are relevant. Each is null when its denominator is zero.
-- nDCG: the picks, in the order the model returned them, are scored with gain = grade and discount log2(rank + 1). It is divided by the ideal DCG of the best grades among all candidates for the same number of positions (the number of picks, at least 1). Null when no candidate has a grade above 0.
+- nDCG: the picks, in the order the model returned them, are scored with gain = grade and discount log2(rank + 1). It is divided by the ideal DCG: every candidate sorted by grade, in the same order, over all candidates. Null when no candidate has a grade above 0.
 
 ## Imports and the database
 
