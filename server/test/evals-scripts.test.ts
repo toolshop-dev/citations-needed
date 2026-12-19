@@ -54,7 +54,7 @@ const planDataset: Dataset = {
 const selectDataset: Dataset = {
   stage: 'select',
   description: 'test',
-  cases: [{ id: 'sel1', claim: CLAIM, candidates: CANDIDATES, relevant_ids: ['k1'] }],
+  cases: [{ id: 'sel1', claim: CLAIM, candidates: CANDIDATES, relevance: { k1: 1 } }],
 }
 
 describe('dry run of each script', () => {
@@ -167,8 +167,8 @@ describe('real run cap', () => {
       stage: 'select',
       description: 'test',
       cases: [
-        { id: 'sel1', claim: CLAIM, candidates: CANDIDATES, relevant_ids: ['k1'] },
-        { id: 'sel2', claim: { ...CLAIM, id: 'c2' }, candidates: CANDIDATES, relevant_ids: ['k1'] },
+        { id: 'sel1', claim: CLAIM, candidates: CANDIDATES, relevance: { k1: 1 } },
+        { id: 'sel2', claim: { ...CLAIM, id: 'c2' }, candidates: CANDIDATES, relevance: { k1: 1 } },
       ],
     }
     const first = estimateCallUsd(HAIKU, selectPrompt(CLAIM, CANDIDATES), 800)
@@ -228,7 +228,7 @@ describe('fix round 1', () => {
 
   it('estimates the judge input from the same text the real judge call sends', async () => {
     const env = { PIPELINE_SELECT_MODEL: HAIKU, PIPELINE_SELECT_EFFORT: 'low' }
-    const dataset: Dataset = { stage: 'select', description: 'test', cases: [{ id: 'sel1', claim: CLAIM, candidates: CANDIDATES, relevant_ids: ['k1'] }] }
+    const dataset: Dataset = { stage: 'select', description: 'test', cases: [{ id: 'sel1', claim: CLAIM, candidates: CANDIDATES, relevance: { k1: 1 } }] }
     const picks: Record<string, string> = { [HAIKU]: 'k1', 'anthropic:claude-sonnet-5-5': 'k2' }
     const judgePrompts: string[] = []
     const routed = (model: string): ModelCall => async (prompt) => {

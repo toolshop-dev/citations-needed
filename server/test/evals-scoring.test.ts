@@ -4,6 +4,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parseJudgeReply, judgePrompt, JUDGE_MODEL } from '../evals/judge.ts'
 import { parsePicks, sameSet, score, summarise as summariseSelect, main as selectMain } from '../evals/select.ts'
+import { validateDataset } from '../evals/shared.ts'
 import { checkStructureReply } from '../evals/structure.ts'
 import { checkPlanQueries, keyTerms, queriesFrom } from '../evals/plan.ts'
 import type { Dataset, HarnessDeps, ModelCall } from '../evals/shared.ts'
@@ -38,13 +39,53 @@ describe('parsePicks', () => {
 })
 
 describe('score', () => {
-  it('gives recall over the labelled ids and precision over the picks', () => {
-    expect(score(['k1', 'k3'], ['k1', 'k2'])).toEqual({ recall: 0.5, precision: 0.5 })
+  // Grades: k1 = 1, k2 = 0.5, k3 = 0.25, k4 unlabelled (0). Relevant at 0.5 or above: k1 and k2.
+  const grades = { k1: 1, k2: 0.5, k3: 0.25 }
+  const all = ['k1', 'k2', 'k3', 'k4']
+
+  it('gives nDCG by hand: DCG of picks [k2, k1, k3] over the ideal [1, 0.5, 0.25]', () => {
+    // DCG = 0.5/log2(2) + 1/log2(3) + 0.25/log2(4) = 0.5 + 0.630930 + 0.125 = 1.255930
+    // IDCG = 1/log2(2) + 0.5/log2(3) + 0.25/log2(4) = 1 + 0.315465 + 0.125 = 1.440465
+    // nDCG = 1.255930 / 1.440465 = 0.871892
+    expect(score(['k2', 'k1', 'k3'], grades, all).ndcg).toBeCloseTo(0.871892, 5)
   })
 
-  it('gives null recall when nothing is labelled and null precision when nothing is picked', () => {
-    expect(score(['k1'], [])).toEqual({ recall: null, precision: 0 })
-    expect(score([], ['k1'])).toEqual({ recall: 0, precision: null })
+  it('counts a candidate as relevant at 0.5 or above: a 0.25 pick is not a hit, a 0.5 pick is', () => {
+    const relevance = { a: 0.25, b: 0.5 }
+    const ids = ['a', 'b']
+    expect(score(['a'], relevance, ids)).toMatchObject({ recall: 0, precision: 0 })
+    expect(score(['b'], relevance, ids)).toMatchObject({ recall: 1, precision: 1 })
+  })
+
+  it('gives null recall when nothing is labelled relevant, and null precision when nothing is picked', () => {
+    expect(score(['k1'], {}, all)).toMatchObject({ recall: null, precision: 0 })
+    expect(score([], { k1: 1 }, all)).toMatchObject({ recall: 0, precision: null, ndcg: 0 })
+  })
+
+  it('gives null nDCG when no candidate has a grade above zero', () => {
+    expect(score(['k4'], {}, all).ndcg).toBeNull()
+  })
+})
+
+describe('select dataset grades', () => {
+  const candidates = [{ id: 'k1' }, { id: 'k2' }]
+  const dataset = (relevance: unknown) => ({
+    stage: 'select',
+    description: 'd',
+    cases: [{ id: 'sel1', claim: { id: 'c', text: 'x', evidence: 'none', note: '', recency: 'either', sub_claims: [] }, candidates, relevance }],
+  })
+
+  it('accepts the allowed grades, and a TODO placeholder', () => {
+    expect(() => validateDataset(dataset({ k1: 1, k2: 0.75 }), 'select')).not.toThrow()
+    expect(() => validateDataset(dataset('TODO'), 'select')).not.toThrow()
+  })
+
+  it('rejects a grade outside 1, 0.75, 0.5, 0.25 and 0', () => {
+    expect(() => validateDataset(dataset({ k1: 0.6 }), 'select')).toThrow(/grade/)
+  })
+
+  it('rejects a relevance id that is not a candidate', () => {
+    expect(() => validateDataset(dataset({ zz: 1 }), 'select')).toThrow(/zz/)
   })
 })
 
@@ -109,7 +150,7 @@ function routedDeps(picks: Record<string, string>, judgeReply: string, judged: s
   const dataset: Dataset = {
     stage: 'select',
     description: 'test',
-    cases: [{ id: 'sel1', claim: CLAIM, candidates: [{ id: 'k1' }, { id: 'k2' }], relevant_ids: ['k1'] }],
+    cases: [{ id: 'sel1', claim: CLAIM, candidates: [{ id: 'k1' }, { id: 'k2' }], relevance: { k1: 1 } }],
   }
   const lines: string[] = []
   const resultsRoot = mkdtempSync(path.join(os.tmpdir(), 'evals-test-'))

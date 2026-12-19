@@ -50,15 +50,36 @@ export function parsePicks(text: string, candidateIds: Set<string>): Picks {
   return { selected, invalidIds }
 }
 
-// Recall: share of the labelled relevant ids that were picked. Precision: share of the picks that are labelled relevant. Null when undefined.
-export function score(pickedIds: string[], relevantIds: string[]): { recall: number | null; precision: number | null } {
-  const relevant = new Set(relevantIds)
-  const picked = new Set(pickedIds)
-  const hits = [...picked].filter((id) => relevant.has(id)).length
+// A candidate counts as relevant for recall and precision at this grade or above.
+export const RELEVANT_AT = 0.5
+
+export type Score = { recall: number | null; precision: number | null; ndcg: number | null }
+
+/**
+ * Scores one configuration's picks, in the order the model returned them (the order is its ranking).
+ * Recall: share of the candidates graded RELEVANT_AT or above that were picked. Precision: share of the picks
+ * graded RELEVANT_AT or above. nDCG: DCG of the picks with gain = grade and discount log2(rank+1), over the ideal
+ * DCG of the best grades among all candidates for the same number of positions (the picks' count, at least 1).
+ * Null where a denominator is zero: recall with nothing relevant, precision with no picks, nDCG with no grade above 0.
+ */
+export function score(picked: string[], relevance: Record<string, number>, candidateIds: string[]): Score {
+  const relevant = new Set(Object.keys(relevance).filter((id) => (relevance[id] ?? 0) >= RELEVANT_AT))
+  const pickedSet = new Set(picked)
+  const hits = [...pickedSet].filter((id) => relevant.has(id)).length
   return {
     recall: relevant.size ? hits / relevant.size : null,
-    precision: picked.size ? hits / picked.size : null,
+    precision: pickedSet.size ? hits / pickedSet.size : null,
+    ndcg: ndcg(picked, relevance, candidateIds),
   }
+}
+
+function ndcg(picked: string[], relevance: Record<string, number>, candidateIds: string[]): number | null {
+  const positions = Math.max(picked.length, 1)
+  const gain = (id: string) => relevance[id] ?? 0
+  const discounted = (grades: number[]) => grades.reduce((sum, g, i) => sum + g / Math.log2(i + 2), 0)
+  const dcg = discounted(picked.slice(0, positions).map(gain))
+  const idcg = discounted(candidateIds.map(gain).sort((a, b) => b - a).slice(0, positions))
+  return idcg > 0 ? dcg / idcg : null
 }
 
 export function sameSet(a: string[], b: string[]): boolean {
@@ -129,7 +150,8 @@ export async function main(argv: string[] = process.argv.slice(2), overrides: Pa
     const claim = c.claim as Claim
     const candidates = candidatesOf(c)
     const ids = new Set(candidates.map((x) => x.id))
-    const relevant = (c.relevant_ids as string[]) ?? []
+    const relevance = (c.relevance as Record<string, number>) ?? {}
+    const candidateIds = candidates.map((x) => x.id)
     const perConfig: Record<string, unknown>[] = []
     const picksByRow: (Picks | undefined)[] = []
     try {
@@ -138,7 +160,7 @@ export async function main(argv: string[] = process.argv.slice(2), overrides: Pa
           const reply = await guardedCall(guard, call, cfg.model, selectPrompt(claim, candidates), EXPECTED_OUTPUT_TOKENS.select)
           const picks = parsePicks(reply, ids)
           const pickedIds = picks.selected.map((p) => p.id)
-          perConfig.push({ model: cfg.model, effort: cfg.effort, selected: pickedIds, invalidIds: picks.invalidIds, ...score(pickedIds, relevant) })
+          perConfig.push({ model: cfg.model, effort: cfg.effort, selected: pickedIds, invalidIds: picks.invalidIds, ...score(pickedIds, relevance, candidateIds) })
           picksByRow.push(picks)
         } catch (error) {
           if (error instanceof CapReached) throw error
@@ -197,6 +219,7 @@ export function summarise(results: Record<string, unknown>[], configs: StageConf
       effort: cfg.effort,
       recall: mean('recall'),
       precision: mean('precision'),
+      ndcg: mean('ndcg'),
       judgeMeanScore: judged.length ? judged.reduce((a, b) => a + b, 0) / judged.length : null,
     }
   })

@@ -7,7 +7,7 @@ Three scripts check the structure, plan and select stages against labelled cases
 | --- | --- | --- |
 | `evals/structure.ts` | structure | Valid JSON, claim count within `min_claims`..`max_claims`, evidence labels from the allowed set |
 | `evals/plan.ts` | plan | Valid JSON, query count within `min_queries`..`max_queries`, each query shares a key term with its claim. `--openalex` also runs each query on OpenAlex and reports zero-hit queries |
-| `evals/select.ts` | select | Recall and precision against `relevant_ids`, for each configuration. The judge grades justifications only where configurations disagree |
+| `evals/select.ts` | select | Recall, precision and nDCG against the graded `relevance` map, for each configuration. The judge grades justifications only where configurations disagree |
 
 ## Running
 
@@ -71,12 +71,18 @@ Each file is `server/evals/datasets/<stage>.json`:
 - `cases` is an array. Each case has an `id` and the fields for its stage:
   - structure: `text`, `min_claims`, `max_claims`
   - plan: `claim` (an object with `id`, `text`, `evidence`, `note`, `recency`, `sub_claims`), `min_queries`, `max_queries`
-  - select: `claim` (as above), `candidates` (an array of pipeline candidates with `id`, `type`, `title`, `authors`, `year`, `venue`, `citations`, `accessLabel`, `abstract`), `relevant_ids` (an array of candidate ids)
+  - select: `claim` (as above), `candidates` (an array of pipeline candidates with `id`, `type`, `title`, `authors`, `year`, `venue`, `citations`, `accessLabel`, `abstract`), `relevance` (an object mapping a candidate id to a grade: 1, 0.75, 0.5, 0.25 or 0; a candidate not in the map counts as 0, and an id that is not a candidate is an error)
 - A field holds its documented type, or the string `TODO` while it is not labelled.
 - A case with `TODO` in any field other than `id` is a placeholder. It is skipped and never sent to a model. The dry run reports it as skipped and costs $0.00.
 
 The datasets in the repo hold one placeholder case each, with `"id": "TODO"`, so a dry run reports 0 calls and $0.0000
 until a person labels cases.
+
+## Select scoring
+
+- A candidate counts as relevant for recall and precision when its grade is 0.5 or above. A 0.25 candidate is not relevant.
+- Recall: share of the relevant candidates that were picked. Precision: share of the picks that are relevant. Each is null when its denominator is zero.
+- nDCG: the picks, in the order the model returned them, are scored with gain = grade and discount log2(rank + 1). It is divided by the ideal DCG of the best grades among all candidates for the same number of positions (the number of picks, at least 1). Null when no candidate has a grade above 0.
 
 ## Results
 
@@ -88,5 +94,5 @@ The harness never writes to the database. Every model call is made without the m
 A select case in the documented shape, with its labels still TODO:
 
 ```json
-{ "id": "TODO", "claim": { "id": "TODO", "text": "TODO", "evidence": "TODO", "note": "TODO", "recency": "TODO", "sub_claims": ["TODO"] }, "candidates": [], "relevant_ids": "TODO" }
+{ "id": "TODO", "claim": { "id": "TODO", "text": "TODO", "evidence": "TODO", "note": "TODO", "recency": "TODO", "sub_claims": ["TODO"] }, "candidates": [], "relevance": "TODO" }
 ```

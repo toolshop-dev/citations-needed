@@ -18,7 +18,7 @@ describe('datasets', () => {
   it('the README documents the dataset shape and the TODO rule', () => {
     const readme = readFileSync(path.join(EVALS, 'README.md'), 'utf8')
     expect(readme).toContain('"cases"')
-    expect(readme).toContain('"relevant_ids"')
+    expect(readme).toContain('"relevance"')
     expect(readme).toContain('TODO')
     expect(readme).toContain('audit/evals/')
   })

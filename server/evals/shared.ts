@@ -203,8 +203,11 @@ type FieldType = 'string' | 'number' | 'array' | 'object'
 const SHAPES: Record<Stage, Record<string, FieldType>> = {
   structure: { id: 'string', text: 'string', min_claims: 'number', max_claims: 'number' },
   plan: { id: 'string', claim: 'object', min_queries: 'number', max_queries: 'number' },
-  select: { id: 'string', claim: 'object', candidates: 'array', relevant_ids: 'array' },
+  select: { id: 'string', claim: 'object', candidates: 'array', relevance: 'object' },
 }
+
+// The grades a relevance map may give a candidate. A candidate missing from the map counts as 0.
+export const GRADES: readonly number[] = [1, 0.75, 0.5, 0.25, 0]
 
 // Checks a parsed dataset file. A field holds its documented type or the string TODO; any other value is an error.
 export function validateDataset(raw: unknown, stage: Stage): Dataset {
@@ -230,6 +233,14 @@ export function validateDataset(raw: unknown, stage: Stage): Dataset {
       const ok =
         type === 'array' ? Array.isArray(value) : type === 'object' ? typeof value === 'object' && value !== null && !Array.isArray(value) : typeof value === type
       if (!ok) problems.push(`case ${i} field ${field} must be ${type} or "TODO"`)
+    }
+    // A select relevance map names candidates only, and each grade is one of GRADES.
+    if (stage === 'select' && typeof item.relevance === 'object' && item.relevance !== null && Array.isArray(item.candidates)) {
+      const ids = new Set(item.candidates.map((x) => String((x as { id?: unknown } | null)?.id)))
+      for (const [id, grade] of Object.entries(item.relevance as Record<string, unknown>)) {
+        if (!ids.has(id)) problems.push(`case ${i} relevance names ${id}, which is not one of its candidates`)
+        if (!GRADES.includes(grade as number)) problems.push(`case ${i} relevance grade for ${id} must be one of 1, 0.75, 0.5, 0.25 or 0`)
+      }
     }
     // The plan prompt reads the claim's sub_claims, so a plan claim must carry them as an array (or TODO).
     if (stage === 'plan' && typeof item.claim === 'object' && item.claim !== null) {
