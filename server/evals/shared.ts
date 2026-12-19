@@ -8,6 +8,7 @@ import { callStage } from '../src/pipeline/stage.ts'
 import { createModelRegistry } from '../src/pipeline/provider.ts'
 import { DEFAULTS, EFFORTS, loadPipelineConfig, type Effort, type PipelineConfig, type Stage, type StageConfig } from '../src/pipeline/config.ts'
 import type { JsonGet } from '../src/openalex/client.ts'
+import { EVIDENCE } from '../src/pipeline/prompts.ts'
 
 export const EVALS_DIR = path.dirname(fileURLToPath(import.meta.url))
 export const REPO_ROOT = path.resolve(EVALS_DIR, '..', '..')
@@ -190,9 +191,16 @@ export async function guardedCall(guard: SpendGuard, call: ModelCall, model: str
   return call(prompt)
 }
 
-// A case is a placeholder, and is skipped, when any value other than its id is or holds the string TODO.
-export function isTodoCase(item: Record<string, unknown>): boolean {
-  return Object.entries(item).some(([key, value]) => key !== 'id' && containsTodo(value))
+// Optional fields that do not make a case a placeholder. A case with TODO only here still runs; the field is treated as unlabelled.
+export const OPTIONAL_FIELDS: Partial<Record<Stage, readonly string[]>> = {
+  structure: ['expected_evidence'],
+  plan: ['key_terms'],
+}
+
+// A case is a placeholder, and is skipped, when any value other than its id (and, for a stage, its optional fields) is or holds the string TODO.
+export function isTodoCase(item: Record<string, unknown>, stage?: Stage): boolean {
+  const ignored = new Set(['id', ...(stage ? (OPTIONAL_FIELDS[stage] ?? []) : [])])
+  return Object.entries(item).some(([key, value]) => !ignored.has(key) && containsTodo(value))
 }
 
 function containsTodo(value: unknown): boolean {
@@ -236,6 +244,25 @@ export function validateDataset(raw: unknown, stage: Stage): Dataset {
       const ok =
         type === 'array' ? Array.isArray(value) : type === 'object' ? typeof value === 'object' && value !== null && !Array.isArray(value) : typeof value === type
       if (!ok) problems.push(`case ${i} field ${field} must be ${type} or "TODO"`)
+    }
+    // expected_evidence (structure): labels from the allowed set, or TODO for the whole field. Not scored automatically.
+    if (stage === 'structure' && item.expected_evidence !== undefined && item.expected_evidence !== 'TODO') {
+      const labels = Object.keys(EVIDENCE)
+      if (!Array.isArray(item.expected_evidence)) {
+        problems.push(`case ${i} expected_evidence must be an array of evidence labels or "TODO"`)
+      } else {
+        for (const label of item.expected_evidence) {
+          if (typeof label !== 'string' || !labels.includes(label)) {
+            problems.push(`case ${i} expected_evidence label ${JSON.stringify(label)} is not an allowed evidence label (${labels.join(', ')})`)
+          }
+        }
+      }
+    }
+    // key_terms (plan): non-empty strings, or TODO for the whole field.
+    if (stage === 'plan' && item.key_terms !== undefined && item.key_terms !== 'TODO') {
+      const terms = item.key_terms
+      const ok = Array.isArray(terms) && terms.every((t) => typeof t === 'string' && t.trim() !== '')
+      if (!ok) problems.push(`case ${i} key_terms must be an array of non-empty strings or "TODO"`)
     }
     // A select candidate needs a string id, and no id may repeat within the case.
     if (stage === 'select' && Array.isArray(item.candidates)) {

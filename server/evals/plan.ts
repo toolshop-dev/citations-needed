@@ -41,6 +41,26 @@ export function queriesFrom(text: string): string[] | undefined {
   }
 }
 
+// The key terms of a case, or undefined when it has none labelled (absent, TODO, or a list holding TODO).
+export function labelledKeyTerms(value: unknown): string[] | undefined {
+  if (!Array.isArray(value) || value.includes('TODO')) return undefined
+  return value.filter((t): t is string => typeof t === 'string')
+}
+
+// Key-term check: a query passes if it contains at least one key term, case-insensitively as a substring.
+// Reported on its own; it is skipped, and says so, when the case has no key terms.
+export function checkKeyTerms(queries: string[], keyTerms: string[] | undefined) {
+  if (keyTerms === undefined) return { skipped: true as const, reason: 'no key_terms in this case' }
+  const terms = keyTerms.map((t) => t.toLowerCase())
+  const failingQueries = queries.filter((q) => !terms.some((t) => q.toLowerCase().includes(t)))
+  return {
+    skipped: false as const,
+    queriesPassing: queries.length - failingQueries.length,
+    queriesFailing: failingQueries.length,
+    failingQueries,
+  }
+}
+
 // Checks a plan reply: query count in the labelled range, and each query shares a key term with its claim.
 export function checkPlanQueries(queries: string[] | undefined, claim: Claim, min: number, max: number) {
   const terms = keyTerms(claim.text)
@@ -72,7 +92,7 @@ export async function main(argv: string[] = process.argv.slice(2), overrides: Pa
     return fail(deps, error instanceof Error ? error.message : String(error))
   }
 
-  const cases = dataset.cases.filter((c) => !isTodoCase(c))
+  const cases = dataset.cases.filter((c) => !isTodoCase(c, STAGE))
   const claimOf = (c: Record<string, unknown>) => c.claim as Claim
   const planned: PlannedCall[] = cases.map((c) => ({
     caseId: String(c.id),
@@ -98,7 +118,12 @@ export async function main(argv: string[] = process.argv.slice(2), overrides: Pa
     try {
       const reply = await guardedCall(guard, call, cfg.model, planned[i].prompt, planned[i].outputTokens)
       const queries = queriesFrom(reply)
-      const row: Record<string, unknown> = { id: c.id, ...checkPlanQueries(queries, claimOf(c), Number(c.min_queries), Number(c.max_queries)) }
+      // The key-term check is its own field. It does not change ok, which is the query-count and claim-term result.
+      const row: Record<string, unknown> = {
+        id: c.id,
+        ...checkPlanQueries(queries, claimOf(c), Number(c.min_queries), Number(c.max_queries)),
+        keyTermCheck: checkKeyTerms(queries ?? [], labelledKeyTerms(c.key_terms)),
+      }
       if (args.openalex && queries) row.openalex = await hitCounts(queries, get, oaConfig)
       results.push(row)
     } catch (error) {

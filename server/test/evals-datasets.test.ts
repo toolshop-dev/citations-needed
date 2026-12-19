@@ -12,7 +12,7 @@ describe('datasets', () => {
     expect(dataset.stage).toBe(stage)
     expect(dataset.cases).toHaveLength(1)
     expect(dataset.cases[0].id).toBe('TODO')
-    expect(dataset.cases.every(isTodoCase)).toBe(true)
+    expect(dataset.cases.every((c) => isTodoCase(c, stage))).toBe(true)
   })
 
   it('the README documents the dataset shape and the TODO rule', () => {

@@ -66,7 +66,7 @@ export async function main(argv: string[] = process.argv.slice(2), overrides: Pa
     return fail(deps, error instanceof Error ? error.message : String(error))
   }
 
-  const cases = dataset.cases.filter((c) => !isTodoCase(c))
+  const cases = dataset.cases.filter((c) => !isTodoCase(c, STAGE))
   const planned: PlannedCall[] = cases.map((c) => ({
     caseId: String(c.id),
     label: STAGE,
@@ -87,7 +87,8 @@ export async function main(argv: string[] = process.argv.slice(2), overrides: Pa
   for (const [i, c] of cases.entries()) {
     try {
       const reply = await guardedCall(guard, call, cfg.model, planned[i].prompt, planned[i].outputTokens)
-      results.push({ id: c.id, ...checkStructureReply(reply, Number(c.min_claims), Number(c.max_claims)) })
+      // expected_evidence is echoed for a reader; it is not scored here.
+      results.push({ id: c.id, expected_evidence: c.expected_evidence ?? null, ...checkStructureReply(reply, Number(c.min_claims), Number(c.max_claims)) })
     } catch (error) {
       if (error instanceof CapReached) {
         stopped = true

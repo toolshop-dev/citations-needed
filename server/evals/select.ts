@@ -119,7 +119,7 @@ export async function main(argv: string[] = process.argv.slice(2), overrides: Pa
     return fail(deps, error instanceof Error ? error.message : String(error))
   }
 
-  const cases = dataset.cases.filter((c) => !isTodoCase(c))
+  const cases = dataset.cases.filter((c) => !isTodoCase(c, STAGE))
   const skipped = dataset.cases.length - cases.length
   const planned: PlannedCall[] = []
   for (const c of cases) {

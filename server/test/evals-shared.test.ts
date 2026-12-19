@@ -111,7 +111,7 @@ describe('datasets', () => {
       cases: [{ id: 'TODO', text: 'TODO', min_claims: 'TODO', max_claims: 'TODO' }],
     }
     const dataset = validateDataset(placeholder, 'structure')
-    expect(dataset.cases.map(isTodoCase)).toEqual([true])
+    expect(dataset.cases.map((c) => isTodoCase(c))).toEqual([true])
   })
 
   it('rejects a file whose stage does not match, and a case missing a field', () => {
