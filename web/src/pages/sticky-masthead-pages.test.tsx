@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { AllArgumentsPage } from "@/pages/AllArgumentsPage"
+import { ArgumentsPage } from "@/pages/ArgumentsPage"
 import { BookmarksPage } from "@/pages/BookmarksPage"
 import { SettingsPage } from "@/pages/SettingsPage"
 import { json, stubApi } from "@/test/fake-api"
@@ -87,6 +88,12 @@ pageStates("All arguments", "All arguments", true, () => {
   stubApi({ "GET /api/arguments": () => json([]) })
   render(<AllArgumentsPage />)
   return screen.findByText("Start with a claim or a rough draft. Your arguments will appear here after you submit them.").then(() => undefined)
+})
+
+pageStates("Arguments home", "Make your case.", true, () => {
+  stubApi({ "GET /api/arguments": () => json([]) })
+  render(<ArgumentsPage />)
+  return screen.findByText("Submit your first argument above, and it’ll appear here.").then(() => undefined)
 })
 
 pageStates("Bookmarks", "Bookmarks", true, () => {

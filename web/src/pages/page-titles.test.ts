@@ -3,14 +3,14 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-// Pen: page titles are Source Serif 4. The Arguments home (AwZsr, k5udzz) is 38 px phone / 48 px desktop; the Arguments list is 30 / 38 (the list masthead, pen kKrzM and s7AAOs); the rest are 38 / 48.
+// Pen: page titles are Source Serif 4. The Arguments home (issue 157) uses the shared masthead at 30 px phone / 38 px desktop, like the list; the rest are 38 / 48.
 // The "Claims" section head is Source Serif 4 31 px (not an uppercase label). The argument view has no h1: the pen shows none.
 const here = dirname(fileURLToPath(import.meta.url))
 const page = (name: string) => readFileSync(join(here, name), 'utf8')
 
 // Per-page pen sizes: [phone px, desktop px] for each page title h1.
 const TITLE_PAGES: Record<string, [number, number]> = {
-  'ArgumentsPage.tsx': [38, 48],
+  'ArgumentsPage.tsx': [30, 38],
   'AllArgumentsPage.tsx': [30, 38],
   'WorkPage.tsx': [38, 48],
   // The bookmarks masthead: 30 px on phone (BCwSg), 38 px on desktop (xiPHw), both weight 500.

@@ -46,7 +46,8 @@ describe("criterion 8: routes, header and bookmark count", () => {
 
   it("the Arguments home column is a fixed 760 px track on desktop, centred (pen AwZsr)", async () => {
     renderAt("#/arguments")
-    const section = (await screen.findByRole("heading", { name: "Make your case." })).closest("section")!
+    await screen.findByRole("heading", { name: "Make your case." })
+    const section = screen.getByRole("textbox", { name: "Your argument" }).closest("section")!
     expect(section.className).toContain("md:w-[760px]")
     expect(section.className).toContain("md:mx-auto")
     expect(section.className).not.toContain("md:w-full")
@@ -162,7 +163,9 @@ describe("AC16: header at desktop and phone widths", () => {
   it("at phone width (767px) renders the header and no sidebar", async () => {
     setViewport(767)
     renderAt("#/arguments")
-    expect(await screen.findByRole("banner")).toBeTruthy()
+    await screen.findByRole("heading", { name: "Make your case." })
+    // The page masthead is a header inside its section; only the app header is the app's banner.
+    expect(screen.queryAllByRole("banner").filter((el) => !el.closest("section"))).toHaveLength(1)
     expect(screen.queryByRole("complementary")).toBeNull()
     expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull()
   })

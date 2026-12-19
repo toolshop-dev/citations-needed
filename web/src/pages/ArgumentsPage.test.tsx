@@ -12,6 +12,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   delete (window as { matchMedia?: unknown }).matchMedia
   window.location.hash = ""
+  window.scrollY = 0
 })
 
 const EMPTY = "Start with a claim or a rough draft. Your arguments will appear here after you submit them."
@@ -53,7 +54,6 @@ describe("criterion 1: the Arguments home", () => {
     stubApi({ "GET /api/arguments": () => json(ARGUMENT_ROWS) })
     render(<ArgumentsPage />)
     const heading = screen.getByRole("heading", { level: 1, name: "Make your case." })
-    expect(screen.getByText("Paste or describe an argument. Rough is fine.")).toBeTruthy()
     const box = screen.getByPlaceholderText(PLACEHOLDER)
     const recent = screen.getByRole("heading", { level: 2, name: "Recent arguments" })
     expect(heading.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -75,6 +75,74 @@ describe("criterion 1: the Arguments home", () => {
     await screen.findByText(ROW.title)
     expect(screen.queryByRole("link", { name: "New argument" })).toBeNull()
     expect(container.querySelector('a[href="#/arguments/new"]')).toBeNull()
+  })
+})
+
+// #157: the home uses the shared masthead. It carries the breadcrumbs, the title and the strapline; the strapline is no
+// longer under the input, and the input is named and described by it.
+const STRAPLINE = "Paste or describe an argument. Rough is fine."
+const masthead = () => document.querySelector<HTMLElement>('[data-slot="masthead"]')!
+const tokens = (el: Element | null | undefined) => (el?.getAttribute("class") ?? "").split(/\s+/).filter(Boolean)
+
+describe("#157: the home masthead", () => {
+  it("renders one shared masthead with breadcrumbs Workspace then Arguments, the title and the strapline inside it", () => {
+    stubApi({ "GET /api/arguments": () => json([]) })
+    render(<ArgumentsPage />)
+    expect(document.querySelectorAll('[data-slot="masthead"]')).toHaveLength(1)
+    const nav = masthead().querySelector<HTMLElement>('nav[aria-label="Breadcrumb"]')!
+    expect(nav).not.toBeNull()
+    expect(within(nav).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Workspace", "Arguments"])
+    expect(nav.querySelector('[aria-current="page"]')?.textContent).toBe("Arguments")
+    expect(masthead().querySelector("h1")?.textContent).toBe("Make your case.")
+    expect(masthead().contains(screen.getByText(STRAPLINE))).toBe(true)
+  })
+
+  it("the strapline is not under the input; the input is named Your argument and described by the strapline", () => {
+    stubApi({ "GET /api/arguments": () => json([]) })
+    render(<ArgumentsPage />)
+    const box = screen.getByRole("textbox", { name: "Your argument" })
+    const strapline = screen.getByText(STRAPLINE)
+    expect(masthead().contains(strapline)).toBe(true)
+    expect(strapline.id).not.toBe("")
+    expect(box.getAttribute("aria-describedby")?.split(" ")).toContain(strapline.id)
+  })
+
+  it("the title is 30px on phone and 38px from md, and not 48px", () => {
+    stubApi({ "GET /api/arguments": () => json([]) })
+    render(<ArgumentsPage />)
+    const title = screen.getByRole("heading", { level: 1, name: "Make your case." })
+    expect(title.className).toContain("text-[30px]")
+    expect(title.className).toContain("md:text-[38px]")
+    expect(title.className).not.toContain("md:text-[48px]")
+  })
+
+  it("the masthead spacing and inset match the pen, and the breadcrumb and strapline sizes", () => {
+    stubApi({ "GET /api/arguments": () => json([]) })
+    render(<ArgumentsPage />)
+    const inner = masthead().querySelector("h1")!.parentElement
+    expect(tokens(inner)).toEqual(expect.arrayContaining(["px-5", "md:px-[216px]", "py-3", "md:pt-5", "md:pb-[18px]"]))
+    expect(tokens(masthead().querySelector("nav[aria-label=\"Breadcrumb\"] ol"))).toContain("text-[12px]")
+    const strapline = screen.getByText(STRAPLINE)
+    expect(tokens(strapline)).toEqual(expect.arrayContaining(["text-[13px]", "md:text-[14px]", "text-parchment-muted-ink"]))
+  })
+
+  // The masthead is sticky within its containing block, so that block must hold the page content, not the masthead alone.
+  it("the masthead's parent holds the composer too, and has more than one child", () => {
+    stubApi({ "GET /api/arguments": () => json([]) })
+    render(<ArgumentsPage />)
+    const parent = masthead().parentElement!
+    expect(parent.querySelector('[data-slot="argument-composer"]')).not.toBeNull()
+    expect(parent.children.length).toBeGreaterThan(1)
+  })
+
+  it("collapses on scroll into the one shared masthead, with one heading", () => {
+    stubApi({ "GET /api/arguments": () => json([]) })
+    render(<ArgumentsPage />)
+    window.scrollY = 240
+    fireEvent.scroll(window)
+    expect(tokens(masthead())).toContain("h-14")
+    expect(document.querySelectorAll('[data-slot="masthead"]')).toHaveLength(1)
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1)
   })
 })
 

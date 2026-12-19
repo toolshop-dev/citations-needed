@@ -9,14 +9,15 @@ const EMPTY_MESSAGE = "Write something first."
 export type ArgumentComposerProps = {
   onSubmit: (text: string) => void
   className?: string
+  // The id of the element that describes the textarea, such as the page's strapline. The error id joins it while shown.
+  describedBy?: string
 }
 
 // Argument text entry. Enter submits; Shift+Enter inserts a line break.
-export function ArgumentComposer({ onSubmit, className }: ArgumentComposerProps) {
+export function ArgumentComposer({ onSubmit, className, describedBy }: ArgumentComposerProps) {
   const [text, setText] = useState("")
   const [error, setError] = useState<string | null>(null)
   const errorId = useId()
-  const helperId = useId()
   const textRef = useRef<HTMLTextAreaElement>(null)
   const isEmpty = text.trim().length === 0
 
@@ -64,7 +65,8 @@ export function ArgumentComposer({ onSubmit, className }: ArgumentComposerProps)
           ref={textRef}
           value={text}
           placeholder={COMPOSER_PLACEHOLDER}
-          aria-describedby={error ? `${helperId} ${errorId}` : helperId}
+          aria-label="Your argument"
+          aria-describedby={[describedBy, error ? errorId : undefined].filter(Boolean).join(" ") || undefined}
           aria-invalid={error ? true : undefined}
           onChange={(e) => {
             setText(e.target.value)
@@ -77,7 +79,6 @@ export function ArgumentComposer({ onSubmit, className }: ArgumentComposerProps)
           <SubmitButton disabled={isEmpty} onClick={submit} />
         </div>
       </div>
-      <p id={helperId} className="text-[14px] text-parchment-muted-ink">Paste or describe an argument. Rough is fine.</p>
       <p className="hidden text-xs text-parchment-muted-ink sm:block">Enter to send · Shift+Enter for a new line</p>
       {error && (
         <p id={errorId} role="alert" className="text-[13px] text-parchment-destructive-ink">

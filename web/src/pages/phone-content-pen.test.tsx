@@ -68,6 +68,8 @@ function renderPage(hash: string, width = 390) {
 
 // The page's content root: the first element inside the shell's main.
 const pageRoot = () => (document.querySelector("main") as HTMLElement).firstElementChild as HTMLElement
+// The home's masthead is its own full-width section above the home column, so the home column is found by its composer.
+const homeColumn = () => document.querySelector('[data-slot="argument-composer"]')!.closest("section") as HTMLElement
 
 beforeEach(() => {
   window.location.hash = ""
@@ -83,14 +85,14 @@ describe("pen: each page sets its own phone top padding and gap", () => {
   it("Arguments · List · Phone: top 28, gap 22", async () => {
     renderPage("#/arguments")
     await screen.findByRole("heading", { name: "Make your case." })
-    const root = pageRoot()
+    const root = homeColumn()
     expect(classTokens(root)).toEqual(expect.arrayContaining(["max-md:pt-[28px]", "max-md:gap-[22px]"]))
   })
 
   it("Arguments home · draft · Phone: top 28, gap 22", async () => {
     renderPage("#/arguments/new")
     await waitFor(() => expect(document.querySelector("main")?.firstElementChild).toBeTruthy())
-    const root = pageRoot()
+    const root = homeColumn()
     expect(classTokens(root)).toEqual(expect.arrayContaining(["max-md:pt-[28px]", "max-md:gap-[22px]"]))
   })
 
