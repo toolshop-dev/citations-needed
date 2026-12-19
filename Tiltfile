@@ -127,6 +127,8 @@ if git_dir == git_common_dir:
     for ch in checkout_name.lower().elems():
         if ch in 'abcdefghijklmnopqrstuvwxyz0123456789_-':
             project_name += ch
+    # Compose also strips leading _ and - from the project name, so the label and --project name the volume Compose made.
+    project_name = project_name.lstrip('_-')
     v1alpha1.ui_button(
         name='db-reset',
         location={'component_type': 'Global', 'component_id': 'nav'},

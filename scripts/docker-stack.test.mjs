@@ -361,10 +361,10 @@ function tiltResult({ worktree = false, worker = '' } = {}) {
 
 // Runs tilt alpha tiltfile-result in a scratch main checkout (or a worktree of it) with exactly envText as .env.
 // verbose adds -v, which is how Tilt prints warn() lines. Returns the status, stdout, stderr, and stdout plus stderr as output.
-function tiltRun({ worktree = false, worker = '', envText = envWith({}), verbose = false } = {}) {
+function tiltRun({ worktree = false, worker = '', envText = envWith({}), verbose = false, dirName = 'main' } = {}) {
   const base = mkdtempSync(path.join(tmpdir(), 'stack-tilt-'))
   try {
-    const main = path.join(base, 'main')
+    const main = path.join(base, dirName)
     mkdirSync(main)
     copyTiltfileFiles(main)
     writeFileSync(path.join(main, '.env'), envText)
@@ -578,8 +578,8 @@ test('the scratch directories these tests create are removed', () => {
 // The db-reset resource runs scripts/db-reset.sh in a worktree. On the main checkout the Tiltfile defines a nav button
 // instead, with requires_confirmation, whose command passes --confirmed and the project named in its label. The tests
 // check the Tiltfile's output and command text only: running the script would reach docker.
-function tiltObjects({ worktree = false } = {}) {
-  const run = tiltRun({ worktree, worker: '' })
+function tiltObjects({ worktree = false, dirName = 'main' } = {}) {
+  const run = tiltRun({ worktree, worker: '', dirName })
   assert.equal(run.status, 0, run.output)
   return JSON.parse(run.stdout).ObjectSet
 }
@@ -614,6 +614,19 @@ test('on the main checkout db-reset is a nav button that requires confirmation, 
   assert.deepEqual(cmd.spec.args, ['scripts/db-reset.sh', '--confirmed', '--project', 'main'])
 })
 
+// Compose strips leading _ and - from the project name, so the button must name the project and volume without them.
+for (const dirName of ['_lead', '-lead']) {
+  test(`on a main checkout directory named ${dirName}, the button names the volume lead_pgdata and runs --project lead`, { skip: skipNoTilt }, () => {
+    const objects = tiltObjects({ dirName })
+    const button = Object.values(objects['tilt.dev/v1alpha1, Resource=uibuttons'] ?? {}).find((b) => b.metadata?.name === 'db-reset')
+    assert.ok(button, JSON.stringify(Object.keys(objects)))
+    assert.match(button.spec.text, new RegExp(`volume lead_pgdata$`), button.spec.text)
+    const cmd = Object.values(objects['tilt.dev/v1alpha1, Resource=cmds'] ?? {}).find((c) => c.metadata?.name === 'btn-db-reset')
+    assert.ok(cmd, 'the button needs its command, btn-db-reset')
+    assert.deepEqual(cmd.spec.args, ['scripts/db-reset.sh', '--confirmed', '--project', 'lead'])
+  })
+}
+
 test('the main checkout defines no db-reset local resource and no db-reset-request resource', { skip: skipNoTilt }, () => {
   const r = tiltResult()
   assert.equal(r['db-reset'], undefined)
@@ -626,7 +639,7 @@ test('a worktree defines no db-reset-request resource and no db-reset button', {
   assert.equal(buttons.find((b) => b.metadata?.name === 'db-reset'), undefined)
 })
 
-test('the Tilt section of the README names db-reset, the seed file and the main-checkout refusal', () => {
+test('the Tilt section of the README names db-reset, the seed file and the main-checkout confirmation', () => {
   const readme = read('README.md')
   const start = readme.indexOf('## Running with Tilt')
   assert.notEqual(start, -1, 'README must have a "Running with Tilt" section')
