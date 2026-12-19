@@ -75,8 +75,9 @@ Each file is `server/evals/datasets/<stage>.json`:
 - A field holds its documented type, or the string `TODO` while it is not labelled.
 - A case with `TODO` in any field other than `id` is a placeholder. It is skipped and never sent to a model. The dry run reports it as skipped and costs $0.00. The optional fields `expected_evidence` and `key_terms` are exempt: `TODO` there leaves the case running, with that field unlabelled.
 
-The datasets in the repo hold one placeholder case each, with `"id": "TODO"`, so a dry run reports 0 calls and $0.0000
-until a person labels cases.
+The `structure` (10 cases) and `plan` (8 cases) datasets hold conductor-drafted cases that the user has approved. The
+conductor drafted them and the user approved them; they are not yet run against a model. The `select` dataset still holds
+one placeholder case with `"relevance": "TODO"`, so its dry run reports 0 calls and $0.0000 until a person labels cases.
 
 ## Select scoring
 
