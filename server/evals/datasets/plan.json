@@ -1,6 +1,6 @@
 {
   "stage": "plan",
-  "description": "One case per claim from the eight-claim set, drafted by the conductor and approved by the user.",
+  "description": "Plan dataset, 32 claim cases, one per claim. p01 to p08 were approved by the user, including the approved sub-claims for p02, p05 and p07. p09 to p32 are conductor-drafted for the user's review, with no sub-claims.",
   "cases": [
     {
       "id": "p01",
@@ -146,6 +146,417 @@
       "key_terms": [
         "antidepressants",
         "placebo"
+      ]
+    },
+    {
+      "id": "p09",
+      "claim": {
+        "id": "c9",
+        "text": "Intermittent fasting produces greater weight loss than continuous calorie restriction",
+        "evidence": "source",
+        "note": "Needs trials or meta-analyses comparing intermittent fasting with continuous calorie restriction.",
+        "recency": "recent",
+        "sub_claims": []
+      },
+      "min_queries": 1,
+      "max_queries": 3,
+      "key_terms": [
+        "intermittent fasting",
+        "weight"
+      ]
+    },
+    {
+      "id": "p10",
+      "claim": {
+        "id": "c10",
+        "text": "Daily aspirin reduces the risk of colorectal cancer",
+        "evidence": "statistic",
+        "note": "Needs cohort, trial or meta-analytic evidence on aspirin use and colorectal cancer incidence.",
+        "recency": "either",
+        "sub_claims": []
+      },
+      "min_queries": 1,
+      "max_queries": 3,
+      "key_terms": [
+        "aspirin",
+        "colorectal"
+      ]
+    },
+    {
+      "id": "p11",
+      "claim": {
+        "id": "c11",
+        "text": "The Mediterranean diet reduces cardiovascular events",
+        "evidence": "source",
+        "note": "Needs trials or cohorts measuring cardiovascular events under the Mediterranean diet.",
+        "recency": "either",
+        "sub_claims": []
+      },
+      "min_queries": 1,
+      "max_queries": 3,
+      "key_terms": [
+        "mediterranean",
+        "cardiovascular"
+      ]
+    },
+    {
+      "id": "p12",
+      "claim": {
+        "id": "c12",
+        "text": "Exercise reduces depressive symptoms as effectively as antidepressants",
+        "evidence": "statistic",
+        "note": "Needs trials comparing exercise with antidepressants, or exercise combined with them.",
+        "recency": "recent",
+        "sub_claims": []
+      },
+      "min_queries": 1,
+      "max_queries": 3,
+      "key_terms": [
+        "exercise",
+        "depress",
+        "antidepressant"
+      ]
+    },
+    {
+      "id": "p13",
+      "claim": {
+        "id": "c13",
+        "text": "Screen time harms adolescent mental health",
+        "evidence": "statistic",
+        "note": "Needs longitudinal or cohort evidence on screen time and adolescent mental health.",
+        "recency": "recent",
+        "sub_claims": []
+      },
+      "min_queries": 1,
+      "max_queries": 3,
+      "key_terms": [
+        "screen",
+        "adolescent",
+        "mental health"
+      ]
+    },
+    {
+      "id": "p14",
+      "claim": {
+        "id": "c14",
+        "text": "Face masks reduce COVID-19 transmission",
+        "evidence": "statistic",
+        "note": "Needs trials, meta-analyses or natural experiments on mask use and transmission.",
+        "recency": "recent",
+        "sub_claims": []
+      },
+      "min_queries": 1,
+      "max_queries": 3,
+      "key_terms": [
+        "mask",
+        "covid"
+      ]
+    },
+    {
+      "id": "p15",
+      "claim": {
+        "id": "c15",
+        "text": "Omega-3 supplements prevent cardiovascular disease",
+        "evidence": "source",
+        "note": "Needs randomised trials or meta-analyses of omega-3 supplements and cardiovascular outcomes.",
+        "recency": "either",
+        "sub_claims": []
+      },
+      "min_queries": 1,
+      "max_queries": 3,
+      "key_terms": [
+        "omega-3",
+        "cardiovascular"
+      ]
+    },
+    {
+      "id": "p16",
+      "claim": {
+        "id": "c16",
+        "text": "Free school meals improve pupils' attainment",
+        "evidence": "statistic",
+        "note": "Needs evaluations of free school meal provision on attainment, not just attainment by eligibility.",
+        "recency": "recent",
+        "sub_claims": []
+      },
+      "min_queries": 1,
+      "max_queries": 3,
+      "key_terms": [
+        "free school meal",
+        "attainment"
+      ]
+    },
+    {
+      "id": "p17",
+      "claim": {
+        "id": "c17",
+        "text": "Cash transfers reduce child poverty",
+        "evidence": "statistic",
+        "note": "Needs evaluations of cash transfer programmes on child poverty outcomes.",
+        "recency": "recent",
+        "sub_claims": []
+      },
+      "min_queries": 1,
+      "max_queries": 3,
+      "key_terms": [
+        "cash transfer",
+        "child poverty"
+      ]
+    },
+    {
+      "id": "p18",
+      "claim": {
+        "id": "c18",
+        "text": "Rent control reduces the supply of rental housing",
+        "evidence": "statistic",
+        "note": "Needs empirical studies of rent control and rental housing supply.",
+        "recency": "recent",
+        "sub_claims": []
+      },
+      "min_queries": 1,
+      "max_queries": 3,
+      "key_terms": [
+        "rent control",
+        "supply"
+      ]
+    },
+    {
+      "id": "p19",
+      "claim": {
+        "id": "c19",
+        "text": "Immigration lowers native workers' wages",
+        "evidence": "statistic",
+        "note": "Needs empirical studies of immigration and native wages, including those that find no effect.",
+        "recency": "recent",
+        "sub_claims": []
+      },
+      "min_queries": 1,
+      "max_queries": 3,
+      "key_terms": [
+        "immigration",
+        "wage"
+      ]
+    },
+    {
+      "id": "p20",
+      "claim": {
+        "id": "c20",
+        "text": "Tariffs raise domestic consumer prices",
+        "evidence": "statistic",
+        "note": "Needs empirical studies of tariffs and consumer price pass-through.",
+        "recency": "recent",
+        "sub_claims": []
+      },
+      "min_queries": 1,
+      "max_queries": 3,
+      "key_terms": [
+        "tariff",
+        "consumer price"
+      ]
+    },
+    {
+      "id": "p21",
+      "claim": {
+        "id": "c21",
+        "text": "Universal basic income reduces employment",
+        "evidence": "statistic",
+        "note": "Needs empirical or simulation evidence on basic income and employment.",
+        "recency": "recent",
+        "sub_claims": []
+      },
+      "min_queries": 1,
+      "max_queries": 3,
+      "key_terms": [
+        "basic income",
+        "employment"
+      ]
+    },
+    {
+      "id": "p22",
+      "claim": {
+        "id": "c22",
+        "text": "Growth mindset interventions improve academic achievement",
+        "evidence": "source",
+        "note": "Needs trials or meta-analyses of growth mindset interventions and achievement.",
+        "recency": "recent",
+        "sub_claims": []
+      },
+      "min_queries": 1,
+      "max_queries": 3,
+      "key_terms": [
+        "growth mindset",
+        "achievement"
+      ]
+    },
+    {
+      "id": "p23",
+      "claim": {
+        "id": "c23",
+        "text": "Matching instruction to learning style improves learning",
+        "evidence": "source",
+        "note": "Needs experiments testing whether matching instruction to learning style improves outcomes.",
+        "recency": "either",
+        "sub_claims": []
+      },
+      "min_queries": 1,
+      "max_queries": 3,
+      "key_terms": [
+        "learning style",
+        "instruction"
+      ]
+    },
+    {
+      "id": "p24",
+      "claim": {
+        "id": "c24",
+        "text": "Spaced repetition improves long-term retention",
+        "evidence": "source",
+        "note": "Needs experiments or reviews measuring retention after spaced practice.",
+        "recency": "either",
+        "sub_claims": []
+      },
+      "min_queries": 1,
+      "max_queries": 3,
+      "key_terms": [
+        "spaced repetition",
+        "retention"
+      ]
+    },
+    {
+      "id": "p25",
+      "claim": {
+        "id": "c25",
+        "text": "Electric vehicles have lower lifecycle emissions than petrol cars",
+        "evidence": "statistic",
+        "note": "Needs lifecycle assessments comparing electric and petrol vehicles.",
+        "recency": "recent",
+        "sub_claims": []
+      },
+      "min_queries": 1,
+      "max_queries": 3,
+      "key_terms": [
+        "electric vehicle",
+        "lifecycle",
+        "emission"
+      ]
+    },
+    {
+      "id": "p26",
+      "claim": {
+        "id": "c26",
+        "text": "Agriculture is the main driver of tropical deforestation",
+        "evidence": "statistic",
+        "note": "Needs studies that quantify the share of deforestation driven by agriculture.",
+        "recency": "recent",
+        "sub_claims": []
+      },
+      "min_queries": 1,
+      "max_queries": 3,
+      "key_terms": [
+        "deforestation",
+        "agricultur"
+      ]
+    },
+    {
+      "id": "p27",
+      "claim": {
+        "id": "c27",
+        "text": "Glyphosate causes cancer in humans",
+        "evidence": "source",
+        "note": "Needs epidemiological or evaluative reviews on glyphosate and human cancer.",
+        "recency": "recent",
+        "sub_claims": []
+      },
+      "min_queries": 1,
+      "max_queries": 3,
+      "key_terms": [
+        "glyphosate",
+        "cancer"
+      ]
+    },
+    {
+      "id": "p28",
+      "claim": {
+        "id": "c28",
+        "text": "Water fluoridation reduces dental caries",
+        "evidence": "source",
+        "note": "Needs trials, reviews or natural experiments on water fluoridation and caries.",
+        "recency": "either",
+        "sub_claims": []
+      },
+      "min_queries": 1,
+      "max_queries": 3,
+      "key_terms": [
+        "fluorid",
+        "caries"
+      ]
+    },
+    {
+      "id": "p29",
+      "claim": {
+        "id": "c29",
+        "text": "Shakespeare's plays were influenced by Ovid",
+        "evidence": "source",
+        "note": "Needs scholarship on Ovid's influence on Shakespeare's works.",
+        "recency": "foundational",
+        "sub_claims": []
+      },
+      "min_queries": 1,
+      "max_queries": 3,
+      "key_terms": [
+        "shakespeare",
+        "ovid"
+      ]
+    },
+    {
+      "id": "p30",
+      "claim": {
+        "id": "c30",
+        "text": "Gothic fiction emerged as a reaction to Enlightenment rationalism",
+        "evidence": "source",
+        "note": "Needs scholarship on the relationship between Gothic fiction and Enlightenment thought.",
+        "recency": "foundational",
+        "sub_claims": []
+      },
+      "min_queries": 1,
+      "max_queries": 3,
+      "key_terms": [
+        "gothic",
+        "enlightenment"
+      ]
+    },
+    {
+      "id": "p31",
+      "claim": {
+        "id": "c31",
+        "text": "A four-day working week improves wellbeing",
+        "evidence": "statistic",
+        "note": "Needs trials or evaluations of four-day week schemes and wellbeing.",
+        "recency": "recent",
+        "sub_claims": []
+      },
+      "min_queries": 1,
+      "max_queries": 3,
+      "key_terms": [
+        "four-day",
+        "wellbeing"
+      ]
+    },
+    {
+      "id": "p32",
+      "claim": {
+        "id": "c32",
+        "text": "Remote work increases worker productivity",
+        "evidence": "statistic",
+        "note": "Needs empirical studies of remote work and productivity.",
+        "recency": "recent",
+        "sub_claims": []
+      },
+      "min_queries": 1,
+      "max_queries": 3,
+      "key_terms": [
+        "remote work",
+        "productivity"
       ]
     }
   ]
