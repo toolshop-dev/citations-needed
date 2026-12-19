@@ -12,7 +12,7 @@
         "recency": "either",
         "sub_claims": []
       },
-      "min_queries": 1,
+      "min_queries": 2,
       "max_queries": 3,
       "key_terms": [
         "vaccine",
@@ -29,7 +29,7 @@
         "recency": "recent",
         "sub_claims": []
       },
-      "min_queries": 1,
+      "min_queries": 2,
       "max_queries": 3,
       "key_terms": [
         "coffee",
@@ -46,7 +46,7 @@
         "recency": "foundational",
         "sub_claims": []
       },
-      "min_queries": 1,
+      "min_queries": 2,
       "max_queries": 3,
       "key_terms": [
         "Great Wall",
@@ -63,7 +63,7 @@
         "recency": "foundational",
         "sub_claims": []
       },
-      "min_queries": 1,
+      "min_queries": 2,
       "max_queries": 3,
       "key_terms": [
         "ten percent",
@@ -97,7 +97,7 @@
         "recency": "either",
         "sub_claims": []
       },
-      "min_queries": 1,
+      "min_queries": 2,
       "max_queries": 3,
       "key_terms": [
         "sugar",
@@ -132,7 +132,7 @@
         "recency": "either",
         "sub_claims": []
       },
-      "min_queries": 1,
+      "min_queries": 2,
       "max_queries": 3,
       "key_terms": [
         "antidepressants",
