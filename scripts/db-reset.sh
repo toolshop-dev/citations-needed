@@ -1,6 +1,11 @@
 #!/bin/sh
-# Clears this checkout's database and seeds it again. The db-reset Tilt resource runs it, on request only.
+# Clears this checkout's database and seeds it again. The db-reset Tilt resource (worktrees) or button (main checkout) runs it.
 # It stops the app and migrate containers too, so start them again from the Tilt UI after it finishes.
+#
+# On a worktree, db-reset runs at once with no arguments. On the main checkout it runs only with
+# `--confirmed --project NAME`, which the Tilt db-reset button passes after its second click (the button needs
+# requires_confirmation, so one click only asks). NAME is the compose project the button's label names; the script
+# refuses unless the project it finds is NAME. A run on the main checkout with no confirmation refuses and changes nothing.
 #
 # What is guaranteed: the reset removes only the pgdata volume of this checkout's compose project. Before the
 # destructive step it lists the containers that mount that volume, and it refuses if any of them was made from another
@@ -10,15 +15,43 @@
 # checkout's volume, but it does not separate the two stacks. Renaming the project would orphan existing volumes, so
 # that is a follow-up.
 #
-# It never removes a volume by name, never prunes, and never passes -p. The main checkout is refused before docker runs.
+# It never removes a volume by name, never prunes, and never passes -p.
 set -eu
 cd "$(dirname "$0")/.."
+
+usage='usage: scripts/db-reset.sh [--confirmed --project NAME]'
+confirmed=0
+expect_project=''
+case "$#" in
+  0) ;;
+  3)
+    if [ "$1" != --confirmed ] || [ "$2" != --project ] || [ -z "$3" ]; then
+      echo "$usage" >&2
+      exit 2
+    fi
+    confirmed=1
+    expect_project=$3
+    ;;
+  *)
+    echo "$usage" >&2
+    exit 2
+    ;;
+esac
 
 # The same test as the Tiltfile: a worktree's git dir differs from the common dir. Outside git both are empty, which is main.
 git_dir=$(git rev-parse --git-dir 2>/dev/null || true)
 git_common_dir=$(git rev-parse --git-common-dir 2>/dev/null || true)
+main=0
 if [ "$git_dir" = "$git_common_dir" ]; then
-  echo "db-reset refuses to run on the main checkout, because it would clear the main checkout's database. Run it from a worktree." >&2
+  main=1
+fi
+
+if [ "$main" -eq 0 ] && [ "$confirmed" -eq 1 ]; then
+  echo "db-reset --confirmed is for the main checkout only. A worktree needs no confirmation: run scripts/db-reset.sh without arguments. Nothing was changed." >&2
+  exit 1
+fi
+if [ "$main" -eq 1 ] && [ "$confirmed" -eq 0 ]; then
+  echo "db-reset refuses on the main checkout '$(pwd)', because it has not been confirmed. In the Tilt UI, click the db-reset button and then click it again to confirm. Nothing was changed." >&2
   exit 1
 fi
 
@@ -28,13 +61,22 @@ if [ -z "$project" ]; then
   echo "db-reset could not read the compose project name, so it cannot find this checkout's volume. Nothing was changed." >&2
   exit 1
 fi
+if [ "$main" -eq 1 ] && [ "$project" != "$expect_project" ]; then
+  echo "db-reset refuses: the confirmation named project '$expect_project', but this checkout's project is '$project'. Nothing was changed." >&2
+  exit 1
+fi
 
 # This checkout's root, as the shell reports it and as the physical path. A container's working_dir label holds the
 # path compose was run with, so either form matches this checkout.
 root_logical=$(pwd)
 root_physical=$(pwd -P)
 
-for volume in $(docker volume ls -q --filter "label=com.docker.compose.project=$project" --filter "label=com.docker.compose.volume=pgdata"); do
+# A failed listing must refuse: an empty list would read as "no volume yet", and the reset would clear a volume it never showed.
+pgdata_volumes=$(docker volume ls -q --filter "label=com.docker.compose.project=$project" --filter "label=com.docker.compose.volume=pgdata") || {
+  echo "db-reset refuses: could not list this project's pgdata volumes with docker volume ls, so it cannot tell which volume the reset would clear. Nothing was changed." >&2
+  exit 1
+}
+for volume in $pgdata_volumes; do
   # The trailing x keeps the output's final newline: $(...) would strip an empty last line, which is a container with no label.
   owners_raw=$(docker ps -a --filter "volume=$volume" --format '{{.Label "com.docker.compose.project.working_dir"}}' && printf x) || {
     echo "db-reset refuses: could not read the containers that mount volume $volume, so it cannot tell which checkout made it. Nothing was changed." >&2
@@ -56,6 +98,15 @@ for volume in $(docker volume ls -q --filter "label=com.docker.compose.project=$
     exit 1
   fi
 done
+
+if [ "$main" -eq 1 ]; then
+  echo "db-reset clears checkout '$(basename "$root_logical")' at $root_logical, project '$project'."
+  if [ -z "$pgdata_volumes" ]; then
+    echo "  no pgdata volume exists yet, so the reset creates the database"
+  else
+    printf '%s\n' "$pgdata_volumes" | sed 's/^/  clears volume /'
+  fi
+fi
 
 docker compose -f compose.yaml down -v
 docker compose -f compose.yaml up -d --wait db

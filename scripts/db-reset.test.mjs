@@ -9,21 +9,30 @@ const root = path.resolve(import.meta.dirname, '..')
 
 // The script runs against a scratch main checkout (a git repo holding the files it needs) or a worktree of it,
 // with a fake docker first on PATH. The fake docker appends its arguments to a log, one call per line. It exits 1
-// for a call whose arguments contain failMatch, and 0 for every other call. The fake answers the read-only calls the
-// script makes to find this checkout's volume from fixtures: the compose project name, the volumes that match the
-// project's pgdata label, and the checkout directory each container that mounts a volume was created from.
-// `containers` is a list of [volume, checkoutDir]; the dir `$ROOT` stands for this checkout's root.
-// The scratch directory is removed.
-function runReset({ worktree = true, failMatch = '', project = 'main', volumes = [], containers = [], psFails = false } = {}) {
+// for a call whose arguments contain failMatch, and 0 for every other call. It answers the read-only calls the
+// script makes from fixtures: the compose project name, the volumes that match the project's pgdata label, and the
+// checkout directory each container that mounts a volume was created from. `containers` is a list of [volume,
+// checkoutDir]; the dir `$ROOT` stands for this checkout's root.
+// The scratch directory is removed before the function returns.
+function runReset({
+  worktree = true,
+  failMatch = '',
+  project = 'main',
+  volumes = [],
+  containers = [],
+  psFails = false,
+  lsFails = false,
+  args = [],
+} = {}) {
   const base = mkdtempSync(path.join(tmpdir(), 'db-reset-'))
   try {
     const main = path.join(base, 'main')
     mkdirSync(path.join(main, 'scripts'), { recursive: true })
     copyFileSync(path.join(root, 'scripts/db-reset.sh'), path.join(main, 'scripts/db-reset.sh'))
     copyFileSync(path.join(root, 'compose.yaml'), path.join(main, 'compose.yaml'))
-    const git = (cwd, args) => {
-      const r = spawnSync('git', args, { cwd, encoding: 'utf8' })
-      assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`)
+    const git = (cwd, gitArgs) => {
+      const r = spawnSync('git', gitArgs, { cwd, encoding: 'utf8' })
+      assert.equal(r.status, 0, `git ${gitArgs.join(' ')}: ${r.stderr}`)
     }
     git(main, ['init', '-q'])
     git(main, ['add', '-A'])
@@ -40,30 +49,43 @@ function runReset({ worktree = true, failMatch = '', project = 'main', volumes =
     const projectFile = path.join(base, 'project')
     const volumesFile = path.join(base, 'volumes')
     const containersFile = path.join(base, 'containers.tsv')
-    writeFileSync(projectFile, project)
-    writeFileSync(volumesFile, volumes.map((v) => `${v}\n`).join(''))
-    writeFileSync(containersFile, containers.map(([v, d]) => `${v}\t${d === '$ROOT' ? dir : d}\n`).join(''))
-    writeFileSync(
-      path.join(bin, 'docker'),
-      [
-        '#!/bin/sh',
-        `echo "$*" >> '${log}'`,
-        'case "$*" in',
-        `  "compose -f compose.yaml config --format json") printf '{"name": "%s"}\\n' "$(cat '${projectFile}')"; exit 0 ;;`,
-        `  "volume ls "*) cat '${volumesFile}'; exit 0 ;;`,
-        `  "ps -a --filter volume="*) ${psFails ? 'exit 1; ' : ''}v=$(echo "$*" | sed 's/^ps -a --filter volume=\\([^ ]*\\).*/\\1/'); awk -F'\\t' -v v="$v" '$1==v {print $2}' '${containersFile}'; exit 0 ;;`,
-        'esac',
-        `case "$*" in *"${failMatch}"*) [ -n "${failMatch}" ] && exit 1 ;; esac`,
-        'exit 0',
-        '',
-      ].join('\n'),
-      { mode: 0o755 },
-    )
+    const writeFakeDocker = (fx) => {
+      writeFileSync(projectFile, fx.project)
+      writeFileSync(volumesFile, fx.volumes.map((v) => `${v}\n`).join(''))
+      writeFileSync(containersFile, fx.containers.map(([v, d]) => `${v}\t${d === '$ROOT' ? dir : d}\n`).join(''))
+      writeFileSync(
+        path.join(bin, 'docker'),
+        [
+          '#!/bin/sh',
+          `echo "$*" >> '${log}'`,
+          'case "$*" in',
+          `  "compose -f compose.yaml config --format json") printf '{"name": "%s"}\\n' "$(cat '${projectFile}')"; exit 0 ;;`,
+          `  "volume ls "*) ${fx.lsFails ? 'exit 1' : `cat '${volumesFile}'; exit 0`} ;;`,
+          `  "ps -a --filter volume="*) ${fx.psFails ? 'exit 1; ' : ''}v=$(echo "$*" | sed 's/^ps -a --filter volume=\\([^ ]*\\).*/\\1/'); awk -F'\\t' -v v="$v" '$1==v {print $2}' '${containersFile}'; exit 0 ;;`,
+          'esac',
+          `case "$*" in *"${fx.failMatch}"*) [ -n "${fx.failMatch}" ] && exit 1 ;; esac`,
+          'exit 0',
+          '',
+        ].join('\n'),
+        { mode: 0o755 },
+      )
+    }
 
     const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` }
-    const result = spawnSync('/bin/sh', [path.join(dir, 'scripts/db-reset.sh')], { cwd: dir, env, encoding: 'utf8' })
+    const script = path.join(dir, 'scripts/db-reset.sh')
+    const run = (scriptArgs) => spawnSync('/bin/sh', [script, ...scriptArgs], { cwd: dir, env, encoding: 'utf8' })
+
+    writeFakeDocker({ project, volumes, containers, psFails, lsFails, failMatch })
+    const result = run(args)
     const calls = existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : []
-    return { status: result.status, stdout: result.stdout, stderr: result.stderr, calls, dir, main }
+    return {
+      status: result.status,
+      stdout: result.stdout,
+      stderr: result.stderr,
+      calls,
+      dir,
+      main,
+    }
   } finally {
     rmSync(base, { recursive: true, force: true })
   }
@@ -82,6 +104,7 @@ const expectedCalls = [
   'compose -f compose.yaml run --rm --no-deps migrate node dist/db/seed.js',
 ]
 
+const ownerLookup = 'ps -a --filter volume=main_pgdata --format {{.Label "com.docker.compose.project.working_dir"}}'
 const isDestructive = (call) => /down -v|up -d|run --rm/.test(call)
 
 test('db-reset.sh in a worktree runs down -v, up db, migrate and seed, in that order, after the guard calls', () => {
@@ -102,10 +125,63 @@ test('db-reset.sh stops before the seed when migrate fails', () => {
   assert.ok(!r.calls.some((c) => c.includes('seed.js')), r.calls.join('\n'))
 })
 
-test('db-reset.sh on the main checkout refuses with a message naming the main checkout, and calls no docker', () => {
+const confirmed = ['--confirmed', '--project', 'main']
+
+test('db-reset.sh on the main checkout without a confirmation refuses before any docker call, names the checkout, and says to use the button', () => {
   const r = runReset({ worktree: false })
   assert.equal(r.status, 1, r.stderr)
   assert.match(r.stderr, /main checkout/)
+  assert.match(r.stderr, /db-reset button/)
+  assert.ok(r.stderr.includes(r.dir), r.stderr)
+  assert.deepEqual(r.calls, [])
+})
+
+test('db-reset.sh on the main checkout with a confirmation for this project runs down -v, up db, migrate and seed, after showing the checkout and volume', () => {
+  const r = runReset({ worktree: false, args: confirmed, volumes: ['main_pgdata'], containers: [['main_pgdata', '$ROOT']] })
+  assert.equal(r.status, 0, r.stderr)
+  assert.deepEqual(r.calls, [...guardCalls, ownerLookup, ...expectedCalls])
+  assert.match(r.stdout, /checkout 'main'/)
+  assert.match(r.stdout, /clears volume main_pgdata/)
+})
+
+test('db-reset.sh on the main checkout refuses when the confirmation names another project, and runs no destructive step', () => {
+  const r = runReset({ worktree: false, args: ['--confirmed', '--project', 'other'], volumes: ['main_pgdata'], containers: [['main_pgdata', '$ROOT']] })
+  assert.equal(r.status, 1, r.stderr)
+  assert.match(r.stderr, /named project 'other'/)
+  assert.ok(!r.calls.some(isDestructive), r.calls.join('\n'))
+})
+
+test('db-reset.sh on the main checkout with a confirmation refuses when docker volume ls fails, and runs no destructive step', () => {
+  const r = runReset({ worktree: false, args: confirmed, volumes: ['main_pgdata'], containers: [['main_pgdata', '$ROOT']], lsFails: true })
+  assert.notEqual(r.status, 0, r.stdout)
+  assert.match(r.stderr, /could not list/, r.stderr)
+  assert.ok(!r.calls.some(isDestructive), r.calls.join('\n'))
+})
+
+test('db-reset.sh on the main checkout with a confirmation refuses when the volume belongs to another checkout, and runs no destructive step', () => {
+  const r = runReset({ worktree: false, args: confirmed, volumes: ['main_pgdata'], containers: [['main_pgdata', '/elsewhere/other-checkout']] })
+  assert.equal(r.status, 1, r.stderr)
+  assert.match(r.stderr, /belongs to another checkout/)
+  assert.ok(!r.calls.some(isDestructive), r.calls.join('\n'))
+})
+
+test('db-reset.sh in a worktree refuses a confirmation, since a worktree needs none, and runs no docker call', () => {
+  const r = runReset({ worktree: true, args: confirmed })
+  assert.equal(r.status, 1, r.stderr)
+  assert.match(r.stderr, /worktree needs no confirmation/)
+  assert.deepEqual(r.calls, [])
+})
+
+test('db-reset.sh refuses a partial confirmation with a usage message, and runs no docker call', () => {
+  const r = runReset({ worktree: false, args: ['--confirmed'] })
+  assert.equal(r.status, 2, r.stderr)
+  assert.match(r.stderr, /usage/)
+  assert.deepEqual(r.calls, [])
+})
+
+test('db-reset.sh refuses an unknown argument and runs no docker call', () => {
+  const r = runReset({ worktree: true, args: ['--bogus'] })
+  assert.notEqual(r.status, 0, r.stderr)
   assert.deepEqual(r.calls, [])
 })
 
@@ -139,7 +215,6 @@ test('db-reset.sh refuses when the volume mixes this checkout and another checko
 test('db-reset.sh proceeds when this project volume was made by this checkout', () => {
   const r = runReset({ volumes: ['main_pgdata'], containers: [['main_pgdata', '$ROOT']] })
   assert.equal(r.status, 0, r.stderr)
-  const ownerLookup = 'ps -a --filter volume=main_pgdata --format {{.Label "com.docker.compose.project.working_dir"}}'
   assert.deepEqual(r.calls, [...guardCalls, ownerLookup, ...expectedCalls])
 })
 
@@ -219,4 +294,13 @@ test('the README seed paragraph says each seeded bookmark has its own run row', 
   const readme = readFileSync(path.join(root, 'README.md'), 'utf8')
   const section = readme.slice(readme.indexOf('### Resetting the database'), readme.indexOf('## Worker worktrees'))
   assert.match(section, /Each seeded bookmark has its own run row\./)
+})
+
+test('the README resetting section describes the main-checkout button, the second click and what the label shows', () => {
+  const readme = readFileSync(path.join(root, 'README.md'), 'utf8')
+  const section = readme.slice(readme.indexOf('### Resetting the database'), readme.indexOf('## Worker worktrees'))
+  assert.match(section, /`db-reset` is a button/)
+  assert.match(section, /second click/)
+  assert.match(section, /label names the checkout and its `pgdata` volume/)
+  assert.doesNotMatch(section, /db-reset-request|request file|--request/)
 })
