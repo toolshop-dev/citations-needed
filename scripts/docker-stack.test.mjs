@@ -575,9 +575,16 @@ test('the scratch directories these tests create are removed', () => {
   assert.deepEqual(leaked, [])
 })
 
-// The db-reset resource runs scripts/db-reset.sh on the main checkout and in a worktree. The tests check the command's
-// text only: running the script would reach docker. On the main checkout the script refuses without a request.
-test('db-reset is a manual local resource, labelled data, that does not start on its own', { skip: skipNoTilt }, () => {
+// The db-reset resource runs scripts/db-reset.sh in a worktree. On the main checkout the Tiltfile defines a nav button
+// instead, with requires_confirmation, whose command passes --confirmed and the project named in its label. The tests
+// check the Tiltfile's output and command text only: running the script would reach docker.
+function tiltObjects({ worktree = false } = {}) {
+  const run = tiltRun({ worktree, worker: '' })
+  assert.equal(run.status, 0, run.output)
+  return JSON.parse(run.stdout).ObjectSet
+}
+
+test('db-reset in a worktree is a manual local resource, labelled data, that does not start on its own', { skip: skipNoTilt }, () => {
   const m = resource(tiltResult({ worktree: true }), 'db-reset')
   // tilt alpha tiltfile-result prints TriggerMode as a number: 2 is TRIGGER_MODE_MANUAL, and the app's auto 0 is the default.
   assert.equal(m.triggerMode, 2, `triggerMode ${m.triggerMode}`)
@@ -587,28 +594,36 @@ test('db-reset is a manual local resource, labelled data, that does not start on
   assert.deepEqual(m.labels, ['data'])
 })
 
-test('db-reset in a worktree runs scripts/db-reset.sh', { skip: skipNoTilt }, () => {
+test('db-reset in a worktree runs scripts/db-reset.sh with no arguments, so it needs no confirmation', { skip: skipNoTilt }, () => {
   const m = resource(tiltResult({ worktree: true }), 'db-reset')
   assert.equal(m.argv.at(-1), 'scripts/db-reset.sh', m.cmd)
 })
 
-test('db-reset on the main checkout runs scripts/db-reset.sh, which refuses until db-reset-request has recorded a request', { skip: skipNoTilt }, () => {
-  const m = resource(tiltResult(), 'db-reset')
-  assert.equal(m.triggerMode, 2, `triggerMode ${m.triggerMode}`)
-  assert.equal(m.argv.at(-1), 'scripts/db-reset.sh', m.cmd)
+test('on the main checkout db-reset is a nav button that requires confirmation, and its command runs --confirmed for the project in its label', { skip: skipNoTilt }, () => {
+  const objects = tiltObjects()
+  const buttons = Object.values(objects['tilt.dev/v1alpha1, Resource=uibuttons'] ?? {})
+  const button = buttons.find((b) => b.metadata?.name === 'db-reset')
+  assert.ok(button, JSON.stringify(Object.keys(objects)))
+  assert.equal(button.spec.requiresConfirmation, true, JSON.stringify(button.spec))
+  assert.deepEqual(button.spec.location, { componentType: 'Global', componentID: 'nav' })
+  // The label names the checkout and its pgdata volume, using Compose's project name rule.
+  // The scratch checkout is named main, so the label names main and main_pgdata.
+  assert.match(button.spec.text, /checkout main and volume main_pgdata/, button.spec.text)
+  const cmd = Object.values(objects['tilt.dev/v1alpha1, Resource=cmds'] ?? {}).find((c) => c.metadata?.name === 'btn-db-reset')
+  assert.ok(cmd, 'the button needs its command, btn-db-reset')
+  assert.deepEqual(cmd.spec.args, ['scripts/db-reset.sh', '--confirmed', '--project', 'main'])
 })
 
-test('db-reset-request on the main checkout is a manual local resource, labelled data, that runs scripts/db-reset.sh --request', { skip: skipNoTilt }, () => {
-  const m = resource(tiltResult(), 'db-reset-request')
-  assert.equal(m.triggerMode, 2, `triggerMode ${m.triggerMode}`)
-  assert.equal(m.argv.at(-1), 'scripts/db-reset.sh --request', m.cmd)
-  assert.deepEqual(m.labels, ['data'])
-  // tilt alpha tiltfile-result does not print auto_init, so the Tiltfile line is what this checks.
-  assert.match(read('Tiltfile'), /local_resource\('db-reset-request',[^\n]*auto_init=False/)
+test('the main checkout defines no db-reset local resource and no db-reset-request resource', { skip: skipNoTilt }, () => {
+  const r = tiltResult()
+  assert.equal(r['db-reset'], undefined)
+  assert.equal(r['db-reset-request'], undefined)
 })
 
-test('a worktree defines no db-reset-request resource', { skip: skipNoTilt }, () => {
+test('a worktree defines no db-reset-request resource and no db-reset button', { skip: skipNoTilt }, () => {
   assert.equal(tiltResult({ worktree: true })['db-reset-request'], undefined)
+  const buttons = Object.values(tiltObjects({ worktree: true })['tilt.dev/v1alpha1, Resource=uibuttons'] ?? {})
+  assert.equal(buttons.find((b) => b.metadata?.name === 'db-reset'), undefined)
 })
 
 test('the Tilt section of the README names db-reset, the seed file and the main-checkout refusal', () => {

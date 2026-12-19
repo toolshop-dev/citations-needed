@@ -115,11 +115,36 @@ else:
     # Without a name, storybook.sh runs Storybook on the free port and registers no alias.
     local_resource('storybook', serve_cmd='scripts/storybook.sh', labels=['app'])
 
-# db-reset clears this checkout's database and seeds it again (scripts/db-reset.sh). It is manual: a reload does not run it,
-# and the trigger button in the Tilt UI does. It stops the app and migrate resources, which are started again from the UI.
-# The script runs on the main checkout too, but there it refuses unless db-reset-request has recorded a request.
-local_resource('db-reset', cmd='scripts/db-reset.sh', trigger_mode=TRIGGER_MODE_MANUAL, auto_init=False, labels=['data'])
-# On the main checkout only, db-reset-request records the request that db-reset needs. It prints the checkout name, path
-# and pgdata volume names, which are what the reset will clear. A worktree has no request: its db-reset needs none.
+# db-reset clears this checkout's database and seeds it again (scripts/db-reset.sh). It is manual: a reload does not run it.
+# It stops the app and migrate resources, which are started again from the UI.
 if git_dir == git_common_dir:
-    local_resource('db-reset-request', cmd='scripts/db-reset.sh --request', trigger_mode=TRIGGER_MODE_MANUAL, auto_init=False, labels=['data'])
+    # On the main checkout, db-reset is a nav button with requires_confirmation, so the first click only asks and the
+    # second click runs it. Tilt's built-in button API is used directly (no extension to fetch). The label names the
+    # checkout and its pgdata volume. The compose project name is the checkout's basename, lowercased, with only
+    # [a-z0-9_-] kept (Compose's rule). The script refuses unless the project it finds is the one named here.
+    checkout_name = config.main_dir.rstrip('/').split('/')[-1]
+    project_name = ''
+    for ch in checkout_name.lower().elems():
+        if ch in 'abcdefghijklmnopqrstuvwxyz0123456789_-':
+            project_name += ch
+    v1alpha1.ui_button(
+        name='db-reset',
+        location={'component_type': 'Global', 'component_id': 'nav'},
+        text='Reset database: clears checkout %s and volume %s_pgdata' % (checkout_name, project_name),
+        icon_name='delete_forever',
+        annotations={},
+        inputs=[],
+        disabled=False,
+        requires_confirmation=True,
+    )
+    v1alpha1.cmd(
+        name='btn-db-reset',
+        annotations={'tilt.dev/resource': '(Tiltfile)', 'tilt.dev/log-span-id': 'cmd:db-reset'},
+        args=['scripts/db-reset.sh', '--confirmed', '--project', project_name],
+        dir=config.main_dir,
+        env=[],
+        start_on=v1alpha1.start_on_spec(ui_buttons=['db-reset']),
+    )
+else:
+    # A worktree's db-reset is a manual resource, with no confirmation.
+    local_resource('db-reset', cmd='scripts/db-reset.sh', trigger_mode=TRIGGER_MODE_MANUAL, auto_init=False, labels=['data'])
