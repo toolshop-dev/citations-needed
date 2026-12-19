@@ -54,7 +54,7 @@ export function normaliseClaims(raw: unknown): Claim[] {
 
 // Sub-claim texts the model sent: strings only, trimmed, non-empty and de-duplicated (first occurrence kept), at most 8.
 // Other values are dropped, not converted to text.
-function subClaimsFrom(raw: unknown): string[] {
+export function subClaimsFrom(raw: unknown): string[] {
   if (!Array.isArray(raw)) return []
   const texts = raw.flatMap((s) => (typeof s === 'string' && s.trim() ? [s.trim()] : []))
   return [...new Set(texts)].slice(0, MAX_SUB_CLAIMS)

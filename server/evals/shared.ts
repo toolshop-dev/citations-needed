@@ -303,6 +303,12 @@ export function validateDataset(raw: unknown, stage: Stage): Dataset {
       const subClaims = (item.claim as Record<string, unknown>).sub_claims
       if (subClaims === undefined) problems.push(`case ${i} claim is missing sub_claims`)
       else if (subClaims !== 'TODO' && !Array.isArray(subClaims)) problems.push(`case ${i} claim sub_claims must be an array or "TODO"`)
+      else if (Array.isArray(subClaims)) {
+        subClaims.forEach((entry, j) => {
+          if (typeof entry !== 'string' || !entry.trim()) problems.push(`case ${i} claim sub_claims entry ${j} must be a non-empty string`)
+          else if (entry.trim() === 'TODO') problems.push(`case ${i} claim sub_claims has TODO inside its list; use "TODO" as the whole field`)
+        })
+      }
     }
   })
   if (problems.length) throw new Error(`dataset ${stage} does not match its shape: ${problems.join('; ')}`)

@@ -11,7 +11,7 @@ import { loadPipelineConfig } from '../src/pipeline/config.ts'
 import { createJsonGet } from '../src/openalex/client.ts'
 import { keywordSearch } from '../src/openalex/search.ts'
 import { openAlexConfig } from '../src/openalex/config.ts'
-import type { Claim } from '../src/pipeline/claims.ts'
+import { subClaimsFrom, type Claim } from '../src/pipeline/claims.ts'
 
 const STAGE = 'plan' as const
 
@@ -111,7 +111,8 @@ export async function main(argv: string[] = process.argv.slice(2), overrides: Pa
     caseId: String(c.id),
     label: STAGE,
     model: cfg.model,
-    prompt: searchPlanPrompt(claimOf(c), claimOf(c).sub_claims.join('; ')),
+    // The same normalised sub-claims the pipeline sends: trimmed, non-blank, de-duplicated, at most 8.
+    prompt: searchPlanPrompt(claimOf(c), subClaimsFrom(claimOf(c).sub_claims).join('; ')),
     outputTokens: EXPECTED_OUTPUT_TOKENS.plan,
   }))
   const skipped = dataset.cases.length - cases.length
