@@ -117,9 +117,9 @@ else:
 
 # db-reset clears this checkout's database and seeds it again (scripts/db-reset.sh). It is manual: a reload does not run it,
 # and the trigger button in the Tilt UI does. It stops the app and migrate resources, which are started again from the UI.
-# The main checkout is refused here, with the same git test as above, because its database is not a worktree's to clear.
+# The script runs on the main checkout too, but there it refuses unless db-reset-request has recorded a request.
+local_resource('db-reset', cmd='scripts/db-reset.sh', trigger_mode=TRIGGER_MODE_MANUAL, auto_init=False, labels=['data'])
+# On the main checkout only, db-reset-request records the request that db-reset needs. It prints the checkout name, path
+# and pgdata volume names, which are what the reset will clear. A worktree has no request: its db-reset needs none.
 if git_dir == git_common_dir:
-    db_reset_cmd = 'echo "db-reset refuses to run on the main checkout, because it would clear the main checkout database. Run it from a worktree." >&2; exit 1'
-else:
-    db_reset_cmd = 'scripts/db-reset.sh'
-local_resource('db-reset', cmd=db_reset_cmd, trigger_mode=TRIGGER_MODE_MANUAL, auto_init=False, labels=['data'])
+    local_resource('db-reset-request', cmd='scripts/db-reset.sh --request', trigger_mode=TRIGGER_MODE_MANUAL, auto_init=False, labels=['data'])

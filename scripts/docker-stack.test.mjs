@@ -575,8 +575,8 @@ test('the scratch directories these tests create are removed', () => {
   assert.deepEqual(leaked, [])
 })
 
-// The db-reset resource runs scripts/db-reset.sh. The main checkout refuses it, with its own command, so the test
-// runs that command. In a worktree the test checks the command's text only: running the script would reach docker.
+// The db-reset resource runs scripts/db-reset.sh on the main checkout and in a worktree. The tests check the command's
+// text only: running the script would reach docker. On the main checkout the script refuses without a request.
 test('db-reset is a manual local resource, labelled data, that does not start on its own', { skip: skipNoTilt }, () => {
   const m = resource(tiltResult({ worktree: true }), 'db-reset')
   // tilt alpha tiltfile-result prints TriggerMode as a number: 2 is TRIGGER_MODE_MANUAL, and the app's auto 0 is the default.
@@ -592,15 +592,23 @@ test('db-reset in a worktree runs scripts/db-reset.sh', { skip: skipNoTilt }, ()
   assert.equal(m.argv.at(-1), 'scripts/db-reset.sh', m.cmd)
 })
 
-test('db-reset on the main checkout prints a message naming the main checkout, exits non-zero, and runs no script', { skip: skipNoTilt }, () => {
+test('db-reset on the main checkout runs scripts/db-reset.sh, which refuses until db-reset-request has recorded a request', { skip: skipNoTilt }, () => {
   const m = resource(tiltResult(), 'db-reset')
-  const [shell, flag, script] = m.argv
-  assert.deepEqual([shell, flag], ['sh', '-c'], m.cmd)
-  // The command refuses before it reaches any script, so running it here touches nothing.
-  const run = spawnSync(shell, [flag, script], { cwd: tmpdir(), encoding: 'utf8' })
-  assert.notEqual(run.status, 0, run.stdout)
-  assert.match(run.stderr, /main checkout/)
-  assert.doesNotMatch(script, /db-reset\.sh/)
+  assert.equal(m.triggerMode, 2, `triggerMode ${m.triggerMode}`)
+  assert.equal(m.argv.at(-1), 'scripts/db-reset.sh', m.cmd)
+})
+
+test('db-reset-request on the main checkout is a manual local resource, labelled data, that runs scripts/db-reset.sh --request', { skip: skipNoTilt }, () => {
+  const m = resource(tiltResult(), 'db-reset-request')
+  assert.equal(m.triggerMode, 2, `triggerMode ${m.triggerMode}`)
+  assert.equal(m.argv.at(-1), 'scripts/db-reset.sh --request', m.cmd)
+  assert.deepEqual(m.labels, ['data'])
+  // tilt alpha tiltfile-result does not print auto_init, so the Tiltfile line is what this checks.
+  assert.match(read('Tiltfile'), /local_resource\('db-reset-request',[^\n]*auto_init=False/)
+})
+
+test('a worktree defines no db-reset-request resource', { skip: skipNoTilt }, () => {
+  assert.equal(tiltResult({ worktree: true })['db-reset-request'], undefined)
 })
 
 test('the Tilt section of the README names db-reset, the seed file and the main-checkout refusal', () => {
