@@ -29,7 +29,7 @@ export type Env = Record<string, string | undefined>
 
 export type Dataset = { stage: string; description: string; cases: Record<string, unknown>[] }
 
-export type HarnessArgs = { run: boolean; maxUsd?: number; configs: string[]; openalex: boolean }
+export type HarnessArgs = { run: boolean; maxUsd?: number; configs: string[]; openalex: boolean; caseIds: string[] }
 export type ParsedArgs = { ok: true; args: HarnessArgs } | { ok: false; message: string }
 
 // Everything a script touches from outside. main() takes overrides; tests replace the model call and the dataset.
@@ -102,6 +102,7 @@ export function parseHarnessArgs(argv: string[]): ParsedArgs {
         'max-usd': { type: 'string' },
         config: { type: 'string', multiple: true },
         openalex: { type: 'boolean' },
+        case: { type: 'string', multiple: true },
       },
     }).values
   } catch (error) {
@@ -119,7 +120,8 @@ export function parseHarnessArgs(argv: string[]): ParsedArgs {
     return fail('a real run needs both --run and --max-usd <n>. The run makes paid model calls and stops before one that would pass the cap. Nothing was called.')
   }
   const configs = Array.isArray(values.config) ? values.config.map(String) : []
-  return { ok: true, args: { run: values.run === true, maxUsd, configs, openalex: values.openalex === true } }
+  const caseIds = Array.isArray(values.case) ? values.case.map(String) : []
+  return { ok: true, args: { run: values.run === true, maxUsd, configs, openalex: values.openalex === true, caseIds } }
 }
 
 function fail(message: string): ParsedArgs {

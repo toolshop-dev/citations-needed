@@ -19,7 +19,13 @@ const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..')
 describe('parseHarnessArgs', () => {
   it('is a dry run when no mode flag is given', () => {
     const r = parseHarnessArgs([])
-    expect(r).toEqual({ ok: true, args: { run: false, maxUsd: undefined, configs: [], openalex: false } })
+    expect(r).toEqual({ ok: true, args: { run: false, maxUsd: undefined, configs: [], openalex: false, caseIds: [] } })
+  })
+
+  it('collects repeatable --case ids and defaults to none', () => {
+    expect(parseHarnessArgs([]).ok && (parseHarnessArgs([]) as { args: { caseIds: string[] } }).args.caseIds).toEqual([])
+    const r = parseHarnessArgs(['--dry-run', '--case', 'sel11', '--case', 'sel15'])
+    expect(r).toEqual({ ok: true, args: { run: false, maxUsd: undefined, configs: [], openalex: false, caseIds: ['sel11', 'sel15'] } })
   })
 
   it('refuses --run without --max-usd and names both flags', () => {
