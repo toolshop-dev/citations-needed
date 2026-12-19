@@ -4,7 +4,8 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { isTodoCase, validateDataset, type Dataset, type HarnessDeps } from '../evals/shared.ts'
 import { main as structureMain } from '../evals/structure.ts'
-import { main as planMain, checkKeyTerms } from '../evals/plan.ts'
+import { main as planMain, checkKeyTerms, checkPlanQueries, queriesFrom } from '../evals/plan.ts'
+import type { Claim } from '../src/pipeline/claims.ts'
 
 const CLAIM = { id: 'c1', text: 'Remote work lifts output.', evidence: 'statistic', note: '', recency: 'recent', sub_claims: [] }
 
@@ -98,5 +99,61 @@ describe('plan key-term check', () => {
     const row = JSON.parse(readFileSync(path.join(resultsRoot, 'plan-2026-12-19.json'), 'utf8')).cases[0]
     expect(row.ok).toBe(true)
     expect(row.keyTermCheck).toEqual({ skipped: false, queriesPassing: 1, queriesFailing: 1, failingQueries: ['remote productivity'] })
+  })
+})
+
+const CLIMATE_CLAIM: Claim = { id: 'c1', text: 'Climate change emissions are rising.', evidence: 'statistic', note: '', recency: 'recent', sub_claims: [] }
+
+describe('fix round 7: plan query count, key-term validation and matching', () => {
+  it('the query count uses every entry, so a non-string entry fails it', () => {
+    const reply = '{"searches":[{"query":"climate change emissions"},{"query":42}]}'
+    expect(checkPlanQueries(queriesFrom(reply), CLIMATE_CLAIM, 1, 1).countOk).toBe(false)
+  })
+
+  it('a whitespace-only query is counted, so it cannot be dropped to pass the count', () => {
+    const reply = '{"searches":[{"query":"climate change emissions"},{"query":"   "}]}'
+    expect(checkPlanQueries(queriesFrom(reply), CLIMATE_CLAIM, 1, 1).countOk).toBe(false)
+  })
+
+  it('rejects an empty key_terms array, naming key_terms', () => {
+    expect(() => validateDataset(planRaw({ key_terms: [] }), 'plan')).toThrow(/key_terms/)
+  })
+
+  it('rejects TODO inside a key_terms list, naming TODO; TODO is valid only as the whole field', () => {
+    expect(() => validateDataset(planRaw({ key_terms: ['TODO', 'climate'] }), 'plan')).toThrow(/TODO/)
+    expect(() => validateDataset(planRaw({ key_terms: 'TODO' }), 'plan')).not.toThrow()
+  })
+
+  it('a case whose key_terms is TODO still runs: the placeholder is for that field only', () => {
+    expect(isTodoCase({ id: 'p1', claim: CLAIM, min_queries: 1, max_queries: 3, key_terms: 'TODO' }, 'plan')).toBe(false)
+  })
+
+  it('matches a key term after trimming it', () => {
+    expect(checkKeyTerms(['climate change emissions'], ['  climate  '])).toMatchObject({ queriesPassing: 1, queriesFailing: 0 })
+  })
+
+  it('reports the key-term check as skipped, with a reason, when the reply is not JSON', () => {
+    expect(checkKeyTerms(undefined, ['climate'])).toEqual({ skipped: true, reason: expect.stringMatching(/JSON/) })
+  })
+
+  it('a plan reply that is not JSON reports its key-term check as skipped, not as a pass', async () => {
+    const dataset: Dataset = {
+      stage: 'plan',
+      description: 'd',
+      cases: [{ id: 'p1', claim: CLAIM, min_queries: 1, max_queries: 3, key_terms: ['output'] }],
+    }
+    const resultsRoot = mkdtempSync(path.join(os.tmpdir(), 'evals-test-'))
+    const deps: Partial<HarnessDeps> = {
+      env: {},
+      dataset: () => dataset,
+      makeCall: () => async () => 'no json here',
+      out: () => {},
+      err: () => {},
+      date: '2026-12-19',
+      resultsRoot,
+    }
+    expect(await planMain(['--run', '--max-usd', '5'], deps)).toBe(0)
+    const row = JSON.parse(readFileSync(path.join(resultsRoot, 'plan-2026-12-19.json'), 'utf8')).cases[0]
+    expect(row.keyTermCheck.skipped).toBe(true)
   })
 })

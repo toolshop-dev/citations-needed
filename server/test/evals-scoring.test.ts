@@ -120,7 +120,8 @@ describe('plan query checks', () => {
   })
 
   it('reads queries, and gives none for a reply that is not a searches array', () => {
-    expect(queriesFrom('{"searches":[{"query":"remote work"},{"query":"  "}]}')).toEqual(['remote work'])
+    // Every entry is kept: a blank query is null, so it still counts toward the query count.
+    expect(queriesFrom('{"searches":[{"query":"remote work"},{"query":"  "}]}')).toEqual(['remote work', null])
     expect(queriesFrom('{"searches":"nope"}')).toBeUndefined()
     expect(queriesFrom('not json')).toBeUndefined()
   })

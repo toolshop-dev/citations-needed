@@ -261,8 +261,13 @@ export function validateDataset(raw: unknown, stage: Stage): Dataset {
     // key_terms (plan): non-empty strings, or TODO for the whole field.
     if (stage === 'plan' && item.key_terms !== undefined && item.key_terms !== 'TODO') {
       const terms = item.key_terms
-      const ok = Array.isArray(terms) && terms.every((t) => typeof t === 'string' && t.trim() !== '')
-      if (!ok) problems.push(`case ${i} key_terms must be an array of non-empty strings or "TODO"`)
+      if (!Array.isArray(terms) || terms.length === 0) {
+        problems.push(`case ${i} key_terms must be a non-empty array of strings, or "TODO" as the whole field`)
+      } else if (terms.includes('TODO')) {
+        problems.push(`case ${i} key_terms may hold "TODO" only as the whole field, not inside a list`)
+      } else if (!terms.every((t) => typeof t === 'string' && t.trim() !== '')) {
+        problems.push(`case ${i} key_terms must be an array of non-empty strings or "TODO"`)
+      }
     }
     // A select candidate needs a string id, and no id may repeat within the case.
     if (stage === 'select' && Array.isArray(item.candidates)) {
