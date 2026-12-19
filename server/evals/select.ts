@@ -17,6 +17,9 @@ import {
   finish,
   guardedCall,
   saveRun,
+  refuseOverwrite,
+  ResultsWriteError,
+  WRITE_FAILED,
   isTodoCase,
   loadDatasetFile,
   parseHarnessArgs,
@@ -110,6 +113,10 @@ export async function main(argv: string[] = process.argv.slice(2), overrides: Pa
   if (!parsed.ok) return fail(deps, parsed.message)
   const { args } = parsed
   if (args.openalex) return fail(deps, '--openalex applies to plan only')
+  if (args.run) {
+    const refused = refuseOverwrite(deps, STAGE)
+    if (refused !== undefined) return refused
+  }
 
   let configs: StageConfig[]
   let dataset
@@ -164,61 +171,72 @@ export async function main(argv: string[] = process.argv.slice(2), overrides: Pa
       summary: summarise(partial ? [...results, partial] : results, configs),
     })
   let stopped = false
-  for (const c of cases) {
-    const claim = c.claim as Claim
-    const candidates = candidatesOf(c)
-    const ids = new Set(candidates.map((x) => x.id))
-    const relevance = (c.relevance as Record<string, number>) ?? {}
-    const candidateIds = candidates.map((x) => x.id)
-    const perConfig: Record<string, unknown>[] = []
-    const picksByRow: (Picks | undefined)[] = []
-    try {
-      for (const { cfg, call } of calls) {
-        try {
-          const reply = await guardedCall(guard, call, cfg.model, selectPrompt(claim, candidates), EXPECTED_OUTPUT_TOKENS.select)
-          const picks = parsePicks(reply, ids)
-          const pickedIds = picks.selected.map((p) => p.id)
-          perConfig.push({ model: cfg.model, effort: cfg.effort, selected: pickedIds, invalidIds: picks.invalidIds, ...score(pickedIds, relevance, candidateIds) })
-          picksByRow.push(picks)
-        } catch (error) {
-          if (error instanceof CapReached) throw error
-          perConfig.push({ model: cfg.model, effort: cfg.effort, error: error instanceof Error ? error.message : String(error) })
-          picksByRow.push(undefined)
-        }
-        // Saved after each configuration's call, with this case as incomplete until it finishes.
-        flush({ id: c.id, agree: false, incomplete: true, configs: perConfig })
-      }
-      const allPicked = perConfig.every((row) => Array.isArray(row.selected))
-      const agree = allPicked && perConfig.every((row) => sameSet(row.selected as string[], perConfig[0].selected as string[]))
-      if (!agree && calls.length > 1) {
-        for (const [i, row] of perConfig.entries()) {
-          const picks = picksByRow[i]
-          if (!picks?.selected.length) continue
+  try {
+    for (const c of cases) {
+      const claim = c.claim as Claim
+      const candidates = candidatesOf(c)
+      const ids = new Set(candidates.map((x) => x.id))
+      const relevance = (c.relevance as Record<string, number>) ?? {}
+      const candidateIds = candidates.map((x) => x.id)
+      const perConfig: Record<string, unknown>[] = []
+      const picksByRow: (Picks | undefined)[] = []
+      try {
+        for (const { cfg, call } of calls) {
           try {
-            const verdict: JudgeVerdict = await judgeJustifications(
-              claim.text,
-              picks.selected.map((p) => p.why.slice(0, JUSTIFICATION_CHARS)),
-              (p) => guardedCall(guard, judgeCall, JUDGE_MODEL, p, EXPECTED_OUTPUT_TOKENS.judge),
-            )
-            row.judge = verdict
+            const reply = await guardedCall(guard, call, cfg.model, selectPrompt(claim, candidates), EXPECTED_OUTPUT_TOKENS.select)
+            const picks = parsePicks(reply, ids)
+            const pickedIds = picks.selected.map((p) => p.id)
+            perConfig.push({ model: cfg.model, effort: cfg.effort, selected: pickedIds, invalidIds: picks.invalidIds, ...score(pickedIds, relevance, candidateIds) })
+            picksByRow.push(picks)
           } catch (error) {
             if (error instanceof CapReached) throw error
-            row.judge = `judge failed: ${error instanceof Error ? error.message : String(error)}`
+            perConfig.push({ model: cfg.model, effort: cfg.effort, error: error instanceof Error ? error.message : String(error) })
+            picksByRow.push(undefined)
           }
+          // Saved after each configuration's call, with this case as incomplete until it finishes.
           flush({ id: c.id, agree: false, incomplete: true, configs: perConfig })
         }
+        // A configuration whose call failed is not a disagreement: the case is errored and left out of the agreement rate.
+        const errored = perConfig.some((row) => row.error !== undefined)
+        const allPicked = perConfig.every((row) => Array.isArray(row.selected))
+        const agree = allPicked && perConfig.every((row) => sameSet(row.selected as string[], perConfig[0].selected as string[]))
+        if (!agree && !errored && calls.length > 1) {
+          for (const [i, row] of perConfig.entries()) {
+            const picks = picksByRow[i]
+            if (!picks?.selected.length) continue
+            try {
+              const verdict: JudgeVerdict = await judgeJustifications(
+                claim.text,
+                picks.selected.map((p) => p.why.slice(0, JUSTIFICATION_CHARS)),
+                (p) => guardedCall(guard, judgeCall, JUDGE_MODEL, p, EXPECTED_OUTPUT_TOKENS.judge),
+              )
+              row.judge = verdict
+            } catch (error) {
+              if (error instanceof CapReached) throw error
+              row.judge = `judge failed: ${error instanceof Error ? error.message : String(error)}`
+            }
+            flush({ id: c.id, agree: false, incomplete: true, configs: perConfig })
+          }
+        }
+        results.push({ id: c.id, agree, errored, configs: perConfig })
+        flush()
+      } catch (error) {
+        if (error instanceof ResultsWriteError) throw error
+        if (error instanceof CapReached) {
+          // Keep the configurations of this case that finished before the cap, so their spend is not lost from the record.
+          results.push({ id: c.id, agree: false, incomplete: true, configs: perConfig })
+          stopped = true
+          break
+        }
+        results.push({ id: c.id, errored: true, error: error instanceof Error ? error.message : String(error) })
       }
-      results.push({ id: c.id, agree, configs: perConfig })
-      flush()
-    } catch (error) {
-      if (error instanceof CapReached) {
-        // Keep the configurations of this case that finished before the cap, so their spend is not lost from the record.
-        results.push({ id: c.id, agree: false, incomplete: true, configs: perConfig })
-        stopped = true
-        break
-      }
-      results.push({ id: c.id, error: error instanceof Error ? error.message : String(error) })
     }
+  } catch (error) {
+    if (error instanceof ResultsWriteError) {
+      deps.err(error.message)
+      return WRITE_FAILED
+    }
+    throw error
   }
   return finish(deps, { stage: STAGE, cfg: configs, guard, stopped, results, maxUsd: args.maxUsd ?? 0, summary: summarise(results, configs) })
 }
@@ -246,14 +264,15 @@ export function summarise(results: Record<string, unknown>[], configs: StageConf
     }
   })
   // A case cut short by the cap is not finished, so it is left out of the agreement rate and counted apart.
-  const finished = results.filter((r) => r.incomplete !== true)
+  const finished = results.filter((r) => r.incomplete !== true && r.errored !== true)
   const agreed = finished.filter((r) => r.agree === true).length
   return {
     cases: finished.length,
     agreed,
     // Agreement needs two or more configurations to compare. With one, there is nothing to agree with, so the rate is null.
     agreementRate: configs.length > 1 && finished.length ? agreed / finished.length : null,
-    incomplete: results.length - finished.length,
+    incomplete: results.filter((r) => r.incomplete === true).length,
+    errored: results.filter((r) => r.errored === true).length,
     perConfig,
   }
 }

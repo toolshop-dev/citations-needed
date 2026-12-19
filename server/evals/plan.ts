@@ -3,7 +3,7 @@
 // Usage (from server/): npx tsx evals/plan.ts [--dry-run | --run --max-usd <n> [--openalex]]
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { CapReached, EXPECTED_OUTPUT_TOKENS, SpendGuard, defaultDeps, finish, guardedCall, saveRun, isTodoCase, loadDatasetFile, parseHarnessArgs, printDryRun, requirePriced, validateDataset, type HarnessDeps, type PlannedCall } from './shared.ts'
+import { CapReached, EXPECTED_OUTPUT_TOKENS, SpendGuard, defaultDeps, finish, guardedCall, refuseOverwrite, saveOrFail, isTodoCase, loadDatasetFile, parseHarnessArgs, printDryRun, requirePriced, validateDataset, type HarnessDeps, type PlannedCall } from './shared.ts'
 import { summarise } from './structure.ts'
 import { searchPlanPrompt } from '../src/pipeline/prompts.ts'
 import { extractJson } from '../src/pipeline/json.ts'
@@ -90,6 +90,10 @@ export async function main(argv: string[] = process.argv.slice(2), overrides: Pa
   if (!parsed.ok) return fail(deps, parsed.message)
   const { args } = parsed
   if (args.configs.length) return fail(deps, '--config applies to select only')
+  if (args.run) {
+    const refused = refuseOverwrite(deps, STAGE)
+    if (refused !== undefined) return refused
+  }
 
   let cfg
   let dataset
@@ -143,7 +147,8 @@ export async function main(argv: string[] = process.argv.slice(2), overrides: Pa
       results.push({ id: c.id, ok: false, error: error instanceof Error ? error.message : String(error) })
     }
     // Saved after every completed call, so the file on disk always holds the calls made so far.
-    saveRun(deps, { stage: STAGE, cfg, guard, stopped: false, results, maxUsd: args.maxUsd ?? 0, summary: summarise(results) })
+    const failed = saveOrFail(deps, { stage: STAGE, cfg, guard, stopped: false, results, maxUsd: args.maxUsd ?? 0, summary: summarise(results) })
+    if (failed !== undefined) return failed
   }
   return finish(deps, { stage: STAGE, cfg, guard, stopped, results, maxUsd: args.maxUsd ?? 0, summary: summarise(results) })
 }

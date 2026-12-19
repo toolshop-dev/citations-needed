@@ -1,6 +1,6 @@
 // Shared harness for the eval scripts: flags, prices, the spend cap, dataset checks and the results writer.
 // Nothing here reads .env or the database. Model calls go through a ModelCall passed in by the script's caller.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -61,7 +61,8 @@ export function defaultDeps(overrides: Partial<HarnessDeps> = {}): HarnessDeps {
 export function realModelCall(stage: Stage, config: StageConfig): ModelCall {
   const registry = createModelRegistry({})
   const pipeline: PipelineConfig = { structure: config, plan: config, select: config }
-  return async (prompt) => (await callStage(stage, prompt, { config: pipeline, registry })).text
+  // maxRetries 0: an SDK retry would be a paid call the guard did not reserve.
+  return async (prompt) => (await callStage(stage, prompt, { config: pipeline, registry, maxRetries: 0 })).text
 }
 
 export function estimateTokens(text: string): number {
@@ -333,8 +334,45 @@ export type RunResult = {
 }
 
 // Writes the results file from the run so far. Called after every completed call, so a run that stops or is killed keeps its record.
+// A results write that failed. The run stops before any further paid call.
+export class ResultsWriteError extends Error {}
+
+// Exit code for a run that stopped because a results write failed.
+export const WRITE_FAILED = 1
+
+// A real run refuses to start when today's results file for its stage exists, so an earlier run's record is never overwritten.
+export function refuseOverwrite(deps: HarnessDeps, stage: string): number | undefined {
+  const file = resultsPath(stage, deps.date, deps.resultsRoot)
+  if (!existsSync(file)) return undefined
+  deps.err(`${file} already exists: a real run would overwrite that run's results. Move or delete the file, then run again.`)
+  return 2
+}
+
 export function saveRun(deps: HarnessDeps, run: RunResult): string {
   const file = resultsPath(run.stage, deps.date, deps.resultsRoot)
+  try {
+    writeRunFile(file, run, deps)
+  } catch (error) {
+    throw new ResultsWriteError(`could not write results to ${file}: ${error instanceof Error ? error.message : String(error)}`)
+  }
+  return file
+}
+
+// Saves the run and returns WRITE_FAILED instead of throwing, so a script can return a clean exit code.
+export function saveOrFail(deps: HarnessDeps, run: RunResult): number | undefined {
+  try {
+    saveRun(deps, run)
+    return undefined
+  } catch (error) {
+    if (error instanceof ResultsWriteError) {
+      deps.err(error.message)
+      return WRITE_FAILED
+    }
+    throw error
+  }
+}
+
+function writeRunFile(file: string, run: RunResult, deps: HarnessDeps): void {
   writeResults(file, {
     stage: run.stage,
     date: deps.date,
@@ -345,12 +383,13 @@ export function saveRun(deps: HarnessDeps, run: RunResult): string {
     cases: run.results,
     summary: run.summary,
   })
-  return file
 }
 
 // Writes the results file and the summary. Exit 3 when the run stopped at the cap; the results so far are kept.
 export function finish(deps: HarnessDeps, run: RunResult): number {
-  const file = saveRun(deps, run)
+  const failed = saveOrFail(deps, run)
+  if (failed !== undefined) return failed
+  const file = resultsPath(run.stage, deps.date, deps.resultsRoot)
   deps.out(`${run.stage} run: ${run.results.length} case(s) called, estimated spend $${run.guard.spentUsd.toFixed(4)}`)
   deps.out(`summary: ${JSON.stringify(run.summary)}`)
   deps.out(`results: ${file}`)

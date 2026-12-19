@@ -21,8 +21,10 @@ npx tsx evals/select.ts --dry-run --config anthropic:claude-haiku-5-5:low
 
 A dry run is the default. It makes no model call and prints the calls it would make and an estimated cost.
 
-A real run needs both `--run` and `--max-usd <n>`. Without both it refuses to start, names the missing flag, and
-makes no call:
+A real run needs both `--run` and `--max-usd <n>`. `--max-usd` alone is a dry run, so it prints the plan and makes no call.
+A real run with `--run` and no `--max-usd` refuses to start, names the missing flag, and makes no call. A real run also
+refuses to start when today's results file for its stage already exists, names that file, and exits 2, so an earlier
+run's record is never overwritten. Move or delete that file to run again:
 
 ```sh
 npx tsx evals/structure.ts --run --max-usd 2
@@ -97,7 +99,7 @@ written. The harness never reads `.env`.
 A real run writes `audit/evals/<stage>-<YYYY-MM-DD>.json` at the repo root. `audit/` is git-ignored. The file holds the
 config, the spend estimate, whether the run stopped at the cap, and one entry per case.
 
-The file is saved after each completed call, not only at the end, so a run that is killed midway keeps its spend record and the cases it finished. The cap is checked before each call against the estimate for that call: if the call would take the estimated total past `--max-usd`, it is not made and the run stops.
+The file is saved after each completed call, not only at the end, so a run that is killed midway keeps its spend record and the cases it finished. The cap is checked before each call against the estimate for that call: if the call would take the estimated total past `--max-usd`, it is not made and the run stops. If a results write fails, the run stops before the next call and exits 1.
 
 The harness never writes to the database. Every model call is made without the model cache, so the cache is not read or changed.
 

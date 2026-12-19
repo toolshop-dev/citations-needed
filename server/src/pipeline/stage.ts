@@ -24,7 +24,8 @@ export type ModelRegistry = { languageModel(id: string): LanguageModel }
 // The model cache for one owner's calls. bypass skips the lookup and replaces the stored reply with the new one.
 export type CacheOption = { db: Database; ownerId: number; bypass: boolean }
 
-export type StageSettings = { config: PipelineConfig; registry: ModelRegistry; cache?: CacheOption }
+// maxRetries is passed to the SDK only when set; left unset, the SDK's own default applies.
+export type StageSettings = { config: PipelineConfig; registry: ModelRegistry; cache?: CacheOption; maxRetries?: number }
 
 /**
  * Calls the model for one stage. With a cache option, a stored reply for the same model, effort and full prompt
@@ -48,6 +49,7 @@ export async function callStage(stage: Stage, prompt: string, settings: StageSet
       prompt,
       // Effort is passed under the provider's own name, so each provider reads its own options.
       providerOptions: { [provider]: { effort } },
+      ...(settings.maxRetries !== undefined ? { maxRetries: settings.maxRetries } : {}),
     })
   } catch (error) {
     logger.error('model call failed', { service: 'model', provider, model, stage, ...providerFailure(error) })
