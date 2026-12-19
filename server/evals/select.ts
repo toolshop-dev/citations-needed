@@ -121,14 +121,19 @@ export async function main(argv: string[] = process.argv.slice(2), overrides: Pa
   let configs: StageConfig[]
   let dataset
   try {
-    configs = selectConfigs(deps.env, args.configs)
+    configs = selectConfigs(deps.env, args.configs, args.noBaseline)
     dataset = deps.dataset ? validateDataset(deps.dataset(STAGE), STAGE) : loadDatasetFile(STAGE)
   } catch (error) {
     return fail(deps, error instanceof Error ? error.message : String(error))
   }
 
-  const cases = dataset.cases.filter((c) => !isTodoCase(c, STAGE))
-  const skipped = dataset.cases.length - cases.length
+  const real = dataset.cases.filter((c) => !isTodoCase(c, STAGE))
+  const skipped = dataset.cases.length - real.length
+  // --case <id> (repeatable) runs only the named cases. An id that is not in the dataset is an error, not a silent skip.
+  const known = new Set(real.map((c) => c.id))
+  const unknown = args.caseIds.filter((id) => !known.has(id))
+  if (unknown.length) return fail(deps, `--case: no case ${unknown.join(', ')} in the select dataset`)
+  const cases = args.caseIds.length ? real.filter((c) => args.caseIds.includes(String(c.id))) : real
   const planned: PlannedCall[] = []
   for (const c of cases) {
     const claim = c.claim as Claim

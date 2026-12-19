@@ -1,6 +1,6 @@
 {
   "stage": "structure",
-  "description": "Argument texts with the claim-count range and evidence labels, drafted by the conductor and approved by the user.",
+  "description": "Structure dataset, 34 argument texts. s01 to s10 were approved by the user. s11 to s34 are conductor-drafted for the user's review, with first-pass claim-count ranges.",
   "cases": [
     {
       "id": "s01",
@@ -98,6 +98,242 @@
       "expected_evidence": [
         "statistic",
         "source"
+      ]
+    },
+    {
+      "id": "s11",
+      "text": "Intermittent fasting works better for weight loss than cutting calories every day, so people should fast two days a week.",
+      "min_claims": 1,
+      "max_claims": 2,
+      "expected_evidence": [
+        "source",
+        "statistic"
+      ]
+    },
+    {
+      "id": "s12",
+      "text": "Aspirin prevents colorectal cancer. Regular users in large cohorts had fewer diagnoses, so doctors should recommend it to healthy adults over fifty.",
+      "min_claims": 2,
+      "max_claims": 3,
+      "expected_evidence": [
+        "source",
+        "statistic"
+      ]
+    },
+    {
+      "id": "s13",
+      "text": "Eating the Mediterranean way protects the heart. Trials showed fewer heart attacks and strokes among people who followed it, and the diet is cheap to adopt.",
+      "min_claims": 2,
+      "max_claims": 3,
+      "expected_evidence": [
+        "source",
+        "statistic"
+      ]
+    },
+    {
+      "id": "s14",
+      "text": "Exercise lifts depression as well as antidepressants do, so GPs should offer running classes before prescribing pills.",
+      "min_claims": 2,
+      "max_claims": 3,
+      "expected_evidence": [
+        "source",
+        "statistic"
+      ]
+    },
+    {
+      "id": "s15",
+      "text": "Too much screen time makes teenagers more anxious and low in mood. Schools should limit phone use during the day.",
+      "min_claims": 2,
+      "max_claims": 3,
+      "expected_evidence": [
+        "source",
+        "statistic"
+      ]
+    },
+    {
+      "id": "s16",
+      "text": "Masks stop the virus spreading between people. Wearing them in shops and on transport cut infections in several countries, so they should be required again in winter.",
+      "min_claims": 2,
+      "max_claims": 4,
+      "expected_evidence": [
+        "source",
+        "statistic"
+      ]
+    },
+    {
+      "id": "s17",
+      "text": "Omega-3 capsules keep the heart healthy. People who take them every day have fewer heart attacks, so most adults over forty should take them.",
+      "min_claims": 2,
+      "max_claims": 3,
+      "expected_evidence": [
+        "source",
+        "statistic"
+      ]
+    },
+    {
+      "id": "s18",
+      "text": "Free school meals raise pupils' results. Children who received them did better at GCSE, which justifies universal provision.",
+      "min_claims": 1,
+      "max_claims": 2,
+      "expected_evidence": [
+        "statistic",
+        "source"
+      ]
+    },
+    {
+      "id": "s19",
+      "text": "Cash payments lift families out of child poverty. Regular transfers in low-income households reduced the number of children living below the poverty line.",
+      "min_claims": 2,
+      "max_claims": 3,
+      "expected_evidence": [
+        "statistic",
+        "source"
+      ]
+    },
+    {
+      "id": "s20",
+      "text": "Rent control stops landlords building homes to rent. Cities with it have fewer new rental units, so the policy should be scrapped.",
+      "min_claims": 1,
+      "max_claims": 2,
+      "expected_evidence": [
+        "statistic",
+        "source"
+      ]
+    },
+    {
+      "id": "s21",
+      "text": "Migration pushes down native wages. Each extra immigrant in a local labour market lowers the pay of local workers, so migration levels should fall.",
+      "min_claims": 1,
+      "max_claims": 2,
+      "expected_evidence": [
+        "statistic",
+        "source"
+      ]
+    },
+    {
+      "id": "s22",
+      "text": "Tariffs raise prices in the shops. Importers pass the duty on to households, so tariffs are a tax on consumers and should not be used.",
+      "min_claims": 1,
+      "max_claims": 2,
+      "expected_evidence": [
+        "statistic"
+      ]
+    },
+    {
+      "id": "s23",
+      "text": "A basic income would give everyone a guaranteed sum. People would then stop working, so the scheme would be too costly to run.",
+      "min_claims": 2,
+      "max_claims": 3,
+      "expected_evidence": [
+        "statistic",
+        "assumption"
+      ]
+    },
+    {
+      "id": "s24",
+      "text": "Teaching students that ability can grow lifts their grades. Schools should adopt growth mindset programmes for all pupils.",
+      "min_claims": 2,
+      "max_claims": 3,
+      "expected_evidence": [
+        "source",
+        "statistic"
+      ]
+    },
+    {
+      "id": "s25",
+      "text": "Lessons fit the learning style of each child, so visual learners should get diagrams and auditory learners should get lectures for better results.",
+      "min_claims": 2,
+      "max_claims": 3,
+      "expected_evidence": [
+        "source",
+        "assumption"
+      ]
+    },
+    {
+      "id": "s26",
+      "text": "Spreading review over time makes memories last longer. Students should use spaced flashcards rather than cramming before exams.",
+      "min_claims": 1,
+      "max_claims": 2,
+      "expected_evidence": [
+        "source"
+      ]
+    },
+    {
+      "id": "s27",
+      "text": "Electric cars produce less carbon over their whole life than petrol cars, so switching is the right climate policy.",
+      "min_claims": 2,
+      "max_claims": 3,
+      "expected_evidence": [
+        "statistic",
+        "source"
+      ]
+    },
+    {
+      "id": "s28",
+      "text": "Farming is the main cause of forest loss in the tropics. Land cleared for crops and cattle explains most deforestation, so policy should target agriculture first.",
+      "min_claims": 2,
+      "max_claims": 3,
+      "expected_evidence": [
+        "statistic",
+        "source"
+      ]
+    },
+    {
+      "id": "s29",
+      "text": "Glyphosate causes cancer in people. The weedkiller is widely used, so exposed workers should be monitored and it should be banned.",
+      "min_claims": 2,
+      "max_claims": 3,
+      "expected_evidence": [
+        "source",
+        "statistic"
+      ]
+    },
+    {
+      "id": "s30",
+      "text": "Adding fluoride to tap water cuts tooth decay. Children in fluoridated areas have fewer cavities, so councils should keep fluoridation running.",
+      "min_claims": 2,
+      "max_claims": 3,
+      "expected_evidence": [
+        "source",
+        "statistic"
+      ]
+    },
+    {
+      "id": "s31",
+      "text": "Shakespeare drew heavily on Ovid's Metamorphoses. Many plots and images in his poems and plays come from the Roman poet.",
+      "min_claims": 1,
+      "max_claims": 2,
+      "expected_evidence": [
+        "source"
+      ]
+    },
+    {
+      "id": "s32",
+      "text": "Gothic novels arose as a response to Enlightenment reason. Writers used haunted castles to explore what rational thought left out.",
+      "min_claims": 1,
+      "max_claims": 2,
+      "expected_evidence": [
+        "source"
+      ]
+    },
+    {
+      "id": "s33",
+      "text": "A four-day working week improves staff wellbeing. Trial employers reported less burnout, so the government should pilot it across the public sector.",
+      "min_claims": 2,
+      "max_claims": 3,
+      "expected_evidence": [
+        "statistic",
+        "source"
+      ]
+    },
+    {
+      "id": "s34",
+      "text": "Remote work lets employees focus better, so output per worker rises. Firms that let staff work from home should keep that arrangement.",
+      "min_claims": 2,
+      "max_claims": 3,
+      "expected_evidence": [
+        "statistic",
+        "assumption"
       ]
     }
   ]

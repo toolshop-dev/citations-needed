@@ -56,6 +56,7 @@ export async function main(argv: string[] = process.argv.slice(2), overrides: Pa
   if (!parsed.ok) return fail(deps, parsed.message)
   const { args } = parsed
   if (args.configs.length) return fail(deps, '--config applies to select only')
+  if (args.caseIds.length) return fail(deps, '--case applies to select only')
   if (args.openalex) return fail(deps, '--openalex applies to plan only')
   if (args.run) {
     const refused = refuseOverwrite(deps, STAGE)

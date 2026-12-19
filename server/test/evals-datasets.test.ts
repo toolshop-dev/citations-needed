@@ -6,22 +6,21 @@ import { isTodoCase, validateDataset } from '../evals/shared.ts'
 const EVALS = path.resolve(import.meta.dirname, '..', 'evals')
 
 describe('datasets', () => {
-  it('select.json parses, has the documented shape, and holds one TODO placeholder', () => {
+  it('select.json parses, has the documented shape, and holds 32 graded cases with no TODO placeholder', () => {
     const raw = JSON.parse(readFileSync(path.join(EVALS, 'datasets', 'select.json'), 'utf8'))
     const dataset = validateDataset(raw, 'select')
     expect(dataset.stage).toBe('select')
-    expect(dataset.cases).toHaveLength(1)
-    expect(dataset.cases[0].id).toBe('TODO')
-    expect(dataset.cases.every((c) => isTodoCase(c, 'select'))).toBe(true)
+    expect(dataset.cases).toHaveLength(32)
+    expect(dataset.cases.some((c) => isTodoCase(c, 'select'))).toBe(false)
   })
 
-  it.each(['structure', 'plan'] as const)('%s.json parses, has the documented shape, and holds conductor-drafted, user-approved cases', (stage) => {
+  it.each(['structure', 'plan'] as const)('%s.json parses, has the documented shape, and holds 34 or 32 cases, the first batch user-approved', (stage) => {
     const raw = JSON.parse(readFileSync(path.join(EVALS, 'datasets', `${stage}.json`), 'utf8'))
     const dataset = validateDataset(raw, stage)
     expect(dataset.stage).toBe(stage)
     expect(dataset.description).toContain('approved by the user')
     expect(dataset.description).not.toMatch(/DRAFT/)
-    expect(dataset.cases.length).toBe(stage === 'structure' ? 10 : 8)
+    expect(dataset.cases.length).toBe(stage === 'structure' ? 34 : 32)
     expect(dataset.cases.some((c) => isTodoCase(c, stage))).toBe(false)
   })
 

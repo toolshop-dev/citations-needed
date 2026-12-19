@@ -88,17 +88,17 @@ describe('dry run of each script', () => {
     expect(text).toMatch(/estimated cost: \$\d+\.\d{4}/)
   })
 
-  it('the select placeholder gives 0 calls and $0.0000 and never calls a model', async () => {
+  it('the select dry run plans its 32 real cases at the baseline config and never calls a model', async () => {
     const h = harness()
     expect(await selectMain(['--dry-run'], h.deps)).toBe(0)
     expect(h.makeCalls).toBe(0)
-    expect(h.out.join('\n')).toContain('calls: 0')
-    expect(h.out.join('\n')).toContain('estimated cost: $0.0000')
+    expect(h.out.join('\n')).toContain('calls: 32')
+    expect(h.out.join('\n')).toMatch(/estimated cost: \$\d+\.\d{4}/)
   })
 
   it.each([
-    ['structure', structureMain, 10],
-    ['plan', planMain, 8],
+    ['structure', structureMain, 34],
+    ['plan', planMain, 32],
   ] as const)('the %s dry run plans its real approved cases, with an estimate above zero, and makes no model call', async (_name, main, calls) => {
     const h = harness()
     expect(await main(['--dry-run'], h.deps)).toBe(0)
