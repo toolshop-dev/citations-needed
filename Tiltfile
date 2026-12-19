@@ -114,3 +114,12 @@ else:
     local_resource('portless', 'echo "This worktree has no HERDR_WORKSPACE_ID, so it has no portless name." >&2; exit 1', resource_deps=['app'], labels=['app'])
     # Without a name, storybook.sh runs Storybook on the free port and registers no alias.
     local_resource('storybook', serve_cmd='scripts/storybook.sh', labels=['app'])
+
+# db-reset clears this checkout's database and seeds it again (scripts/db-reset.sh). It is manual: a reload does not run it,
+# and the trigger button in the Tilt UI does. It stops the app and migrate resources, which are started again from the UI.
+# The main checkout is refused here, with the same git test as above, because its database is not a worktree's to clear.
+if git_dir == git_common_dir:
+    db_reset_cmd = 'echo "db-reset refuses to run on the main checkout, because it would clear the main checkout database. Run it from a worktree." >&2; exit 1'
+else:
+    db_reset_cmd = 'scripts/db-reset.sh'
+local_resource('db-reset', cmd=db_reset_cmd, trigger_mode=TRIGGER_MODE_MANUAL, auto_init=False, labels=['data'])

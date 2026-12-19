@@ -350,7 +350,10 @@ function tiltResult({ worktree = false, worker = '' } = {}) {
         links: (m.DeployTarget?.Links ?? []).map((link) => `${link.URL.Scheme}://${link.URL.Host}${link.URL.Path}`),
         serviceYAML: m.DeployTarget?.ServiceYAML ?? '',
         cmd: (m.DeployTarget?.UpdateCmdSpec?.args ?? m.DeployTarget?.ServeCmd?.Argv ?? []).join(' '),
+        argv: m.DeployTarget?.UpdateCmdSpec?.args ?? m.DeployTarget?.ServeCmd?.Argv ?? [],
         triggerMode: m.TriggerMode,
+        // Labels is a map from name to value in the JSON, so only the names are kept.
+        labels: Object.keys(m.Labels ?? {}),
       },
     ]),
   )
@@ -570,4 +573,42 @@ test('compose.prod.yaml reads the backup, Scaleway and site values with ${NAME:?
 test('the scratch directories these tests create are removed', () => {
   const leaked = readdirSync(tmpdir()).filter((name) => /^stack-(config|tilt)-/.test(name) && !scratchBefore.has(name))
   assert.deepEqual(leaked, [])
+})
+
+// The db-reset resource runs scripts/db-reset.sh. The main checkout refuses it, with its own command, so the test
+// runs that command. In a worktree the test checks the command's text only: running the script would reach docker.
+test('db-reset is a manual local resource, labelled data, that does not start on its own', { skip: skipNoTilt }, () => {
+  const m = resource(tiltResult({ worktree: true }), 'db-reset')
+  // tilt alpha tiltfile-result prints TriggerMode as a number: 2 is TRIGGER_MODE_MANUAL, and the app's auto 0 is the default.
+  assert.equal(m.triggerMode, 2, `triggerMode ${m.triggerMode}`)
+  assert.equal(resource(tiltResult(), 'app').triggerMode, 0)
+  // tilt alpha tiltfile-result does not print auto_init, so the Tiltfile line is what this checks.
+  assert.match(read('Tiltfile'), /local_resource\('db-reset',[^\n]*auto_init=False/)
+  assert.deepEqual(m.labels, ['data'])
+})
+
+test('db-reset in a worktree runs scripts/db-reset.sh', { skip: skipNoTilt }, () => {
+  const m = resource(tiltResult({ worktree: true }), 'db-reset')
+  assert.equal(m.argv.at(-1), 'scripts/db-reset.sh', m.cmd)
+})
+
+test('db-reset on the main checkout prints a message naming the main checkout, exits non-zero, and runs no script', { skip: skipNoTilt }, () => {
+  const m = resource(tiltResult(), 'db-reset')
+  const [shell, flag, script] = m.argv
+  assert.deepEqual([shell, flag], ['sh', '-c'], m.cmd)
+  // The command refuses before it reaches any script, so running it here touches nothing.
+  const run = spawnSync(shell, [flag, script], { cwd: tmpdir(), encoding: 'utf8' })
+  assert.notEqual(run.status, 0, run.stdout)
+  assert.match(run.stderr, /main checkout/)
+  assert.doesNotMatch(script, /db-reset\.sh/)
+})
+
+test('the Tilt section of the README names db-reset, the seed file and the main-checkout refusal', () => {
+  const readme = read('README.md')
+  const start = readme.indexOf('## Running with Tilt')
+  assert.notEqual(start, -1, 'README must have a "Running with Tilt" section')
+  const section = readme.slice(start, readme.indexOf('\n## ', start + 1))
+  assert.match(section, /`db-reset`/)
+  assert.match(section, /server\/src\/db\/seed\.ts/)
+  assert.match(section, /main checkout/)
 })
