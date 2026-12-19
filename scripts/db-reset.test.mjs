@@ -24,6 +24,7 @@ function runReset({
   volumes = [],
   containers = [],
   psFails = false,
+  lsFails = false,
   request = null,
   args = [],
 } = {}) {
@@ -66,7 +67,7 @@ function runReset({
           `echo "$*" >> '${log}'`,
           'case "$*" in',
           `  "compose -f compose.yaml config --format json") printf '{"name": "%s"}\\n' "$(cat '${projectFile}')"; exit 0 ;;`,
-          `  "volume ls "*) cat '${volumesFile}'; exit 0 ;;`,
+          `  "volume ls "*) ${fx.lsFails ? 'exit 1' : `cat '${volumesFile}'; exit 0`} ;;`,
           `  "ps -a --filter volume="*) ${fx.psFails ? 'exit 1; ' : ''}v=$(echo "$*" | sed 's/^ps -a --filter volume=\\([^ ]*\\).*/\\1/'); awk -F'\\t' -v v="$v" '$1==v {print $2}' '${containersFile}'; exit 0 ;;`,
           `  "compose -f compose.yaml down -v") if [ -e '${requestFile}' ]; then echo present > '${downState}'; else echo absent > '${downState}'; fi ;;`,
           'esac',
@@ -88,7 +89,7 @@ function runReset({
       assert.equal(setup.status, 0, `--request setup failed: ${setup.stderr}`)
       rmSync(log, { force: true })
     }
-    writeFakeDocker({ project, volumes, containers, psFails, failMatch })
+    writeFakeDocker({ project, volumes, containers, psFails, lsFails, failMatch })
     const result = run(args)
     const calls = existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : []
     return {
@@ -193,6 +194,25 @@ test('db-reset.sh on the main checkout refuses when the recorded request does no
   assert.match(r.stderr, /does not match/)
   assert.match(r.stderr, /db-reset-request/)
   assert.notEqual(r.requestAfter, null, 'a mismatched request must be kept')
+  assert.ok(!r.calls.some(isDestructive), r.calls.join('\n'))
+})
+
+test('db-reset.sh --request on the main checkout refuses when docker volume ls fails, writes no request, and runs no destructive step', () => {
+  const r = runReset({ worktree: false, args: ['--request'], volumes: ['main_pgdata'], containers: [['main_pgdata', '$ROOT']], lsFails: true })
+  assert.notEqual(r.status, 0, r.stdout)
+  assert.match(r.stderr, /could not list/, r.stderr)
+  assert.equal(r.requestAfter, null)
+  assert.doesNotMatch(r.stdout, /none: there is no pgdata volume/)
+  assert.ok(!r.calls.some(isDestructive), r.calls.join('\n'))
+})
+
+test('db-reset.sh on the main checkout with a matching request refuses when docker volume ls fails, keeps the request, and runs no destructive step', () => {
+  const volumes = ['main_pgdata']
+  const containers = [['main_pgdata', '$ROOT']]
+  const r = runReset({ worktree: false, volumes, containers, lsFails: true, request: { volumes, containers } })
+  assert.notEqual(r.status, 0, r.stdout)
+  assert.match(r.stderr, /could not list/, r.stderr)
+  assert.notEqual(r.requestAfter, null, 'the request must be kept when the reset refuses')
   assert.ok(!r.calls.some(isDestructive), r.calls.join('\n'))
 })
 

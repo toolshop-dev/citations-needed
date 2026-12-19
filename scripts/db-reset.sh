@@ -74,7 +74,12 @@ root_physical=$(pwd -P)
 manifest="project=$project
 checkout=$root_logical"
 
-for volume in $(docker volume ls -q --filter "label=com.docker.compose.project=$project" --filter "label=com.docker.compose.volume=pgdata"); do
+# A failed listing must refuse: an empty list would read as "no volume yet", and the reset would clear a volume it never showed.
+pgdata_volumes=$(docker volume ls -q --filter "label=com.docker.compose.project=$project" --filter "label=com.docker.compose.volume=pgdata") || {
+  echo "db-reset refuses: could not list this project's pgdata volumes with docker volume ls, so it cannot tell which volume the reset would clear. Nothing was changed." >&2
+  exit 1
+}
+for volume in $pgdata_volumes; do
   # The trailing x keeps the output's final newline: $(...) would strip an empty last line, which is a container with no label.
   owners_raw=$(docker ps -a --filter "volume=$volume" --format '{{.Label "com.docker.compose.project.working_dir"}}' && printf x) || {
     echo "db-reset refuses: could not read the containers that mount volume $volume, so it cannot tell which checkout made it. Nothing was changed." >&2
