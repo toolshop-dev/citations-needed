@@ -27,7 +27,10 @@
         "evidence": "statistic",
         "note": "Needs cohort studies or meta-analyses of coffee intake and cardiovascular outcomes.",
         "recency": "recent",
-        "sub_claims": []
+        "sub_claims": [
+          "Coffee intake raises blood pressure",
+          "Caffeine from coffee causes irregular heartbeat"
+        ]
       },
       "min_queries": 2,
       "max_queries": 3,
@@ -78,7 +81,10 @@
         "evidence": "statistic",
         "note": "Needs empirical work on minimum wage and employment, including studies that find no effect.",
         "recency": "recent",
-        "sub_claims": []
+        "sub_claims": [
+          "Minimum wage increases reduce teenage employment",
+          "Minimum wage increases raise unemployment among low-skilled workers"
+        ]
       },
       "min_queries": 2,
       "max_queries": 4,
@@ -112,7 +118,10 @@
         "evidence": "statistic",
         "note": "Needs comparisons of death rates per unit of energy across sources.",
         "recency": "recent",
-        "sub_claims": []
+        "sub_claims": [
+          "Nuclear power causes more deaths per unit of energy than other sources",
+          "Nuclear accidents cause long-term harm to health and land"
+        ]
       },
       "min_queries": 2,
       "max_queries": 4,
