@@ -1,0 +1,7 @@
+{
+  "stage": "structure",
+  "description": "Argument texts with the number of claims a careful reader would list. Labels are TODO until a person labels them.",
+  "cases": [
+    { "id": "TODO", "text": "TODO", "min_claims": "TODO", "max_claims": "TODO" }
+  ]
+}

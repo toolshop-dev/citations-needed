@@ -1,0 +1,192 @@
+// Eval for the select stage: runs selectPrompt on each labelled claim for each configuration and scores the picks
+// against the labelled relevant ids. The judge grades the justifications only where configurations disagree.
+// Usage (from server/): npx tsx evals/select.ts [--dry-run | --run --max-usd <n>] [--config provider:model:effort ...]
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { selectPrompt } from '../src/pipeline/prompts.ts'
+import { extractJson } from '../src/pipeline/json.ts'
+import type { Claim } from '../src/pipeline/claims.ts'
+import type { Candidate } from '../src/pipeline/find-reading.ts'
+import { JUDGE_EFFORT, JUDGE_MODEL, judgeJustifications, judgePrompt, type JudgeVerdict } from './judge.ts'
+import {
+  CapReached,
+  EXPECTED_OUTPUT_TOKENS,
+  SpendGuard,
+  defaultDeps,
+  finish,
+  guardedCall,
+  isTodoCase,
+  loadDatasetFile,
+  parseHarnessArgs,
+  printDryRun,
+  selectConfigs,
+  type HarnessDeps,
+  type PlannedCall,
+  type ModelCall,
+} from './shared.ts'
+import type { StageConfig } from '../src/pipeline/config.ts'
+
+const STAGE = 'select' as const
+
+type Picks = { selected: { id: string; why: string }[]; invalidIds: string[] }
+
+// Reads a select reply: the picks, keeping only ids that were in the candidate list, and the ids that were not.
+export function parsePicks(text: string, candidateIds: Set<string>): Picks {
+  const data = extractJson(text) as { selected?: unknown }
+  const list = Array.isArray(data.selected) ? data.selected : []
+  const selected: { id: string; why: string }[] = []
+  const invalidIds: string[] = []
+  for (const s of list) {
+    const item = (s ?? {}) as { candidate_id?: unknown; why?: unknown }
+    const id = String(item.candidate_id ?? '')
+    if (candidateIds.has(id)) selected.push({ id, why: String(item.why ?? '') })
+    else invalidIds.push(id)
+  }
+  return { selected, invalidIds }
+}
+
+// Recall: share of the labelled relevant ids that were picked. Precision: share of the picks that are labelled relevant. Null when undefined.
+export function score(pickedIds: string[], relevantIds: string[]): { recall: number | null; precision: number | null } {
+  const relevant = new Set(relevantIds)
+  const picked = new Set(pickedIds)
+  const hits = [...picked].filter((id) => relevant.has(id)).length
+  return {
+    recall: relevant.size ? hits / relevant.size : null,
+    precision: picked.size ? hits / picked.size : null,
+  }
+}
+
+export function sameSet(a: string[], b: string[]): boolean {
+  const x = [...new Set(a)].sort()
+  const y = [...new Set(b)].sort()
+  return x.length === y.length && x.every((id, i) => id === y[i])
+}
+
+function candidatesOf(c: Record<string, unknown>): Candidate[] {
+  return c.candidates as Candidate[]
+}
+
+export async function main(argv: string[] = process.argv.slice(2), overrides: Partial<HarnessDeps> = {}): Promise<number> {
+  const deps = defaultDeps(overrides)
+  const parsed = parseHarnessArgs(argv)
+  if (!parsed.ok) return fail(deps, parsed.message)
+  const { args } = parsed
+
+  let configs: StageConfig[]
+  let dataset
+  try {
+    configs = selectConfigs(deps.env, args.configs)
+    dataset = deps.dataset ? deps.dataset(STAGE) : loadDatasetFile(STAGE)
+  } catch (error) {
+    return fail(deps, error instanceof Error ? error.message : String(error))
+  }
+
+  const cases = dataset.cases.filter((c) => !isTodoCase(c))
+  const skipped = dataset.cases.length - cases.length
+  const planned: PlannedCall[] = []
+  for (const c of cases) {
+    const claim = c.claim as Claim
+    const candidates = candidatesOf(c)
+    for (const cfg of configs) {
+      planned.push({ caseId: String(c.id), label: `select ${cfg.effort}`, model: cfg.model, prompt: selectPrompt(claim, candidates), outputTokens: EXPECTED_OUTPUT_TOKENS.select })
+    }
+    // Worst case: every configuration's justification is judged. The judge runs only where the picks disagree.
+    if (configs.length > 1) {
+      for (let i = 0; i < configs.length; i++) {
+        planned.push({
+          caseId: String(c.id),
+          label: 'judge',
+          model: JUDGE_MODEL,
+          prompt: judgePrompt(claim.text, candidates.map((x) => x.title)),
+          outputTokens: EXPECTED_OUTPUT_TOKENS.judge,
+          worstCase: true,
+        })
+      }
+    }
+  }
+  if (!args.run) {
+    printDryRun(STAGE, planned, { skipped }, args, deps)
+    return 0
+  }
+
+  const guard = new SpendGuard(args.maxUsd ?? 0)
+  const calls = configs.map((cfg) => ({ cfg, call: deps.makeCall(STAGE, cfg) }))
+  const judgeCall: ModelCall = deps.makeCall(STAGE, { model: JUDGE_MODEL, effort: JUDGE_EFFORT })
+  const results: Record<string, unknown>[] = []
+  let stopped = false
+  for (const c of cases) {
+    try {
+      const claim = c.claim as Claim
+      const candidates = candidatesOf(c)
+      const ids = new Set(candidates.map((x) => x.id))
+      const relevant = (c.relevant_ids as string[]) ?? []
+      const perConfig: Record<string, unknown>[] = []
+      for (const { cfg, call } of calls) {
+        const prompt = selectPrompt(claim, candidates)
+        try {
+          const reply = await guardedCall(guard, call, cfg.model, prompt, EXPECTED_OUTPUT_TOKENS.select)
+          const picks = parsePicks(reply, ids)
+          perConfig.push({ model: cfg.model, effort: cfg.effort, selected: picks.selected.map((p) => p.id), invalidIds: picks.invalidIds, ...score(picks.selected.map((p) => p.id), relevant), _picks: picks })
+        } catch (error) {
+          if (error instanceof CapReached) throw error
+          perConfig.push({ model: cfg.model, effort: cfg.effort, error: error instanceof Error ? error.message : String(error) })
+        }
+      }
+      const agree = perConfig.every((row) => Array.isArray(row.selected) && sameSet(row.selected as string[], (perConfig[0].selected as string[]) ?? []))
+      if (!agree && configs.length > 1) {
+        for (const row of perConfig) {
+          const picks = row._picks as Picks | undefined
+          if (!picks?.selected.length) continue
+          const verdict = await judgeJustifications(claim.text, picks.selected.map((p) => p.why), (p) =>
+            guardedCall(guard, judgeCall, JUDGE_MODEL, p, EXPECTED_OUTPUT_TOKENS.judge),
+          ).catch((error: unknown) => {
+            if (error instanceof CapReached) throw error
+            return undefined
+          })
+          row.judge = verdict ?? 'judge reply not usable'
+        }
+      }
+      for (const row of perConfig) delete row._picks
+      results.push({ id: c.id, agree, configs: perConfig })
+    } catch (error) {
+      if (error instanceof CapReached) {
+        stopped = true
+        break
+      }
+      results.push({ id: c.id, error: error instanceof Error ? error.message : String(error) })
+    }
+  }
+  return finish(deps, { stage: STAGE, cfg: configs, guard, stopped, results, maxUsd: args.maxUsd ?? 0, summary: summarise(results, configs) })
+}
+
+// Mean recall and precision per configuration, the agreement rate, and the mean judge score where the judge ran.
+export function summarise(results: Record<string, unknown>[], configs: StageConfig[]) {
+  const perConfig = configs.map((cfg, index) => {
+    const rows = results.flatMap((r) => (Array.isArray(r.configs) ? [(r.configs as Record<string, unknown>[])[index]] : []))
+    const mean = (key: string) => {
+      const values = rows.map((row) => row[key]).filter((v): v is number => typeof v === 'number')
+      return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null
+    }
+    const judged = rows.flatMap((row) => (typeof row.judge === 'object' && row.judge !== null ? [(row.judge as JudgeVerdict).score] : []))
+    return {
+      model: cfg.model,
+      effort: cfg.effort,
+      recall: mean('recall'),
+      precision: mean('precision'),
+      judgeMeanScore: judged.length ? judged.reduce((a, b) => a + b, 0) / judged.length : null,
+    }
+  })
+  const agreed = results.filter((r) => r.agree === true).length
+  return { cases: results.length, agreed, perConfig }
+}
+
+function fail(deps: HarnessDeps, message: string): number {
+  deps.err(message)
+  return 2
+}
+
+if (import.meta.url === pathToFileURL(path.resolve(process.argv[1] ?? '')).href) {
+  main().then((code) => {
+    process.exitCode = code
+  })
+}

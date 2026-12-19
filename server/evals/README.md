@@ -1,0 +1,90 @@
+# Evals for the pipeline stages
+
+Three scripts check the structure, plan and select stages against labelled cases. They are local: they run from
+`server/`, write only to `audit/evals/` at the repo root, and never touch the database or `.env`.
+
+| Script | Stage | What it checks |
+| --- | --- | --- |
+| `evals/structure.ts` | structure | Valid JSON, claim count within `min_claims`..`max_claims`, evidence labels from the allowed set |
+| `evals/plan.ts` | plan | Valid JSON, query count within `min_queries`..`max_queries`, each query shares a key term with its claim. `--openalex` also runs each query on OpenAlex and reports zero-hit queries |
+| `evals/select.ts` | select | Recall and precision against `relevant_ids`, for each configuration. The judge grades justifications only where configurations disagree |
+
+## Running
+
+From `server/`:
+
+```sh
+npx tsx evals/structure.ts --dry-run
+npx tsx evals/plan.ts --dry-run
+npx tsx evals/select.ts --dry-run --config anthropic:claude-haiku-5-5:low
+```
+
+A dry run is the default. It makes no model call and prints the calls it would make and an estimated cost.
+
+A real run needs both `--run` and `--max-usd <n>`. Without both it refuses to start, names the missing flag, and
+makes no call:
+
+```sh
+npx tsx evals/structure.ts --run --max-usd 2
+npx tsx evals/select.ts --run --max-usd 5 --config anthropic:claude-haiku-5-5:low --config anthropic:claude-sonnet-5-5:medium
+npx tsx evals/plan.ts --run --max-usd 1 --openalex
+```
+
+Flags:
+
+- `--run` makes model calls. Needs `--max-usd`.
+- `--dry-run` is the default. It prints calls and cost, and makes no call.
+- `--max-usd <n>` is the spend cap in US dollars. The run stops before any call that would take the estimated total past it, writes the results so far, and exits 3.
+- `--config provider:model:effort` (select only, repeatable). The baseline is first: `PIPELINE_SELECT_MODEL` and `PIPELINE_SELECT_EFFORT` when either is set, otherwise the defaults in `src/pipeline/config.ts` (Sonnet, medium). Each `--config` is added once.
+- `--openalex` (plan only). In a real run each query is also sent to OpenAlex keyword search. Zero-hit queries are listed. A dry run skips it and says so. It makes no model call and costs no USD.
+
+`ANTHROPIC_API_KEY` is read by the Anthropic SDK from the environment, as the server does. These scripts do not read `.env`; export the variable in your shell, or the real run fails.
+
+## Cost model
+
+- Price per million tokens, input / output, for prompts up to 100k tokens (source: the Claude pricing page, read 2026-12-19; the table is `PRICES_USD_PER_MTOK` in `evals/shared.ts`):
+  - claude-haiku-5-5: $0.10 / $0.50
+  - claude-sonnet-5-5: $2 / $10
+  - claude-opus-5-5: $4 / $20
+- Input tokens are estimated as characters / 4. This is an estimate, not a tokenizer count.
+- Output tokens are an assumed figure per call, since the reply is not known in advance: structure 1500, plan 300, select 800, judge 300 (`EXPECTED_OUTPUT_TOKENS`).
+- The spend recorded for each call is the estimate made before it. The total is therefore an upper estimate, not a bill.
+- Select costs one call per case per configuration. With two or more configurations, the judge (claude-opus-5-5) runs once per configuration only for cases where the picks disagree. The dry run counts the judge as "up to" its worst case.
+- A prompt over 100k tokens is priced at a different rate by the provider; the estimate here does not model that.
+
+## Dataset shape
+
+Each file is `server/evals/datasets/<stage>.json`:
+
+```json
+{
+  "stage": "structure",
+  "description": "what the set covers",
+  "cases": [ { "id": "s1", "text": "...", "min_claims": 2, "max_claims": 5 } ]
+}
+```
+
+- `stage` must match the file name.
+- `description` is a string.
+- `cases` is an array. Each case has an `id` and the fields for its stage:
+  - structure: `text`, `min_claims`, `max_claims`
+  - plan: `claim` (an object with `id`, `text`, `evidence`, `note`, `recency`, `sub_claims`), `min_queries`, `max_queries`
+  - select: `claim` (as above), `candidates` (an array of pipeline candidates with `id`, `type`, `title`, `authors`, `year`, `venue`, `citations`, `accessLabel`, `abstract`), `relevant_ids` (an array of candidate ids)
+- A field holds its documented type, or the string `TODO` while it is not labelled.
+- A case with `TODO` in any field other than `id` is a placeholder. It is skipped and never sent to a model. The dry run reports it as skipped and costs $0.00.
+
+The datasets in the repo hold one placeholder case each, with `"id": "TODO"`, so a dry run reports 0 calls and $0.0000
+until a person labels cases.
+
+## Results
+
+A real run writes `audit/evals/<stage>-<YYYY-MM-DD>.json` at the repo root. `audit/` is git-ignored. The file holds the
+config, the spend estimate, whether the run stopped at the cap, and one entry per case.
+
+The harness never writes to the database. Every model call is made without the model cache, so the cache is not read or changed.
+
+A select case in the documented shape, with its labels still TODO:
+
+```json
+{ "id": "TODO", "claim": { "id": "TODO", "text": "TODO", "evidence": "TODO", "note": "TODO", "recency": "TODO", "sub_claims": ["TODO"] }, "candidates": [], "relevant_ids": "TODO" }
+```

@@ -1,0 +1,137 @@
+// Eval for the plan stage: runs searchPlanPrompt on each labelled claim and checks the queries.
+// --openalex also runs each query against OpenAlex (keyword search) and reports zero-hit queries. It needs --run.
+// Usage (from server/): npx tsx evals/plan.ts [--dry-run | --run --max-usd <n> [--openalex]]
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { CapReached, EXPECTED_OUTPUT_TOKENS, SpendGuard, defaultDeps, finish, guardedCall, isTodoCase, loadDatasetFile, parseHarnessArgs, printDryRun, type HarnessDeps, type PlannedCall } from './shared.ts'
+import { summarise } from './structure.ts'
+import { searchPlanPrompt } from '../src/pipeline/prompts.ts'
+import { extractJson } from '../src/pipeline/json.ts'
+import { loadPipelineConfig } from '../src/pipeline/config.ts'
+import { createJsonGet } from '../src/openalex/client.ts'
+import { keywordSearch } from '../src/openalex/search.ts'
+import { openAlexConfig } from '../src/openalex/config.ts'
+import type { Claim } from '../src/pipeline/claims.ts'
+
+const STAGE = 'plan' as const
+
+// Words that do not count as a shared key term. Short words are dropped by length, so this list is small.
+const STOPWORDS = new Set(['about', 'also', 'because', 'been', 'being', 'does', 'from', 'have', 'into', 'more', 'than', 'that', 'their', 'there', 'these', 'they', 'this', 'those', 'what', 'when', 'where', 'which', 'will', 'with', 'would', 'should', 'could', 'such'])
+
+function words(text: string): string[] {
+  return text.toLowerCase().match(/[a-z0-9]+/g) ?? []
+}
+
+// Key terms of a claim: lowercased words of four letters or more, minus the stopwords.
+export function keyTerms(text: string): Set<string> {
+  return new Set(words(text).filter((w) => w.length >= 4 && !STOPWORDS.has(w)))
+}
+
+// The query strings in a plan reply, or undefined when the reply is not JSON with a searches array.
+export function queriesFrom(text: string): string[] | undefined {
+  try {
+    const data = extractJson(text) as { searches?: unknown }
+    if (!Array.isArray(data.searches)) return undefined
+    return data.searches.flatMap((s) => {
+      const q = (s as { query?: unknown } | null)?.query
+      return typeof q === 'string' && q.trim() ? [q.trim()] : []
+    })
+  } catch {
+    return undefined
+  }
+}
+
+// Checks a plan reply: query count in the labelled range, and each query shares a key term with its claim.
+export function checkPlanQueries(queries: string[] | undefined, claim: Claim, min: number, max: number) {
+  const terms = keyTerms(claim.text)
+  const perQuery = (queries ?? []).map((query) => ({ query, sharesKeyTerm: words(query).some((w) => terms.has(w)) }))
+  const countOk = queries !== undefined && queries.length >= min && queries.length <= max
+  return {
+    json: queries !== undefined,
+    queryCount: queries?.length ?? 0,
+    countOk,
+    queries: perQuery,
+    ok: queries !== undefined && countOk && perQuery.every((q) => q.sharesKeyTerm),
+  }
+}
+
+export async function main(argv: string[] = process.argv.slice(2), overrides: Partial<HarnessDeps> = {}): Promise<number> {
+  const deps = defaultDeps(overrides)
+  const parsed = parseHarnessArgs(argv)
+  if (!parsed.ok) return fail(deps, parsed.message)
+  const { args } = parsed
+  if (args.configs.length) return fail(deps, '--config applies to select only')
+
+  let cfg
+  let dataset
+  try {
+    cfg = loadPipelineConfig(deps.env).plan
+    dataset = deps.dataset ? deps.dataset(STAGE) : loadDatasetFile(STAGE)
+  } catch (error) {
+    return fail(deps, error instanceof Error ? error.message : String(error))
+  }
+
+  const cases = dataset.cases.filter((c) => !isTodoCase(c))
+  const claimOf = (c: Record<string, unknown>) => c.claim as Claim
+  const planned: PlannedCall[] = cases.map((c) => ({
+    caseId: String(c.id),
+    label: STAGE,
+    model: cfg.model,
+    prompt: searchPlanPrompt(claimOf(c), claimOf(c).sub_claims.join('; ')),
+    outputTokens: EXPECTED_OUTPUT_TOKENS.plan,
+  }))
+  const skipped = dataset.cases.length - cases.length
+  if (!args.run) {
+    printDryRun(STAGE, planned, { skipped }, args, deps)
+    if (args.openalex) deps.out('openalex: skipped in a dry run; with --run it queries OpenAlex (no model call, no USD cost)')
+    return 0
+  }
+
+  const call = deps.makeCall(STAGE, cfg)
+  const guard = new SpendGuard(args.maxUsd ?? 0)
+  const get = deps.openAlexGet ?? createJsonGet()
+  const oaConfig = openAlexConfig(deps.env)
+  const results: Record<string, unknown>[] = []
+  let stopped = false
+  for (const [i, c] of cases.entries()) {
+    try {
+      const reply = await guardedCall(guard, call, cfg.model, planned[i].prompt, planned[i].outputTokens)
+      const queries = queriesFrom(reply)
+      const row: Record<string, unknown> = { id: c.id, ...checkPlanQueries(queries, claimOf(c), Number(c.min_queries), Number(c.max_queries)) }
+      if (args.openalex && queries) row.openalex = await hitCounts(queries, get, oaConfig)
+      results.push(row)
+    } catch (error) {
+      if (error instanceof CapReached) {
+        stopped = true
+        break
+      }
+      results.push({ id: c.id, ok: false, error: error instanceof Error ? error.message : String(error) })
+    }
+  }
+  return finish(deps, { stage: STAGE, cfg, guard, stopped, results, maxUsd: args.maxUsd ?? 0, summary: summarise(results) })
+}
+
+// Runs each query as an OpenAlex keyword search. A failed search is recorded, and the run goes on.
+async function hitCounts(queries: string[], get: NonNullable<HarnessDeps['openAlexGet']>, config: ReturnType<typeof openAlexConfig>) {
+  return Promise.all(
+    queries.map(async (query) => {
+      try {
+        const works = await keywordSearch(get, config, query)
+        return { query, hits: works.length, zeroHits: works.length === 0 }
+      } catch (error) {
+        return { query, error: error instanceof Error ? error.message : String(error), zeroHits: false }
+      }
+    }),
+  )
+}
+
+function fail(deps: HarnessDeps, message: string): number {
+  deps.err(message)
+  return 2
+}
+
+if (import.meta.url === pathToFileURL(path.resolve(process.argv[1] ?? '')).href) {
+  main().then((code) => {
+    process.exitCode = code
+  })
+}

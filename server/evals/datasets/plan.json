@@ -1,0 +1,19 @@
+{
+  "stage": "plan",
+  "description": "Claims with the range of OpenAlex queries a good plan should return. Labels are TODO until a person labels them.",
+  "cases": [
+    {
+      "id": "TODO",
+      "claim": {
+        "id": "TODO",
+        "text": "TODO",
+        "evidence": "TODO",
+        "note": "TODO",
+        "recency": "TODO",
+        "sub_claims": ["TODO"]
+      },
+      "min_queries": "TODO",
+      "max_queries": "TODO"
+    }
+  ]
+}
