@@ -157,3 +157,38 @@ describe('fix round 7: plan query count, key-term validation and matching', () =
     expect(row.keyTermCheck.skipped).toBe(true)
   })
 })
+
+const selectRaw = (extra: Record<string, unknown>) => ({
+  stage: 'select',
+  description: 'd',
+  cases: [{ id: 'sel1', claim: CLAIM, candidates: [{ id: 'k1' }], relevance: {}, ...extra }],
+})
+
+describe('fix round 9: plan query ranges, blank text, negatives, empty candidates', () => {
+  it('plan cases p03 and p04 allow 3 queries, as the plan prompt does', () => {
+    const plan = JSON.parse(readFileSync(path.join(import.meta.dirname, '..', 'evals', 'datasets', 'plan.json'), 'utf8'))
+    for (const id of ['p03', 'p04']) {
+      expect(plan.cases.find((c: { id: string }) => c.id === id).max_queries).toBe(3)
+    }
+  })
+
+  it('rejects a structure case whose text is blank', () => {
+    expect(() => validateDataset(structureRaw({ text: '   ' }), 'structure')).toThrow(/text/)
+  })
+
+  it('rejects a negative claim count or query count, naming the field', () => {
+    expect(() => validateDataset(structureRaw({ min_claims: -1 }), 'structure')).toThrow(/min_claims/)
+    expect(() => validateDataset(structureRaw({ max_claims: -2 }), 'structure')).toThrow(/max_claims/)
+    expect(() => validateDataset(planRaw({ min_queries: -1 }), 'plan')).toThrow(/min_queries/)
+    expect(() => validateDataset(planRaw({ max_queries: -3 }), 'plan')).toThrow(/max_queries/)
+  })
+
+  it('rejects a labelled select case with an empty candidate list, naming candidates', () => {
+    expect(() => validateDataset(selectRaw({ candidates: [] }), 'select')).toThrow(/candidates/)
+  })
+
+  it('still accepts the select placeholder, whose candidate list is empty and whose labels are TODO', () => {
+    const placeholder = { stage: 'select', description: 'd', cases: [{ id: 'TODO', claim: { id: 'TODO', text: 'TODO' }, candidates: [], relevance: 'TODO' }] }
+    expect(() => validateDataset(placeholder, 'select')).not.toThrow()
+  })
+})

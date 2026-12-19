@@ -241,6 +241,9 @@ export function validateDataset(raw: unknown, stage: Stage): Dataset {
       }
       const value = item[field]
       if (value === 'TODO') continue
+      // Counts and ranges cannot be negative, and a structure text cannot be blank.
+      if (typeof value === 'number' && value < 0) problems.push(`case ${i} ${field} must not be negative`)
+      if (field === 'text' && typeof value === 'string' && value.trim() === '') problems.push(`case ${i} text must not be blank`)
       const ok =
         type === 'array' ? Array.isArray(value) : type === 'object' ? typeof value === 'object' && value !== null && !Array.isArray(value) : typeof value === type
       if (!ok) problems.push(`case ${i} field ${field} must be ${type} or "TODO"`)
@@ -268,6 +271,10 @@ export function validateDataset(raw: unknown, stage: Stage): Dataset {
       } else if (!terms.every((t) => typeof t === 'string' && t.trim() !== '')) {
         problems.push(`case ${i} key_terms must be an array of non-empty strings or "TODO"`)
       }
+    }
+    // A labelled select case needs candidates to pick from. A placeholder (TODO) case may have none.
+    if (stage === 'select' && Array.isArray(item.candidates) && item.candidates.length === 0 && !isTodoCase(item, 'select')) {
+      problems.push(`case ${i} candidates must not be empty in a labelled select case`)
     }
     // A select candidate needs a string id, and no id may repeat within the case.
     if (stage === 'select' && Array.isArray(item.candidates)) {
