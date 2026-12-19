@@ -23,3 +23,18 @@ describe('datasets', () => {
     expect(readme).toContain('audit/evals/')
   })
 })
+
+describe('fix round 4: placeholder wording and README import note', () => {
+  it('the select placeholder describes graded relevance, not a list of ids', () => {
+    const raw = JSON.parse(readFileSync(path.join(EVALS, 'datasets', 'select.json'), 'utf8'))
+    expect(raw.description).toContain('graded relevance')
+    expect(raw.description).not.toContain('careful writer')
+  })
+
+  it('the README says the harness imports the stage module, which loads schema definitions and connects to nothing', () => {
+    const readme = readFileSync(path.join(EVALS, 'README.md'), 'utf8')
+    expect(readme).toContain('stage module')
+    expect(readme).toContain('schema')
+    expect(readme).toContain('nothing connects')
+  })
+})

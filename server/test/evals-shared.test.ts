@@ -133,3 +133,13 @@ describe('resultsPath', () => {
     expect(() => execFileSync('git', ['check-ignore', '-q', relative], { cwd: REPO_ROOT })).not.toThrow()
   })
 })
+
+describe('fix round 4: cap float tolerance and dataset description', () => {
+  it('fits three reservations of 0.1 under a 0.3 cap, then refuses a fourth', () => {
+    const guard = new SpendGuard(0.3)
+    guard.reserve(0.1)
+    guard.reserve(0.1)
+    guard.reserve(0.1)
+    expect(() => guard.reserve(0.1)).toThrow(CapReached)
+  })
+})

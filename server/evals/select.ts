@@ -43,9 +43,13 @@ export function parsePicks(text: string, candidateIds: Set<string>): Picks {
   const invalidIds: string[] = []
   for (const s of list) {
     const item = (s ?? {}) as { candidate_id?: unknown; why?: unknown }
-    const id = String(item.candidate_id ?? '')
-    if (!candidateIds.has(id)) invalidIds.push(id)
-    else if (!selected.some((p) => p.id === id)) selected.push({ id, why: String(item.why ?? '') })
+    // Only a string id can name a candidate. Any other value is reported as it was sent and matches nothing.
+    const raw = item.candidate_id
+    if (typeof raw !== 'string' || !candidateIds.has(raw)) {
+      invalidIds.push(typeof raw === 'string' ? raw : (JSON.stringify(raw) ?? 'missing'))
+    } else if (!selected.some((p) => p.id === raw)) {
+      selected.push({ id: raw, why: String(item.why ?? '') })
+    }
   }
   return { selected, invalidIds }
 }
@@ -64,21 +68,23 @@ export type Score = { recall: number | null; precision: number | null; ndcg: num
  */
 export function score(picked: string[], relevance: Record<string, number>, candidateIds: string[]): Score {
   const relevant = new Set(Object.keys(relevance).filter((id) => (relevance[id] ?? 0) >= RELEVANT_AT))
-  const pickedSet = new Set(picked)
-  const hits = [...pickedSet].filter((id) => relevant.has(id)).length
+  // A repeated pick counts once, so no measure can exceed 1 for a duplicated list.
+  const unique = [...new Set(picked)]
+  const hits = unique.filter((id) => relevant.has(id)).length
   return {
     recall: relevant.size ? hits / relevant.size : null,
-    precision: pickedSet.size ? hits / pickedSet.size : null,
-    ndcg: ndcg(picked, relevance, candidateIds),
+    precision: unique.length ? hits / unique.length : null,
+    ndcg: ndcg(unique, relevance, candidateIds),
   }
 }
 
+// DCG of the picks in pick order, gain = grade, over the ideal DCG of every candidate sorted by grade (a candidate not in the map is 0).
+// Picking one of three relevant candidates therefore scores well below 1.
 function ndcg(picked: string[], relevance: Record<string, number>, candidateIds: string[]): number | null {
-  const positions = Math.max(picked.length, 1)
   const gain = (id: string) => relevance[id] ?? 0
   const discounted = (grades: number[]) => grades.reduce((sum, g, i) => sum + g / Math.log2(i + 2), 0)
-  const dcg = discounted(picked.slice(0, positions).map(gain))
-  const idcg = discounted(candidateIds.map(gain).sort((a, b) => b - a).slice(0, positions))
+  const dcg = discounted(picked.map(gain))
+  const idcg = discounted(candidateIds.map(gain).sort((a, b) => b - a))
   return idcg > 0 ? dcg / idcg : null
 }
 
@@ -229,7 +235,8 @@ export function summarise(results: Record<string, unknown>[], configs: StageConf
   return {
     cases: finished.length,
     agreed,
-    agreementRate: finished.length ? agreed / finished.length : null,
+    // Agreement needs two or more configurations to compare. With one, there is nothing to agree with, so the rate is null.
+    agreementRate: configs.length > 1 && finished.length ? agreed / finished.length : null,
     incomplete: results.length - finished.length,
     perConfig,
   }

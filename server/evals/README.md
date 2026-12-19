@@ -84,6 +84,13 @@ until a person labels cases.
 - Recall: share of the relevant candidates that were picked. Precision: share of the picks that are relevant. Each is null when its denominator is zero.
 - nDCG: the picks, in the order the model returned them, are scored with gain = grade and discount log2(rank + 1). It is divided by the ideal DCG of the best grades among all candidates for the same number of positions (the number of picks, at least 1). Null when no candidate has a grade above 0.
 
+## Imports and the database
+
+`evals/shared.ts` imports the pipeline's stage module (`src/pipeline/stage.ts`). That module imports the model-cache
+code, which imports the schema definitions in `src/db/schema.ts`. Those are table definitions only, and nothing connects
+to a database at import: no client is created, and the harness passes no cache option, so the cache is never read or
+written. The harness never reads `.env`.
+
 ## Results
 
 A real run writes `audit/evals/<stage>-<YYYY-MM-DD>.json` at the repo root. `audit/` is git-ignored. The file holds the

@@ -241,8 +241,19 @@ describe('checkStructureReply', () => {
 })
 
 describe('summarise (select) and cut-short cases', () => {
-  const configs = [{ model: 'anthropic:claude-haiku-5-5', effort: 'low' as const }]
-  const complete = { id: 'a', agree: true, configs: [{ model: 'anthropic:claude-haiku-5-5', effort: 'low', selected: ['k1'], recall: 1, precision: 1 }] }
+  // Two configurations, so agreement is defined.
+  const configs = [
+    { model: 'anthropic:claude-haiku-5-5', effort: 'low' as const },
+    { model: 'anthropic:claude-sonnet-5-5', effort: 'medium' as const },
+  ]
+  const complete = {
+    id: 'a',
+    agree: true,
+    configs: [
+      { model: 'anthropic:claude-haiku-5-5', effort: 'low', selected: ['k1'], recall: 1, precision: 1 },
+      { model: 'anthropic:claude-sonnet-5-5', effort: 'medium', selected: ['k1'], recall: 1, precision: 1 },
+    ],
+  }
   const cutShort = { id: 'b', agree: false, incomplete: true, configs: [] }
 
   it('leaves an incomplete case out of the agreement denominator and reports it as incomplete', () => {
@@ -252,5 +263,50 @@ describe('summarise (select) and cut-short cases', () => {
 
   it('gives a null agreement rate when every case is incomplete', () => {
     expect(summariseSelect([cutShort], configs)).toMatchObject({ cases: 0, agreementRate: null, incomplete: 1 })
+  })
+})
+
+describe('fix round 4: nDCG over the whole candidate list, dedupe, and id checks', () => {
+  it('scores one pick of three relevant candidates well below 1', () => {
+    // Picks [a] over grades a=1, b=1, c=1, d=0. DCG = 1/log2(2) = 1.
+    // IDCG over all candidates = 1/log2(2) + 1/log2(3) + 1/log2(4) + 0 = 2.130930.
+    // nDCG = 1 / 2.130930 = 0.469279.
+    expect(score(['a'], { a: 1, b: 1, c: 1, d: 0 }, ['a', 'b', 'c', 'd']).ndcg).toBeCloseTo(0.469279, 5)
+  })
+
+  it('does not exceed 1 when the same candidate is picked twice', () => {
+    const s = score(['a', 'a'], { a: 1 }, ['a'])
+    expect(s).toMatchObject({ recall: 1, precision: 1 })
+    expect(s.ndcg).toBeLessThanOrEqual(1)
+  })
+
+  it('drops a candidate_id that is not a string instead of matching it by its text', () => {
+    const r = parsePicks('{"selected":[{"candidate_id":1,"why":"x"}]}', new Set(['1']))
+    expect(r.selected).toEqual([])
+    expect(r.invalidIds).toHaveLength(1)
+  })
+
+  it('rejects a candidate list that repeats an id', () => {
+    const repeated = {
+      stage: 'select',
+      description: 'd',
+      cases: [{ id: 'sel1', claim: { id: 'c', text: 'x', evidence: 'none', note: '', recency: 'either', sub_claims: [] }, candidates: [{ id: 'k1' }, { id: 'k1' }], relevance: 'TODO' }],
+    }
+    expect(() => validateDataset(repeated, 'select')).toThrow(/repeat/)
+  })
+
+  it('rejects a candidate with no string id', () => {
+    const noId = {
+      stage: 'select',
+      description: 'd',
+      cases: [{ id: 'sel1', claim: { id: 'c', text: 'x', evidence: 'none', note: '', recency: 'either', sub_claims: [] }, candidates: [{ title: 'no id' }], relevance: 'TODO' }],
+    }
+    expect(() => validateDataset(noId, 'select')).toThrow(/id/)
+  })
+
+  it('reports agreement as null, not 1, when only one configuration runs', () => {
+    const one = [{ model: 'anthropic:claude-haiku-5-5', effort: 'low' as const }]
+    const complete = { id: 'a', agree: true, configs: [{ model: 'anthropic:claude-haiku-5-5', effort: 'low', selected: ['k1'], recall: 1, precision: 1 }] }
+    expect(summariseSelect([complete], one)).toMatchObject({ cases: 1, agreementRate: null })
   })
 })

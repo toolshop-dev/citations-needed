@@ -168,6 +168,8 @@ export class CapReached extends Error {
   }
 }
 
+export const CAP_TOLERANCE_USD = 1e-9
+
 export class SpendGuard {
   maxUsd: number
   spentUsd: number
@@ -176,7 +178,8 @@ export class SpendGuard {
     this.spentUsd = 0
   }
   reserve(estimateUsd: number): void {
-    if (this.spentUsd + estimateUsd > this.maxUsd) throw new CapReached(this.maxUsd, this.spentUsd)
+    // The tolerance stops float sums (three reservations of 0.1 against 0.3) from refusing an exact fit.
+    if (this.spentUsd + estimateUsd > this.maxUsd + CAP_TOLERANCE_USD) throw new CapReached(this.maxUsd, this.spentUsd)
     this.spentUsd += estimateUsd
   }
 }
@@ -233,6 +236,19 @@ export function validateDataset(raw: unknown, stage: Stage): Dataset {
       const ok =
         type === 'array' ? Array.isArray(value) : type === 'object' ? typeof value === 'object' && value !== null && !Array.isArray(value) : typeof value === type
       if (!ok) problems.push(`case ${i} field ${field} must be ${type} or "TODO"`)
+    }
+    // A select candidate needs a string id, and no id may repeat within the case.
+    if (stage === 'select' && Array.isArray(item.candidates)) {
+      const seen = new Set<string>()
+      item.candidates.forEach((x, j) => {
+        const id = (x as { id?: unknown } | null)?.id
+        if (typeof id !== 'string') {
+          problems.push(`case ${i} candidate ${j} needs a string id`)
+          return
+        }
+        if (seen.has(id)) problems.push(`case ${i} candidate list repeats id ${id}`)
+        seen.add(id)
+      })
     }
     // A select relevance map names candidates only, and each grade is one of GRADES.
     if (stage === 'select' && typeof item.relevance === 'object' && item.relevance !== null && Array.isArray(item.candidates)) {

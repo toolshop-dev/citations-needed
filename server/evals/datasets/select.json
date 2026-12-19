@@ -1,6 +1,6 @@
 {
   "stage": "select",
-  "description": "Claims with OpenAlex candidates and the candidate ids a careful writer would choose. Labels are TODO until a person labels them.",
+  "description": "Claims with OpenAlex candidates and a graded relevance for each candidate (1, 0.75, 0.5, 0.25 or 0). Labels are TODO until a person labels them.",
   "cases": [
     {
       "id": "TODO",
