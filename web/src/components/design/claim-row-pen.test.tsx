@@ -76,12 +76,13 @@ describe('pen: searching row', () => {
   })
 })
 
-describe('pen: statistic row', () => {
-  it('a flagged statistic row has the active wash and a 3 px accent left edge', () => {
+describe('pen: unselected statistic row has no accent', () => {
+  it('a flagged statistic row has no accent border and no active-wash fill', () => {
     const { container } = render(<ClaimRow {...base} evidence="statistic" state="flagged" />)
     const row = container.querySelector('[data-slot="claim-row"]') as HTMLElement
-    expect(row.className).toContain('bg-parchment-active-wash')
-    expect(row.className).toContain('border-l-[3px]')
-    expect(row.className).toContain('border-l-parchment-accent')
+    expect(row.className).not.toContain('border-l-[3px]')
+    expect(row.className).not.toContain('border-l-parchment-accent')
+    expect(row.className).not.toContain('border-b-parchment-accent')
+    expect(row.className).not.toContain('bg-parchment-active-wash')
   })
 })

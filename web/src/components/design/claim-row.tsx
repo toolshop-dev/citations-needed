@@ -32,8 +32,9 @@ export function ClaimRow({
 }: ClaimRowProps) {
   // Holds-as-stated claims never get Find reading (spec 5.4).
   const showFindReading = state !== "searching" && state !== "unflagged" && evidence !== "holds"
-  // Pen (Claim row / selected, searching, statistic): a 3px accent left edge, a 1px accent bottom edge and the active wash.
-  const accented = state === "selected" || state === "searching" || evidence === "statistic"
+  // Pen (Claim row / selected, searching): a 3px accent left edge, a 1px accent bottom edge and the active wash.
+  // Only the row's state takes the accent. A statistic claim is labelled by its evidence badge, not by the accent.
+  const accented = state === "selected" || state === "searching"
 
   return (
     <div
