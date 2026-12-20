@@ -160,10 +160,9 @@ const REMAINING_ITEMS = [
   ['production approval and tag gate', /^The production environment/],
   ['break-glass role creation', /^The step to create the break-glass role itself/],
   ['last-rotation dates from the console', /^The Last rotated cells/],
-  ['forced-command decision', /^Forced-command decision/],
 ]
 
-test('Remaining has one bullet per uncovered Done when item, including the forced-command decision', () => {
+test('Remaining has one bullet per uncovered Done when item', () => {
   const bullets = section('Remaining').split('\n').filter((line) => line.startsWith('- ')).map((line) => line.slice(2))
   assert.ok(bullets.length >= REMAINING_ITEMS.length, `Remaining needs at least ${REMAINING_ITEMS.length} bullets, found ${bullets.length}`)
   const indexes = REMAINING_ITEMS.map(([name, pattern]) => {
@@ -172,10 +171,23 @@ test('Remaining has one bullet per uncovered Done when item, including the force
     return index
   })
   assert.equal(new Set(indexes).size, indexes.length, 'each item needs its own bullet')
-  const decision = bullets[indexes[indexes.length - 1]]
-  assert.match(decision, /forced[- ]command/)
-  assert.match(decision, /#150/)
-  assert.match(decision, /not built here/)
+})
+
+test('Deploy path: the forced command runs the wrapper, CI and the operator call it over SSH, the host runs Ansible against itself, and the ref is validated', () => {
+  const deployPath = section('Deploy path')
+  assert.match(deployPath, /forced command/)
+  assert.match(deployPath, /scripts\/deploy-wrapper\.sh/)
+  assert.match(deployPath, /over SSH/)
+  assert.match(deployPath, /localhost/)
+  assert.match(deployPath, /40-hex commit SHA or a tag/)
+  assert.match(deployPath, /planned/)
+})
+
+test('the forced-command conflict note is gone, because the decision is made', () => {
+  const text = doc()
+  assert.doesNotMatch(text, /Forced-command decision/)
+  assert.doesNotMatch(text, /ansible-over-SSH/)
+  assert.doesNotMatch(text, /not built here/)
 })
 
 test('README "Deploying to Scaleway" section links to docs/deploy-keys.md', () => {

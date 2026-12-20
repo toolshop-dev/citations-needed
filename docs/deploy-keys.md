@@ -4,15 +4,23 @@ This page is the inventory and runbook for the credentials the deploy path uses.
 
 ## Access model
 
-Each host is to have a `deploy` user (planned). It is a service account, used only by CI and by the operator's deploy command, and not an individual's login. Its `authorized_keys` entry is to be a forced command that can only run the deploy (planned; pending the decision in Remaining).
+Each host is to have a `deploy` user (planned). It is a service account, used only by CI and by the operator's deploy command, and not an individual's login. Its `authorized_keys` entry is to be a forced command that runs only the deploy wrapper (planned; see Deploy path).
 
 The `deploy` user's private key is planned as one secret per environment in Secret Manager, in region nl-ams (planned). Only an IAM identity whose policy grants the read can release it. Removing that policy stops every future read.
 
 CI is planned to read the key with a CI IAM application (planned), through a bootstrap credential kept in GitHub environment secrets. The key is held in memory for the run and is not written to the repository or to logs.
 
-The operator's laptop is planned to read the same secret, with the operator's IAM user, through the deploy wrapper (planned; pending the decision in Remaining). The wrapper loads the key into an agent for the session and removes it when the session ends. No standing deploy key is kept on the laptop.
+The operator's laptop is planned to read the same secret, with the operator's IAM user, through the deploy wrapper (planned; see Deploy path). The wrapper loads the key into an agent for the session and removes it when the session ends. No standing deploy key is kept on the laptop.
 
 Scaleway IAM issues no SSH certificates, as far as the public docs we checked show (see the Findings section of issue #174). So the design uses one service key per environment, stored and released through IAM. Key Manager is not used: it holds encryption keys, not access credentials, as far as the public docs we checked show.
+
+## Deploy path
+
+The forced command on each host is one script, scripts/deploy-wrapper.sh (planned: it is not installed on any host yet). The deploy user's authorized_keys entry names it as the command, so a key that reaches the host can run only this script (planned).
+
+CI and the operator's wrapper call the script over SSH, with one argument: a 40-hex commit SHA or a tag (planned). Nobody runs Ansible over SSH as the deploy user. The host runs Ansible against itself, with a local connection (-i localhost -c local), and the ref is passed as app_ref. The deploy playbook's git task checks out that ref.
+
+The script accepts exactly one token: a 40-hex commit SHA, or a tag name of 1 to 100 letters, digits, dots, underscores and hyphens, with no two dots in a row. Anything else is refused with exit 2 before anything runs. The playbook path defaults to /home/deploy/citations-needed/ansible/deploy.yml, and DEPLOY_PLAYBOOK overrides it.
 
 ## Inventory
 
@@ -65,5 +73,3 @@ This page covers the inventory and the runbook. The Done when items below are no
 - The production environment requires approval and deploys only from the production tag.
 - The Last rotated cells in the inventory are filled from the Scaleway console.
 - The step to create the break-glass role itself, with its policy and its logging.
-
-- Forced-command decision: the forced-command authorized_keys entry conflicts with the ansible-over-SSH step in #150. #150 has CI run ansible/deploy.yml over SSH, and Ansible needs a shell, while a forced command allows only the deploy. Both cannot hold for the same key. The forced-command entry is not built here. The user chooses one of the two before the deploy user work starts.
