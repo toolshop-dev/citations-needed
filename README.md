@@ -134,6 +134,8 @@ The production stack is `compose.yaml` plus `compose.prod.yaml`.
 Caddy serves HTTPS on ports 80 and 443. `app` publishes only on 127.0.0.1, on a random host port, so it is not reachable from outside the host. Postgres runs on the same host with no published port.
 Any other process on the host can reach that loopback port; that is accepted.
 
+The deploy keys, their inventory and the rotation and break-glass runbook are in [docs/deploy-keys.md](docs/deploy-keys.md).
+
 Put these in `.env` on the host. Copy `.env.example` to `.env` and replace every placeholder:
 
 - `SITE_ADDRESS`: the public host name Caddy serves and gets a certificate for. Point its DNS at the host before the first start.
