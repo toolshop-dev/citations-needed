@@ -24,7 +24,7 @@ Users: the owner and one other person (the owner's wife), who will use it for re
    c. **De-duplicate** by normalised title and year, then number the records `k1`, `k2`, ...
    d. **Select** (model call, stage `select`): given the numbered records (title, authors, year, venue, citations, access label, abstract), return up to five `candidate_id`s with a one-sentence reason each, plus up to three fallback search strings if fewer than two are suitable.
    e. **Assemble** (deterministic): IDs not in the candidate list are dropped. Titles link to the DOI, then the OpenAlex record. Access labels come from OpenAlex's open-access flag. If fewer than two records are chosen, fallback search links (Google Scholar) appear under a "Fallback" heading.
-3. **Model settings panel:** each stage has a model (`claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`) and an effort (`low`, `medium`, `high`). Stored in the browser's local storage. Defaults: structure Haiku low; plan Haiku low; select Sonnet medium.
+3. **Model settings panel:** each stage has a model (`claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`) and an effort (`low`, `medium`, `high`). Stored in the browser's local storage. Defaults: structure Haiku low; plan Haiku low; select Haiku medium.
 
 ### 2.2 Known behaviour and limits
 
@@ -37,7 +37,7 @@ Users: the owner and one other person (the owner's wife), who will use it for re
 - The `sample` capability caches identical requests for five minutes. Testing needs varied input, or the cache turned off per call (`cache: false`). Not yet decided.
 - Only the OpenAlex `search_works` tool is used. Open Library was dropped: there is no connector and the sandbox blocks it.
 - Abstract field name: the page reads `abstract` or `abstract_text` from the connector result. Confirm the real name against a live response.
-- Models have not been compared. Planning on Haiku has been judged adequate in use; selection on Sonnet at medium is a starting guess, not measured.
+- Models have not been compared. Planning on Haiku has been judged adequate in use. On the eval set (#164, #167), select on Haiku at medium showed no significant difference from Sonnet at medium. On the 31 cases where both returned a result, the mean nDCG difference (Haiku minus Sonnet) is −0.008, with a 95% bootstrap interval of [−0.033, +0.015] (`server/evals/paired.ts`), so it is the default (#168). Real-run cost on staging is not yet measured (#169).
 
 ### 2.3 Screens as built
 

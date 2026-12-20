@@ -37,7 +37,7 @@ Flags:
 - `--run` makes model calls. Needs `--max-usd`.
 - `--dry-run` is the default. It prints calls and cost, and makes no call.
 - `--max-usd <n>` is the spend cap in US dollars. The run stops before any call that would take the estimated total past it, writes the results so far, and exits 3.
-- `--config provider:model:effort` (select only, repeatable). The baseline is first: `PIPELINE_SELECT_MODEL` and `PIPELINE_SELECT_EFFORT` when either is set, otherwise the defaults in `src/pipeline/config.ts` (Sonnet, medium). Each `--config` is added once.
+- `--config provider:model:effort` (select only, repeatable). The baseline is first: `PIPELINE_SELECT_MODEL` and `PIPELINE_SELECT_EFFORT` when either is set, otherwise the defaults in `src/pipeline/config.ts` (Haiku, medium). Each `--config` is added once.
 - `--openalex` (plan only). In a real run each query is also sent to OpenAlex keyword search. Zero-hit queries are listed. A dry run skips it and says so. It makes no model call and costs no USD.
 
 `ANTHROPIC_API_KEY` is read by the Anthropic SDK from the environment, as the server does. These scripts do not read `.env`; export the variable in your shell, or the real run fails.
@@ -86,6 +86,16 @@ one placeholder case with `"relevance": "TODO"`, so its dry run reports 0 calls 
 - A candidate counts as relevant for recall and precision when its grade is 0.5 or above. A 0.25 candidate is not relevant.
 - Recall: share of the relevant candidates that were picked. Precision: share of the picks that are relevant. Each is null when its denominator is zero.
 - nDCG: the picks, in the order the model returned them, are scored with gain = grade and discount log2(rank + 1). It is divided by the ideal DCG: every candidate sorted by grade, in the same order, over all candidates. Null when no candidate has a grade above 0.
+
+## Paired comparison
+
+`evals/paired.ts` compares two saved select results on the same cases. It reads the files in `audit/evals/` and writes nothing:
+
+```sh
+npx tsx evals/paired.ts --a ../audit/evals/select-2026-12-19.json=anthropic:claude-haiku-5-5:medium --b ../audit/evals/select-full-2026-12-19.json=anthropic:claude-sonnet-5-5:medium
+```
+
+It compares only the cases where both sides have an nDCG, and prints the mean difference (A minus B), the sd of the differences, a 95% percentile bootstrap interval (10,000 resamples, fixed seed) and a 95% normal interval as a cross-check. The harness itself does not report intervals.
 
 ## Imports and the database
 

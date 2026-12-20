@@ -12,7 +12,7 @@ export const STAGES: readonly Stage[] = ['structure', 'plan', 'select']
 export const DEFAULTS: PipelineConfig = {
   structure: { model: 'anthropic:claude-haiku-5-5', effort: 'low' },
   plan: { model: 'anthropic:claude-haiku-5-5', effort: 'low' },
-  select: { model: 'anthropic:claude-sonnet-5-5', effort: 'medium' },
+  select: { model: 'anthropic:claude-haiku-5-5', effort: 'medium' },
 }
 
 export function loadPipelineConfig(env: Env = process.env): PipelineConfig {
