@@ -8,28 +8,59 @@ import { test } from 'node:test'
 const root = path.resolve(import.meta.dirname, '..')
 const script = path.join(root, 'scripts/deploy-wrapper.sh')
 const SHA = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678'
-const PLAYBOOK = '/srv/test/ansible/deploy.yml'
 
 // Run the wrapper with a fake ansible-playbook first on PATH. The fake appends each call's argv to a log,
-// one argument per line, with a "---" line after each call, and exits with FAKE_EXIT (default 0).
-// Returns the exit status, stderr, and the logged calls as arrays of arguments.
+// one argument per line, with a "---" line after each call, writes its ANSIBLE_CONFIG to a second log,
+// and exits with FAKE_EXIT (default 0).
+// The fixture is a temp repo layout: ansible/deploy.yml, ansible/group_vars/all.yml, ansible/ansible.cfg.
+// Returns the exit status, stderr, the logged calls, the logged ANSIBLE_CONFIG, and the fixture's ansible dir.
 function run(args = [], env = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), 'deploy-wrapper-'))
   const bin = path.join(dir, 'bin')
+  const ansibleDir = path.join(dir, 'ansible')
   mkdirSync(bin)
+  mkdirSync(path.join(ansibleDir, 'group_vars'), { recursive: true })
+  writeFileSync(path.join(ansibleDir, 'deploy.yml'), '---\n')
+  writeFileSync(path.join(ansibleDir, 'group_vars', 'all.yml'), 'app_dir: /home/deploy/citations-needed\n')
+  writeFileSync(path.join(ansibleDir, 'ansible.cfg'), '[defaults]\n')
   const log = path.join(dir, 'argv.log')
+  const envLog = path.join(dir, 'ansible-config.log')
   const fake = path.join(bin, 'ansible-playbook')
-  writeFileSync(fake, '#!/bin/sh\nfor a in "$@"; do printf \'%s\\n\' "$a" >> "$FAKE_LOG"; done\nprintf -- \'---\\n\' >> "$FAKE_LOG"\nexit "${FAKE_EXIT:-0}"\n')
+  writeFileSync(
+    fake,
+    '#!/bin/sh\nfor a in "$@"; do printf \'%s\\n\' "$a" >> "$FAKE_LOG"; done\nprintf -- \'---\\n\' >> "$FAKE_LOG"\nprintf \'%s\\n\' "$ANSIBLE_CONFIG" > "$FAKE_ENV_LOG"\nexit "${FAKE_EXIT:-0}"\n',
+  )
   chmodSync(fake, 0o755)
-  const base = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}`, FAKE_LOG: log, DEPLOY_PLAYBOOK: PLAYBOOK }
+  const base = {
+    ...process.env,
+    PATH: `${bin}${path.delimiter}${process.env.PATH}`,
+    FAKE_LOG: log,
+    FAKE_ENV_LOG: envLog,
+    DEPLOY_PLAYBOOK: path.join(ansibleDir, 'deploy.yml'),
+  }
   delete base.SSH_ORIGINAL_COMMAND
+  delete base.ANSIBLE_CONFIG
   const result = spawnSync(script, args, { encoding: 'utf8', env: { ...base, ...env } })
   const calls = existsSync(log)
     ? readFileSync(log, 'utf8').split('---\n').filter(Boolean).map((call) => call.split('\n').filter(Boolean))
     : []
+  const ansibleConfig = existsSync(envLog) ? readFileSync(envLog, 'utf8').trim() : null
   rmSync(dir, { recursive: true, force: true })
-  return { status: result.status, stderr: result.stderr, calls }
+  return { status: result.status, stderr: result.stderr, calls, ansibleConfig, ansibleDir }
 }
+
+// The argv the wrapper must pass to ansible-playbook for a ref, given the fixture's ansible dir.
+const expectedArgv = (ansibleDir, ref) => [
+  '-i',
+  'localhost,',
+  '-c',
+  'local',
+  '-e',
+  `@${ansibleDir}/group_vars/all.yml`,
+  '-e',
+  `app_ref=${ref}`,
+  path.join(ansibleDir, 'deploy.yml'),
+]
 
 test('the wrapper exists and is executable', () => {
   assert.ok(existsSync(script), 'scripts/deploy-wrapper.sh is missing')
@@ -67,22 +98,28 @@ test('a tag containing two dots in a row is rejected', () => {
   assert.deepEqual(r.calls, [])
 })
 
-test('a 40-hex commit SHA runs ansible-playbook locally against this host with app_ref set', () => {
+test('a 40-hex commit SHA runs ansible-playbook against this host with a host list, the group vars file and app_ref', () => {
   const r = run([SHA])
   assert.equal(r.status, 0, r.stderr)
-  assert.deepEqual(r.calls, [['-i', 'localhost', '-c', 'local', '-e', `app_ref=${SHA}`, PLAYBOOK]])
+  assert.deepEqual(r.calls, [expectedArgv(r.ansibleDir, SHA)])
+})
+
+test('the wrapper exports ANSIBLE_CONFIG as the playbook directory ansible.cfg', () => {
+  const r = run([SHA])
+  assert.equal(r.status, 0, r.stderr)
+  assert.equal(r.ansibleConfig, path.join(r.ansibleDir, 'ansible.cfg'))
 })
 
 test('a tag named production is accepted and passed as app_ref', () => {
   const r = run(['production'])
   assert.equal(r.status, 0, r.stderr)
-  assert.deepEqual(r.calls, [['-i', 'localhost', '-c', 'local', '-e', 'app_ref=production', PLAYBOOK]])
+  assert.deepEqual(r.calls, [expectedArgv(r.ansibleDir, 'production')])
 })
 
 test('SSH_ORIGINAL_COMMAND supplies the ref when no argument is given', () => {
   const r = run([], { SSH_ORIGINAL_COMMAND: 'production' })
   assert.equal(r.status, 0, r.stderr)
-  assert.deepEqual(r.calls, [['-i', 'localhost', '-c', 'local', '-e', 'app_ref=production', PLAYBOOK]])
+  assert.deepEqual(r.calls, [expectedArgv(r.ansibleDir, 'production')])
 })
 
 test('SSH_ORIGINAL_COMMAND with two tokens is rejected with exit 2, and nothing runs', () => {

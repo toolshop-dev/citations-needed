@@ -18,7 +18,7 @@ Scaleway IAM issues no SSH certificates, as far as the public docs we checked sh
 
 The forced command on each host is one script, scripts/deploy-wrapper.sh (planned: it is not installed on any host yet). The deploy user's authorized_keys entry names it as the command, so a key that reaches the host can run only this script (planned).
 
-CI and the operator's wrapper call the script over SSH, with one argument: a 40-hex commit SHA or a tag (planned). Nobody runs Ansible over SSH as the deploy user. The host runs Ansible against itself, with a local connection (-i localhost -c local), and the ref is passed as app_ref. The deploy playbook's git task checks out that ref.
+CI and the operator's wrapper call the script over SSH, with one argument: a 40-hex commit SHA or a tag (planned). Nobody runs Ansible over SSH as the deploy user. The host runs Ansible against itself, with a local connection (-i localhost, -c local). The shared group vars come in as an extra-vars file beside the playbook, and the ref is passed as app_ref. The deploy playbook's git task checks out that ref.
 
 The script accepts exactly one token: a 40-hex commit SHA, or a tag name of 1 to 100 letters, digits, dots, underscores and hyphens, with no two dots in a row. Anything else is refused with exit 2 before anything runs. The playbook path defaults to /home/deploy/citations-needed/ansible/deploy.yml, and DEPLOY_PLAYBOOK overrides it.
 

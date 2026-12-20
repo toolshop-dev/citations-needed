@@ -62,4 +62,9 @@ if ! is_sha "$ref" && ! is_tag "$ref"; then
 fi
 
 playbook=${DEPLOY_PLAYBOOK:-/home/deploy/citations-needed/ansible/deploy.yml}
-exec ansible-playbook -i localhost -c local -e "app_ref=$ref" "$playbook"
+playbook_dir=$(dirname "$playbook")
+# A host list ("localhost,") does not load group_vars beside the inventory, so the shared vars
+# come in as an extra-vars file, and ansible.cfg comes from the repo.
+ANSIBLE_CONFIG="$playbook_dir/ansible.cfg"
+export ANSIBLE_CONFIG
+exec ansible-playbook -i 'localhost,' -c local -e "@$playbook_dir/group_vars/all.yml" -e "app_ref=$ref" "$playbook"
