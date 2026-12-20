@@ -42,9 +42,9 @@ The deploy key is rotated every 90 days, and on demand whenever it may have been
 1. Write a new secret version in Secret Manager for the environment's deploy key (planned).
 2. Update authorized_keys on each host through Ansible, so the new key is accepted alongside the old one (planned; no Ansible task does this yet).
 3. Deploy with the new key, using the CI identity or the operator wrapper (planned).
-4. Disable the old version after one successful deploy cycle, so a failed rollout can still use it.
+4. Disable the old version after one successful deploy cycle, so a failed rollout can still use it (planned).
 5. Remove the old key's entry from authorized_keys on each host, through Ansible (planned).
-6. Check that the old key is refused by each host.
+6. Check that the old key is refused by each host (planned).
 
 ## Revoke
 
