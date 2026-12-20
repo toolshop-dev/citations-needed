@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ndcgByCase, pairedSummary } from '../evals/paired.ts'
+import { ndcgByCase, pairedSummary, parseSpec } from '../evals/paired.ts'
 
 const HAIKU = 'anthropic:claude-haiku-5-5'
 const SONNET = 'anthropic:claude-sonnet-5-5'
@@ -51,5 +51,21 @@ describe('pairedSummary', () => {
     expect(summary.meanDiff).toBeCloseTo(0.1, 10)
     expect(summary.bootstrap[0]).toBeCloseTo(0.1, 10)
     expect(summary.bootstrap[1]).toBeCloseTo(0.1, 10)
+  })
+})
+
+describe('parseSpec', () => {
+  it('splits the file, the provider:model and the effort, keeping the model colon', () => {
+    expect(parseSpec('audit/x.json=anthropic:claude-haiku-5-5:medium', '--a')).toEqual({
+      file: 'audit/x.json',
+      model: 'anthropic:claude-haiku-5-5',
+      effort: 'medium',
+    })
+  })
+
+  it('refuses a missing file, a missing model, or an empty effort, and names the flag', () => {
+    for (const text of [undefined, 'audit/x.json', '=anthropic:m:low', 'audit/x.json=anthropic:m:', 'audit/x.json=anthropic:m']) {
+      expect(() => parseSpec(text, '--b')).toThrow('--b must be')
+    }
   })
 })

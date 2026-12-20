@@ -78,14 +78,18 @@ export function pairedSummary(a: Map<string, number | null>, b: Map<string, numb
   }
 }
 
-type Spec = { file: string; model: string; effort: string }
+export type Spec = { file: string; model: string; effort: string }
 
 // <file>=<provider>:<model>:<effort>. The effort is the last segment, so the model keeps its own colon.
-function parseSpec(text: string | undefined, flag: string): Spec {
+export function parseSpec(text: string | undefined, flag: string): Spec {
   const eq = text?.indexOf('=') ?? -1
   const colon = text?.lastIndexOf(':') ?? -1
-  if (!text || eq <= 0 || colon <= eq + 1) throw new Error(`${flag} must be <file>=<provider>:<model>:<effort>`)
-  return { file: text.slice(0, eq), model: text.slice(eq + 1, colon), effort: text.slice(colon + 1) }
+  const model = text && colon > eq ? text.slice(eq + 1, colon) : ''
+  const effort = text && colon > eq ? text.slice(colon + 1) : ''
+  if (!text || eq <= 0 || !model.includes(':') || !['low', 'medium', 'high'].includes(effort)) {
+    throw new Error(`${flag} must be <file>=<provider>:<model>:<effort>, effort low, medium or high`)
+  }
+  return { file: text.slice(0, eq), model, effort }
 }
 
 function loadNdcg(spec: Spec) {
