@@ -30,7 +30,7 @@ export const BOOKMARK_FIXTURE: Bookmark = {
     ],
     models: {
       plan: { model: "anthropic:claude-haiku-5-5", effort: "low" },
-      select: { model: "anthropic:claude-sonnet-5-5", effort: "medium" },
+      select: { model: "anthropic:claude-haiku-5-5", effort: "medium" },
     },
     argumentText: "Councils that ran pilot schemes reduced their costs.",
     savedAt: "2026-11-03T09:12:00Z",

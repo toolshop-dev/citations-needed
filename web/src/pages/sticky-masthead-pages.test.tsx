@@ -10,7 +10,7 @@ const SETTINGS = {
   stages: {
     structure: { model: "anthropic:claude-haiku-5-5", effort: "low" },
     plan: { model: "anthropic:claude-haiku-5-5", effort: "low" },
-    select: { model: "anthropic:claude-sonnet-5-5", effort: "medium" },
+    select: { model: "anthropic:claude-haiku-5-5", effort: "medium" },
   },
   models: ["anthropic:claude-haiku-5-5", "anthropic:claude-sonnet-5-5"],
 }
