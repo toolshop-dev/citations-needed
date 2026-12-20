@@ -66,4 +66,4 @@ This page covers the inventory and the runbook. The Done when items below are no
 - The Last rotated cells in the inventory are filled from the Scaleway console.
 - The step to create the break-glass role itself, with its policy and its logging.
 
-Forced-command decision: the forced-command authorized_keys entry conflicts with the ansible-over-SSH step in #150. #150 has CI run ansible/deploy.yml over SSH, and Ansible needs a shell, while a forced command allows only the deploy. Both cannot hold for the same key. The forced-command entry is not built here. The user chooses one of the two before the deploy user work starts.
+- Forced-command decision: the forced-command authorized_keys entry conflicts with the ansible-over-SSH step in #150. #150 has CI run ansible/deploy.yml over SSH, and Ansible needs a shell, while a forced command allows only the deploy. Both cannot hold for the same key. The forced-command entry is not built here. The user chooses one of the two before the deploy user work starts.

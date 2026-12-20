@@ -149,22 +149,33 @@ test('revoke section says that removing the identity policy stops the next secre
   assert.match(section('Revoke'), /removing the identity's policy stops the next secret read/i)
 })
 
-test('Remaining names every Done when item this PR does not cover, the console fill-in and the forced-command decision', () => {
-  const remaining = section('Remaining')
-  assert.match(remaining, /deploy user/i)
-  assert.match(remaining, /IAM identity with only the policies/)
-  assert.match(remaining, /laptop deploy/i)
-  assert.match(remaining, /CI deploy/)
-  assert.match(remaining, /Revoking the operator's policy/)
-  assert.match(remaining, /end to end/)
-  assert.match(remaining, /production environment/)
-  assert.match(remaining, /Last rotated/)
-  assert.match(remaining, /Scaleway console/)
-  assert.match(remaining, /create the break-glass role itself/)
-  assert.match(remaining, /forced-command decision/i)
-  assert.match(remaining, /forced[- ]command/)
-  assert.match(remaining, /#150/)
-  assert.match(remaining, /not built here/)
+// One bullet per Done when item this PR does not cover, each matched by the start of its bullet text.
+const REMAINING_ITEMS = [
+  ['deploy user', /^Each host has a deploy user/],
+  ['IAM identities', /^CI and the operator each have an IAM identity/],
+  ['laptop deploy', /^A laptop deploy/],
+  ['CI deploy and log check', /^A CI deploy succeeds/],
+  ['revoke test', /^Revoking the operator's policy/],
+  ['staging rotation', /^A rotation runs end to end/],
+  ['production approval and tag gate', /^The production environment/],
+  ['break-glass role creation', /^The step to create the break-glass role itself/],
+  ['last-rotation dates from the console', /^The Last rotated cells/],
+  ['forced-command decision', /^Forced-command decision/],
+]
+
+test('Remaining has one bullet per uncovered Done when item, including the forced-command decision', () => {
+  const bullets = section('Remaining').split('\n').filter((line) => line.startsWith('- ')).map((line) => line.slice(2))
+  assert.ok(bullets.length >= REMAINING_ITEMS.length, `Remaining needs at least ${REMAINING_ITEMS.length} bullets, found ${bullets.length}`)
+  const indexes = REMAINING_ITEMS.map(([name, pattern]) => {
+    const index = bullets.findIndex((bullet) => pattern.test(bullet))
+    assert.notEqual(index, -1, `Remaining has no bullet for: ${name}`)
+    return index
+  })
+  assert.equal(new Set(indexes).size, indexes.length, 'each item needs its own bullet')
+  const decision = bullets[indexes[indexes.length - 1]]
+  assert.match(decision, /forced[- ]command/)
+  assert.match(decision, /#150/)
+  assert.match(decision, /not built here/)
 })
 
 test('README "Deploying to Scaleway" section links to docs/deploy-keys.md', () => {
