@@ -5010,7 +5010,8 @@
                                   "fill": "$parchment-accent",
                                   "content": "Reading open",
                                   "fontSize": 13,
-                                  "fontWeight": "600"
+                                  "fontWeight": "600",
+                                  "enabled": false
                                 },
                                 "nAw20": {
                                   "fill": "$parchment-muted-ink",
@@ -5283,6 +5284,22 @@
                       }
                     }
                   ]
+                },
+                {
+                  "type": "text",
+                  "id": "Bznev",
+                  "x": 974,
+                  "y": 20,
+                  "name": "Sidebar preference note",
+                  "layoutPosition": "absolute",
+                  "width": 354,
+                  "fill": "$parchment-muted-ink",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": "normal",
+                  "textAlign": "right",
+                  "content": "Sidebar shown collapsed · set by the user",
+                  "textGrowth": "fixed-width"
                 }
               ]
             }
@@ -5395,24 +5412,35 @@
                               "content": "READING"
                             },
                             {
-                              "id": "sipR3",
-                              "type": "ref",
-                              "ref": "o02a4",
-                              "name": "×  Close control",
-                              "variant": {
-                                "variant": "ghost"
+                              "type": "frame",
+                              "id": "bR2hH",
+                              "name": "Close reading button",
+                              "metadata": {
+                                "type": "button",
+                                "ariaLabel": "Close reading",
+                                "tooltip": "Close reading"
                               },
-                              "padding": [
-                                5,
-                                0
-                              ],
-                              "descendants": {
-                                "MyhCA": {
-                                  "content": "× Close",
-                                  "fill": "$parchment-accent",
-                                  "fontWeight": "600"
+                              "width": 44,
+                              "height": 44,
+                              "stroke": "$parchment-rule",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "fill": "$parchment-sheet",
+                              "cornerRadius": 6,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "E4Yfk7",
+                                  "name": "Close reading icon",
+                                  "width": 20,
+                                  "height": 20,
+                                  "library": "lucide",
+                                  "icon": "x",
+                                  "fill": "$parchment-ink"
                                 }
-                              }
+                              ]
                             }
                           ]
                         },
@@ -6299,24 +6327,35 @@
                               "content": "READING"
                             },
                             {
-                              "id": "t53QAV",
-                              "type": "ref",
-                              "ref": "o02a4",
-                              "name": "×  Close control",
-                              "variant": {
-                                "variant": "ghost"
+                              "type": "frame",
+                              "id": "r7euq",
+                              "name": "Close reading button",
+                              "metadata": {
+                                "type": "button",
+                                "ariaLabel": "Close reading",
+                                "tooltip": "Close reading"
                               },
-                              "padding": [
-                                5,
-                                0
-                              ],
-                              "descendants": {
-                                "MyhCA": {
-                                  "content": "× Close",
-                                  "fill": "$parchment-accent",
-                                  "fontWeight": "600"
+                              "width": 44,
+                              "height": 44,
+                              "stroke": "$parchment-rule",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "fill": "$parchment-sheet",
+                              "cornerRadius": 6,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "M1hQm",
+                                  "name": "Close reading icon",
+                                  "width": 20,
+                                  "height": 20,
+                                  "library": "lucide",
+                                  "icon": "x",
+                                  "fill": "$parchment-ink"
                                 }
-                              }
+                              ]
                             }
                           ]
                         },
@@ -7130,24 +7169,35 @@
                               "content": "READING"
                             },
                             {
-                              "id": "R4WJ4",
-                              "type": "ref",
-                              "ref": "o02a4",
-                              "name": "×  Close control",
-                              "variant": {
-                                "variant": "ghost"
+                              "type": "frame",
+                              "id": "GdIwn",
+                              "name": "Close reading button",
+                              "metadata": {
+                                "type": "button",
+                                "ariaLabel": "Close reading",
+                                "tooltip": "Close reading"
                               },
-                              "padding": [
-                                5,
-                                0
-                              ],
-                              "descendants": {
-                                "MyhCA": {
-                                  "content": "× Close",
-                                  "fill": "$parchment-accent",
-                                  "fontWeight": "600"
+                              "width": 44,
+                              "height": 44,
+                              "stroke": "$parchment-rule",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "fill": "$parchment-sheet",
+                              "cornerRadius": 6,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "FSsyp",
+                                  "name": "Close reading icon",
+                                  "width": 20,
+                                  "height": 20,
+                                  "library": "lucide",
+                                  "icon": "x",
+                                  "fill": "$parchment-ink"
                                 }
-                              }
+                              ]
                             }
                           ]
                         },
@@ -7961,24 +8011,35 @@
                               "content": "READING"
                             },
                             {
-                              "id": "uDTGH",
-                              "type": "ref",
-                              "ref": "o02a4",
-                              "name": "×  Close control",
-                              "variant": {
-                                "variant": "ghost"
+                              "type": "frame",
+                              "id": "YXL3D",
+                              "name": "Close reading button",
+                              "metadata": {
+                                "type": "button",
+                                "ariaLabel": "Close reading",
+                                "tooltip": "Close reading"
                               },
-                              "padding": [
-                                5,
-                                0
-                              ],
-                              "descendants": {
-                                "MyhCA": {
-                                  "content": "× Close",
-                                  "fill": "$parchment-accent",
-                                  "fontWeight": "600"
+                              "width": 44,
+                              "height": 44,
+                              "stroke": "$parchment-rule",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "fill": "$parchment-sheet",
+                              "cornerRadius": 6,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "IHD5l",
+                                  "name": "Close reading icon",
+                                  "width": 20,
+                                  "height": 20,
+                                  "library": "lucide",
+                                  "icon": "x",
+                                  "fill": "$parchment-ink"
                                 }
-                              }
+                              ]
                             }
                           ]
                         },
@@ -8189,24 +8250,35 @@
                               "content": "READING"
                             },
                             {
-                              "id": "W7IPF",
-                              "type": "ref",
-                              "ref": "o02a4",
-                              "name": "×  Close control",
-                              "variant": {
-                                "variant": "ghost"
+                              "type": "frame",
+                              "id": "ND1Sy",
+                              "name": "Close reading button",
+                              "metadata": {
+                                "type": "button",
+                                "ariaLabel": "Close reading",
+                                "tooltip": "Close reading"
                               },
-                              "padding": [
-                                5,
-                                0
-                              ],
-                              "descendants": {
-                                "MyhCA": {
-                                  "content": "× Close",
-                                  "fill": "$parchment-accent",
-                                  "fontWeight": "600"
+                              "width": 44,
+                              "height": 44,
+                              "stroke": "$parchment-rule",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "fill": "$parchment-sheet",
+                              "cornerRadius": 6,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "G4GTs7",
+                                  "name": "Close reading icon",
+                                  "width": 20,
+                                  "height": 20,
+                                  "library": "lucide",
+                                  "icon": "x",
+                                  "fill": "$parchment-ink"
                                 }
-                              }
+                              ]
                             }
                           ]
                         },
@@ -8492,24 +8564,35 @@
                               "content": "READING"
                             },
                             {
-                              "id": "Kej6O",
-                              "type": "ref",
-                              "ref": "o02a4",
-                              "name": "×  Close control",
-                              "variant": {
-                                "variant": "ghost"
+                              "type": "frame",
+                              "id": "u2Cxsm",
+                              "name": "Close reading button",
+                              "metadata": {
+                                "type": "button",
+                                "ariaLabel": "Close reading",
+                                "tooltip": "Close reading"
                               },
-                              "padding": [
-                                5,
-                                0
-                              ],
-                              "descendants": {
-                                "MyhCA": {
-                                  "content": "× Close",
-                                  "fill": "$parchment-accent",
-                                  "fontWeight": "600"
+                              "width": 44,
+                              "height": 44,
+                              "stroke": "$parchment-rule",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "fill": "$parchment-sheet",
+                              "cornerRadius": 6,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "m9i2wA",
+                                  "name": "Close reading icon",
+                                  "width": 20,
+                                  "height": 20,
+                                  "library": "lucide",
+                                  "icon": "x",
+                                  "fill": "$parchment-ink"
                                 }
-                              }
+                              ]
                             }
                           ]
                         },
@@ -8751,24 +8834,35 @@
                               "content": "READING"
                             },
                             {
-                              "id": "MUJLm",
-                              "type": "ref",
-                              "ref": "o02a4",
-                              "name": "×  Close control",
-                              "variant": {
-                                "variant": "ghost"
+                              "type": "frame",
+                              "id": "ZhUvz",
+                              "name": "Close reading button",
+                              "metadata": {
+                                "type": "button",
+                                "ariaLabel": "Close reading",
+                                "tooltip": "Close reading"
                               },
-                              "padding": [
-                                5,
-                                0
-                              ],
-                              "descendants": {
-                                "MyhCA": {
-                                  "content": "× Close",
-                                  "fill": "$parchment-accent",
-                                  "fontWeight": "600"
+                              "width": 44,
+                              "height": 44,
+                              "stroke": "$parchment-rule",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "fill": "$parchment-sheet",
+                              "cornerRadius": 6,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "yKKwt",
+                                  "name": "Close reading icon",
+                                  "width": 20,
+                                  "height": 20,
+                                  "library": "lucide",
+                                  "icon": "x",
+                                  "fill": "$parchment-ink"
                                 }
-                              }
+                              ]
                             }
                           ]
                         },
@@ -9010,24 +9104,35 @@
                               "content": "READING"
                             },
                             {
-                              "id": "G4yFTR",
-                              "type": "ref",
-                              "ref": "o02a4",
-                              "name": "×  Close control",
-                              "variant": {
-                                "variant": "ghost"
+                              "type": "frame",
+                              "id": "Jg7p6",
+                              "name": "Close reading button",
+                              "metadata": {
+                                "type": "button",
+                                "ariaLabel": "Close reading",
+                                "tooltip": "Close reading"
                               },
-                              "padding": [
-                                5,
-                                0
-                              ],
-                              "descendants": {
-                                "MyhCA": {
-                                  "content": "× Close",
-                                  "fill": "$parchment-accent",
-                                  "fontWeight": "600"
+                              "width": 44,
+                              "height": 44,
+                              "stroke": "$parchment-rule",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "fill": "$parchment-sheet",
+                              "cornerRadius": 6,
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "Ewpyq",
+                                  "name": "Close reading icon",
+                                  "width": 20,
+                                  "height": 20,
+                                  "library": "lucide",
+                                  "icon": "x",
+                                  "fill": "$parchment-ink"
                                 }
-                              }
+                              ]
                             }
                           ]
                         },
@@ -10337,10 +10442,106 @@
                               "fontSize": 13
                             },
                             "HbIIV": {
-                              "content": "Chosen: The London Congestion Charge; The Stockholm congestion charges—5 years on. Effects, acceptability and lessons learnt.",
-                              "fill": "$parchment-muted-ink",
-                              "fontWeight": "normal",
-                              "fontSize": 13
+                              "type": "frame",
+                              "id": "wQtmS",
+                              "name": "Candidate work",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 8,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "O5BCv",
+                                  "name": "Candidate work row 1",
+                                  "width": "fill_container",
+                                  "gap": 10,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "Y4nps1",
+                                      "name": "Row title",
+                                      "width": "fill_container",
+                                      "fill": "$parchment-muted-ink",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 13,
+                                      "fontWeight": "normal",
+                                      "lineHeight": 1.44,
+                                      "content": "The London Congestion Charge",
+                                      "textGrowth": "fixed-width"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "bwNIf",
+                                      "name": "Chosen tag",
+                                      "fill": "$parchment-selected-wash",
+                                      "cornerRadius": 4,
+                                      "padding": [
+                                        3,
+                                        6
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "JPTwM",
+                                          "name": "Chosen tag label",
+                                          "fill": "$parchment-accent",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11,
+                                          "fontWeight": "600",
+                                          "lineHeight": 1.44,
+                                          "content": "Chosen"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "jPZ3y",
+                                  "name": "Candidate work row 2",
+                                  "width": "fill_container",
+                                  "gap": 10,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "i0nMw",
+                                      "name": "Row title",
+                                      "width": "fill_container",
+                                      "fill": "$parchment-muted-ink",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 13,
+                                      "fontWeight": "normal",
+                                      "lineHeight": 1.44,
+                                      "content": "The Stockholm congestion charges—5 years on. Effects, acceptability and lessons learnt.",
+                                      "textGrowth": "fixed-width"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "JHkdK",
+                                      "name": "Chosen tag",
+                                      "fill": "$parchment-selected-wash",
+                                      "cornerRadius": 4,
+                                      "padding": [
+                                        3,
+                                        6
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "qjmSw",
+                                          "name": "Chosen tag label",
+                                          "fill": "$parchment-accent",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11,
+                                          "fontWeight": "600",
+                                          "lineHeight": 1.44,
+                                          "content": "Chosen"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
                             },
                             "C3eAGn": {
                               "content": "Search planning: configured option 1 · Low\nSelection: configured option 2 · Medium",
@@ -10361,10 +10562,119 @@
                               "fontSize": 13
                             },
                             "UOamK": {
-                              "content": "Surfaced for 2 claims:\n• Selected · Pricing road space can reduce traffic in busy districts. (this bookmark)\n• Selected · Drivers can shift trips to less congested times.",
-                              "fill": "$parchment-muted-ink",
-                              "fontWeight": "normal",
-                              "fontSize": 13
+                              "type": "frame",
+                              "id": "qzyIC",
+                              "name": "Surfaced claim",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 8,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "HDi13",
+                                  "name": "Cross-reference count",
+                                  "width": "fill_container",
+                                  "fill": "$parchment-muted-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "normal",
+                                  "lineHeight": 1.44,
+                                  "content": "Surfaced for 2 claims:",
+                                  "textGrowth": "fixed-width"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "PLe8D",
+                                  "name": "Surfaced claim row 1",
+                                  "width": "fill_container",
+                                  "gap": 10,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "jfMxH",
+                                      "name": "Row title",
+                                      "width": "fill_container",
+                                      "fill": "$parchment-muted-ink",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 13,
+                                      "fontWeight": "normal",
+                                      "lineHeight": 1.44,
+                                      "content": "Pricing road space can reduce traffic in busy districts. (this bookmark)",
+                                      "textGrowth": "fixed-width"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "k8sgEu",
+                                      "name": "Chosen tag",
+                                      "fill": "$parchment-selected-wash",
+                                      "cornerRadius": 4,
+                                      "padding": [
+                                        3,
+                                        6
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "C11jg",
+                                          "name": "Chosen tag label",
+                                          "fill": "$parchment-accent",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11,
+                                          "fontWeight": "600",
+                                          "lineHeight": 1.44,
+                                          "content": "Chosen"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "ZBFoB",
+                                  "name": "Surfaced claim row 2",
+                                  "width": "fill_container",
+                                  "gap": 10,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "a2wA10",
+                                      "name": "Row title",
+                                      "width": "fill_container",
+                                      "fill": "$parchment-muted-ink",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 13,
+                                      "fontWeight": "normal",
+                                      "lineHeight": 1.44,
+                                      "content": "Drivers can shift trips to less congested times.",
+                                      "textGrowth": "fixed-width"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "f8W2Nf",
+                                      "name": "Chosen tag",
+                                      "fill": "$parchment-selected-wash",
+                                      "cornerRadius": 4,
+                                      "padding": [
+                                        3,
+                                        6
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "i1A6XI",
+                                          "name": "Chosen tag label",
+                                          "fill": "$parchment-accent",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11,
+                                          "fontWeight": "600",
+                                          "lineHeight": 1.44,
+                                          "content": "Chosen"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
                             },
                             "ODiAh": {
                               "content": "Also bookmarked for: Drivers can shift trips to less congested times. ↗",
