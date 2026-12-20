@@ -4,19 +4,19 @@ This page is the inventory and runbook for the credentials the deploy path uses.
 
 ## Access model
 
-Each host has a `deploy` user. It is a service account, used only by CI and by the operator's deploy command, and not an individual's login. Its `authorized_keys` entry is a forced command that can only run the deploy.
+Each host is to have a `deploy` user (planned). It is a service account, used only by CI and by the operator's deploy command, and not an individual's login. Its `authorized_keys` entry is to be a forced command that can only run the deploy (planned; pending the decision in Remaining).
 
-The `deploy` user's private key is one secret per environment in Scaleway Secret Manager, in region nl-ams. Only an IAM identity whose policy grants the read can release it. Removing that policy stops every future read.
+The `deploy` user's private key is planned as one secret per environment in Secret Manager, in region nl-ams (planned). Only an IAM identity whose policy grants the read can release it. Removing that policy stops every future read.
 
-CI reads the key with a CI IAM application, through a bootstrap credential kept in GitHub environment secrets. The key is held in memory for the run and is not written to the repository or to logs.
+CI is planned to read the key with a CI IAM application (planned), through a bootstrap credential kept in GitHub environment secrets. The key is held in memory for the run and is not written to the repository or to logs.
 
-The operator's laptop reads the same secret through the deploy wrapper, with the operator's IAM user. The wrapper loads the key into an agent for the session and removes it when the session ends. No standing deploy key is kept on the laptop.
+The operator's laptop is planned to read the same secret, with the operator's IAM user, through the deploy wrapper (planned; pending the decision in Remaining). The wrapper loads the key into an agent for the session and removes it when the session ends. No standing deploy key is kept on the laptop.
 
-Scaleway IAM does not issue SSH certificates, so this design uses one service key per environment, stored and released through IAM. Key Manager is not used, because it holds encryption keys, not access credentials.
+Scaleway IAM issues no SSH certificates, as far as the public docs we checked show (see the Findings section of issue #174). So the design uses one service key per environment, stored and released through IAM. Key Manager is not used: it holds encryption keys, not access credentials, as far as the public docs we checked show.
 
 ## Inventory
 
-Each row names one credential. The owner is the repository owner for every row. The last rotation dates are not recorded in the repository; fill each Last rotated cell from the Scaleway console before the next rotation.
+Each row names one credential. The owner is the repository owner for every row. The owner, location and user cells are as the design states them, not yet checked in the Scaleway console. The last rotation dates are not recorded in the repository. Fill each Last rotated cell from the Scaleway console before the next rotation.
 
 | Credential | Owner | Location | User | Last rotated |
 | --- | --- | --- | --- | --- |
@@ -31,11 +31,12 @@ Each row names one credential. The owner is the repository owner for every row. 
 
 The deploy key is rotated every 90 days, and on demand whenever it may have been exposed. The steps run in this order:
 
-1. Write a new secret version in Secret Manager for the environment's deploy key.
-2. Update authorized_keys on each host through Ansible, so the new key is accepted alongside the old one.
-3. Deploy with the new key, using the CI identity or the wrapper.
+1. Write a new secret version in Secret Manager for the environment's deploy key (planned).
+2. Update authorized_keys on each host through Ansible, so the new key is accepted alongside the old one (planned; no Ansible task does this yet).
+3. Deploy with the new key, using the CI identity or the deploy wrapper (planned for the wrapper).
 4. Disable the old version after one successful deploy cycle, so a failed rollout can still use it.
-5. Check that the old key is refused by each host.
+5. Remove the old key's entry from authorized_keys on each host, through Ansible (planned).
+6. Check that the old key is refused by each host.
 
 ## Revoke
 
@@ -46,6 +47,10 @@ Removing the identity's policy stops the next secret read. Revoke the operator's
 The break-glass role is a separate IAM role that reads the same deploy secret when the normal identities cannot. The role is not created yet. Until it exists, the procedure below describes what it must do.
 
 The role is used only when the repository owner approves it. Each use is logged. The role is revoked after use, not left in place. Break-glass does not use a standing laptop key: the operator takes the key from the role for one session, and it is removed when the session ends.
+
+1. Request the role, and get the repository owner's approval in writing before any use.
+2. Assume the role, and log the reason for the use with the request.
+3. Read the deploy key for the one session that needs it, then revoke the role and confirm the revoke in the log.
 
 ## Remaining
 
@@ -58,6 +63,7 @@ This page covers the inventory and the runbook. The Done when items below are no
 - Revoking the operator's policy stops secret reads, checked by trying one read.
 - A rotation runs end to end on staging: new version written, authorized_keys updated, deploy succeeds, old version disabled, old key refused.
 - The production environment requires approval and deploys only from the production tag.
-- The last rotation dates in the inventory are filled from the Scaleway console.
+- The Last rotated cells in the inventory are filled from the Scaleway console.
+- The step to create the break-glass role itself, with its policy and its logging.
 
-Decision: the forced-command authorized_keys entry conflicts with the ansible-over-SSH step in #150. #150 has CI run ansible/deploy.yml over SSH, and Ansible needs a shell, while a forced command allows only the deploy. Both cannot hold for the same key. The forced-command entry is not built here. The user chooses one of the two before the deploy user work starts.
+Forced-command decision: the forced-command authorized_keys entry conflicts with the ansible-over-SSH step in #150. #150 has CI run ansible/deploy.yml over SSH, and Ansible needs a shell, while a forced command allows only the deploy. Both cannot hold for the same key. The forced-command entry is not built here. The user chooses one of the two before the deploy user work starts.

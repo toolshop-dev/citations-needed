@@ -16,11 +16,33 @@ function section(name, text = doc()) {
   return rest.slice(0, next === -1 ? undefined : next)
 }
 
+// The numbered steps in a section, in order, as their text.
+function numbered(name) {
+  return section(name).split('\n').filter((line) => /^\d+\. /.test(line))
+}
+
 // The inventory table rows, as arrays of trimmed cells, header and separator removed.
 function inventoryRows() {
   const lines = section('Inventory').split('\n').filter((line) => line.trim().startsWith('|'))
   return lines.slice(2).map((line) => line.trim().replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim()))
 }
+
+// Patterns for values that must never be written into the document. Each is [name, regex].
+const SECRET_PATTERNS = [
+  ['IPv4 literal', /\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/],
+  ['IPv6 literal', /\b(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}\b/i],
+  ['PEM block', /-----BEGIN/],
+  ['ssh or ecdsa public key type', /\b(?:ssh|ecdsa|sk)-(?:rsa|ed25519|ecdsa|dss)\b|\becdsa-sha2-/i],
+  ['Scaleway key string', /\bscw[a-z0-9]{12,}/i],
+  ['prefixed token (sk_live_, client_, key-, and similar)', /\b(?:sk|pk|rk|ak|key|token|secret|client)[_-][A-Za-z0-9_-]{16,}/i],
+  ['UUID', /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i],
+  ['long hex run', /\b[0-9a-f]{32,}\b/i],
+  ['long base64 run', /\b[A-Za-z0-9+/]{40,}={0,2}(?!\w)/],
+]
+const secretHits = (text) => SECRET_PATTERNS.filter(([, pattern]) => pattern.test(text)).map(([name]) => name)
+
+// Terms for the parts of the design that do not exist yet. A line that uses one must say planned or pending.
+const UNBUILT_TERMS = [/forced[- ]command/i, /deploy wrapper/i, /CI IAM application/, /through Ansible/, /deploy user/, /Secret Manager/]
 
 test('inventory lists each credential the issue names, by name only', () => {
   const inventory = section('Inventory')
@@ -29,7 +51,13 @@ test('inventory lists each credential the issue names, by name only', () => {
   assert.match(inventory, /registry credentials/i)
   assert.match(inventory, /WorkOS/i)
   assert.match(inventory, /backup bucket key/i)
-  assert.ok(inventoryRows().length >= 5, 'the inventory table needs one row per credential')
+  assert.equal(inventoryRows().length, 6, 'the inventory table needs one row per credential')
+})
+
+test('inventory intro says locations and users are as the design states them, not yet checked in the Scaleway console', () => {
+  const inventory = section('Inventory')
+  assert.match(inventory, /as the design states them/)
+  assert.match(inventory, /not yet checked in the Scaleway console/)
 })
 
 test('inventory table has the columns Credential, Owner, Location, User, Last rotated', () => {
@@ -39,22 +67,21 @@ test('inventory table has the columns Credential, Owner, Location, User, Last ro
   assert.deepEqual(cells, ['Credential', 'Owner', 'Location', 'User', 'Last rotated'])
 })
 
-test('inventory records a last rotation date or says it is not recorded and filled from the Scaleway console', () => {
-  const inventory = section('Inventory')
-  for (const row of inventoryRows()) {
+test('every inventory row has a Last rotated cell that is exactly "not recorded" or a YYYY-MM-DD date', () => {
+  const rows = inventoryRows()
+  assert.ok(rows.length > 0, 'no inventory rows were read')
+  for (const row of rows) {
     const last = row[4]
-    assert.ok(last === 'not recorded' || /^\d{4}-\d{2}-\d{2}$/.test(last), `bad last rotated cell: ${last}`)
+    assert.ok(last === 'not recorded' || /^\d{4}-\d{2}-\d{2}$/.test(last), `bad Last rotated cell in row "${row[0]}": ${last}`)
   }
-  assert.match(inventory, /not recorded/)
-  assert.match(inventory, /Scaleway console/)
 })
 
-test('the document holds no secret value, IPv4 address or key material', () => {
-  const text = doc()
-  assert.doesNotMatch(text, /\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/, 'no IPv4 literal')
-  assert.doesNotMatch(text, /-----BEGIN/, 'no PEM block')
-  assert.doesNotMatch(text, /\bssh-(rsa|ed25519|ecdsa|dss)\b/, 'no ssh- key string')
-  assert.doesNotMatch(text, /\bSCW[A-Z0-9]{12,}/, 'no Scaleway key string')
+test('the inventory section says unrecorded dates are filled from the Scaleway console', () => {
+  assert.match(section('Inventory'), /fill each Last rotated cell from the Scaleway console/i)
+})
+
+test('the document holds no secret value, IP address, UUID or key material', () => {
+  assert.deepEqual(secretHits(doc()), [])
 })
 
 test('access model names the service account, nl-ams key release, the CI bootstrap, the laptop wrapper and IAM user', () => {
@@ -68,14 +95,29 @@ test('access model names the service account, nl-ams key release, the CI bootstr
   assert.match(model, /IAM user/)
 })
 
-test('rotation runbook lists the five steps in order', () => {
-  const steps = section('Rotation').split('\n').filter((line) => /^\d+\. /.test(line))
-  assert.equal(steps.length, 5, 'rotation needs five numbered steps')
+test('access model and rotation mark unbuilt pieces as planned or pending, not as present fact', () => {
+  const lines = [...section('Access model').split('\n'), ...section('Rotation').split('\n')]
+  const unmarked = lines.filter((line) => UNBUILT_TERMS.some((term) => term.test(line)) && !/planned|pending/i.test(line))
+  assert.deepEqual(unmarked, [])
+})
+
+test('access model cites the public-docs limit for IAM certificates and Key Manager, with the Findings section', () => {
+  const model = section('Access model')
+  assert.doesNotMatch(model, /Scaleway IAM does not issue/)
+  assert.match(model, /as far as the public docs we checked show/)
+  assert.ok((model.match(/as far as the public docs we checked show/g) || []).length >= 2, 'both vendor claims need the hedge')
+  assert.match(model, /Findings section of issue #174/)
+})
+
+test('rotation runbook lists the six steps in order, with the old key entry removed before the refusal check', () => {
+  const steps = numbered('Rotation')
+  assert.equal(steps.length, 6, 'rotation needs six numbered steps')
   const expected = [
     /new secret version/i,
     /authorized_keys.*Ansible|Ansible.*authorized_keys/i,
     /deploy with the new key/i,
     /disable the old version.*after one successful deploy cycle|after one successful deploy cycle.*disable/i,
+    /remove the old key.*authorized_keys|authorized_keys.*remove the old key/i,
     /old key.*refused|refused.*old key/i,
   ]
   expected.forEach((pattern, i) => assert.match(steps[i], pattern, `step ${i + 1} is out of place or wrong`))
@@ -85,6 +127,12 @@ test('rotation says the deploy key is rotated every 90 days and on demand', () =
   const rotation = section('Rotation')
   assert.match(rotation, /every 90 days/)
   assert.match(rotation, /on demand/)
+})
+
+test('break-glass has a numbered procedure of at least three steps, and the last step revokes the role', () => {
+  const steps = numbered('Break-glass')
+  assert.ok(steps.length >= 3, `break-glass needs at least three numbered steps, found ${steps.length}`)
+  assert.match(steps[steps.length - 1], /revoke/i)
 })
 
 test('break-glass section names the role, says it is logged, revoked after use, not a standing laptop key, and owner approval', () => {
@@ -101,7 +149,7 @@ test('revoke section says that removing the identity policy stops the next secre
   assert.match(section('Revoke'), /removing the identity's policy stops the next secret read/i)
 })
 
-test('Remaining names every Done when item this PR does not cover, and the forced-command decision', () => {
+test('Remaining names every Done when item this PR does not cover, the console fill-in and the forced-command decision', () => {
   const remaining = section('Remaining')
   assert.match(remaining, /deploy user/i)
   assert.match(remaining, /IAM identity with only the policies/)
@@ -110,7 +158,10 @@ test('Remaining names every Done when item this PR does not cover, and the force
   assert.match(remaining, /Revoking the operator's policy/)
   assert.match(remaining, /end to end/)
   assert.match(remaining, /production environment/)
-  assert.match(remaining, /not recorded|last rotat/i)
+  assert.match(remaining, /Last rotated/)
+  assert.match(remaining, /Scaleway console/)
+  assert.match(remaining, /create the break-glass role itself/)
+  assert.match(remaining, /forced-command decision/i)
   assert.match(remaining, /forced[- ]command/)
   assert.match(remaining, /#150/)
   assert.match(remaining, /not built here/)
