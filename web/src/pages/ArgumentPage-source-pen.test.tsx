@@ -415,3 +415,17 @@ describe("issue 126: the argument workspace fills the viewport and has no shell 
     }
   })
 })
+
+// Issue 171. With no claim selected, no claim row takes the selected treatment, statistic claims included.
+describe("issue 171: no row is accented when no claim is selected", () => {
+  it("renders the statistic claim with no active wash and no 3 px accent edge while nothing is selected", async () => {
+    renderArgument(1440)
+    await screen.findByRole("region", { name: "Claims" })
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-slot="claim-row"]')]
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows) {
+      expect(classTokens(row)).not.toContain("bg-parchment-active-wash")
+      expect(classTokens(row)).not.toContain("border-l-[3px]")
+    }
+  })
+})
