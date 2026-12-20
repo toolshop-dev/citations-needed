@@ -26,7 +26,9 @@ export function ndcgByCase(result: { cases: { id: string; configs: { model: stri
   const out = new Map<string, number | null>()
   for (const entry of result.cases) {
     const config = entry.configs.find((c) => c.model === model && c.effort === effort)
-    if (config) out.set(entry.id, config.ndcg)
+    if (!config) continue
+    if (out.has(entry.id)) throw new Error(`case ${entry.id} appears twice`)
+    out.set(entry.id, config.ndcg)
   }
   return out
 }

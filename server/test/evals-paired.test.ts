@@ -18,6 +18,16 @@ describe('ndcgByCase', () => {
     ])
   })
 
+  it('refuses a case id that appears twice, rather than keeping one of the two', () => {
+    const result = {
+      cases: [
+        { id: 'x', configs: [{ model: HAIKU, effort: 'medium', ndcg: 0.1 }] },
+        { id: 'x', configs: [{ model: HAIKU, effort: 'medium', ndcg: 0.9 }] },
+      ],
+    }
+    expect(() => ndcgByCase(result, HAIKU, 'medium')).toThrow('x appears twice')
+  })
+
   it('reads nothing for a configuration that the file does not hold', () => {
     const result = { cases: [{ id: 'a', configs: [{ model: HAIKU, effort: 'low', ndcg: 0.5 }] }] }
     expect(ndcgByCase(result, HAIKU, 'medium').size).toBe(0)
