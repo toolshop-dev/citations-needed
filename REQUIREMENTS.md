@@ -37,7 +37,7 @@ Users: the owner and one other person (the owner's wife), who will use it for re
 - The `sample` capability caches identical requests for five minutes. Testing needs varied input, or the cache turned off per call (`cache: false`). Not yet decided.
 - Only the OpenAlex `search_works` tool is used. Open Library was dropped: there is no connector and the sandbox blocks it.
 - Abstract field name: the page reads `abstract` or `abstract_text` from the connector result. Confirm the real name against a live response.
-- Models have not been compared. Planning on Haiku has been judged adequate in use. On the eval set (#164, #167), select on Haiku at medium showed no significant difference from Sonnet at medium. The 95% interval for the nDCG difference, computed by hand (the harness does not report intervals), includes zero. Figures are in #168, so it is the default. Real-run cost on staging is not yet measured (#169).
+- Models have not been compared. Planning on Haiku has been judged adequate in use. On the eval set (#164, #167), select on Haiku at medium showed no significant difference from Sonnet at medium. On the 31 cases where both returned a result, the mean nDCG difference (Haiku minus Sonnet) is −0.008, with a 95% bootstrap interval of [−0.034, +0.015] (`server/evals/paired.ts`), so it is the default (#168). Real-run cost on staging is not yet measured (#169).
 
 ### 2.3 Screens as built
 
