@@ -12,16 +12,13 @@ export function ProvenanceCrossReferences({ crossReferences, onOpenBookmark }: P
 
   return (
     <div className="flex flex-col gap-3 text-sm text-parchment-accent">
+      <p className="text-[11px] font-bold uppercase tracking-wider text-parchment-accent">CROSS-REFERENCES</p>
       <div className="flex flex-col gap-1">
         <p className="font-semibold">{`Surfaced for ${count} ${count === 1 ? "claim" : "claims"}:`}</p>
         <ul className="flex flex-col gap-1">
           {surfacedFor.map((claim) => (
             <li key={claim.claimId} className="flex items-start gap-2">
-              <span>{claim.text}</span>
-              {claim.selected && <span className="text-xs text-parchment-muted-ink">selected</span>}
-              {claim.current && (
-                <span className="text-xs text-parchment-muted-ink">this bookmark</span>
-              )}
+              <span>{`• ${claim.selected ? "Selected · " : ""}${claim.text}${claim.current ? " (this bookmark)" : ""}`}</span>
             </li>
           ))}
         </ul>

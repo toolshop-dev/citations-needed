@@ -316,12 +316,22 @@ describe('criterion 11: ProvenanceCrossReferences', () => {
   it('lists the surfaced claims, marking the selected one and this bookmark claim', () => {
     render(<ProvenanceCrossReferences crossReferences={refs} onOpenBookmark={vi.fn()} />)
     expect(screen.getByText('Surfaced for 2 claims:')).toBeTruthy()
-    const current = screen.getByText('Pilot schemes reduced costs for councils').closest('li')
-    expect(current?.textContent).toContain('this bookmark')
-    expect(current?.textContent).toContain('selected')
-    const other = screen.getByText('Uptake depends on local engagement').closest('li')
-    expect(other?.textContent).not.toContain('selected')
+    const current = screen.getByText('• Selected · Pilot schemes reduced costs for councils (this bookmark)').closest('li')
+    expect(current?.textContent).toBe('• Selected · Pilot schemes reduced costs for councils (this bookmark)')
+    const other = screen.getByText('• Uptake depends on local engagement').closest('li')
+    expect(other?.textContent).toBe('• Uptake depends on local engagement')
+    expect(other?.textContent).not.toContain('Selected')
     expect(other?.textContent).not.toContain('this bookmark')
+  })
+
+  // criterion C3: the CROSS-REFERENCES label heads the section, above the Surfaced for group.
+  it('renders a CROSS-REFERENCES label as the first child of the root, above Surfaced for, in the section label style', () => {
+    const { container } = render(<ProvenanceCrossReferences crossReferences={refs} onOpenBookmark={vi.fn()} />)
+    const label = screen.getByText('CROSS-REFERENCES')
+    expect(container.firstElementChild?.firstElementChild).toBe(label)
+    const surfaced = screen.getByText('Surfaced for 2 claims:')
+    expect(label.compareDocumentPosition(surfaced) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(label.className.split(/\s+/)).toEqual(expect.arrayContaining(['text-[11px]', 'font-bold', 'uppercase', 'tracking-wider', 'text-parchment-accent']))
   })
 
   it('lists other bookmarks of the work, and each opens that bookmark', () => {

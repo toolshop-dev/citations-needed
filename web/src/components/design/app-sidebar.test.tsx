@@ -169,6 +169,24 @@ describe("issue 116: current destination", () => {
   })
 })
 
+describe("sidebar type sizes", () => {
+  it("destination links are 13px: bold when current, medium otherwise", () => {
+    render(<AppSidebar bookmarkCount={2} current="arguments" />)
+    const [current, other] = within(screen.getByRole("navigation", { name: "Main" })).getAllByRole("link")
+    expectTokens(current, ["text-[13px]", "font-bold"])
+    expect(classTokens(current)).not.toContain("text-[14px]")
+    expectTokens(other, ["text-[13px]", "font-medium"])
+    expect(classTokens(other)).not.toContain("text-[14px]")
+  })
+
+  it("the Collapse sidebar toggle is 12px medium", () => {
+    render(<AppSidebar bookmarkCount={0} />)
+    const button = screen.getByRole("button", { name: "Collapse sidebar" })
+    expectTokens(button, ["text-[12px]", "font-medium"])
+    expect(classTokens(button)).not.toContain("text-[14px]")
+  })
+})
+
 describe("issue 116: account control", () => {
   it("opens the account menu with Model settings to /settings, User preferences disabled and Coming later", () => {
     render(<AppSidebar bookmarkCount={0} />)

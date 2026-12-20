@@ -56,9 +56,10 @@ describe("ClaimRow", () => {
     expect(onFindReading).toHaveBeenCalledOnce()
   })
 
-  it("shows Reading in progress… in 13 px semibold accent in place of the action while searching", () => {
+  it("shows Loading... in 13 px semibold accent in place of the action while searching", () => {
     render(<ClaimRow {...base} state="searching" />)
-    const text = screen.getByText("Reading in progress…")
+    const text = screen.getByText("Loading...")
+    expect(screen.queryByText("Reading in progress…")).toBeNull()
     expect(text.className).toContain("text-[13px]")
     expect(text.className).toContain("font-semibold")
     expect(text.className).toContain("text-parchment-accent")
@@ -83,7 +84,7 @@ describe("ClaimRow", () => {
   it("shows no action when unflagged", () => {
     render(<ClaimRow {...base} state="unflagged" evidence="holds" />)
     expect(screen.queryByRole("button", { name: "Find reading →" })).toBeNull()
-    expect(screen.queryByText("Reading in progress…")).toBeNull()
+    expect(screen.queryByText("Loading...")).toBeNull()
   })
 
   it("has no sub-claim count, nested rows or expand control, whatever props it is given", () => {
@@ -102,6 +103,21 @@ describe("ClaimRow", () => {
       expect(screen.queryByRole("button", { name: "Find reading →" }), state).toBeNull()
       unmount()
     }
+  })
+
+  it("puts the evidence badge and the recency label on one line when recency is set", () => {
+    render(<ClaimRow {...base} evidence="statistic" recency="recent" />)
+    const badge = screen.getByText("Statistic needed")
+    const recency = screen.getByText("· Needs recent sources")
+    expect(badge.parentElement).toBe(recency.parentElement)
+    expect(recency.className).toContain("text-xs")
+    expect(recency.className).toContain("text-parchment-muted-ink")
+    expect(screen.queryByText("Needs recent sources")).toBeNull()
+  })
+
+  it("renders the evidence badge alone when recency is not set", () => {
+    render(<ClaimRow {...base} evidence="statistic" />)
+    expect(screen.queryByText(/Needs recent sources/)).toBeNull()
   })
 
   it("never shows Reading saved: the saved marker belongs to the saved result", () => {

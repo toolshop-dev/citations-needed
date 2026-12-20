@@ -14,12 +14,12 @@ const DESTINATION_ICONS: Record<NavDestinationId, LucideIcon> = { arguments: Fil
 
 // Pen: a 40px link box with a 6px radius. The current destination has the selected wash, accent ink and bold type.
 const linkClass =
-  "group flex h-10 w-full items-center rounded-[6px] text-[14px] hover:bg-parchment-active-wash hover:text-parchment-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-parchment-accent"
+  "group flex h-10 w-full items-center rounded-[6px] text-[13px] hover:bg-parchment-active-wash hover:text-parchment-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-parchment-accent"
 const currentLinkClass = "bg-parchment-selected-wash font-bold text-parchment-accent"
 const otherLinkClass = "font-medium text-parchment-muted-ink"
 
 const toggleClass =
-  "flex h-10 w-full items-center rounded-[6px] text-[14px] font-medium text-parchment-muted-ink hover:bg-parchment-active-wash hover:text-parchment-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-parchment-accent"
+  "flex h-10 w-full items-center rounded-[6px] text-[12px] font-medium text-parchment-muted-ink hover:bg-parchment-active-wash hover:text-parchment-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-parchment-accent"
 
 type AppSidebarProps = {
   bookmarkCount: number

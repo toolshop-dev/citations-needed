@@ -83,6 +83,17 @@ describe("pen: structuring panel in the claims column", () => {
     expect(classTokens(copy)).toEqual(expect.arrayContaining(["text-[13px]", "text-parchment-progress-ink", "leading-[1.42]"]))
   })
 
+  it("shows a Structuring… line in 14px muted ink under the Claims heading, outside the status region", async () => {
+    renderStructuring()
+    const region = await screen.findByRole("region", { name: "Claims" })
+    const line = within(region).getByText("Structuring…")
+    expect(line.tagName).toBe("P")
+    expect(line.getAttribute("role")).toBeNull()
+    expect(classTokens(line)).toEqual(expect.arrayContaining(["text-[14px]", "text-parchment-muted-ink"]))
+    const heading = screen.getByRole("heading", { level: 2, name: "Claims" })
+    expect(heading.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it("has no footer Structuring… span any more", async () => {
     renderStructuring()
     await panelIn()

@@ -60,12 +60,19 @@ export function ClaimRow({
         )}
         <p className="text-sm font-semibold leading-[1.46] text-parchment-ink">{text}</p>
       </div>
-      <EvidenceBadge evidence={evidence} />
+      {recency ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <EvidenceBadge evidence={evidence} />
+          <span className="text-xs text-parchment-muted-ink">· {RECENCY_LABELS[recency]}</span>
+        </div>
+      ) : (
+        <EvidenceBadge evidence={evidence} />
+      )}
       <div className="flex flex-wrap items-center gap-3">
         {state === "searching" ? (
           <span role="status" className="flex items-center gap-1.5 rounded-[5px] py-[5px] text-[13px] font-semibold text-parchment-accent">
             <LoaderCircleIcon className="size-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
-            Reading in progress…
+            Loading...
           </span>
         ) : (
           showFindReading && (
@@ -76,7 +83,6 @@ export function ClaimRow({
         )}
       </div>
       {note && <p className="text-xs text-parchment-muted-ink">{note}</p>}
-      {recency && <p className="text-xs text-parchment-muted-ink">{RECENCY_LABELS[recency]}</p>}
     </div>
   )
 }

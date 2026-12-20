@@ -387,7 +387,7 @@ describe("#91 review round 2: replies and claim rows follow the current search",
     const row = screen.getByText("Dose matters.").closest("[data-slot='claim-row']") as HTMLElement
     fireEvent.click(within(row).getByRole("button", { name: "Find reading →" }))
     await screen.findByText("Loading the reading…")
-    expect(screen.queryByText("Reading in progress…")).toBeNull()
+    expect(screen.queryByText("Loading...")).toBeNull()
     saved.resolve(READING)
     await screen.findByText("Caffeine and attention")
   })
