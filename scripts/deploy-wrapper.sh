@@ -13,7 +13,7 @@ usage() {
 }
 
 refuse() {
-  echo "deploy-wrapper.sh: refusing: ref must be a 40-hex commit SHA or a tag name" >&2
+  echo "deploy-wrapper.sh: refusing: ref must be a lowercase 40-hex commit SHA or a tag name" >&2
   exit 2
 }
 
@@ -21,6 +21,14 @@ refuse() {
 is_sha() {
   case $1 in
     *[!0-9a-f]*) return 1 ;;
+  esac
+  [ "${#1}" -eq 40 ]
+}
+
+# Any string of hex digits of length 40, in any case: refused unless it is a lowercase SHA.
+is_hex40_any_case() {
+  case $1 in
+    *[!0-9A-Fa-f]*) return 1 ;;
   esac
   [ "${#1}" -eq 40 ]
 }
@@ -46,7 +54,17 @@ else
   input=$1
 fi
 
-# Split the input into words with globbing off, so the count is the number of tokens.
+# No leading or trailing whitespace: a trailing newline or space is refused, not trimmed.
+case $input in
+  [[:space:]]*|*[[:space:]]) usage ;;
+esac
+
+# Split the input into words on space, tab and newline only, with globbing off,
+# so the token count cannot change with the caller's environment.
+tab=$(printf '\t')
+nl='
+'
+IFS=" $tab$nl"
 set -f
 # shellcheck disable=SC2086
 set -- $input
@@ -57,8 +75,16 @@ case $ref in
   -*) usage ;;
 esac
 
+if is_hex40_any_case "$ref" && ! is_sha "$ref"; then
+  refuse
+fi
 if ! is_sha "$ref" && ! is_tag "$ref"; then
   refuse
+fi
+
+if ! command -v ansible-playbook >/dev/null 2>&1; then
+  echo "deploy-wrapper.sh: ansible-playbook is not on PATH" >&2
+  exit 127
 fi
 
 playbook=${DEPLOY_PLAYBOOK:-/home/deploy/citations-needed/ansible/deploy.yml}

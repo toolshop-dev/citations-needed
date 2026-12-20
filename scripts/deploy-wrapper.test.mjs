@@ -133,3 +133,69 @@ test('the exit status of ansible-playbook is propagated', () => {
   assert.equal(r.status, 7)
   assert.equal(r.calls.length, 1)
 })
+
+test('an uppercase 40-hex string is refused with exit 2, and nothing runs', () => {
+  const r = run([SHA.toUpperCase()])
+  assert.equal(r.status, 2)
+  assert.deepEqual(r.calls, [])
+})
+
+test('a trailing newline in SSH_ORIGINAL_COMMAND is refused with exit 2, and nothing runs', () => {
+  const r = run([], { SSH_ORIGINAL_COMMAND: 'v1\n' })
+  assert.equal(r.status, 2)
+  assert.deepEqual(r.calls, [])
+})
+
+test('a trailing space in the argument is refused with exit 2, and nothing runs', () => {
+  const r = run(['v1 '])
+  assert.equal(r.status, 2)
+  assert.deepEqual(r.calls, [])
+})
+
+test('the token count does not change with the environment IFS', () => {
+  const r = run([], { SSH_ORIGINAL_COMMAND: 'production', IFS: 'x' })
+  assert.equal(r.status, 0, r.stderr)
+  assert.deepEqual(r.calls, [expectedArgv(r.ansibleDir, 'production')])
+})
+
+test('an 18-character hex string is read as a tag name and accepted', () => {
+  const tag = '0123456789abcdef01'
+  const r = run([tag])
+  assert.equal(r.status, 0, r.stderr)
+  assert.deepEqual(r.calls, [expectedArgv(r.ansibleDir, tag)])
+})
+
+test('a 39-character hex string is read as a tag name and accepted', () => {
+  const tag = 'abcdef0123456789abcdef0123456789abcdef0'
+  assert.equal(tag.length, 39)
+  const r = run([tag])
+  assert.equal(r.status, 0, r.stderr)
+  assert.deepEqual(r.calls, [expectedArgv(r.ansibleDir, tag)])
+})
+
+test('a 41-character hex string is read as a tag name and accepted', () => {
+  const tag = `${SHA}a`
+  assert.equal(tag.length, 41)
+  const r = run([tag])
+  assert.equal(r.status, 0, r.stderr)
+  assert.deepEqual(r.calls, [expectedArgv(r.ansibleDir, tag)])
+})
+
+test('a 101-character tag is refused with exit 2, and nothing runs', () => {
+  const r = run([`v${'1'.repeat(100)}`])
+  assert.equal(r.status, 2)
+  assert.deepEqual(r.calls, [])
+})
+
+test('a tag starting with a dot is refused inside SSH_ORIGINAL_COMMAND, and nothing runs', () => {
+  const r = run([], { SSH_ORIGINAL_COMMAND: '.prod' })
+  assert.equal(r.status, 2)
+  assert.deepEqual(r.calls, [])
+})
+
+test('a missing ansible-playbook exits non-zero with one clear message', () => {
+  const r = run([SHA], { PATH: '/nonexistent-bin:/usr/bin:/bin' })
+  assert.notEqual(r.status, 0)
+  assert.match(r.stderr, /ansible-playbook is not on PATH/)
+  assert.ok(r.stderr.trim().split('\n').length <= 2, `too much stderr:\n${r.stderr}`)
+})

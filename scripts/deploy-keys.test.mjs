@@ -183,6 +183,20 @@ test('Deploy path: the forced command runs the wrapper, CI and the operator call
   assert.match(deployPath, /planned/)
 })
 
+test('the laptop side is the operator wrapper, and "deploy wrapper" appears only in the Deploy path section', () => {
+  const laptopLine = section('Access model').split('\n').find((line) => /laptop/.test(line))
+  assert.ok(laptopLine, 'the Access model needs a laptop line')
+  assert.match(laptopLine, /operator wrapper/)
+  const outside = doc().replace(section('Deploy path'), '')
+  assert.doesNotMatch(outside, /deploy wrapper/)
+})
+
+test('Deploy path says a 40-character lowercase hex string is a SHA and any other hex string is a tag name', () => {
+  const deployPath = section('Deploy path')
+  assert.match(deployPath, /40-character lowercase hex string is a SHA/)
+  assert.match(deployPath, /any other hex string is read as a tag name/i)
+})
+
 test('the forced-command conflict note is gone, because the decision is made', () => {
   const text = doc()
   assert.doesNotMatch(text, /Forced-command decision/)
