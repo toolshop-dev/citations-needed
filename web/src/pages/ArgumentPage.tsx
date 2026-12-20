@@ -316,6 +316,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
 
       <section aria-label="Claims" className="flex flex-col gap-3">
         <h2 className="font-heading text-[31px] text-parchment-ink">Claims</h2>
+        {view.kind === "structuring" ? <p className="text-[14px] text-parchment-muted-ink">Structuring…</p> : null}
         {view.kind === "structuring" ? <StructuringProgress /> : null}
         {view.kind === "structure-error" ? (
           // The retry bypasses the cache: a reply stored for this argument is the one that failed, or none was stored.
