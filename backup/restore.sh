@@ -35,8 +35,9 @@ esac
 server_url=${DATABASE_URL%/*}
 name=${DATABASE_URL##*/}
 [ -n "$name" ] || fail "DATABASE_URL has no database name"
-[ "$name" != "$LIVE_DB" ] || fail "refusing to run: DATABASE_URL names the live database $LIVE_DB"
 [ "$name" != "$SCRATCH_DB" ] || fail "refusing to run: DATABASE_URL names $SCRATCH_DB, which is the scratch database"
+# Only the server is used, and the scratch name is fixed. The one thing to refuse is a live database that has the scratch name.
+[ "$LIVE_DB" != "$SCRATCH_DB" ] || fail "refusing to run: POSTGRES_DB is $SCRATCH_DB, the scratch database name"
 
 ADMIN_URL="$server_url/postgres"
 SCRATCH_URL="$server_url/$SCRATCH_DB"

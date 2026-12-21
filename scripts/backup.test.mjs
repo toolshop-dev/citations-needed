@@ -82,7 +82,7 @@ const goodEnv = () => ({
   SCW_SECRET_KEY,
 })
 
-// restore.sh refuses the live database, so its tests point DATABASE_URL at a non-live name on the same server.
+// restore.sh uses only the server part of DATABASE_URL, so the live database name in it is fine.
 const restoreEnv = () => ({ ...goodEnv(), DATABASE_URL: 'postgres://postgres:zz-pg-pass@db:5432/citations_staging' })
 
 // Runs a script with only the fakes and the given variables; PATH puts the fakes first.
@@ -260,19 +260,29 @@ test('restore.sh refuses to run when DATABASE_URL names citations_restore_check,
   })
 })
 
-test('restore.sh refuses the live database name, POSTGRES_DB or citations_needed when unset, and runs no tool', () => {
-  const cases = [
-    { name: 'citations_needed', env: { DATABASE_URL: 'postgres://postgres:zz-pg-pass@db:5432/citations_needed' } },
-    { name: 'orders', env: { DATABASE_URL: 'postgres://postgres:zz-pg-pass@db:5432/orders', POSTGRES_DB: 'orders' } },
-  ]
-  for (const { name, env } of cases) {
-    withFixture({}, (fx) => {
-      const result = run('restore.sh', fx, { ...goodEnv(), ...env }, ['backups/citations-needed-x.dump'])
-      assert.notEqual(result.status, 0, name)
-      assert.match(result.stderr, new RegExp(`live database ${name}`), name)
-      assert.equal(logOf(fx).length, 0, `${name}: no tool may run`)
-    })
-  }
+test('restore.sh runs with DATABASE_URL naming the live database, because it restores into the scratch database on the same server', () => {
+  withFixture({}, (fx) => {
+    const key = 'backups/citations-needed-20261221T030000Z.dump'
+    mkdirSync(path.join(fx.bucketDir, BUCKET, 'backups'), { recursive: true })
+    writeFileSync(path.join(fx.bucketDir, BUCKET, key), 'FAKE-DUMP\n')
+    const env = { ...goodEnv(), DATABASE_URL: 'postgres://postgres:zz-pg-pass@db:5432/citations_needed' }
+    const result = run('restore.sh', fx, env, [key])
+    assert.equal(result.status, 0, result.stderr)
+    const restore = callsOf(fx, 'pg_restore')
+    assert.ok(restore[0].argv.includes('postgres://postgres:zz-pg-pass@db:5432/citations_restore_check'), JSON.stringify(restore[0].argv))
+    const psql = callsOf(fx, 'psql')
+    assert.ok(psql.every((c) => !c.argv.join(' ').includes('DROP DATABASE IF EXISTS citations_needed')), 'the live database is never dropped')
+  })
+})
+
+test('restore.sh refuses when POSTGRES_DB is the scratch database name, and runs no tool', () => {
+  withFixture({}, (fx) => {
+    const env = { ...goodEnv(), POSTGRES_DB: 'citations_restore_check', DATABASE_URL: 'postgres://postgres:zz-pg-pass@db:5432/citations_needed' }
+    const result = run('restore.sh', fx, env, ['backups/citations-needed-x.dump'])
+    assert.notEqual(result.status, 0)
+    assert.match(result.stderr, /POSTGRES_DB is citations_restore_check/)
+    assert.equal(logOf(fx).length, 0, 'no tool may run')
+  })
 })
 
 test('restore.sh refuses a DATABASE_URL with any query string, including percent-encoded dbname, and runs no tool', () => {
