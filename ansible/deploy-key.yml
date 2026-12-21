@@ -1,0 +1,69 @@
+---
+# Rotation step 2 and step 5 of docs/deploy-keys.md, for one host.
+#
+# Adds a forced-command authorized_keys entry for the new deploy key, and removes
+# the retired key's entry when one is given. Both changes are additive: the old
+# key keeps working until the retired key is removed in a later run, after one
+# successful deploy with the new key.
+#
+# The keys are supplied as extra vars and never stored in the repo:
+#   -e deploy_key_public_key="<new public key>"
+#   -e deploy_key_retired_public_key="<old public key>"   (optional)
+# deploy_user and app_dir come from ansible/group_vars/all.yml, which Ansible
+# loads from this playbook's directory, so no -e @group_vars/all.yml is needed.
+#
+# This playbook is not run by site.yml or deploy.yml. It runs only when an
+# operator starts it by hand, and only after deploy.yml has put the wrapper in
+# the checkout. Nothing here has been run on any host.
+- name: Add the new deploy key and remove the retired one
+  hosts: all
+  gather_facts: false
+  become: true
+
+  tasks:
+    # Read-only checks come first. A missing or malformed key stops the run
+    # before any change.
+    - name: Stop unless a public key is supplied with -e
+      ansible.builtin.assert:
+        that:
+          - deploy_key_public_key is defined
+          - deploy_key_public_key is match('^(ssh|ecdsa)-')
+        fail_msg: >-
+          deploy_key_public_key is not set, or does not start with a public key
+          type. Pass the public key on the command line with
+          -e deploy_key_public_key="<public key>". Nothing was changed.
+
+    - name: Look for the deploy wrapper in the checkout
+      ansible.builtin.stat:
+        path: "{{ app_dir }}/scripts/deploy-wrapper.sh"
+      register: wrapper
+
+    - name: Stop unless the wrapper is a regular, executable file
+      ansible.builtin.assert:
+        that:
+          - wrapper.stat.exists
+          - wrapper.stat.isreg
+          - wrapper.stat.executable
+        fail_msg: >-
+          {{ app_dir }}/scripts/deploy-wrapper.sh is missing, is not a regular
+          file, or is not executable. Run deploy.yml first so the checkout has
+          the wrapper, then run this playbook again. Nothing was changed.
+
+    # Additive: the old key stays in authorized_keys until the retired-key task
+    # below removes it. The options limit the key to the wrapper, with no pty
+    # and no forwarding.
+    - name: Add the new key, forced to the deploy wrapper
+      ansible.posix.authorized_key:
+        user: "{{ deploy_user }}"
+        key: "{{ deploy_key_public_key }}"
+        state: present
+        key_options: command="{{ app_dir }}/scripts/deploy-wrapper.sh",no-pty,no-port-forwarding,no-agent-forwarding,no-X11-forwarding
+
+    # Runs only when a retired key is given. Step 5 of the rotation: run it after
+    # one successful deploy with the new key.
+    - name: Remove the retired key from authorized_keys
+      ansible.posix.authorized_key:
+        user: "{{ deploy_user }}"
+        key: "{{ deploy_key_retired_public_key }}"
+        state: absent
+      when: deploy_key_retired_public_key is defined
