@@ -40,7 +40,7 @@ name=${DATABASE_URL##*/}
 
 ADMIN_URL="$server_url/postgres"
 SCRATCH_URL="$server_url/$SCRATCH_DB"
-ENDPOINT="https://s3.$BACKUP_REGION.scaleway.com"
+ENDPOINT="https://s3.$BACKUP_REGION.scw.cloud"
 export AWS_ACCESS_KEY_ID="$SCW_ACCESS_KEY"
 export AWS_SECRET_ACCESS_KEY="$SCW_SECRET_KEY"
 export AWS_DEFAULT_REGION="$BACKUP_REGION"

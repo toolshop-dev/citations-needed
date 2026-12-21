@@ -137,7 +137,7 @@ test('backup.sh writes a custom-format dump and uploads it to backups/ at the Sc
     const [dump] = callsOf(fx, 'pg_dump')
     assert.deepEqual(dump.argv, ['--format=custom', '--compress=9', '--no-owner', DATABASE_URL])
     const [upload] = callsOf(fx, 'aws')
-    assert.deepEqual(upload.argv.slice(0, 3), ['--endpoint-url', `https://s3.${REGION}.scaleway.com`, 's3'])
+    assert.deepEqual(upload.argv.slice(0, 3), ['--endpoint-url', `https://s3.${REGION}.scw.cloud`, 's3'])
     const dest = upload.argv[upload.argv.length - 1]
     assert.match(dest, new RegExp(`^s3://${BUCKET}/backups/citations-needed-\\d{8}T\\d{6}Z\\.dump$`))
     assert.equal(readFileSync(path.join(fx.bucketDir, BUCKET, dest.slice(`s3://${BUCKET}/`.length)), 'utf8'), 'FAKE-DUMP\n')
