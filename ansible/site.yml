@@ -134,6 +134,35 @@
         enabled: true
         state: started
 
+    # scripts/deploy-wrapper.sh runs ansible-playbook on the host, so the host needs ansible. The
+    # Ubuntu package's collections are older than requirements.yml pins, so the pinned ones are
+    # installed system-wide from the same file the laptop uses.
+    - name: Install ansible for the deploy wrapper from the Ubuntu archive
+      ansible.builtin.apt:
+        name: ansible
+        state: present
+
+    - name: Copy the Galaxy requirements the deploy wrapper's playbooks need
+      ansible.builtin.copy:
+        src: requirements.yml
+        dest: /usr/local/share/citations-needed/requirements.yml
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Install the pinned collections system-wide
+      ansible.builtin.command:
+        argv:
+          - ansible-galaxy
+          - collection
+          - install
+          - -r
+          - /usr/local/share/citations-needed/requirements.yml
+          - -p
+          - /usr/share/ansible/collections
+      register: galaxy
+      changed_when: "'Installing' in galaxy.stdout"
+
     # The file is created once. filesize would resize an existing file in place,
     # and mkswap on a swap file in use can break it, so a different size stops
     # the run before the swap file is touched.
