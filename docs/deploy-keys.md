@@ -40,10 +40,10 @@ Each row names one credential. The owner is the repository owner for every row. 
 The deploy key is rotated every 90 days, and on demand whenever it may have been exposed. The steps run in this order:
 
 1. Write a new secret version in Secret Manager for the environment's deploy key (planned).
-2. Update authorized_keys on each host through Ansible, so the new key is accepted alongside the old one (planned; no Ansible task does this yet).
+2. Update authorized_keys on each host through Ansible, so the new key is accepted alongside the old one (planned). `ansible/deploy-key.yml` does this. It is written but has not been run on any host, so this step stays planned for live use.
 3. Deploy with the new key, using the CI identity or the operator wrapper (planned).
 4. Disable the old version after one successful deploy cycle, so a failed rollout can still use it (planned).
-5. Remove the old key's entry from authorized_keys on each host, through Ansible (planned).
+5. Remove the old key's entry from authorized_keys on each host, through Ansible (planned). The same `ansible/deploy-key.yml` removes it when `deploy_key_retired_public_key` is given. It has not been run on any host, so this step stays planned for live use.
 6. Check that the old key is refused by each host (planned).
 
 ## Revoke
@@ -73,3 +73,4 @@ This page covers the inventory and the runbook. The Done when items below are no
 - The production environment requires approval and deploys only from the production tag.
 - The Last rotated cells in the inventory are filled from the Scaleway console.
 - The step to create the break-glass role itself, with its policy and its logging.
+- Each host has the ansible package. The wrapper in the checkout runs ansible-playbook on the host, and site.yml does not install ansible, so the wrapper exits 127 on a fresh host.
