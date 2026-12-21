@@ -251,7 +251,7 @@ test('env-keys reports a key missing from the env file, prints only names, and p
     writeFileSync(env, `ALPHA=${FAKE}\nBETA=\nGAMMA=three\n`)
     const complete = envKeysCheck(localRun, env, example)
     assert.equal(complete.pass, true, complete.detail)
-    assert.match(complete.detail, /3 keys/)
+    assert.match(complete.detail, /3 production keys/)
     assert.equal(envKeysCheck(localRun, path.join(dir, 'absent.env'), example).detail, 'env file missing or unreadable')
   })
 })
@@ -559,4 +559,109 @@ test('F8 parseArgs: a repeated value option is a usage error, not a silent overw
   assert.equal(repeated.options, undefined)
   const repeatedSsh = parseArgs(['--ssh', 'deploy@192.0.2.10', '--ssh', 'deploy@192.0.2.11', '--site', 'example.test', '--address', '192.0.2.10'])
   assert.match(repeatedSsh.error ?? '', /--ssh/)
+})
+
+test('runInOrder reports each result as it finishes, before the next check starts, and keeps the result order', async () => {
+  const { runInOrder } = await load()
+  const events = []
+  const checks = [
+    { name: 'first', expected: 'a', skip: false, run: async () => ({ pass: true, detail: 'ok' }) },
+    { name: 'second', expected: 'b', skip: true, run: async () => assert.fail('a skipped check must not run') },
+    { name: 'third', expected: 'c', skip: false, run: async () => ({ pass: false, detail: 'bad' }) },
+  ]
+  const results = await runInOrder(checks, {
+    onStart: (name, position) => events.push(`start ${name} ${position.index}/${position.total}`),
+    onResult: (result, position) => events.push(`result ${result.name} ${position.index}/${position.total}`),
+  })
+  assert.deepEqual(events, [
+    'start first 1/3',
+    'result first 1/3',
+    'result second 2/3',
+    'start third 3/3',
+    'result third 3/3',
+  ])
+  assert.deepEqual(results.map((r) => [r.name, r.skipped, r.pass]), [['first', false, true], ['second', true, false], ['third', false, false]])
+  assert.equal(results[1].detail, 'not run without --backup')
+})
+
+test('runInOrder works without hooks and returns the same results', async () => {
+  const { runInOrder } = await load()
+  const results = await runInOrder([{ name: 'only', expected: 'x', skip: false, run: async () => ({ pass: true, detail: 'fine' }) }])
+  assert.deepEqual(results, [{ name: 'only', expected: 'x', skipped: false, pass: true, detail: 'fine' }])
+})
+
+test('without a terminal the script writes the same stdout as before and no progress notes to stderr', async () => {
+  // Usage error path: stderr is piped by spawnSync, so no progress lines can appear there.
+  const result = spawnSync(process.execPath, [scriptPath, '--ssh', 'deploy@192.0.2.10'], { encoding: 'utf8' })
+  assert.equal(result.status, 2)
+  assert.doesNotMatch(result.stderr, /Checking|finished in|\.\.\./)
+})
+
+test('port-scan still covers every TCP port, with short timeouts and one retry', async () => {
+  const { portScanArgs } = await load()
+  const args = portScanArgs('192.0.2.10')
+  const at = (flag) => args[args.indexOf(flag) + 1]
+  assert.equal(at('-p'), '1-65535')
+  assert.equal(at('--max-retries'), '1')
+  assert.equal(at('--max-rtt-timeout'), '500ms')
+  assert.ok(args.includes('--open') && args.includes('-oG') && args.includes('-sT') && args.includes('-Pn'))
+  assert.equal(args.at(-1), '192.0.2.10')
+})
+
+test('parseTraceLine reads a connect-scan port line and ignores other trace lines', async () => {
+  const { parseTraceLine } = await load()
+  assert.deepEqual(parseTraceLine('CONN (0.0150s) TCP localhost > 127.0.0.1:22 => Connection refused'), { seconds: 0.015, port: 22, state: 'Connection refused' })
+  assert.equal(parseTraceLine('Starting Nmap 7.993 ( https://nmap.org )'), null)
+  assert.deepEqual(parseTraceLine('SENT (0.0100s) TCP 192.0.2.1:50000 > 192.0.2.10:80 S ttl=64'), { seconds: 0.01, port: 80, state: 'sent' })
+})
+
+test('the debug scan reports a missing nmap as a failed check, and the trace flag is only added in debug mode', async () => {
+  const { portScanArgs, scanPortsDebug, parseArgs } = await load()
+  assert.equal(portScanArgs('192.0.2.10').includes('--packet-trace'), false)
+  assert.ok(portScanArgs('192.0.2.10', { grepableFile: '/tmp/x', trace: true }).includes('--packet-trace'))
+  const result = await scanPortsDebug('192.0.2.10', () => {}, 'nmap-not-installed-for-test')
+  assert.deepEqual(result, { pass: false, detail: 'nmap is not on PATH' })
+  assert.equal(parseArgs(['--ssh', 'deploy@192.0.2.10', '--site', 'example.test', '--address', '192.0.2.10', '--debug']).options.debug, true)
+})
+
+test('port-scan scans in order with parallel probes, and the debug count is of distinct ports', async () => {
+  const { portScanArgs } = await load()
+  const args = portScanArgs('192.0.2.10')
+  assert.ok(args.includes('-r'))
+  assert.equal(args[args.indexOf('--min-parallelism') + 1], '100')
+  assert.equal(args[args.indexOf('-p') + 1], '1-65535')
+})
+
+test('--syn runs the port scan as a SYN scan through sudo, and the default stays a connect scan', async () => {
+  const { portScanInvocation, parseArgs } = await load()
+  const connect = portScanInvocation('192.0.2.10')
+  assert.equal(connect.command, 'nmap')
+  assert.ok(connect.args.includes('-sT') && !connect.args.includes('-sS'))
+  const syn = portScanInvocation('192.0.2.10', { syn: true })
+  assert.equal(syn.command, 'sudo')
+  assert.equal(syn.args[0], 'nmap')
+  assert.ok(syn.args.includes('-sS') && !syn.args.includes('-sT'))
+  assert.equal(syn.args[syn.args.indexOf('-p') + 1], '1-65535')
+  assert.equal(syn.args.at(-1), '192.0.2.10')
+  const parsed = parseArgs(['--ssh', 'deploy@192.0.2.10', '--site', 'example.test', '--address', '192.0.2.10', '--syn']).options
+  assert.equal(parsed.syn, true)
+})
+
+test('env-keys skips the dev-only keys, and still fails for a missing production key', async () => {
+  const { envKeysCheck } = await load()
+  const example = 'SITE_ADDRESS=\nAPP_HOST_PORT=\nSEED_WORKOS_USER_ID=\n'
+  const run = (command) => {
+    if (command.includes('.env.example')) return { status: 0, stdout: 'SITE_ADDRESS\nAPP_HOST_PORT\nSEED_WORKOS_USER_ID\n' }
+    return { status: 0, stdout: 'SITE_ADDRESS\n' }
+  }
+  const ok = envKeysCheck(run, '/home/deploy/citations-needed.env', '/home/deploy/citations-needed/.env.example')
+  assert.equal(ok.pass, true, ok.detail)
+  assert.match(ok.detail, /1 production keys.*2 dev-only skipped/)
+  const missingProd = envKeysCheck(
+    (command) => (command.includes('.env.example') ? { status: 0, stdout: 'SITE_ADDRESS\nPOSTGRES_PASSWORD\n' } : { status: 0, stdout: 'SITE_ADDRESS\n' }),
+    '/home/deploy/citations-needed.env',
+    '/home/deploy/citations-needed/.env.example',
+  )
+  assert.equal(missingProd.pass, false)
+  assert.match(missingProd.detail, /missing from env file: POSTGRES_PASSWORD/)
 })

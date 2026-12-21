@@ -1,12 +1,13 @@
 // Runs the #47 deploy checks against one host from the operator's machine. Prints one PASS, FAIL or SKIP line per check.
 // Usage: node scripts/deploy-verify.mjs --ssh <target> --site <SITE_ADDRESS> --address <IPv4>
 //          [--app-dir /home/deploy/citations-needed] [--env-file /home/deploy/citations-needed.env]
-//          [--deploy-user deploy] [--backup]
-// Exit 0 when every check passes, 1 when any fails, 2 for a usage error. Only --backup writes to the host or the bucket.
+//          [--deploy-user deploy] [--backup] [--debug] [--syn]
+// Exit 0 when every check passes, 1 when any fails, 2 for a usage error. Only --backup writes to the host or the bucket. --debug prints each port the scan checks, to stderr. --syn runs the port scan as a SYN scan through sudo (much faster).
 // Secrets never reach the output: .env is read as key names only, and compose config is parsed in memory.
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { promises as dns } from 'node:dns'
-import { realpathSync } from 'node:fs'
+import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import tls from 'node:tls'
@@ -33,6 +34,8 @@ const HTTP_TIMEOUT_MS = 15000
 const BACKUP_ENV_NAMES = ['BACKUP_BUCKET', 'BACKUP_REGION', 'BACKUP_RETENTION_DAYS', 'SCW_ACCESS_KEY', 'SCW_SECRET_KEY', 'DATABASE_URL']
 const BACKUP_KEY = /^backups\/citations-needed-[0-9TZ]+\.dump$/
 const KEY_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
+// Keys in .env.example that only local development uses. The production env file does not need them.
+const DEV_ONLY_KEYS = ['APP_HOST_PORT', 'SEED_WORKOS_USER_ID']
 const USAGE = `Usage: node scripts/deploy-verify.mjs --ssh <target> --site <SITE_ADDRESS> --address <IPv4>
                               [--app-dir DIR] [--env-file FILE] [--deploy-user USER] [--backup]
 
@@ -43,7 +46,9 @@ Runs the deploy checks from docs/deploy-verification.md against one host.
   --app-dir DIR       checkout on the host (default /home/deploy/citations-needed)
   --env-file FILE     env file on the host (default /home/deploy/citations-needed.env)
   --deploy-user USER  owner the env file must have (default deploy)
-  --backup            also write one dump to the bucket and restore-check it (default: off)`
+  --backup            also write one dump to the bucket and restore-check it (default: off)
+  --debug             print each port the port scan checks, with a progress line every 10 seconds (stderr)
+  --syn               run the port scan as a SYN scan with sudo (much faster; asks for your password once)`
 
 // Quotes a value for one POSIX shell word. Used for every path or key that goes into a remote command.
 export function shQuote(value) {
@@ -52,7 +57,7 @@ export function shQuote(value) {
 
 // Parses the command line. Returns { options } or { error }. --help returns { options } with help set.
 export function parseArgs(argv) {
-  const options = { ssh: undefined, site: undefined, address: undefined, ...DEFAULTS, backup: false, help: false }
+  const options = { ssh: undefined, site: undefined, address: undefined, ...DEFAULTS, backup: false, debug: false, syn: false, help: false }
   const valued = { '--ssh': 'ssh', '--site': 'site', '--address': 'address', '--app-dir': 'appDir', '--env-file': 'envFile', '--deploy-user': 'deployUser' }
   const seen = new Set()
   for (let i = 0; i < argv.length; i++) {
@@ -61,6 +66,10 @@ export function parseArgs(argv) {
       options.help = true
     } else if (flag === '--backup') {
       options.backup = true
+    } else if (flag === '--debug') {
+      options.debug = true
+    } else if (flag === '--syn') {
+      options.syn = true
     } else if (Object.hasOwn(valued, flag)) {
       if (seen.has(flag)) return { error: `${flag} given more than once` }
       seen.add(flag)
@@ -268,9 +277,91 @@ export function portScanResult(ports) {
   return { pass, detail: `open TCP ports: ${ports.join(', ') || 'none'}` }
 }
 
-// TCP connect scan of every port from the operator's machine. Slow: a full scan takes minutes.
-export function scanPorts(address, command = 'nmap') {
-  const result = spawnSync(command, ['-Pn', '-sT', '-p', '1-65535', '--open', '-oG', '-', address], {
+// The nmap arguments for the port scan. It still covers every TCP port (1-65535). The host firewall drops packets to
+// closed ports, so nmap waits out each one; a short round-trip timeout and one retry stop that wait from dominating.
+export function portScanArgs(address, { grepableFile = '-', trace = false, syn = false } = {}) {
+  // -r scans ports in order, so the last port reached is a real measure of progress. --min-parallelism keeps many probes in flight.
+  const args = ['-Pn', syn ? '-sS' : '-sT', '-r', '-p', '1-65535', '--open', '--max-retries', '1', '--max-rtt-timeout', '500ms', '--min-parallelism', '100', '-oG', grepableFile]
+  if (trace) args.push('--packet-trace')
+  return [...args, address]
+}
+
+// One connect-scan line from nmap --packet-trace, such as "CONN (0.0150s) TCP localhost > 127.0.0.1:22 => Connection refused".
+// A SYN scan trace has a SENT line per probe instead, which is read as state "sent".
+export function parseTraceLine(line) {
+  const connect = /^CONN \((\d+\.\d+)s\) TCP \S+ > [^:\s]+:(\d+) => (.+)$/.exec(line)
+  if (connect) return { seconds: Number(connect[1]), port: Number(connect[2]), state: connect[3] }
+  const sent = /^SENT \((\d+\.\d+)s\) TCP \S+ > [^:\s]+:(\d+) /.exec(line)
+  return sent ? { seconds: Number(sent[1]), port: Number(sent[2]), state: 'sent' } : null
+}
+
+// The command and arguments for the port scan. A SYN scan needs root, so it runs nmap through sudo.
+export function portScanInvocation(address, options = {}) {
+  const args = portScanArgs(address, options)
+  return options.syn ? { command: 'sudo', args: ['nmap', ...args] } : { command: 'nmap', args }
+}
+
+// Debug port scan. Streams nmap's per-port trace to log() as it runs, with a progress line every 10 seconds, so a stall
+// shows the last port reached. The result comes from the grepable output file, as in the normal scan.
+export function scanPortsDebug(address, log, command = 'nmap', options = {}) {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'deploy-verify-'))
+  const file = path.join(dir, 'grepable.txt')
+  return new Promise((resolve) => {
+    // nmap writes two trace lines per port (pending, then the result), so count distinct ports, not lines.
+    const reported = new Set()
+    let last = null
+    const startedAt = Date.now()
+    const timer = setInterval(() => {
+      const elapsed = ((Date.now() - startedAt) / 1000).toFixed(0)
+      log(`still scanning after ${elapsed}s: ${reported.size} of 65535 ports reported, last port ${last ? `${last.port} at ${last.seconds}s` : 'none yet'}`)
+    }, 10000)
+    const finish = (result) => {
+      clearInterval(timer)
+      rmSync(dir, { recursive: true, force: true })
+      resolve(result)
+    }
+    const invocation = portScanInvocation(address, { grepableFile: file, trace: true, syn: options.syn })
+    // A SYN scan runs through sudo; otherwise the command passed in (nmap by default) runs the connect scan.
+    const child = spawn(options.syn ? invocation.command : command, invocation.args, { stdio: ['ignore', 'pipe', 'pipe'] })
+    let buffered = ''
+    child.stdout.setEncoding('utf8')
+    child.stdout.on('data', (chunk) => {
+      buffered += chunk
+      const lines = buffered.split(/\r?\n/)
+      buffered = lines.pop()
+      for (const line of lines) {
+        const entry = parseTraceLine(line)
+        if (!entry) continue
+        reported.add(entry.port)
+        last = entry
+        log(`port ${entry.port}: ${entry.state} (${entry.seconds}s)`)
+      }
+    })
+    child.stderr.setEncoding('utf8')
+    child.stderr.on('data', (chunk) => {
+      for (const line of chunk.split(/\r?\n/)) if (line.trim()) log(`nmap: ${line}`)
+    })
+    child.on('error', (error) => {
+      if (error.code === 'ENOENT') finish({ pass: false, detail: 'nmap is not on PATH' })
+      else finish({ pass: false, detail: `nmap failed (${error.code})` })
+    })
+    child.on('close', (status) => {
+      if (status !== 0) return finish({ pass: false, detail: `nmap exited ${status}` })
+      let text = ''
+      try {
+        text = readFileSync(file, 'utf8')
+      } catch {
+        return finish({ pass: false, detail: 'nmap produced no grepable output' })
+      }
+      finish(portScanResult(parseNmapPorts(text)))
+    })
+  })
+}
+
+// TCP connect scan of every port from the operator's machine. Still slow, but a few minutes rather than longer.
+export function scanPorts(address, command = 'nmap', options = {}) {
+  const invocation = portScanInvocation(address, { syn: options.syn })
+  const result = spawnSync(options.syn ? invocation.command : command, invocation.args, {
     encoding: 'utf8',
     maxBuffer: 16 * 1024 * 1024,
     stdio: ['ignore', 'pipe', 'ignore'],
@@ -298,9 +389,11 @@ export function envKeysCheck(run, envFile, exampleFile) {
   if (!envNames) return { pass: false, detail: 'env file missing or unreadable' }
   const exampleNames = readKeyNames(run, exampleFile)
   if (!exampleNames) return { pass: false, detail: '.env.example missing or unreadable' }
-  const missing = exampleNames.filter((name) => !envNames.includes(name))
-  if (missing.length > 0) return { pass: false, detail: `missing from env file: ${missing.join(', ')} (${exampleNames.length} keys in .env.example)` }
-  return { pass: true, detail: `env file has all ${exampleNames.length} keys in .env.example` }
+  // Keys the production host does not need are skipped: Tilt sets APP_HOST_PORT locally, and only the local seed reads SEED_WORKOS_USER_ID.
+  const required = exampleNames.filter((name) => !DEV_ONLY_KEYS.includes(name))
+  const missing = required.filter((name) => !envNames.includes(name))
+  if (missing.length > 0) return { pass: false, detail: `missing from env file: ${missing.join(', ')} (${required.length} keys in .env.example)` }
+  return { pass: true, detail: `env file has all ${required.length} production keys in .env.example (${exampleNames.length - required.length} dev-only skipped)` }
 }
 
 // Prints the exported variable names of a login shell, one per line. compgen -e needs no pipe, so the runbook shows this same string.
@@ -353,8 +446,11 @@ export function nightlyResult(found, now = Date.now()) {
   return { pass: true, detail: `nightly run ${found.stamp} ok` }
 }
 
+// Debug output goes to stderr, one line per event, so it never mixes with the PASS, FAIL and SKIP lines on stdout.
+const debugLog = (line) => process.stderr.write(`[debug] ${line}\n`)
+
 // Runs every selected check in order and returns { name, expected, pass, detail, skipped }.
-export async function runChecks(options, run = sshRunner(options.ssh), now = Date.now()) {
+export async function runChecks(options, run = sshRunner(options.ssh), now = Date.now(), hooks = {}) {
   const { site, address, appDir, envFile, deployUser } = options
   const exampleFile = path.posix.join(appDir, '.env.example')
   const expected = {
@@ -373,7 +469,7 @@ export async function runChecks(options, run = sshRunner(options.ssh), now = Dat
     'dns-points-at-host': () => dnsCheck(site, address),
     'https-certificate': () => certificateCheck(site, now),
     'unauthenticated-refused': () => unauthenticatedCheck(site),
-    'port-scan': () => scanPorts(address),
+    'port-scan': () => (options.debug ? scanPortsDebug(address, debugLog, 'nmap', { syn: options.syn }) : scanPorts(address, 'nmap', { syn: options.syn })),
     'env-file': () => envFileResult(parseEnvFileStat(runOrEmpty(run, envFileStatCommand(envFile))), deployUser),
     'env-keys': () => envKeysCheck(run, envFile, exampleFile),
     'no-exported-secrets': () => exportedCheck(run, envFile),
@@ -388,14 +484,32 @@ export async function runChecks(options, run = sshRunner(options.ssh), now = Dat
       return nightlyResult(parseNightly(logs.stdout), now)
     },
   }
+  const checks = CHECK_NAMES.map((name) => ({
+    name,
+    expected: expected[name],
+    skip: !shouldRun(name, options),
+    run: outcomes[name],
+  }))
+  return runInOrder(checks, hooks)
+}
+
+// Runs each check in order and returns the results in the same order. hooks.onStart(name, { index, total }) runs
+// before a check starts, and hooks.onResult(result, { index, total }) runs as soon as its result is known, so a caller
+// can print each line while later checks are still running. Skipped checks call onResult only.
+export async function runInOrder(checks, hooks = {}) {
   const results = []
-  for (const name of CHECK_NAMES) {
-    if (!shouldRun(name, options)) {
-      results.push({ name, expected: expected[name], skipped: true, pass: false, detail: 'not run without --backup' })
+  for (const [i, check] of checks.entries()) {
+    const position = { index: i + 1, total: checks.length }
+    if (check.skip) {
+      const result = { name: check.name, expected: check.expected, skipped: true, pass: false, detail: 'not run without --backup' }
+      results.push(result)
+      hooks.onResult?.(result, position)
       continue
     }
-    const result = await outcomes[name]()
-    results.push({ name, expected: expected[name], skipped: false, ...result })
+    hooks.onStart?.(check.name, position)
+    const result = { name: check.name, expected: check.expected, skipped: false, ...(await check.run()) }
+    results.push(result)
+    hooks.onResult?.(result, position)
   }
   return results
 }
@@ -417,11 +531,39 @@ async function main(argv) {
     process.stdout.write(`${USAGE}\n`)
     return
   }
-  const results = await runChecks(parsed.options)
-  for (const result of results) {
-    if (result.skipped) process.stdout.write(`SKIP ${result.name}: ${result.detail} (expected: ${result.expected})\n`)
-    else process.stdout.write(`${formatLine(result)}\n`)
+  // Result lines go to stdout as each check finishes, in the same order and format as before. Progress notes go to
+  // stderr, and only when stderr is a terminal, so pipes and redirects see exactly the old output.
+  const interactive = process.stderr.isTTY === true
+  const startedAt = new Map()
+  const note = (text) => {
+    if (interactive) process.stderr.write(`${text}\n`)
   }
+  const hooks = {
+    onStart(name, { index, total }) {
+      startedAt.set(name, Date.now())
+      const slow = name === 'port-scan' ? ' (a full scan takes a few minutes)' : ''
+      note(`[${index}/${total}] ${name}...${slow}`)
+    },
+    onResult(result, { index, total }) {
+      if (result.skipped) process.stdout.write(`SKIP ${result.name}: ${result.detail} (expected: ${result.expected})\n`)
+      else process.stdout.write(`${formatLine(result)}\n`)
+      if (!result.skipped) {
+        const seconds = ((Date.now() - (startedAt.get(result.name) ?? Date.now())) / 1000).toFixed(1)
+        note(`[${index}/${total}] ${result.name} finished in ${seconds}s`)
+      }
+    },
+  }
+  if (parsed.options.syn) {
+    // Ask for the sudo password now, in the terminal, so the scan never stops on a prompt in the middle of the checks.
+    const auth = spawnSync('sudo', ['-v'], { stdio: 'inherit' })
+    if (auth.status !== 0) {
+      process.stderr.write('--syn needs sudo to run nmap, and sudo did not accept the password.\n')
+      process.exitCode = 2
+      return
+    }
+  }
+  note(`Checking ${parsed.options.site} at ${parsed.options.address} (${CHECK_NAMES.length} checks, --backup ${parsed.options.backup ? 'on' : 'off'})...`)
+  const results = await runChecks(parsed.options, undefined, undefined, hooks)
   process.exitCode = results.every((result) => result.skipped || result.pass) ? 0 : 1
 }
 

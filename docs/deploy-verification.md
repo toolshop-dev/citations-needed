@@ -33,6 +33,8 @@ Other options, with their defaults: `--app-dir /home/deploy/citations-needed`, `
 
 The port scan takes minutes, because it scans all 65535 TCP ports.
 
+In a terminal, the script prints a progress line on stderr as each check starts and how long it took. Each PASS, FAIL or SKIP line prints on stdout as soon as its check finishes, so you see results while later checks run. When stderr is not a terminal (a pipe or a redirect), no progress lines are written, and the output is the same as before.
+
 ## Automated checks
 
 Each row is one check, named as the script prints it. The command is what the check runs, or the manual equivalent. Expected results are what a pass looks like.
