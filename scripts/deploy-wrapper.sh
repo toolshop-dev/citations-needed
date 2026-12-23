@@ -90,6 +90,24 @@ fi
 
 playbook=${DEPLOY_PLAYBOOK:-/home/deploy/citations-needed/ansible/deploy.yml}
 playbook_dir=$(dirname "$playbook")
+
+# The ref must exist in this checkout's repository, and it must be a tag or a commit on origin/main.
+# Branch names are refused, so the key can deploy only what has been tagged or merged to main.
+repo=$(dirname "$playbook_dir")
+if ! git -C "$repo" fetch --quiet --tags origin main >/dev/null 2>&1; then
+  echo "deploy-wrapper.sh: refusing: could not fetch the repository" >&2
+  exit 2
+fi
+if is_sha "$ref"; then
+  if ! git -C "$repo" merge-base --is-ancestor "$ref" refs/remotes/origin/main 2>/dev/null; then
+    echo "deploy-wrapper.sh: refusing: commit $ref is not on origin/main" >&2
+    exit 2
+  fi
+elif ! git -C "$repo" rev-parse --verify --quiet "refs/tags/$ref" >/dev/null; then
+  echo "deploy-wrapper.sh: refusing: no tag named $ref" >&2
+  exit 2
+fi
+
 # A host list ("localhost,") does not load group_vars beside the inventory, so the shared vars
 # come in as an extra-vars file, and ansible.cfg comes from the repo.
 ANSIBLE_CONFIG="$playbook_dir/ansible.cfg"
