@@ -28,8 +28,9 @@ host=${DEPLOY_HOST-}
 case $host in
   '') refuse "DEPLOY_HOST is not set" ;;
   -*) refuse "DEPLOY_HOST is not a host address" ;;
-  *[[:space:]]*) refuse "DEPLOY_HOST is not a host address" ;;
+  *[[:space:]]*|*@*) refuse "DEPLOY_HOST is not a host address" ;;
 esac
 
-# -T: no pty. The target is always deploy@<host>, so a host value cannot become an ssh option.
+# -T: no pty. The target is deploy@<host>. A leading dash or an @ in the host is refused above, so the host cannot
+# change the option or the login user.
 exec ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=30 "deploy@$host" "$sha"

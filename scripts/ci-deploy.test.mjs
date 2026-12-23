@@ -75,7 +75,7 @@ test('a missing DEPLOY_HOST is refused with exit 2, and ssh is not called', () =
   assert.equal(r.ssh, null)
 })
 
-for (const host of ['', '-oProxyCommand=id', '203.0.113.7 extra', 'host\tname']) {
+for (const host of ['', '-oProxyCommand=id', '203.0.113.7 extra', 'host\tname', 'user@203.0.113.7', 'a@b@c']) {
   test(`DEPLOY_HOST ${JSON.stringify(host)} is refused with exit 2, and ssh is not called`, () => {
     const r = run([SHA], { host })
     assert.equal(r.status, 2)

@@ -16,7 +16,9 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 60
-    # The same group as staging, so a staging and a production deploy never write at the same time.
+    # Shares the staging group. GitHub keeps one queued run per group and cancels an older queued run when a
+    # newer one arrives, even with cancel-in-progress false. So a queued production run can be cancelled by a
+    # later staging run: check the Actions page after a tag move. See the PR for the decision on separate groups.
     concurrency:
       group: deploy-host
       cancel-in-progress: false
@@ -26,7 +28,9 @@ jobs:
           fetch-depth: 0
       - name: Resolve the production tag to its commit
         id: resolve
-        run: echo "sha=$(git rev-parse --verify 'refs/tags/production^{commit}')" >> "$GITHUB_OUTPUT"
+        run: |
+          sha=$(git rev-parse --verify 'refs/tags/production^{commit}')
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - name: Load the production deploy key into ssh-agent
         uses: webfactory/ssh-agent@v0.9.0
         with:
@@ -44,10 +48,3 @@ jobs:
         run: scripts/ci-deploy.sh "${{ steps.resolve.outputs.sha }}"
       - name: Record the deployed SHA
         run: echo "Deployed production at ${{ steps.resolve.outputs.sha }}" >> "$GITHUB_STEP_SUMMARY"
-      - name: Install nmap for the port scan
-        run: sudo apt-get update && sudo apt-get install -y nmap
-      - name: Run the production post-deploy checks
-        env:
-          SITE: ${{ secrets.PRODUCTION_SITE }}
-          ADDRESS: ${{ secrets.PRODUCTION_ADDRESS }}
-        run: node scripts/deploy-verify.mjs --ssh "deploy@$ADDRESS" --site "$SITE" --address "$ADDRESS" --backup

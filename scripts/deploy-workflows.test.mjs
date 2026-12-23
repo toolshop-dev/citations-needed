@@ -105,14 +105,10 @@ test('production records the deployed SHA in the job summary', { skip: skipNoRub
   assert.ok(s.some((step) => /GITHUB_STEP_SUMMARY/.test(step.run ?? '') && /outputs\.sha|steps\.[\w-]+\.outputs\.sha/.test(step.run ?? '')), 'a step writes the SHA to GITHUB_STEP_SUMMARY')
 })
 
-test('production runs deploy-verify with --backup after the deploy, and a failure is not continued past', { skip: skipNoRuby }, () => {
-  const s = steps(workflow(PRODUCTION), 'deploy')
-  const deploy = s.findIndex((step) => /scripts\/ci-deploy\.sh/.test(step.run ?? ''))
-  const verify = s.findIndex((step) => /scripts\/deploy-verify\.mjs/.test(step.run ?? ''))
-  assert.ok(verify > deploy, 'verify runs after the deploy')
-  assert.match(s[verify].run, /--backup/)
-  assert.match(s[verify].run, /--site "\$SITE"/)
-  assert.ok(!('continue-on-error' in s[verify]), 'a failed check must fail the job')
+test('production does not run deploy-verify: its ssh key is forced to the wrapper, so verify cannot run over it', { skip: skipNoRuby }, () => {
+  // deploy-verify runs arbitrary commands over ssh. The deploy key's authorized_keys entry allows only the wrapper,
+  // so verify would fail after a good deploy. It stays out until a read-only credential for it is decided (see PR).
+  for (const step of steps(workflow(PRODUCTION), 'deploy')) assert.ok(!/deploy-verify/.test(step.run ?? ''), 'no deploy-verify step')
 })
 
 test('no workflow puts continue-on-error on a deploy or verify step', { skip: skipNoRuby }, () => {
@@ -143,11 +139,5 @@ test('production reads its host, site and keys from secrets, not from the repo',
   assert.match(src, /secrets\.PRODUCTION_DEPLOY_KEY/)
   assert.match(src, /secrets\.PRODUCTION_KNOWN_HOSTS/)
   assert.match(src, /secrets\.PRODUCTION_ADDRESS/)
-  assert.match(src, /secrets\.PRODUCTION_SITE/)
   assert.ok(!/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/.test(src), 'no IP address in the workflow')
-})
-
-test('production refreshes the apt index before it installs nmap', { skip: skipNoRuby }, () => {
-  const run = steps(workflow(PRODUCTION), 'deploy').find((step) => /nmap/.test(step.run ?? ''))?.run ?? ''
-  assert.match(run, /apt-get update[\s\S]*apt-get install -y nmap/)
 })
