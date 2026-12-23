@@ -3,6 +3,8 @@ name: Deploy production
 # Runs when the production tag moves. The tag is the release decision: moving it to a commit deploys that
 # commit, and moving it back rolls back. The job waits in the production environment for a required
 # reviewer before it deploys. The host deploys the image that the staging build pushed for that SHA.
+# The commit must be on origin/main: the host's deploy wrapper refuses any other SHA. A fix that is not yet
+# merged must be merged to main before the production tag moves to it.
 
 on:
   push:
