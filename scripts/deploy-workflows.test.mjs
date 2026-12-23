@@ -59,9 +59,9 @@ test('staging builds and pushes the image tagged with the commit SHA, gated on D
   assert.match(String(push.with.tags), /\$\{\{ github\.sha \}\}/)
 })
 
-test('staging serializes whole runs (build and deploy) in the deploy-host group, so an older build cannot deploy last', { skip: skipNoRuby }, () => {
+test('staging serializes whole runs (build and deploy) in its own deploy-staging group, so an older build cannot deploy last', { skip: skipNoRuby }, () => {
   // Workflow-level, so a run's build is not overtaken by a later run's deploy (a slower older build would roll the host back).
-  assert.deepEqual(workflow(STAGING).concurrency, { group: 'deploy-host', 'cancel-in-progress': false })
+  assert.deepEqual(workflow(STAGING).concurrency, { group: 'deploy-staging', 'cancel-in-progress': false })
 })
 
 test('staging deploy waits for the build, runs the deploy step with the commit SHA', { skip: skipNoRuby }, () => {
@@ -84,10 +84,10 @@ test('production runs in the production environment, so approval gates it', { sk
   assert.equal(workflow(PRODUCTION).jobs.deploy.environment, 'production')
 })
 
-test('production shares the deploy-host group with staging and never cancels a run', { skip: skipNoRuby }, () => {
+test('production has its own deploy-production group, never shared with staging, and never cancels a run', { skip: skipNoRuby }, () => {
   const job = workflow(PRODUCTION).jobs.deploy
-  assert.deepEqual(job.concurrency, { group: 'deploy-host', 'cancel-in-progress': false })
-  assert.deepEqual(job.concurrency, workflow(STAGING).concurrency)
+  assert.deepEqual(job.concurrency, { group: 'deploy-production', 'cancel-in-progress': false })
+  assert.notEqual(job.concurrency.group, workflow(STAGING).concurrency.group, 'a staging run must never queue behind or cancel a production run')
 })
 
 test('production resolves the tag to a commit first, and deploys that SHA, not the tag name', { skip: skipNoRuby }, () => {

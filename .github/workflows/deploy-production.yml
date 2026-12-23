@@ -18,11 +18,11 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 60
-    # Shares the staging group. GitHub keeps one queued run per group and cancels an older queued run when a
-    # newer one arrives, even with cancel-in-progress false. So a queued production run can be cancelled by a
-    # later staging run: check the Actions page after a tag move. See the PR for the decision on separate groups.
+    # Own group, not shared with staging: a production run never queues behind or cancels a staging run. GitHub
+    # keeps one queued run per group and cancels an older queued run when a newer one arrives, so two tag moves
+    # in a row leave only the newer one to run.
     concurrency:
-      group: deploy-host
+      group: deploy-production
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
