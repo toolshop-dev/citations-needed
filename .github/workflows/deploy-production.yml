@@ -1,0 +1,53 @@
+name: Deploy production
+
+# Runs when the production tag moves. The tag is the release decision: moving it to a commit deploys that
+# commit, and moving it back rolls back. The job waits in the production environment for a required
+# reviewer before it deploys. The host deploys the image that the staging build pushed for that SHA.
+
+on:
+  push:
+    tags: [production]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 60
+    # The same group as staging, so a staging and a production deploy never write at the same time.
+    concurrency:
+      group: deploy-host
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Resolve the production tag to its commit
+        id: resolve
+        run: echo "sha=$(git rev-parse --verify 'refs/tags/production^{commit}')" >> "$GITHUB_OUTPUT"
+      - name: Load the production deploy key into ssh-agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.PRODUCTION_DEPLOY_KEY }}
+      - name: Trust the production host
+        env:
+          KNOWN_HOSTS: ${{ secrets.PRODUCTION_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KNOWN_HOSTS" >> ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+      - name: Ask the production host to deploy the commit
+        env:
+          DEPLOY_HOST: ${{ secrets.PRODUCTION_ADDRESS }}
+        run: scripts/ci-deploy.sh "${{ steps.resolve.outputs.sha }}"
+      - name: Record the deployed SHA
+        run: echo "Deployed production at ${{ steps.resolve.outputs.sha }}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Install nmap for the port scan
+        run: sudo apt-get update && sudo apt-get install -y nmap
+      - name: Run the production post-deploy checks
+        env:
+          SITE: ${{ secrets.PRODUCTION_SITE }}
+          ADDRESS: ${{ secrets.PRODUCTION_ADDRESS }}
+        run: node scripts/deploy-verify.mjs --ssh "deploy@$ADDRESS" --site "$SITE" --address "$ADDRESS" --backup
