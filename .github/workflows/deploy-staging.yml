@@ -11,6 +11,12 @@ on:
 permissions:
   contents: read
 
+# One run at a time: a run's build and deploy finish before the next run starts, so an older build
+# cannot deploy after a newer one. Not cancelled; a queued run waits.
+concurrency:
+  group: deploy-host
+  cancel-in-progress: false
+
 jobs:
   build:
     if: vars.DEPLOY_ENABLED == 'true'
@@ -37,10 +43,6 @@ jobs:
     if: vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # One deploy at a time per host. A run queued behind another waits; it is not cancelled.
-    concurrency:
-      group: deploy-host
-      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - name: Load the staging deploy key into ssh-agent
