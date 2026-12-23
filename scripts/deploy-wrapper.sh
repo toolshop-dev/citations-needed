@@ -3,7 +3,8 @@
 # Takes one commit SHA or tag, validates it, and runs the deploy playbook against this host
 # (local connection). The deploy playbook's git task checks out that ref.
 # Usage: deploy-wrapper.sh <commit-sha|tag>, or SSH_ORIGINAL_COMMAND set to the same single token.
-LC_ALL=C
+# Ansible refuses to run without a UTF-8 locale. C.UTF-8 is installed by default on Ubuntu.
+LC_ALL=C.UTF-8
 export LC_ALL
 set -eu
 
