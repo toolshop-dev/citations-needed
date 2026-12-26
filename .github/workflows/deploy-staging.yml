@@ -55,7 +55,7 @@ jobs:
           context: .
           target: runtime
           push: true
-          tags: ${{ vars.SCW_REGISTRY_IMAGE }}:${{ github.sha }}
+          tags: ${{ vars.SCW_REGISTRY_HOST }}/${{ vars.SCW_REGISTRY_IMAGE }}:${{ github.sha }}
 
   deploy:
     needs: build

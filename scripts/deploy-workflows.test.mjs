@@ -66,6 +66,7 @@ test('staging builds and pushes the image tagged with the commit SHA, gated on t
   assert.equal(push.with.push, true)
   assert.equal(push.with.target, 'runtime')
   assert.match(String(push.with.tags), /\$\{\{ github\.sha \}\}/)
+  assert.match(String(push.with.tags), /^\$\{\{ vars\.SCW_REGISTRY_HOST \}\}\//, 'the tag names the registry host, or Docker pushes to Docker Hub')
 })
 
 test('staging serializes whole runs (build and deploy) in its own deploy-staging group, so an older build cannot deploy last', { skip: skipNoRuby }, () => {
