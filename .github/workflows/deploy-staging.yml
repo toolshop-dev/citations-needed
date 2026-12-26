@@ -1,0 +1,65 @@
+name: Deploy staging
+
+# Runs on each merge to main: builds the image in CI, pushes it tagged with the commit SHA, then asks the
+# staging host's deploy wrapper to deploy that SHA. Inert until the repository variable DEPLOY_ENABLED is
+# 'true', which the owner sets after the live checks in #150 pass. See docs/deploy-keys.md for the key.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Own group, not shared with production: a staging run never queues behind or cancels a production run.
+# One run at a time: a run's build and deploy finish before the next run starts, so an older build
+# cannot deploy after a newer one. Not cancelled, but GitHub keeps one queued run per group and cancels an
+# older queued run when a newer one arrives. A merge that is superseded in the queue is not deployed, and the
+# newest merge is.
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to the Scaleway container registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ vars.SCW_REGISTRY_HOST }}
+          username: nologin
+          password: ${{ secrets.SCW_REGISTRY_SECRET_KEY }}
+      - name: Build and push the app image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: runtime
+          push: true
+          tags: ${{ vars.SCW_REGISTRY_IMAGE }}:${{ github.sha }}
+
+  deploy:
+    needs: build
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load the staging deploy key into ssh-agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.STAGING_DEPLOY_KEY }}
+      - name: Trust the staging host
+        env:
+          KNOWN_HOSTS: ${{ secrets.STAGING_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KNOWN_HOSTS" >> ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+      - name: Ask the staging host to deploy this commit
+        env:
+          DEPLOY_HOST: ${{ secrets.STAGING_HOST }}
+        run: scripts/ci-deploy.sh "${{ github.sha }}"

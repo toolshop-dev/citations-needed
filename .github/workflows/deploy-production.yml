@@ -1,0 +1,87 @@
+name: Deploy production
+
+# Runs when the production tag moves. The tag is the release decision: moving it to a commit deploys that
+# commit, and moving it back rolls back. The job waits in the production environment for a required
+# reviewer before it deploys. The host deploys the image that the staging build pushed for that SHA.
+# Not gated by DEPLOY_ENABLED: a tag move runs here and waits for the reviewer. Without the secrets and the host's pull
+# credential it fails before any container restarts.
+# The commit must be on origin/main: the host's deploy wrapper refuses any other SHA. A fix that is not yet
+# merged must be merged to main before the production tag moves to it.
+
+on:
+  push:
+    tags: [production]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 60
+    # Own group, not shared with staging: a production run never queues behind or cancels a staging run. GitHub
+    # keeps one queued run per group and cancels an older queued run when a newer one arrives, so two tag moves
+    # in a row leave only the newer one to run.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Resolve the production tag to its commit
+        id: resolve
+        run: |
+          sha=$(git rev-parse --verify 'refs/tags/production^{commit}')
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Load the production deploy key into ssh-agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.PRODUCTION_DEPLOY_KEY }}
+      - name: Trust the production host
+        env:
+          KNOWN_HOSTS: ${{ secrets.PRODUCTION_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KNOWN_HOSTS" >> ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+      - name: Ask the production host to deploy the commit
+        env:
+          DEPLOY_HOST: ${{ secrets.PRODUCTION_ADDRESS }}
+        run: scripts/ci-deploy.sh "${{ steps.resolve.outputs.sha }}"
+      - name: Record the deployed SHA
+        run: echo "Deployed production at ${{ steps.resolve.outputs.sha }}" >> "$GITHUB_STEP_SUMMARY"
+      # A smoke test only, from the runner over HTTPS. It does not connect to the host. The site must answer /login,
+      # and an unauthenticated / must redirect to /login. The address is masked, and only status codes are printed.
+      - name: Smoke test the production site over HTTPS
+        env:
+          SITE_URL: ${{ vars.PRODUCTION_URL }}
+        run: |
+          set -eu
+          echo "::add-mask::$SITE_URL"
+          case $SITE_URL in
+            https://*) ;;
+            *) echo "smoke: PRODUCTION_URL must start with https://" >&2; exit 1 ;;
+          esac
+          base=${SITE_URL%/}
+          host=${base#https://}
+          host=${host%%/*}
+          echo "::add-mask::$host"
+          login=$(curl -sS --proto '=https' --max-time 30 -o /dev/null -w '%{http_code}' "$base/login")
+          if [ "$login" != 200 ]; then
+            echo "smoke: /login answered $login, expected 200" >&2
+            exit 1
+          fi
+          root=$(curl -sS --proto '=https' --max-time 30 -o /dev/null -w '%{http_code} %{redirect_url}' "$base/")
+          status=${root%% *}
+          target=${root#* }
+          case $status in
+            3??) ;;
+            *) echo "smoke: unauthenticated / answered $status, expected a redirect" >&2; exit 1 ;;
+          esac
+          case $target in
+            "$base/login" | "$base/login?"* | /login | /login\?*) ;;
+            *) echo "smoke: unauthenticated / did not redirect to /login" >&2; exit 1 ;;
+          esac
+          echo "smoke: /login answered 200, and / redirects to /login"

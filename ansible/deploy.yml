@@ -2,6 +2,8 @@
 # ansible/ directory, after the host baseline. See the README section
 # "Deploying with Ansible". Tasks run as the deploy user, so the checkout is
 # owned by that user; only the git install uses become.
+# The app image is pulled from the registry for the checked-out commit, never built here. A failed pull stops the
+# play before any container restarts. The registry password comes from a host-only file (registry_pull_secret_file).
 - name: Deploy the citations-needed app
   hosts: all
   gather_facts: false
@@ -24,6 +26,32 @@
           {{ app_env_file }} is missing or is not a regular file. Copy
           .env.example to {{ app_env_file }} on this host and fill in its
           values, then run the playbook again. Nothing was changed.
+
+    # Read-only checks for the registry settings and the host's pull credential. A missing or unsafe file stops the
+    # run before any change. The password is not read here.
+    - name: Look for the registry pull credential on the host
+      ansible.builtin.stat:
+        path: "{{ registry_pull_secret_file }}"
+      register: pull_secret
+
+    - name: Stop unless app_image_repo is set to the registry namespace
+      ansible.builtin.assert:
+        that:
+          - app_image_repo is defined
+          - "'REPLACE' not in app_image_repo"
+        fail_msg: >-
+          app_image_repo is not set to the registry namespace. Set it in ansible/group_vars/all.yml, or pass
+          it with -e, to the path the staging workflow pushes to. Nothing was changed.
+
+    - name: Stop unless the pull credential is a regular file with mode 0600
+      ansible.builtin.assert:
+        that:
+          - pull_secret.stat.exists
+          - pull_secret.stat.isreg
+          - pull_secret.stat.mode == '0600'
+        fail_msg: >-
+          {{ registry_pull_secret_file }} is missing, is not a regular file, or is not mode 0600. Put the registry
+          password in it, alone, and set its mode to 0600. Nothing was changed.
 
     - name: Install git
       ansible.builtin.apt:
@@ -49,12 +77,73 @@
         state: link
         force: false
 
+    # The image for this commit: the staging workflow pushed it as <app_image_repo>:<commit SHA>. Asking git for the
+    # commit makes a tag ref name the same image as its SHA.
+    - name: Read the commit the checkout is at
+      ansible.builtin.command:
+        argv:
+          - git
+          - rev-parse
+          - HEAD
+        chdir: "{{ app_dir }}"
+      register: head
+      changed_when: false
+
+    - name: Set the app image and registry host for this commit
+      ansible.builtin.set_fact:
+        app_image: "{{ app_image_repo }}:{{ head.stdout }}"
+        registry_host: "{{ app_image_repo.split('/')[0] }}"
+
+    # slurp reads the file on the managed host. A lookup would read the controller's copy instead, which is the
+    # laptop when deploy.yml is run by hand against a remote host.
+    - name: Read the registry pull credential on the host
+      ansible.builtin.slurp:
+        src: "{{ registry_pull_secret_file }}"
+      register: pulled_secret
+      no_log: true
+
+    # The password goes in on stdin, so it is not in argv or the process list. no_log keeps it out of the output.
+    - name: Log in to the registry with the host's pull credential
+      ansible.builtin.command:
+        argv:
+          - docker
+          - login
+          - "{{ registry_host }}"
+          - --username
+          - "{{ registry_pull_username }}"
+          - --password-stdin
+        stdin: "{{ pulled_secret.content | b64decode }}"
+      no_log: true
+      changed_when: false
+
+    # Pull before up. A failed pull fails this task, so the play stops before any container is restarted, and the
+    # containers that are running keep running.
+    - name: Pull the app and migrate images for this commit
+      ansible.builtin.command:
+        argv:
+          - env
+          - "APP_IMAGE={{ app_image }}"
+          - docker
+          - compose
+          - -f
+          - compose.yaml
+          - -f
+          - compose.prod.yaml
+          - pull
+          - app
+          - migrate
+        chdir: "{{ app_dir }}"
+      register: pulled
+      changed_when: false
+
     # migrate is a one-shot service that runs on every up, so its Started line
     # is not a change. A real change is a Created, Recreated or Started line for
     # any other service. Compose writes its progress to stderr.
-    - name: Start the stack, building images that changed
+    - name: Start the stack from the pulled images
       ansible.builtin.command:
         argv:
+          - env
+          - "APP_IMAGE={{ app_image }}"
           - docker
           - compose
           - -f
@@ -63,7 +152,7 @@
           - compose.prod.yaml
           - up
           - -d
-          - --build
+          - --no-build
         chdir: "{{ app_dir }}"
       register: up
       changed_when: 'up.stderr | regex_search("(?m)^(?!.*migrate).*\\b(Created|Recreated|Started)\\b") is not none'

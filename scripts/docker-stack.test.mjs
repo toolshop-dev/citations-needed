@@ -105,6 +105,17 @@ test('the image starts the server only; migrations run in the migrate service', 
   assert.equal(cmd, '["node", "dist/index.js"]')
 })
 
+test('app and migrate take their image from APP_IMAGE, default to the local name, and keep their build for development', { skip: skipNoDocker }, () => {
+  const local = stack({ APP_IMAGE: '' })
+  for (const name of ['app', 'migrate']) {
+    assert.equal(service(local, name).image, 'citations-needed', `${name} defaults to the local image`)
+    assert.ok(service(local, name).build, `${name} keeps its build for local development`)
+  }
+  const pinned = 'rg.example.invalid/ns/citations-needed:0123456789abcdef0123456789abcdef01234567'
+  const deployed = stack({ APP_IMAGE: pinned })
+  for (const name of ['app', 'migrate']) assert.equal(service(deployed, name).image, pinned, `${name} uses APP_IMAGE`)
+})
+
 test('the image never copies .env, and .dockerignore excludes it (guard)', () => {
   assert.doesNotMatch(read('Dockerfile'), /^COPY .*\.env\b/m)
   assert.match(read('.dockerignore'), /^\.env$/m)

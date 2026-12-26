@@ -41,7 +41,8 @@ function argvOf(text) {
   assert.notEqual(start, -1, 'task needs an argv list')
   const items = []
   for (const line of text.slice(start).split('\n').slice(1)) {
-    const item = /^\s+-\s+"?([^"\s]+)"?\s*$/.exec(line)
+    const quoted = /^\s+-\s+"([^"]*)"\s*$/.exec(line)
+    const item = quoted ?? /^\s+-\s+([^"\s]+)\s*$/.exec(line)
     if (!item) break
     items.push(item[1])
   }
@@ -101,15 +102,63 @@ test('the .env link is a symlink from app_env_file to app_dir/.env, made after t
   assert.ok(check !== -1 && list.indexOf(link) > check, 'the link must come after the check')
 })
 
-test('the stack starts with docker compose -f compose.yaml -f compose.prod.yaml up -d --build, run in app_dir without a shell', () => {
+test('the stack starts with docker compose -f compose.yaml -f compose.prod.yaml up -d --no-build, run in app_dir without a shell', () => {
   const up = findTask('ansible.builtin.command', (text) => /argv:/.test(text) && /\bup\b/.test(text))
-  assert.deepEqual(argvOf(up.text), ['docker', 'compose', '-f', 'compose.yaml', '-f', 'compose.prod.yaml', 'up', '-d', '--build'])
+  assert.deepEqual(argvOf(up.text), ['env', 'APP_IMAGE={{ app_image }}', 'docker', 'compose', '-f', 'compose.yaml', '-f', 'compose.prod.yaml', 'up', '-d', '--no-build'])
   assert.match(up.text, /^ {8}chdir: "?\{\{ app_dir \}\}"?\s*$/m)
   assert.match(up.text, /^ {6}register: up\s*$/m)
   assert.match(up.text, /^ {6}changed_when: /m)
   assert.match(up.text, /migrate/)
   assert.match(up.text, /Created\|Recreated\|Started|Created|Recreated|Started/)
   assert.doesNotMatch(deploy(), /ansible\.builtin\.shell|^ {6}shell:/m)
+})
+
+test('deploy.yml never builds: no compose build, no up --build, and no build task anywhere in the deploy path', () => {
+  const text = deploy()
+  assert.doesNotMatch(text, /--build\b/)
+  assert.doesNotMatch(text, /^\s*-\s+build\s*$/m)
+  for (const t of tasks()) assert.doesNotMatch(t.text, /--build\b|^\s*build:/m, `task "${t.name}" must not build`)
+})
+
+test('deploy.yml pulls the app and migrate images before up, with APP_IMAGE set to the image for this commit', () => {
+  const list = tasks()
+  const pull = findTask('ansible.builtin.command', (text) => /argv:/.test(text) && /^ {10}- pull$/m.test(text))
+  assert.deepEqual(argvOf(pull.text), ['env', 'APP_IMAGE={{ app_image }}', 'docker', 'compose', '-f', 'compose.yaml', '-f', 'compose.prod.yaml', 'pull', 'app', 'migrate'])
+  assert.match(pull.text, /^ {6}register: pulled\s*$/m)
+  const upIndex = list.findIndex((t) => t.module === 'ansible.builtin.command' && /argv:/.test(t.text) && /\bup\b/.test(t.text))
+  assert.ok(list.indexOf(pull) < upIndex, 'the pull must come before up, so a failed pull stops before any restart')
+  assert.deepEqual(argvOf(list[upIndex].text).slice(0, 2), ['env', 'APP_IMAGE={{ app_image }}'])
+})
+
+test('the image tag is the commit the checkout is at (git rev-parse HEAD in app_dir), so a tag ref still names a SHA', () => {
+  const head = findTask('ansible.builtin.command', (text) => /rev-parse/.test(text) && /HEAD/.test(text))
+  assert.deepEqual(argvOf(head.text), ['git', 'rev-parse', 'HEAD'])
+  assert.match(head.text, /^ {8}chdir: "?\{\{ app_dir \}\}"?\s*$/m)
+  assert.match(head.text, /^ {6}register: head\s*$/m)
+  assert.match(read('deploy.yml'), /app_image: "\{\{ app_image_repo \}\}:\{\{ head\.stdout \}\}"/)
+})
+
+test('the registry login reads the password from the host file on stdin, with no_log, and never puts it in argv', () => {
+  const login = findTask('ansible.builtin.command', (text) => /login/.test(text))
+  assert.deepEqual(argvOf(login.text), ['docker', 'login', '{{ registry_host }}', '--username', '{{ registry_pull_username }}', '--password-stdin'])
+  assert.match(login.text, /^ {6}no_log: true\s*$/m)
+  assert.match(login.text, /stdin: "\{\{ pulled_secret\.content \| b64decode \}\}"/)
+})
+
+test('the registry settings and the host credential file are checked before any change, and the credential file is mode 0600', () => {
+  const list = tasks()
+  const check = list.find((t) => t.module === 'ansible.builtin.assert' && /app_image_repo/.test(t.text))
+  assert.ok(check, 'an assert on app_image_repo is needed')
+  assert.match(check.text, /REPLACE/)
+  const secret = list.find((t) => t.module === 'ansible.builtin.stat' && /registry_pull_secret_file/.test(t.text))
+  assert.ok(secret, 'a stat on registry_pull_secret_file is needed')
+  const secretCheck = list.find((t) => t.module === 'ansible.builtin.assert' && /pull_secret\.stat/.test(t.text))
+  assert.ok(secretCheck, 'an assert on the credential file is needed')
+  assert.match(secretCheck.text, /\.mode == ['"]0600['"]/)
+  const git = list.findIndex((t) => t.module === 'ansible.builtin.git')
+  assert.ok(list.indexOf(check) < git && list.indexOf(secretCheck) < git, 'both checks come before the git clone')
+  assert.match(secretCheck.text, /fail_msg:/)
+  assert.doesNotMatch(secretCheck.text, /stdin|lookup/, 'the check must not read the password')
 })
 
 test('after the stack starts, ps lists running services and an assert checks db, app, caddy and backup', () => {
@@ -138,8 +187,11 @@ test('every inventory host sets app_ref', () => {
   assert.match(inventory, /tag or commit/)
 })
 
-test('group_vars sets app_repo_url, app_dir and app_env_file', () => {
+test('group_vars sets app_repo_url, app_dir, app_env_file, the image repo, and the pull credential path', () => {
   const vars = read('group_vars/all.yml')
+  assert.match(vars, /^app_image_repo: "?rg\.nl-ams\.scw\.cloud\/REPLACE-NAMESPACE\/citations-needed"?\s*$/m)
+  assert.match(vars, /^registry_pull_secret_file: \/home\/deploy\/\.registry-pull-secret\s*$/m)
+  assert.match(vars, /^registry_pull_username: nologin\s*$/m)
   assert.match(vars, /^app_repo_url: https:\/\/github\.com\/toolshop-dev\/citations-needed\.git\s*$/m)
   assert.match(vars, /^app_dir: \/home\/deploy\/citations-needed\s*$/m)
   assert.match(vars, /^app_env_file: \/home\/deploy\/citations-needed\.env\s*$/m)
@@ -176,15 +228,20 @@ test('ansible-playbook --syntax-check passes on deploy.yml', { skip: skipNoPlayb
 // Fake docker: logs its argv; prints FAKE_PS for ps; writes FAKE_UP to stderr for up.
 const FAKE_DOCKER = `#!/bin/sh
 echo "$*" >> "$FAKE_LOG"
+echo "APP_IMAGE=$APP_IMAGE" >> "$FAKE_LOG"
 case " $* " in
   *" ps "*) printf '%s\\n' "$FAKE_PS" ;;
   *" up "*) printf '%s\\n' "$FAKE_UP" >&2 ;;
+  *" pull "*) if [ -n "$FAKE_PULL_FAIL" ]; then echo "pull denied" >&2; exit 1; fi ;;
 esac
 exit 0
 `
 
 const DEFAULT_PS = 'db\napp\ncaddy\nbackup'
 const DEFAULT_UP = ' Container citations-needed-app-1  Running'
+// A marker for the registry password. It must never appear in the run's output or in the docker log.
+const PULL_SECRET = 'PULL-SECRET-MARKER-7f3a'
+const REGISTRY = 'rg.example.invalid/test-ns/citations-needed'
 
 // A temp world: a source repo, a fake docker on PATH, an env file, an app dir and an inventory. Removed after fn.
 function withFixture(fn) {
@@ -211,22 +268,27 @@ function withFixture(fn) {
     writeFileSync(inventory, 'localhost ansible_connection=local\n')
     const envFile = path.join(dir, 'citations-needed.env')
     const appDir = path.join(dir, 'citations-needed')
-    return fn({ dir, repo, bin, home, inventory, envFile, appDir, log: path.join(dir, 'docker.log') })
+    const secretFile = path.join(dir, 'registry-pull-secret')
+    writeFileSync(secretFile, `${PULL_SECRET}\n`)
+    chmodSync(secretFile, 0o600)
+    return fn({ dir, repo, bin, home, inventory, envFile, appDir, secretFile, log: path.join(dir, 'docker.log') })
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
 }
 
-function runDeploy(f, { ps = DEFAULT_PS, up = DEFAULT_UP } = {}) {
+function runDeploy(f, { ps = DEFAULT_PS, up = DEFAULT_UP, pullFail = false, registry = true } = {}) {
+  const extra = {
+    app_repo_url: `file://${f.repo}`,
+    app_dir: f.appDir,
+    app_env_file: f.envFile,
+    app_ref: 'main',
+  }
+  if (registry) Object.assign(extra, { app_image_repo: REGISTRY, registry_pull_secret_file: f.secretFile })
   const result = spawnSync('ansible-playbook', [
     '-i', f.inventory,
     '--skip-tags', 'packages',
-    '-e', JSON.stringify({
-      app_repo_url: `file://${f.repo}`,
-      app_dir: f.appDir,
-      app_env_file: f.envFile,
-      app_ref: 'main',
-    }),
+    '-e', JSON.stringify(extra),
     path.join(ansibleDir, 'deploy.yml'),
   ], {
     cwd: ansibleDir,
@@ -242,6 +304,7 @@ function runDeploy(f, { ps = DEFAULT_PS, up = DEFAULT_UP } = {}) {
       FAKE_LOG: f.log,
       FAKE_PS: ps,
       FAKE_UP: up,
+      FAKE_PULL_FAIL: pullFail ? '1' : '',
     },
   })
   const output = result.stdout + result.stderr
@@ -265,7 +328,7 @@ test('missing env file: the run fails, names the env path, creates no checkout a
   })
 })
 
-test('env file present, first run: exits 0, clones the repo, links .env to the env file, and runs compose up -d --build', { skip: skipNoFunctional }, () => {
+test('env file present, first run: exits 0, clones the repo, links .env to the env file, and runs compose up -d --no-build', { skip: skipNoFunctional }, () => {
   withFixture((f) => {
     writeFileSync(f.envFile, 'POSTGRES_PASSWORD=zz-test\n')
     const r = runDeploy(f)
@@ -274,7 +337,8 @@ test('env file present, first run: exits 0, clones the repo, links .env to the e
     assert.ok(existsSync(path.join(f.appDir, 'compose.yaml')), 'the checkout should hold the repo')
     assert.ok(lstatSync(path.join(f.appDir, '.env')).isSymbolicLink(), '.env should be a symlink')
     assert.equal(readlinkSync(path.join(f.appDir, '.env')), f.envFile)
-    assert.match(r.dockerLog, /compose -f compose\.yaml -f compose\.prod\.yaml up -d --build/)
+    assert.match(r.dockerLog, /compose -f compose\.yaml -f compose\.prod\.yaml up -d --no-build/)
+    assert.doesNotMatch(r.dockerLog, /--build/)
     assert.match(r.dockerLog, /compose -f compose\.yaml -f compose\.prod\.yaml ps --status running --services/)
   })
 })
@@ -318,3 +382,65 @@ test('a run where ps does not list backup fails and names backup', { skip: skipN
     assert.match(r.output, /backup is not running/)
   })
 })
+
+test('a deploy logs in, pulls the image for the checked-out commit, then runs up with --no-build, and never builds', { skip: skipNoFunctional }, () => {
+  withFixture((f) => {
+    writeFileSync(f.envFile, 'POSTGRES_PASSWORD=zz-test\n')
+    const r = runDeploy(f)
+    assert.equal(r.status, 0, r.output)
+    const log = r.dockerLog.split('\n')
+    const pull = log.findIndex((l) => /compose -f compose\.yaml -f compose\.prod\.yaml pull app migrate/.test(l))
+    const up = log.findIndex((l) => /compose -f compose\.yaml -f compose\.prod\.yaml up -d --no-build/.test(l))
+    const login = log.findIndex((l) => /^login rg\.example\.invalid --username nologin --password-stdin$/.test(l))
+    assert.ok(login !== -1 && pull !== -1 && up !== -1, r.dockerLog)
+    assert.ok(login < pull && pull < up, 'login, then pull, then up')
+    const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: f.repo, encoding: 'utf8' }).stdout.trim()
+    assert.equal(log[pull + 1], `APP_IMAGE=${REGISTRY}:${head}`, 'the pull names the image for the checked-out commit')
+    assert.equal(log[up + 1], `APP_IMAGE=${REGISTRY}:${head}`)
+    assert.doesNotMatch(r.dockerLog, /--build\b/)
+  })
+})
+
+test('a failed pull stops the deploy before up: nonzero exit, no up in the docker log, and the password is not printed', { skip: skipNoFunctional }, () => {
+  withFixture((f) => {
+    writeFileSync(f.envFile, 'POSTGRES_PASSWORD=zz-test\n')
+    const r = runDeploy(f, { pullFail: true })
+    assert.notEqual(r.status, 0, r.output)
+    assert.match(r.output, /pull denied/)
+    assert.doesNotMatch(r.dockerLog, /\bup\b/, 'the previous containers must keep running: up must not run')
+    assert.doesNotMatch(r.dockerLog, /\bps\b/)
+    assert.ok(!r.output.includes(PULL_SECRET) && !r.dockerLog.includes(PULL_SECRET), 'the password must not be printed')
+  })
+})
+
+test('the password is never printed on a successful deploy either', { skip: skipNoFunctional }, () => {
+  withFixture((f) => {
+    writeFileSync(f.envFile, 'POSTGRES_PASSWORD=zz-test\n')
+    const r = runDeploy(f)
+    assert.equal(r.status, 0, r.output)
+    assert.ok(!r.output.includes(PULL_SECRET) && !r.dockerLog.includes(PULL_SECRET), 'the password must not be printed')
+  })
+})
+
+test('missing registry settings: the run stops before the checkout and before any docker call', { skip: skipNoFunctional }, () => {
+  withFixture((f) => {
+    writeFileSync(f.envFile, 'POSTGRES_PASSWORD=zz-test\n')
+    const r = runDeploy(f, { registry: false })
+    assert.notEqual(r.status, 0, r.output)
+    assert.match(r.output, /REPLACE-NAMESPACE|app_image_repo/)
+    assert.equal(existsSync(f.appDir), false, 'the checkout must not be created')
+    assert.equal(r.dockerLog, '')
+  })
+})
+
+test('the password is read on the managed host with slurp, never with a controller-side lookup', () => {
+  const text = deploy()
+  assert.doesNotMatch(text, /lookup\(/, 'a lookup reads the controller, not the host')
+  const slurp = findTask('ansible.builtin.slurp')
+  assert.match(slurp.text, /^ {8}src: "?\{\{ registry_pull_secret_file \}\}"?\s*$/m)
+  assert.match(slurp.text, /^ {6}register: pulled_secret\s*$/m)
+  assert.match(slurp.text, /^ {6}no_log: true\s*$/m)
+  const login = findTask('ansible.builtin.command', (t) => /login/.test(t))
+  assert.match(login.text, /^ {6}no_log: true\s*$/m)
+})
+
