@@ -50,10 +50,23 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      # The CI identity reads the deploy key from Secret Manager. The key is masked line by line before it is
+      # passed on, so it does not appear in the log.
+      - name: Fetch the staging deploy key from Secret Manager
+        id: fetch
+        env:
+          SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
+          SECRET_ID: ${{ vars.STAGING_DEPLOY_SECRET_ID }}
+        run: |
+          set -eu
+          body=$(curl -sS --fail --proto '=https' --max-time 30 -H "X-Auth-Token: $SCW_SECRET_KEY" "https://api.scaleway.com/secret-manager/v1beta1/regions/nl-ams/secrets/$SECRET_ID/versions/latest/access")
+          key=$(printf '%s' "$body" | python3 -c 'import base64,json,sys; sys.stdout.write(base64.b64decode(json.load(sys.stdin)["data"]).decode())')
+          while IFS= read -r line; do echo "::add-mask::$line"; done <<< "$key"
+          { echo "key<<EOF_KEY"; printf '%s\n' "$key"; echo "EOF_KEY"; } >> "$GITHUB_OUTPUT"
       - name: Load the staging deploy key into ssh-agent
         uses: webfactory/ssh-agent@v0.9.0
         with:
-          ssh-private-key: ${{ secrets.STAGING_DEPLOY_KEY }}
+          ssh-private-key: ${{ steps.fetch.outputs.key }}
       - name: Trust the staging host
         env:
           KNOWN_HOSTS: ${{ secrets.STAGING_KNOWN_HOSTS }}
