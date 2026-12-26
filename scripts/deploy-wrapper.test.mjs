@@ -8,6 +8,7 @@ import { test } from 'node:test'
 const root = path.resolve(import.meta.dirname, '..')
 const script = path.join(root, 'scripts/deploy-wrapper.sh')
 const TAG_41 = 'abcdef0123456789abcdef0123456789abcdef01a'
+const DIGEST = 'sha256:' + '0123456789abcdef'.repeat(4)
 
 const git = (cwd, ...args) =>
   execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.invalid', ...args], {
@@ -95,7 +96,7 @@ function run(fx, args = [], env = {}) {
 }
 
 // The argv the wrapper must pass to ansible-playbook for a ref, given the fixture's ansible dir.
-const expectedArgv = (ansibleDir, ref) => [
+const expectedArgv = (ansibleDir, ref, digest = DIGEST) => [
   '-i',
   'localhost,',
   '-c',
@@ -104,6 +105,8 @@ const expectedArgv = (ansibleDir, ref) => [
   `@${ansibleDir}/group_vars/all.yml`,
   '-e',
   `app_ref=${ref}`,
+  '-e',
+  `app_digest=${digest}`,
   path.join(ansibleDir, 'deploy.yml'),
 ]
 
@@ -131,7 +134,7 @@ test('two arguments are rejected with exit 2, and nothing runs', () => {
 
 test('an argument with a leading dash is rejected with exit 2, and nothing runs', () => {
   withFixture({}, (fx) => {
-    const r = run(fx, ['-x'])
+    const r = run(fx, ['-x', DIGEST])
     assert.equal(r.status, 2)
     assert.deepEqual(r.calls, [])
   })
@@ -139,7 +142,7 @@ test('an argument with a leading dash is rejected with exit 2, and nothing runs'
 
 test('a shell-metacharacter tag is rejected before anything runs', () => {
   withFixture({}, (fx) => {
-    const r = run(fx, ['prod;id'])
+    const r = run(fx, ['prod;id', DIGEST])
     assert.equal(r.status, 2)
     assert.deepEqual(r.calls, [])
   })
@@ -147,7 +150,7 @@ test('a shell-metacharacter tag is rejected before anything runs', () => {
 
 test('a tag containing two dots in a row is rejected', () => {
   withFixture({}, (fx) => {
-    const r = run(fx, ['v1..2'])
+    const r = run(fx, ['v1..2', DIGEST])
     assert.equal(r.status, 2)
     assert.deepEqual(r.calls, [])
   })
@@ -155,7 +158,7 @@ test('a tag containing two dots in a row is rejected', () => {
 
 test('a 40-hex commit SHA on origin/main runs ansible-playbook with a host list, the group vars file and app_ref', () => {
   withFixture({}, (fx) => {
-    const r = run(fx, [fx.sha])
+    const r = run(fx, [fx.sha, DIGEST])
     assert.equal(r.status, 0, r.stderr)
     assert.deepEqual(r.calls, [expectedArgv(r.ansibleDir, fx.sha)])
   })
@@ -163,7 +166,7 @@ test('a 40-hex commit SHA on origin/main runs ansible-playbook with a host list,
 
 test('the wrapper exports ANSIBLE_CONFIG as the playbook directory ansible.cfg', () => {
   withFixture({}, (fx) => {
-    const r = run(fx, [fx.sha])
+    const r = run(fx, [fx.sha, DIGEST])
     assert.equal(r.status, 0, r.stderr)
     assert.equal(r.ansibleConfig, path.join(r.ansibleDir, 'ansible.cfg'))
   })
@@ -171,7 +174,7 @@ test('the wrapper exports ANSIBLE_CONFIG as the playbook directory ansible.cfg',
 
 test('a tag that exists is accepted and passed as app_ref', () => {
   withFixture({ tags: ['production'] }, (fx) => {
-    const r = run(fx, ['production'])
+    const r = run(fx, ['production', DIGEST])
     assert.equal(r.status, 0, r.stderr)
     assert.deepEqual(r.calls, [expectedArgv(r.ansibleDir, 'production')])
   })
@@ -179,7 +182,7 @@ test('a tag that exists is accepted and passed as app_ref', () => {
 
 test('SSH_ORIGINAL_COMMAND supplies the ref when no argument is given', () => {
   withFixture({ tags: ['production'] }, (fx) => {
-    const r = run(fx, [], { SSH_ORIGINAL_COMMAND: 'production' })
+    const r = run(fx, [], { SSH_ORIGINAL_COMMAND: `production ${DIGEST}` })
     assert.equal(r.status, 0, r.stderr)
     assert.deepEqual(r.calls, [expectedArgv(r.ansibleDir, 'production')])
   })
@@ -195,7 +198,7 @@ test('SSH_ORIGINAL_COMMAND with two tokens is rejected with exit 2, and nothing 
 
 test('the exit status of ansible-playbook is propagated', () => {
   withFixture({}, (fx) => {
-    const r = run(fx, [fx.sha], { FAKE_EXIT: '7' })
+    const r = run(fx, [fx.sha, DIGEST], { FAKE_EXIT: '7' })
     assert.equal(r.status, 7)
     assert.equal(r.calls.length, 1)
   })
@@ -203,7 +206,7 @@ test('the exit status of ansible-playbook is propagated', () => {
 
 test('an uppercase 40-hex string is refused with exit 2, and nothing runs', () => {
   withFixture({}, (fx) => {
-    const r = run(fx, [fx.sha.toUpperCase()])
+    const r = run(fx, [fx.sha.toUpperCase(), DIGEST])
     assert.equal(r.status, 2)
     assert.deepEqual(r.calls, [])
   })
@@ -219,7 +222,7 @@ test('a trailing newline in SSH_ORIGINAL_COMMAND is refused with exit 2, and not
 
 test('a trailing space in the argument is refused with exit 2, and nothing runs', () => {
   withFixture({ tags: ['v1'] }, (fx) => {
-    const r = run(fx, ['v1 '])
+    const r = run(fx, ['v1 ', DIGEST])
     assert.equal(r.status, 2)
     assert.deepEqual(r.calls, [])
   })
@@ -227,7 +230,7 @@ test('a trailing space in the argument is refused with exit 2, and nothing runs'
 
 test('the token count does not change with the environment IFS', () => {
   withFixture({ tags: ['production'] }, (fx) => {
-    const r = run(fx, [], { SSH_ORIGINAL_COMMAND: 'production', IFS: 'x' })
+    const r = run(fx, [], { SSH_ORIGINAL_COMMAND: `production ${DIGEST}`, IFS: 'x' })
     assert.equal(r.status, 0, r.stderr)
     assert.deepEqual(r.calls, [expectedArgv(r.ansibleDir, 'production')])
   })
@@ -236,7 +239,7 @@ test('the token count does not change with the environment IFS', () => {
 test('an 18-character hex tag that exists is accepted', () => {
   const tag = '0123456789abcdef01'
   withFixture({ tags: [tag] }, (fx) => {
-    const r = run(fx, [tag])
+    const r = run(fx, [tag, DIGEST])
     assert.equal(r.status, 0, r.stderr)
     assert.deepEqual(r.calls, [expectedArgv(r.ansibleDir, tag)])
   })
@@ -246,7 +249,7 @@ test('a 39-character hex tag that exists is accepted', () => {
   const tag = 'abcdef0123456789abcdef0123456789abcdef0'
   assert.equal(tag.length, 39)
   withFixture({ tags: [tag] }, (fx) => {
-    const r = run(fx, [tag])
+    const r = run(fx, [tag, DIGEST])
     assert.equal(r.status, 0, r.stderr)
     assert.deepEqual(r.calls, [expectedArgv(r.ansibleDir, tag)])
   })
@@ -255,7 +258,7 @@ test('a 39-character hex tag that exists is accepted', () => {
 test('a 41-character hex tag that exists is accepted', () => {
   assert.equal(TAG_41.length, 41)
   withFixture({ tags: [TAG_41] }, (fx) => {
-    const r = run(fx, [TAG_41])
+    const r = run(fx, [TAG_41, DIGEST])
     assert.equal(r.status, 0, r.stderr)
     assert.deepEqual(r.calls, [expectedArgv(r.ansibleDir, TAG_41)])
   })
@@ -263,7 +266,7 @@ test('a 41-character hex tag that exists is accepted', () => {
 
 test('a 101-character tag is refused with exit 2, and nothing runs', () => {
   withFixture({}, (fx) => {
-    const r = run(fx, [`v${'1'.repeat(100)}`])
+    const r = run(fx, [`v${'1'.repeat(100)}`, DIGEST])
     assert.equal(r.status, 2)
     assert.deepEqual(r.calls, [])
   })
@@ -271,7 +274,7 @@ test('a 101-character tag is refused with exit 2, and nothing runs', () => {
 
 test('a tag starting with a dot is refused inside SSH_ORIGINAL_COMMAND, and nothing runs', () => {
   withFixture({}, (fx) => {
-    const r = run(fx, [], { SSH_ORIGINAL_COMMAND: '.prod' })
+    const r = run(fx, [], { SSH_ORIGINAL_COMMAND: `.prod ${DIGEST}` })
     assert.equal(r.status, 2)
     assert.deepEqual(r.calls, [])
   })
@@ -279,7 +282,7 @@ test('a tag starting with a dot is refused inside SSH_ORIGINAL_COMMAND, and noth
 
 test('a branch name is refused, because it is not a tag, and nothing runs', () => {
   withFixture({}, (fx) => {
-    const r = run(fx, ['side-branch'])
+    const r = run(fx, ['side-branch', DIGEST])
     assert.equal(r.status, 2)
     assert.match(r.stderr, /no tag named side-branch/)
     assert.deepEqual(r.calls, [])
@@ -288,7 +291,7 @@ test('a branch name is refused, because it is not a tag, and nothing runs', () =
 
 test('a commit SHA that is not on origin/main is refused, and nothing runs', () => {
   withFixture({}, (fx) => {
-    const r = run(fx, [fx.sideSha])
+    const r = run(fx, [fx.sideSha, DIGEST])
     assert.equal(r.status, 2)
     assert.match(r.stderr, /is not on origin\/main/)
     assert.deepEqual(r.calls, [])
@@ -297,7 +300,7 @@ test('a commit SHA that is not on origin/main is refused, and nothing runs', () 
 
 test('a tag that does not exist in the repository is refused, and nothing runs', () => {
   withFixture({}, (fx) => {
-    const r = run(fx, ['production'])
+    const r = run(fx, ['production', DIGEST])
     assert.equal(r.status, 2)
     assert.deepEqual(r.calls, [])
   })
@@ -306,7 +309,7 @@ test('a tag that does not exist in the repository is refused, and nothing runs',
 test('a failed fetch refuses the ref, and nothing runs', () => {
   withFixture({ tags: ['production'] }, (fx) => {
     rmSync(fx.origin, { recursive: true, force: true })
-    const r = run(fx, ['production'])
+    const r = run(fx, ['production', DIGEST])
     assert.equal(r.status, 2)
     assert.match(r.stderr, /could not fetch the repository/)
     assert.deepEqual(r.calls, [])
@@ -315,7 +318,7 @@ test('a failed fetch refuses the ref, and nothing runs', () => {
 
 test('a missing ansible-playbook exits non-zero with one clear message', () => {
   withFixture({}, (fx) => {
-    const r = run(fx, [fx.sha], { PATH: '/nonexistent-bin:/usr/bin:/bin' })
+    const r = run(fx, [fx.sha, DIGEST], { PATH: '/nonexistent-bin:/usr/bin:/bin' })
     assert.notEqual(r.status, 0)
     assert.match(r.stderr, /ansible-playbook is not on PATH/)
     assert.ok(r.stderr.trim().split('\n').length <= 2, `too much stderr:\n${r.stderr}`)

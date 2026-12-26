@@ -1,15 +1,15 @@
 #!/bin/sh
 # Deploy wrapper: the forced command for the deploy user on each host.
-# Takes one commit SHA or tag, validates it, and runs the deploy playbook against this host
+# Takes a commit SHA or tag, and the image digest the build pushed. Validates both, and runs the deploy playbook against this host
 # (local connection). The deploy playbook's git task checks out that ref.
-# Usage: deploy-wrapper.sh <commit-sha|tag>, or SSH_ORIGINAL_COMMAND set to the same single token.
+# Usage: deploy-wrapper.sh <commit-sha|tag> <image-digest>, or SSH_ORIGINAL_COMMAND set to the same two words.
 # Ansible refuses to run without a UTF-8 locale. C.UTF-8 is installed by default on Ubuntu.
 LC_ALL=C.UTF-8
 export LC_ALL
 set -eu
 
 usage() {
-  echo "usage: deploy-wrapper.sh <commit-sha|tag>" >&2
+  echo "usage: deploy-wrapper.sh <commit-sha|tag> <image-digest>" >&2
   exit 2
 }
 
@@ -51,8 +51,12 @@ if [ -n "${SSH_ORIGINAL_COMMAND-}" ]; then
   [ "$#" -eq 0 ] || usage
   input=$SSH_ORIGINAL_COMMAND
 else
-  [ "$#" -eq 1 ] || usage
-  input=$1
+  [ "$#" -eq 2 ] || usage
+  # Each argument is checked on its own, so a space inside one cannot be taken as the separator.
+  case $1$2 in
+    *[[:space:]]*) usage ;;
+  esac
+  input="$1 $2"
 fi
 
 # No leading or trailing whitespace: a trailing newline or space is refused, not trimmed.
@@ -70,8 +74,9 @@ set -f
 # shellcheck disable=SC2086
 set -- $input
 set +f
-[ "$#" -eq 1 ] || usage
+[ "$#" -eq 2 ] || usage
 ref=$1
+digest=$2
 case $ref in
   -*) usage ;;
 esac
@@ -90,6 +95,17 @@ fi
 
 playbook=${DEPLOY_PLAYBOOK:-/home/deploy/citations-needed/ansible/deploy.yml}
 playbook_dir=$(dirname "$playbook")
+
+# The image digest: sha256 and 64 lowercase hex digits. The playbook pulls by this, not by tag.
+case $digest in
+  sha256:*) ;;
+  *) echo "deploy-wrapper.sh: refusing: the digest must be sha256:<64 lowercase hex>" >&2; exit 2 ;;
+esac
+digest_hex=${digest#sha256:}
+case $digest_hex in
+  *[!0-9a-f]*) echo "deploy-wrapper.sh: refusing: the digest must be sha256:<64 lowercase hex>" >&2; exit 2 ;;
+esac
+[ "${#digest_hex}" -eq 64 ] || { echo "deploy-wrapper.sh: refusing: the digest must be sha256:<64 lowercase hex>" >&2; exit 2; }
 
 # The ref must exist in this checkout's repository, and it must be a tag or a commit on origin/main.
 # Branch names are refused, so the key can deploy only what has been tagged or merged to main.
@@ -112,4 +128,4 @@ fi
 # come in as an extra-vars file, and ansible.cfg comes from the repo.
 ANSIBLE_CONFIG="$playbook_dir/ansible.cfg"
 export ANSIBLE_CONFIG
-exec ansible-playbook -i 'localhost,' -c local -e "@$playbook_dir/group_vars/all.yml" -e "app_ref=$ref" "$playbook"
+exec ansible-playbook -i 'localhost,' -c local -e "@$playbook_dir/group_vars/all.yml" -e "app_ref=$ref" -e "app_digest=$digest" "$playbook"
