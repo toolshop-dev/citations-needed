@@ -180,11 +180,13 @@ It starts the stack with `compose.yaml` and `compose.prod.yaml`, and checks that
 Run it from your own machine, in the `ansible` directory, after the host is provisioned:
 
     cd ansible
-    ansible-playbook -i inventory/hosts.yml deploy.yml --limit staging
+    ansible-playbook -i inventory/hosts.yml deploy.yml --limit staging -e app_digest=sha256:<64 hex digits of the image the build pushed>
 
-For production, run the same command with `--limit production`:
+The digest is required: the playbook pulls the image by digest and refuses to run without a valid one. Read it from the staging workflow's build job output, or from the registry.
 
-    ansible-playbook -i inventory/hosts.yml deploy.yml --limit production
+For production, run the same command with `--limit production` and the production digest:
+
+    ansible-playbook -i inventory/hosts.yml deploy.yml --limit production -e app_digest=sha256:<64 hex digits>
 
 Put `.env` at `/home/deploy/citations-needed.env` on the host (`app_env_file` in `ansible/group_vars/all.yml`), not in the checkout.
 The playbook refuses to run without it, and changes nothing when it is missing.

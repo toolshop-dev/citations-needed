@@ -43,6 +43,15 @@
           app_image_repo is not set to the registry namespace. Set it in ansible/group_vars/all.yml, or pass
           it with -e, to the path the staging workflow pushes to. Nothing was changed.
 
+    - name: Stop unless app_digest is the image digest the build pushed
+      ansible.builtin.assert:
+        that:
+          - app_digest is defined
+          - app_digest is match('^sha256:[0-9a-f]{64}$')
+        fail_msg: >-
+          app_digest is not a sha256 digest. The workflow passes the digest the build pushed. For a manual run, pass
+          it with -e app_digest=sha256:<64 hex>. Nothing was changed.
+
     - name: Stop unless the pull credential is a regular file with mode 0600
       ansible.builtin.assert:
         that:
@@ -91,7 +100,7 @@
 
     - name: Set the app image and registry host for this commit
       ansible.builtin.set_fact:
-        app_image: "{{ app_image_repo }}:{{ head.stdout }}"
+        app_image: "{{ app_image_repo }}@{{ app_digest }}"
         registry_host: "{{ app_image_repo.split('/')[0] }}"
 
     # slurp reads the file on the managed host. A lookup would read the controller's copy instead, which is the
