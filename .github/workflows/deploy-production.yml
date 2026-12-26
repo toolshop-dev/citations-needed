@@ -27,7 +27,7 @@ jobs:
       group: deploy-production
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
       - name: Resolve the production tag to its commit
@@ -36,7 +36,7 @@ jobs:
           sha=$(git rev-parse --verify 'refs/tags/production^{commit}')
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - name: Load the production deploy key into ssh-agent
-        uses: webfactory/ssh-agent@v0.9.0
+        uses: webfactory/ssh-agent@dc588b651fe13675774614f8e6a936a468676387 # v0.9.0
         with:
           ssh-private-key: ${{ secrets.PRODUCTION_DEPLOY_KEY }}
       - name: Trust the production host
