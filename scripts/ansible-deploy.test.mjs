@@ -189,7 +189,7 @@ test('every inventory host sets app_ref', () => {
 
 test('group_vars sets app_repo_url, app_dir, app_env_file, the image repo, and the pull credential path', () => {
   const vars = read('group_vars/all.yml')
-  assert.match(vars, /^app_image_repo: "?rg\.nl-ams\.scw\.cloud\/REPLACE-NAMESPACE\/citations-needed"?\s*$/m)
+  assert.match(vars, /^app_image_repo: "?rg\.nl-ams\.scw\.cloud\/citations-needed-registry\/citations-needed"?\s*$/m)
   assert.match(vars, /^registry_pull_secret_file: \/home\/deploy\/\.registry-pull-secret\s*$/m)
   assert.match(vars, /^registry_pull_username: nologin\s*$/m)
   assert.match(vars, /^app_repo_url: https:\/\/github\.com\/toolshop-dev\/citations-needed\.git\s*$/m)
