@@ -1,8 +1,8 @@
 name: Deploy staging
 
 # Runs on each merge to main: builds the image in CI, pushes it tagged with the commit SHA, then asks the
-# staging host's deploy wrapper to deploy that SHA. Inert until the repository variable DEPLOY_ENABLED is
-# 'true', which the owner sets after the live checks in #150 pass. See docs/deploy-keys.md for the key.
+# staging host's deploy wrapper to deploy that SHA. Inert until the staging environment variable DEPLOY_ENABLED
+# is 'true', which the owner sets after the live checks in #150 pass. See docs/deploy-keys.md for the key.
 
 on:
   push:
@@ -21,8 +21,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The gate runs in the staging environment, so it reads the staging DEPLOY_ENABLED variable. A job-level
+  # if: is evaluated before the environment is attached, so it cannot read that variable itself.
+  gate:
+    runs-on: ubuntu-latest
+    environment: staging
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+    steps:
+      - id: check
+        env:
+          ENABLED: ${{ vars.DEPLOY_ENABLED }}
+        run: |
+          if [ "$ENABLED" = "true" ]; then echo "enabled=true" >> "$GITHUB_OUTPUT"; else echo "enabled=false" >> "$GITHUB_OUTPUT"; fi
+
   build:
-    if: vars.DEPLOY_ENABLED == 'true'
+    needs: gate
+    if: needs.gate.outputs.enabled == 'true'
     runs-on: ubuntu-latest
     environment: staging
     steps:
@@ -44,7 +59,7 @@ jobs:
 
   deploy:
     needs: build
-    if: vars.DEPLOY_ENABLED == 'true'
+    if: needs.gate.outputs.enabled == 'true'
     runs-on: ubuntu-latest
     environment: staging
     timeout-minutes: 30

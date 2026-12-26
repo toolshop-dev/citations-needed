@@ -49,9 +49,18 @@ test('staging triggers on a push to main only', { skip: skipNoRuby }, () => {
   assert.equal(on.push.tags, undefined)
 })
 
-test('staging builds and pushes the image tagged with the commit SHA, gated on DEPLOY_ENABLED', { skip: skipNoRuby }, () => {
+test('the staging gate reads DEPLOY_ENABLED inside the staging environment', { skip: skipNoRuby }, () => {
+  const gate = workflow(STAGING).jobs.gate
+  assert.equal(gate.environment, 'staging')
+  assert.equal(gate.needs, undefined)
+  const run = gate.steps.map((st) => st.run ?? '').join('\n')
+  assert.match(run, /enabled=true/)
+  assert.equal(gate.steps[0].env.ENABLED, '${{ vars.DEPLOY_ENABLED }}')
+})
+
+test('staging builds and pushes the image tagged with the commit SHA, gated on the gate job', { skip: skipNoRuby }, () => {
   const build = workflow(STAGING).jobs.build
-  assert.match(String(build.if), /vars\.DEPLOY_ENABLED == 'true'/)
+  assert.match(String(build.if), /needs\.gate\.outputs\.enabled == 'true'/)
   const push = build.steps.find((s) => String(s.uses).startsWith('docker/build-push-action'))
   assert.ok(push, 'the build job uses docker/build-push-action')
   assert.equal(push.with.push, true)
@@ -67,7 +76,7 @@ test('staging serializes whole runs (build and deploy) in its own deploy-staging
 test('staging deploy waits for the build, runs the deploy step with the commit SHA', { skip: skipNoRuby }, () => {
   const deploy = workflow(STAGING).jobs.deploy
   assert.deepEqual([].concat(deploy.needs), ['build'])
-  assert.match(String(deploy.if), /vars\.DEPLOY_ENABLED == 'true'/)
+  assert.match(String(deploy.if), /needs\.gate\.outputs\.enabled == 'true'/)
   const run = deploy.steps.find((s) => /scripts\/ci-deploy\.sh/.test(s.run ?? ''))
   assert.ok(run, 'the deploy job runs scripts/ci-deploy.sh')
   assert.match(run.run, /scripts\/ci-deploy\.sh "\$\{\{ github\.sha \}\}"/)
