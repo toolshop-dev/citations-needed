@@ -34,8 +34,9 @@ const HTTP_TIMEOUT_MS = 15000
 const BACKUP_ENV_NAMES = ['BACKUP_BUCKET', 'BACKUP_REGION', 'BACKUP_RETENTION_DAYS', 'SCW_ACCESS_KEY', 'SCW_SECRET_KEY', 'DATABASE_URL']
 const BACKUP_KEY = /^backups\/citations-needed-[0-9TZ]+\.dump$/
 const KEY_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
-// Keys in .env.example that only local development uses. The production env file does not need them.
-const DEV_ONLY_KEYS = ['APP_HOST_PORT', 'SEED_WORKOS_USER_ID']
+// Keys in .env.example that the production env file does not need: local development only (APP_HOST_PORT,
+// SEED_WORKOS_USER_ID), or optional (EXPOSE_BUILD_INFO is staging only, APP_BUILD_SHA comes from the image).
+const OPTIONAL_KEYS = ['APP_HOST_PORT', 'SEED_WORKOS_USER_ID', 'EXPOSE_BUILD_INFO', 'APP_BUILD_SHA', 'APP_IMAGE']
 const USAGE = `Usage: node scripts/deploy-verify.mjs --ssh <target> --site <SITE_ADDRESS> --address <IPv4>
                               [--app-dir DIR] [--env-file FILE] [--deploy-user USER] [--backup]
 
@@ -389,11 +390,11 @@ export function envKeysCheck(run, envFile, exampleFile) {
   if (!envNames) return { pass: false, detail: 'env file missing or unreadable' }
   const exampleNames = readKeyNames(run, exampleFile)
   if (!exampleNames) return { pass: false, detail: '.env.example missing or unreadable' }
-  // Keys the production host does not need are skipped: Tilt sets APP_HOST_PORT locally, and only the local seed reads SEED_WORKOS_USER_ID.
-  const required = exampleNames.filter((name) => !DEV_ONLY_KEYS.includes(name))
+  // Keys the production host does not need are skipped (see OPTIONAL_KEYS).
+  const required = exampleNames.filter((name) => !OPTIONAL_KEYS.includes(name))
   const missing = required.filter((name) => !envNames.includes(name))
   if (missing.length > 0) return { pass: false, detail: `missing from env file: ${missing.join(', ')} (${required.length} keys in .env.example)` }
-  return { pass: true, detail: `env file has all ${required.length} production keys in .env.example (${exampleNames.length - required.length} dev-only skipped)` }
+  return { pass: true, detail: `env file has all ${required.length} production keys in .env.example (${exampleNames.length - required.length} optional skipped)` }
 }
 
 // Prints the exported variable names of a login shell, one per line. compgen -e needs no pipe, so the runbook shows this same string.
