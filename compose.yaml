@@ -1,4 +1,5 @@
 # The stack Tilt runs. Secrets come from .env (copy .env.example). The database publishes no host port here;
+# app and migrate use APP_IMAGE when it is set (the deploy path pulls it), and build locally otherwise.
 # compose.dev.yaml adds one for development outside Docker.
 services:
   db:
@@ -19,7 +20,7 @@ services:
     build:
       context: .
       target: runtime
-    image: citations-needed
+    image: ${APP_IMAGE:-citations-needed}
     command: ["node", "dist/db/migrate.js"]
     restart: "no"
     env_file: .env
@@ -33,7 +34,7 @@ services:
     build:
       context: .
       target: runtime
-    image: citations-needed
+    image: ${APP_IMAGE:-citations-needed}
     env_file: .env
     environment:
       DATABASE_URL: "postgres://postgres:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/citations_needed"
