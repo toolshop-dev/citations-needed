@@ -84,6 +84,14 @@ test('staging jobs run in the staging environment, so its environment secrets re
   for (const job of ['build', 'deploy']) assert.equal(workflow(STAGING).jobs[job].environment, 'staging', job)
 })
 
+test('staging fetches its deploy key from Secret Manager with the CI secret key, not from a GitHub secret', { skip: skipNoRuby }, () => {
+  const text = readFileSync(path.join(root, STAGING), 'utf8')
+  assert.ok(!/secrets\.STAGING_DEPLOY_KEY/.test(text), 'no copy of the deploy key is stored in GitHub')
+  assert.match(text, /secrets\/\$SECRET_ID\/versions\/latest\/access/)
+  assert.match(text, /SECRET_ID: \$\{\{ vars\.STAGING_DEPLOY_SECRET_ID \}\}/)
+  assert.match(text, /ssh-private-key: \$\{\{ steps\.fetch\.outputs\.key \}\}/)
+})
+
 test('production runs in the production environment, so approval gates it', { skip: skipNoRuby }, () => {
   assert.equal(workflow(PRODUCTION).jobs.deploy.environment, 'production')
 })
@@ -202,7 +210,7 @@ test('the smoke test does not use SSH, the host, a port scan, a backup check or 
 
 test('staging has no smoke test in this PR', { skip: skipNoRuby }, () => {
   for (const job of Object.values(workflow(STAGING).jobs)) {
-    for (const step of job.steps) assert.doesNotMatch(step.run ?? '', /curl/, 'staging must not run a smoke test')
+    for (const step of job.steps) assert.doesNotMatch(step.run ?? '', /smoke|\/login/i, 'staging must not run a smoke test')
   }
 })
 
