@@ -11752,11 +11752,6 @@
     },
     {
       "type": "page",
-      "id": "PdC5e",
-      "name": "Settings"
-    },
-    {
-      "type": "page",
       "id": "uCQi5",
       "name": "Navigation",
       "children": [
@@ -52512,6 +52507,383 @@
                           ]
                         }
                       ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "JKeCL",
+                      "name": "Monthly spend section",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 16,
+                      "padding": [
+                        24,
+                        0
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "x3pjIq",
+                          "name": "Monthly spend heading",
+                          "fill": "$parchment-ink",
+                          "fontFamily": "Source Serif 4",
+                          "fontSize": 20,
+                          "fontWeight": "600",
+                          "content": "Monthly spend"
+                        },
+                        {
+                          "type": "text",
+                          "id": "W705ht",
+                          "name": "Monthly spend total",
+                          "fill": "$parchment-ink",
+                          "fontFamily": "Inter",
+                          "fontSize": 14,
+                          "fontWeight": "500",
+                          "content": "$412.60 so far this month, of a $600.00 budget"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "yCXX1",
+                          "name": "Daily spend chart",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "p4gX3E",
+                              "name": "Daily spend chart title",
+                              "fill": "$parchment-muted-ink",
+                              "fontFamily": "Inter",
+                              "fontSize": 13,
+                              "fontWeight": "400",
+                              "content": "Daily spend, last 14 days"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "HCdTF",
+                              "name": "Daily spend bars",
+                              "width": "fill_container",
+                              "height": 160,
+                              "gap": 6,
+                              "alignItems": "end",
+                              "children": [
+                                {
+                                  "type": "rectangle",
+                                  "id": "R51R5U",
+                                  "name": "Day 1 bar",
+                                  "width": 20,
+                                  "height": 74,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "FyeDH",
+                                  "name": "Day 2 bar",
+                                  "width": 20,
+                                  "height": 113,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "WdFAX",
+                                  "name": "Day 3 bar",
+                                  "width": 20,
+                                  "height": 91,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "P17V9",
+                                  "name": "Day 4 bar",
+                                  "width": 20,
+                                  "height": 136,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "FFudp",
+                                  "name": "Day 5 bar",
+                                  "width": 20,
+                                  "height": 59,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "AuwZV",
+                                  "name": "Day 6 bar",
+                                  "width": 20,
+                                  "height": 37,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "SjFhj",
+                                  "name": "Day 7 bar",
+                                  "width": 20,
+                                  "height": 88,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "kC3cM",
+                                  "name": "Day 8 bar",
+                                  "width": 20,
+                                  "height": 116,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "ocsbQ",
+                                  "name": "Day 9 bar",
+                                  "width": 20,
+                                  "height": 126,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "tPgED",
+                                  "name": "Day 10 bar",
+                                  "width": 20,
+                                  "height": 107,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "M940C",
+                                  "name": "Day 11 bar",
+                                  "width": 20,
+                                  "height": 152,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "k2bFFe",
+                                  "name": "Day 12 bar",
+                                  "width": 20,
+                                  "height": 67,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "Un9u1",
+                                  "name": "Day 13 bar",
+                                  "width": 20,
+                                  "height": 101,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "gOxGa",
+                                  "name": "Day 14 bar",
+                                  "width": 20,
+                                  "height": 81,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "R1Y6Y",
+                          "name": "Spend by stage chart",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "oaBtu",
+                              "name": "Spend by stage chart title",
+                              "fill": "$parchment-muted-ink",
+                              "fontFamily": "Inter",
+                              "fontSize": 13,
+                              "fontWeight": "400",
+                              "content": "Spend by stage, this month"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "edpxL",
+                              "name": "Stage 1",
+                              "width": "fill_container",
+                              "gap": 12,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "ASxZW",
+                                  "name": "Stage 1 label",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "400",
+                                  "content": "Structuring"
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "iwgec",
+                                  "name": "Stage 1 bar",
+                                  "width": 189,
+                                  "height": 12,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "v9jKlf",
+                                  "name": "Stage 1 amount",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500",
+                                  "content": "$118.40"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "vjzbJ",
+                              "name": "Stage 2",
+                              "width": "fill_container",
+                              "gap": 12,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "Cu22O",
+                                  "name": "Stage 2 label",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "400",
+                                  "content": "Search planning"
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "twJs4",
+                                  "name": "Stage 2 bar",
+                                  "width": 154,
+                                  "height": 12,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "F9By2",
+                                  "name": "Stage 2 amount",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500",
+                                  "content": "$96.10"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "jBaTy",
+                              "name": "Stage 3",
+                              "width": "fill_container",
+                              "gap": 12,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "r6Jdul",
+                                  "name": "Stage 3 label",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "400",
+                                  "content": "Selection"
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "slVBb",
+                                  "name": "Stage 3 bar",
+                                  "width": 244,
+                                  "height": 12,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "iDWEJ",
+                                  "name": "Stage 3 amount",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500",
+                                  "content": "$152.30"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "PzzyK",
+                              "name": "Stage 4",
+                              "width": "fill_container",
+                              "gap": 12,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "WKCWz",
+                                  "name": "Stage 4 label",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "400",
+                                  "content": "Chat and exports"
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "MyV43",
+                                  "name": "Stage 4 bar",
+                                  "width": 73,
+                                  "height": 12,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "HPLQO",
+                                  "name": "Stage 4 amount",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500",
+                                  "content": "$45.80"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "e7MEI2",
+                          "name": "Monthly spend note",
+                          "fill": "$parchment-muted-ink",
+                          "fontFamily": "Inter",
+                          "fontSize": 13,
+                          "fontWeight": "400",
+                          "content": "Illustrative figures for design only, not real usage. Read-only. Users see no spend figures."
+                        }
+                      ]
                     }
                   ]
                 }
@@ -53117,6 +53489,383 @@
                               "content": "Last changed by Maya Chen · 12 Jun 2026, 11:05 UTC"
                             }
                           ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "ziCGD",
+                      "name": "Monthly spend section",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 16,
+                      "padding": [
+                        24,
+                        0
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "C31CY",
+                          "name": "Monthly spend heading",
+                          "fill": "$parchment-ink",
+                          "fontFamily": "Source Serif 4",
+                          "fontSize": 20,
+                          "fontWeight": "600",
+                          "content": "Monthly spend"
+                        },
+                        {
+                          "type": "text",
+                          "id": "QK84E",
+                          "name": "Monthly spend total",
+                          "fill": "$parchment-ink",
+                          "fontFamily": "Inter",
+                          "fontSize": 14,
+                          "fontWeight": "500",
+                          "content": "$412.60 so far this month, of a $600.00 budget"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "WmQM6",
+                          "name": "Daily spend chart",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "P0Oaj9",
+                              "name": "Daily spend chart title",
+                              "fill": "$parchment-muted-ink",
+                              "fontFamily": "Inter",
+                              "fontSize": 13,
+                              "fontWeight": "400",
+                              "content": "Daily spend, last 14 days"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "K5o3wY",
+                              "name": "Daily spend bars",
+                              "width": "fill_container",
+                              "height": 160,
+                              "gap": 6,
+                              "alignItems": "end",
+                              "children": [
+                                {
+                                  "type": "rectangle",
+                                  "id": "sqDVJ",
+                                  "name": "Day 1 bar",
+                                  "width": 20,
+                                  "height": 74,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "MOIRR",
+                                  "name": "Day 2 bar",
+                                  "width": 20,
+                                  "height": 113,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "mxdAq",
+                                  "name": "Day 3 bar",
+                                  "width": 20,
+                                  "height": 91,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "JhcQw",
+                                  "name": "Day 4 bar",
+                                  "width": 20,
+                                  "height": 136,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "SZmeu",
+                                  "name": "Day 5 bar",
+                                  "width": 20,
+                                  "height": 59,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "VjG1T",
+                                  "name": "Day 6 bar",
+                                  "width": 20,
+                                  "height": 37,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "kmkvV",
+                                  "name": "Day 7 bar",
+                                  "width": 20,
+                                  "height": 88,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "u85oY",
+                                  "name": "Day 8 bar",
+                                  "width": 20,
+                                  "height": 116,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "OnTL4",
+                                  "name": "Day 9 bar",
+                                  "width": 20,
+                                  "height": 126,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "v0X3pI",
+                                  "name": "Day 10 bar",
+                                  "width": 20,
+                                  "height": 107,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "pBYlz",
+                                  "name": "Day 11 bar",
+                                  "width": 20,
+                                  "height": 152,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "cz7lO",
+                                  "name": "Day 12 bar",
+                                  "width": 20,
+                                  "height": 67,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "w0hpZ",
+                                  "name": "Day 13 bar",
+                                  "width": 20,
+                                  "height": 101,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "z6Oiyd",
+                                  "name": "Day 14 bar",
+                                  "width": 20,
+                                  "height": 81,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "MGEhn",
+                          "name": "Spend by stage chart",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "Vbu43",
+                              "name": "Spend by stage chart title",
+                              "fill": "$parchment-muted-ink",
+                              "fontFamily": "Inter",
+                              "fontSize": 13,
+                              "fontWeight": "400",
+                              "content": "Spend by stage, this month"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "WbCjV",
+                              "name": "Stage 1",
+                              "width": "fill_container",
+                              "gap": 12,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "h4fAg",
+                                  "name": "Stage 1 label",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "400",
+                                  "content": "Structuring"
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "VyF2o",
+                                  "name": "Stage 1 bar",
+                                  "width": 189,
+                                  "height": 12,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "Ily5K",
+                                  "name": "Stage 1 amount",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500",
+                                  "content": "$118.40"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "iMt1U",
+                              "name": "Stage 2",
+                              "width": "fill_container",
+                              "gap": 12,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "biS53",
+                                  "name": "Stage 2 label",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "400",
+                                  "content": "Search planning"
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "q5eiYA",
+                                  "name": "Stage 2 bar",
+                                  "width": 154,
+                                  "height": 12,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "RMIlc",
+                                  "name": "Stage 2 amount",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500",
+                                  "content": "$96.10"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "J4sNiv",
+                              "name": "Stage 3",
+                              "width": "fill_container",
+                              "gap": 12,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "RfiXE",
+                                  "name": "Stage 3 label",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "400",
+                                  "content": "Selection"
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "GTNRb",
+                                  "name": "Stage 3 bar",
+                                  "width": 244,
+                                  "height": 12,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "ul3Lx",
+                                  "name": "Stage 3 amount",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500",
+                                  "content": "$152.30"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "IBsaV",
+                              "name": "Stage 4",
+                              "width": "fill_container",
+                              "gap": 12,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "uZTvo",
+                                  "name": "Stage 4 label",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "400",
+                                  "content": "Chat and exports"
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "buJMJ",
+                                  "name": "Stage 4 bar",
+                                  "width": 73,
+                                  "height": 12,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "Zx9kO",
+                                  "name": "Stage 4 amount",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500",
+                                  "content": "$45.80"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "blVIf",
+                          "name": "Monthly spend note",
+                          "fill": "$parchment-muted-ink",
+                          "fontFamily": "Inter",
+                          "fontSize": 13,
+                          "fontWeight": "400",
+                          "content": "Illustrative figures for design only, not real usage. Read-only. Users see no spend figures."
                         }
                       ]
                     }
@@ -53727,6 +54476,383 @@
                               "content": "Last changed by Maya Chen · 12 Jun 2026, 11:05 UTC"
                             }
                           ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "jdO9R",
+                      "name": "Monthly spend section",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 16,
+                      "padding": [
+                        24,
+                        0
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "yh7OS",
+                          "name": "Monthly spend heading",
+                          "fill": "$parchment-ink",
+                          "fontFamily": "Source Serif 4",
+                          "fontSize": 20,
+                          "fontWeight": "600",
+                          "content": "Monthly spend"
+                        },
+                        {
+                          "type": "text",
+                          "id": "b6YJ5d",
+                          "name": "Monthly spend total",
+                          "fill": "$parchment-ink",
+                          "fontFamily": "Inter",
+                          "fontSize": 14,
+                          "fontWeight": "500",
+                          "content": "$412.60 so far this month, of a $600.00 budget"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "UHRXo",
+                          "name": "Daily spend chart",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "A0vMm",
+                              "name": "Daily spend chart title",
+                              "fill": "$parchment-muted-ink",
+                              "fontFamily": "Inter",
+                              "fontSize": 13,
+                              "fontWeight": "400",
+                              "content": "Daily spend, last 14 days"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "zCkpS",
+                              "name": "Daily spend bars",
+                              "width": "fill_container",
+                              "height": 160,
+                              "gap": 6,
+                              "alignItems": "end",
+                              "children": [
+                                {
+                                  "type": "rectangle",
+                                  "id": "vSY1u",
+                                  "name": "Day 1 bar",
+                                  "width": 20,
+                                  "height": 74,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "emGFF",
+                                  "name": "Day 2 bar",
+                                  "width": 20,
+                                  "height": 113,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "h8ARJX",
+                                  "name": "Day 3 bar",
+                                  "width": 20,
+                                  "height": 91,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "jDpFg",
+                                  "name": "Day 4 bar",
+                                  "width": 20,
+                                  "height": 136,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "srsO8",
+                                  "name": "Day 5 bar",
+                                  "width": 20,
+                                  "height": 59,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "hdZB4",
+                                  "name": "Day 6 bar",
+                                  "width": 20,
+                                  "height": 37,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "Cx50N",
+                                  "name": "Day 7 bar",
+                                  "width": 20,
+                                  "height": 88,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "MKbqq",
+                                  "name": "Day 8 bar",
+                                  "width": 20,
+                                  "height": 116,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "nd3wg",
+                                  "name": "Day 9 bar",
+                                  "width": 20,
+                                  "height": 126,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "x9Veps",
+                                  "name": "Day 10 bar",
+                                  "width": 20,
+                                  "height": 107,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "IEMys",
+                                  "name": "Day 11 bar",
+                                  "width": 20,
+                                  "height": 152,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "Sby4w",
+                                  "name": "Day 12 bar",
+                                  "width": 20,
+                                  "height": 67,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "e7YrX",
+                                  "name": "Day 13 bar",
+                                  "width": 20,
+                                  "height": 101,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "MJwQr",
+                                  "name": "Day 14 bar",
+                                  "width": 20,
+                                  "height": 81,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "kFIKd",
+                          "name": "Spend by stage chart",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "Sng33",
+                              "name": "Spend by stage chart title",
+                              "fill": "$parchment-muted-ink",
+                              "fontFamily": "Inter",
+                              "fontSize": 13,
+                              "fontWeight": "400",
+                              "content": "Spend by stage, this month"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "ZehG2",
+                              "name": "Stage 1",
+                              "width": "fill_container",
+                              "gap": 12,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "zVxIC",
+                                  "name": "Stage 1 label",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "400",
+                                  "content": "Structuring"
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "dy9tC",
+                                  "name": "Stage 1 bar",
+                                  "width": 189,
+                                  "height": 12,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "BgaS9",
+                                  "name": "Stage 1 amount",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500",
+                                  "content": "$118.40"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "mHxEa",
+                              "name": "Stage 2",
+                              "width": "fill_container",
+                              "gap": 12,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "j3WmBr",
+                                  "name": "Stage 2 label",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "400",
+                                  "content": "Search planning"
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "cabZt",
+                                  "name": "Stage 2 bar",
+                                  "width": 154,
+                                  "height": 12,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "X2BlsE",
+                                  "name": "Stage 2 amount",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500",
+                                  "content": "$96.10"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "pihf2",
+                              "name": "Stage 3",
+                              "width": "fill_container",
+                              "gap": 12,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "MALt2",
+                                  "name": "Stage 3 label",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "400",
+                                  "content": "Selection"
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "eiiLU",
+                                  "name": "Stage 3 bar",
+                                  "width": 244,
+                                  "height": 12,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "o9I6XE",
+                                  "name": "Stage 3 amount",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500",
+                                  "content": "$152.30"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "wtnT6",
+                              "name": "Stage 4",
+                              "width": "fill_container",
+                              "gap": 12,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "HUjEw",
+                                  "name": "Stage 4 label",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "400",
+                                  "content": "Chat and exports"
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "e2dUXI",
+                                  "name": "Stage 4 bar",
+                                  "width": 73,
+                                  "height": 12,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "sfmVg",
+                                  "name": "Stage 4 amount",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500",
+                                  "content": "$45.80"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "gSO20",
+                          "name": "Monthly spend note",
+                          "fill": "$parchment-muted-ink",
+                          "fontFamily": "Inter",
+                          "fontSize": 13,
+                          "fontWeight": "400",
+                          "content": "Illustrative figures for design only, not real usage. Read-only. Users see no spend figures."
                         }
                       ]
                     }
@@ -54359,6 +55485,383 @@
                               ]
                             }
                           ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "wJYD5",
+                      "name": "Monthly spend section",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 16,
+                      "padding": [
+                        24,
+                        0
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "xAPyC",
+                          "name": "Monthly spend heading",
+                          "fill": "$parchment-ink",
+                          "fontFamily": "Source Serif 4",
+                          "fontSize": 20,
+                          "fontWeight": "600",
+                          "content": "Monthly spend"
+                        },
+                        {
+                          "type": "text",
+                          "id": "KoRpE",
+                          "name": "Monthly spend total",
+                          "fill": "$parchment-ink",
+                          "fontFamily": "Inter",
+                          "fontSize": 14,
+                          "fontWeight": "500",
+                          "content": "$412.60 so far this month, of a $600.00 budget"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "P9bWEx",
+                          "name": "Daily spend chart",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "XDBEC",
+                              "name": "Daily spend chart title",
+                              "fill": "$parchment-muted-ink",
+                              "fontFamily": "Inter",
+                              "fontSize": 13,
+                              "fontWeight": "400",
+                              "content": "Daily spend, last 14 days"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "T8Gqv8",
+                              "name": "Daily spend bars",
+                              "width": "fill_container",
+                              "height": 160,
+                              "gap": 6,
+                              "alignItems": "end",
+                              "children": [
+                                {
+                                  "type": "rectangle",
+                                  "id": "QZnFN",
+                                  "name": "Day 1 bar",
+                                  "width": 20,
+                                  "height": 74,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "P0qTMa",
+                                  "name": "Day 2 bar",
+                                  "width": 20,
+                                  "height": 113,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "YMTv4",
+                                  "name": "Day 3 bar",
+                                  "width": 20,
+                                  "height": 91,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "kUXYc",
+                                  "name": "Day 4 bar",
+                                  "width": 20,
+                                  "height": 136,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "ziRX7",
+                                  "name": "Day 5 bar",
+                                  "width": 20,
+                                  "height": 59,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "dsIOA",
+                                  "name": "Day 6 bar",
+                                  "width": 20,
+                                  "height": 37,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "AToxi",
+                                  "name": "Day 7 bar",
+                                  "width": 20,
+                                  "height": 88,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "Rosm0",
+                                  "name": "Day 8 bar",
+                                  "width": 20,
+                                  "height": 116,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "uppJo",
+                                  "name": "Day 9 bar",
+                                  "width": 20,
+                                  "height": 126,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "AECdi",
+                                  "name": "Day 10 bar",
+                                  "width": 20,
+                                  "height": 107,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "IZJZ7",
+                                  "name": "Day 11 bar",
+                                  "width": 20,
+                                  "height": 152,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "oCQU1",
+                                  "name": "Day 12 bar",
+                                  "width": 20,
+                                  "height": 67,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "wzjWb",
+                                  "name": "Day 13 bar",
+                                  "width": 20,
+                                  "height": 101,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "YsSxj",
+                                  "name": "Day 14 bar",
+                                  "width": 20,
+                                  "height": 81,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "cZVuB",
+                          "name": "Spend by stage chart",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 8,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "Q63jH",
+                              "name": "Spend by stage chart title",
+                              "fill": "$parchment-muted-ink",
+                              "fontFamily": "Inter",
+                              "fontSize": 13,
+                              "fontWeight": "400",
+                              "content": "Spend by stage, this month"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "TFRbF",
+                              "name": "Stage 1",
+                              "width": "fill_container",
+                              "gap": 12,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "aWLsa",
+                                  "name": "Stage 1 label",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "400",
+                                  "content": "Structuring"
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "x1Ecpy",
+                                  "name": "Stage 1 bar",
+                                  "width": 189,
+                                  "height": 12,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "ybFR4",
+                                  "name": "Stage 1 amount",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500",
+                                  "content": "$118.40"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "dJFsF",
+                              "name": "Stage 2",
+                              "width": "fill_container",
+                              "gap": 12,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "XOvXA",
+                                  "name": "Stage 2 label",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "400",
+                                  "content": "Search planning"
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "vGIZu",
+                                  "name": "Stage 2 bar",
+                                  "width": 154,
+                                  "height": 12,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "WD0A1",
+                                  "name": "Stage 2 amount",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500",
+                                  "content": "$96.10"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "P37oI",
+                              "name": "Stage 3",
+                              "width": "fill_container",
+                              "gap": 12,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "Y7Fny",
+                                  "name": "Stage 3 label",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "400",
+                                  "content": "Selection"
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "oFgFN",
+                                  "name": "Stage 3 bar",
+                                  "width": 244,
+                                  "height": 12,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "a3YhAp",
+                                  "name": "Stage 3 amount",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500",
+                                  "content": "$152.30"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "lOUGA",
+                              "name": "Stage 4",
+                              "width": "fill_container",
+                              "gap": 12,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "uEBpt",
+                                  "name": "Stage 4 label",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "400",
+                                  "content": "Chat and exports"
+                                },
+                                {
+                                  "type": "rectangle",
+                                  "id": "r3Kkq",
+                                  "name": "Stage 4 bar",
+                                  "width": 73,
+                                  "height": 12,
+                                  "fill": "$parchment-accent",
+                                  "cornerRadius": 2
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "YqCLk",
+                                  "name": "Stage 4 amount",
+                                  "fill": "$parchment-ink",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "500",
+                                  "content": "$45.80"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "S9XH1",
+                          "name": "Monthly spend note",
+                          "fill": "$parchment-muted-ink",
+                          "fontFamily": "Inter",
+                          "fontSize": 13,
+                          "fontWeight": "400",
+                          "content": "Illustrative figures for design only, not real usage. Read-only. Users see no spend figures."
                         }
                       ]
                     }
