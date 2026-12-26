@@ -3,6 +3,8 @@ name: Deploy production
 # Runs when the production tag moves. The tag is the release decision: moving it to a commit deploys that
 # commit, and moving it back rolls back. The job waits in the production environment for a required
 # reviewer before it deploys. The host deploys the image that the staging build pushed for that SHA.
+# Not gated by DEPLOY_ENABLED: a tag move runs here and waits for the reviewer. Without the secrets and the host's pull
+# credential it fails before any container restarts.
 # The commit must be on origin/main: the host's deploy wrapper refuses any other SHA. A fix that is not yet
 # merged must be merged to main before the production tag moves to it.
 
@@ -63,6 +65,9 @@ jobs:
             *) echo "smoke: PRODUCTION_URL must start with https://" >&2; exit 1 ;;
           esac
           base=${SITE_URL%/}
+          host=${base#https://}
+          host=${host%%/*}
+          echo "::add-mask::$host"
           login=$(curl -sS --proto '=https' --max-time 30 -o /dev/null -w '%{http_code}' "$base/login")
           if [ "$login" != 200 ]; then
             echo "smoke: /login answered $login, expected 200" >&2
@@ -76,7 +81,7 @@ jobs:
             *) echo "smoke: unauthenticated / answered $status, expected a redirect" >&2; exit 1 ;;
           esac
           case $target in
-            */login|*/login\?*) ;;
+            "$base/login" | "$base/login?"* | /login | /login\?*) ;;
             *) echo "smoke: unauthenticated / did not redirect to /login" >&2; exit 1 ;;
           esac
           echo "smoke: /login answered 200, and / redirects to /login"

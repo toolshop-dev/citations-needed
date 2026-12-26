@@ -142,7 +142,7 @@ test('the registry login reads the password from the host file on stdin, with no
   const login = findTask('ansible.builtin.command', (text) => /login/.test(text))
   assert.deepEqual(argvOf(login.text), ['docker', 'login', '{{ registry_host }}', '--username', '{{ registry_pull_username }}', '--password-stdin'])
   assert.match(login.text, /^ {6}no_log: true\s*$/m)
-  assert.match(login.text, /stdin: "\{\{ lookup\('ansible\.builtin\.file', registry_pull_secret_file\) \}\}"/)
+  assert.match(login.text, /stdin: "\{\{ pulled_secret\.content \| b64decode \}\}"/)
 })
 
 test('the registry settings and the host credential file are checked before any change, and the credential file is mode 0600', () => {
@@ -431,5 +431,16 @@ test('missing registry settings: the run stops before the checkout and before an
     assert.equal(existsSync(f.appDir), false, 'the checkout must not be created')
     assert.equal(r.dockerLog, '')
   })
+})
+
+test('the password is read on the managed host with slurp, never with a controller-side lookup', () => {
+  const text = deploy()
+  assert.doesNotMatch(text, /lookup\(/, 'a lookup reads the controller, not the host')
+  const slurp = findTask('ansible.builtin.slurp')
+  assert.match(slurp.text, /^ {8}src: "?\{\{ registry_pull_secret_file \}\}"?\s*$/m)
+  assert.match(slurp.text, /^ {6}register: pulled_secret\s*$/m)
+  assert.match(slurp.text, /^ {6}no_log: true\s*$/m)
+  const login = findTask('ansible.builtin.command', (t) => /login/.test(t))
+  assert.match(login.text, /^ {6}no_log: true\s*$/m)
 })
 

@@ -94,6 +94,14 @@
         app_image: "{{ app_image_repo }}:{{ head.stdout }}"
         registry_host: "{{ app_image_repo.split('/')[0] }}"
 
+    # slurp reads the file on the managed host. A lookup would read the controller's copy instead, which is the
+    # laptop when deploy.yml is run by hand against a remote host.
+    - name: Read the registry pull credential on the host
+      ansible.builtin.slurp:
+        src: "{{ registry_pull_secret_file }}"
+      register: pulled_secret
+      no_log: true
+
     # The password goes in on stdin, so it is not in argv or the process list. no_log keeps it out of the output.
     - name: Log in to the registry with the host's pull credential
       ansible.builtin.command:
@@ -104,7 +112,7 @@
           - --username
           - "{{ registry_pull_username }}"
           - --password-stdin
-        stdin: "{{ lookup('ansible.builtin.file', registry_pull_secret_file) }}"
+        stdin: "{{ pulled_secret.content | b64decode }}"
       no_log: true
       changed_when: false
 

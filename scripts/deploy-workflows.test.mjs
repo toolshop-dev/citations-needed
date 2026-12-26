@@ -160,6 +160,12 @@ test('the smoke test takes the site from the PRODUCTION_URL repository variable,
   assert.doesNotMatch(smoke.run, /echo(?![^\n]*::add-mask::)[^\n]*\$(SITE_URL|\{SITE_URL\})/, 'the address is never echoed (masking is not echoing)')
 })
 
+test('the smoke test masks the bare host as well as the URL, so a curl error names nothing unmasked', { skip: skipNoRuby }, () => {
+  const run = smokeStep().run
+  assert.match(run, /::add-mask::\$host/)
+  assert.match(run, /host=\$\{base#https:\/\/\}/)
+})
+
 test('the smoke test uses HTTPS only, in the script and for every request', { skip: skipNoRuby }, () => {
   const smoke = smokeStep()
   assert.match(smoke.run, /https:\/\/\*\)/, 'the script refuses an address that is not https://')
@@ -175,7 +181,8 @@ test('the smoke test checks that /login answers and that / redirects to /login',
   assert.match(run, /-w '%\{http_code\}'/, 'reads the status of the /login answer')
   assert.match(run, /"\$base\/"/, 'requests / unauthenticated')
   assert.match(run, /%\{redirect_url\}/, 'reads the redirect target without following it')
-  assert.match(run, /\*\/login\|/, 'requires the redirect to end in /login')
+  assert.match(run, /"\$base\/login" \| "\$base\/login\?"\*/, 'the redirect must be to this site /login')
+  assert.doesNotMatch(run, /\*\/login\|/, 'a suffix match would accept another host')
   assert.match(run, /exit 1/, 'fails the step when a check fails')
 })
 
