@@ -50,3 +50,33 @@ jobs:
         run: scripts/ci-deploy.sh "${{ steps.resolve.outputs.sha }}"
       - name: Record the deployed SHA
         run: echo "Deployed production at ${{ steps.resolve.outputs.sha }}" >> "$GITHUB_STEP_SUMMARY"
+      # A smoke test only, from the runner over HTTPS. It does not connect to the host. The site must answer /login,
+      # and an unauthenticated / must redirect to /login. The address is masked, and only status codes are printed.
+      - name: Smoke test the production site over HTTPS
+        env:
+          SITE_URL: ${{ vars.PRODUCTION_URL }}
+        run: |
+          set -eu
+          echo "::add-mask::$SITE_URL"
+          case $SITE_URL in
+            https://*) ;;
+            *) echo "smoke: PRODUCTION_URL must start with https://" >&2; exit 1 ;;
+          esac
+          base=${SITE_URL%/}
+          login=$(curl -sS --proto '=https' --max-time 30 -o /dev/null -w '%{http_code}' "$base/login")
+          if [ "$login" != 200 ]; then
+            echo "smoke: /login answered $login, expected 200" >&2
+            exit 1
+          fi
+          root=$(curl -sS --proto '=https' --max-time 30 -o /dev/null -w '%{http_code} %{redirect_url}' "$base/")
+          status=${root%% *}
+          target=${root#* }
+          case $status in
+            3??) ;;
+            *) echo "smoke: unauthenticated / answered $status, expected a redirect" >&2; exit 1 ;;
+          esac
+          case $target in
+            */login|*/login\?*) ;;
+            *) echo "smoke: unauthenticated / did not redirect to /login" >&2; exit 1 ;;
+          esac
+          echo "smoke: /login answered 200, and / redirects to /login"

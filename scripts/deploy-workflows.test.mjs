@@ -141,3 +141,57 @@ test('production reads its host, site and keys from secrets, not from the repo',
   assert.match(src, /secrets\.PRODUCTION_ADDRESS/)
   assert.ok(!/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/.test(src), 'no IP address in the workflow')
 })
+
+// The production smoke test: runs from the runner over HTTPS, after the deploy, with no SSH to the host.
+const smokeStep = () => steps(workflow(PRODUCTION), 'deploy').find((step) => /curl/.test(step.run ?? ''))
+
+test('production has a smoke-test step, and it runs after the deploy step', { skip: skipNoRuby }, () => {
+  const s = steps(workflow(PRODUCTION), 'deploy')
+  const smoke = s.findIndex((step) => /curl/.test(step.run ?? ''))
+  const deploy = s.findIndex((step) => /scripts\/ci-deploy\.sh/.test(step.run ?? ''))
+  assert.ok(smoke !== -1, 'a smoke-test step exists')
+  assert.ok(smoke > deploy, 'the smoke test runs after the deploy')
+})
+
+test('the smoke test takes the site from the PRODUCTION_URL repository variable, and masks it in the log', { skip: skipNoRuby }, () => {
+  const smoke = smokeStep()
+  assert.equal(smoke.env.SITE_URL, '${{ vars.PRODUCTION_URL }}')
+  assert.match(smoke.run, /::add-mask::\$SITE_URL/)
+  assert.doesNotMatch(smoke.run, /echo(?![^\n]*::add-mask::)[^\n]*\$(SITE_URL|\{SITE_URL\})/, 'the address is never echoed (masking is not echoing)')
+})
+
+test('the smoke test uses HTTPS only, in the script and for every request', { skip: skipNoRuby }, () => {
+  const smoke = smokeStep()
+  assert.match(smoke.run, /https:\/\/\*\)/, 'the script refuses an address that is not https://')
+  const curls = smoke.run.split('\n').filter((line) => /\bcurl\b/.test(line))
+  assert.ok(curls.length >= 2, 'the smoke test makes at least two requests')
+  for (const line of curls) assert.match(line, /--proto '=https'/, line)
+  assert.doesNotMatch(smoke.run, /http:\/\//, 'no plain http URL in the script')
+})
+
+test('the smoke test checks that /login answers and that / redirects to /login', { skip: skipNoRuby }, () => {
+  const run = smokeStep().run
+  assert.match(run, /\/login"/, 'requests /login')
+  assert.match(run, /-w '%\{http_code\}'/, 'reads the status of the /login answer')
+  assert.match(run, /"\$base\/"/, 'requests / unauthenticated')
+  assert.match(run, /%\{redirect_url\}/, 'reads the redirect target without following it')
+  assert.match(run, /\*\/login\|/, 'requires the redirect to end in /login')
+  assert.match(run, /exit 1/, 'fails the step when a check fails')
+})
+
+test('the smoke test does not use SSH, the host, a port scan, a backup check or deploy-verify', { skip: skipNoRuby }, () => {
+  const smoke = smokeStep()
+  assert.doesNotMatch(smoke.run, /\bssh\b|nmap|deploy-verify|backup|DEPLOY_HOST|PRODUCTION_ADDRESS/)
+  assert.ok(!('DEPLOY_HOST' in (smoke.env ?? {})) && !('ADDRESS' in (smoke.env ?? {})), 'no host address in its env')
+  for (const step of steps(workflow(PRODUCTION), 'deploy')) {
+    if (step === smoke) continue
+    assert.doesNotMatch(step.run ?? '', /deploy-verify|nmap/, 'no other step runs the removed checks')
+  }
+})
+
+test('staging has no smoke test in this PR', { skip: skipNoRuby }, () => {
+  for (const job of Object.values(workflow(STAGING).jobs)) {
+    for (const step of job.steps) assert.doesNotMatch(step.run ?? '', /curl/, 'staging must not run a smoke test')
+  }
+})
+
