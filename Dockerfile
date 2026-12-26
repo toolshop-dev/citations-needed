@@ -14,6 +14,9 @@ RUN npm run build && npm prune --omit=dev
 
 FROM node:24-alpine AS runtime
 ENV NODE_ENV=production
+# The commit the image was built from. CI passes it in; GET /api/build reports it when EXPOSE_BUILD_INFO is set.
+ARG APP_BUILD_SHA=unknown
+ENV APP_BUILD_SHA=${APP_BUILD_SHA}
 WORKDIR /app/server
 COPY --from=server-build /src/server/package.json ./
 COPY --from=server-build /src/server/node_modules ./node_modules

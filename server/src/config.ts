@@ -19,6 +19,8 @@ export type Config = {
   webDistDir: string
   // Optional. When unset, the Anthropic SDK reads ANTHROPIC_API_KEY itself.
   anthropicApiKey?: string
+  // Set only when EXPOSE_BUILD_INFO is 'true' (staging). The SHA is baked into the image as APP_BUILD_SHA.
+  buildInfo?: { sha: string }
 }
 
 export function requireEnv(env: Env, name: string): string {
@@ -64,5 +66,6 @@ export function loadConfig(env: Env = process.env): Config {
     webDistDir:
       env.WEB_DIST_DIR || fileURLToPath(new URL('../../web/dist', import.meta.url)),
     anthropicApiKey: env.ANTHROPIC_API_KEY || undefined,
+    buildInfo: env.EXPOSE_BUILD_INFO === 'true' ? { sha: env.APP_BUILD_SHA || 'unknown' } : undefined,
   }
 }

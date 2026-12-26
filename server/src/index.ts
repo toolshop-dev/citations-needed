@@ -39,6 +39,7 @@ const app = createApp({
   webDistDir: config.webDistDir,
   ping: () => pool.query('select 1'),
   db,
+  buildInfo: config.buildInfo,
   pipeline: {
     config: pipelineConfig,
     registry: createModelRegistry({ anthropicApiKey: config.anthropicApiKey }),

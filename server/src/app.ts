@@ -12,6 +12,9 @@ import type { SessionService } from './session.ts'
 
 export type AppOptions = {
   session: SessionService
+  // Staging only. When set, GET /api/build returns the commit the image was built from, and nothing else. Unset
+  // (the default), the route does not exist.
+  buildInfo?: { sha: string }
   // True when the app is served over https: the session cookie then carries the Secure flag.
   secureCookie: boolean
   // The origin the browser uses for the app, for the post-logout landing page.
@@ -31,7 +34,7 @@ const ACCEPTED_REQUEST_ID = /^[A-Za-z0-9_-]{1,64}$/
 // for them before the session gate. web/vite.config.ts lists the same paths for the dev shell; a test pins the two.
 export const RESET_PAGE_PATHS = ['/forgot-password', '/check-your-email', '/set-password'] as const
 
-export function createApp({ session, secureCookie, appOrigin, webDistDir, ping, db, pipeline }: AppOptions) {
+export function createApp({ session, secureCookie, appOrigin, webDistDir, ping, db, pipeline, buildInfo }: AppOptions) {
   const app = express()
 
   // First in the chain, so the sign-in routes and the session gate below are covered too. Every log line written
@@ -72,6 +75,14 @@ export function createApp({ session, secureCookie, appOrigin, webDistDir, ping, 
     res.sendFile(path.join(webDistDir, 'index.html'))
   })
   app.use(express.static(webDistDir, { index: false }))
+
+  // Registered before the session gate, so a deploy can be checked by fetching it with no sign-in. Off unless the
+  // host sets EXPOSE_BUILD_INFO. It returns the commit SHA only.
+  if (buildInfo) {
+    app.get('/api/build', (_req, res) => {
+      res.json({ sha: buildInfo.sha })
+    })
+  }
 
   // The one place a request gets its owner. Without a session, an API request gets 401 and any other
   // request (the app shell included) goes to the sign-in page.

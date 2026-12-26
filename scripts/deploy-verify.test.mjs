@@ -647,7 +647,7 @@ test('--syn runs the port scan as a SYN scan through sudo, and the default stays
   assert.equal(parsed.syn, true)
 })
 
-test('env-keys skips the dev-only keys, and still fails for a missing production key', async () => {
+test('env-keys skips the optional keys, and still fails for a missing production key', async () => {
   const { envKeysCheck } = await load()
   const example = 'SITE_ADDRESS=\nAPP_HOST_PORT=\nSEED_WORKOS_USER_ID=\n'
   const run = (command) => {
@@ -656,7 +656,7 @@ test('env-keys skips the dev-only keys, and still fails for a missing production
   }
   const ok = envKeysCheck(run, '/home/deploy/citations-needed.env', '/home/deploy/citations-needed/.env.example')
   assert.equal(ok.pass, true, ok.detail)
-  assert.match(ok.detail, /1 production keys.*2 dev-only skipped/)
+  assert.match(ok.detail, /1 production keys.*2 optional skipped/)
   const missingProd = envKeysCheck(
     (command) => (command.includes('.env.example') ? { status: 0, stdout: 'SITE_ADDRESS\nPOSTGRES_PASSWORD\n' } : { status: 0, stdout: 'SITE_ADDRESS\n' }),
     '/home/deploy/citations-needed.env',
