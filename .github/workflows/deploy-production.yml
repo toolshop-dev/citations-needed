@@ -41,14 +41,14 @@ jobs:
           ssh-private-key: ${{ secrets.PRODUCTION_DEPLOY_KEY }}
       - name: Trust the production host
         env:
-          KNOWN_HOSTS: ${{ secrets.PRODUCTION_KNOWN_HOSTS }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
           mkdir -p ~/.ssh
           printf '%s\n' "$KNOWN_HOSTS" >> ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
       - name: Ask the production host to deploy the commit
         env:
-          DEPLOY_HOST: ${{ secrets.PRODUCTION_ADDRESS }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
         run: scripts/ci-deploy.sh "${{ steps.resolve.outputs.sha }}"
       - name: Record the deployed SHA
         run: echo "Deployed production at ${{ steps.resolve.outputs.sha }}" >> "$GITHUB_STEP_SUMMARY"
@@ -56,13 +56,13 @@ jobs:
       # and an unauthenticated / must redirect to /login. The address is masked, and only status codes are printed.
       - name: Smoke test the production site over HTTPS
         env:
-          SITE_URL: ${{ vars.PRODUCTION_URL }}
+          SITE_URL: ${{ vars.SITE_URL }}
         run: |
           set -eu
           echo "::add-mask::$SITE_URL"
           case $SITE_URL in
             https://*) ;;
-            *) echo "smoke: PRODUCTION_URL must start with https://" >&2; exit 1 ;;
+            *) echo "smoke: SITE_URL must start with https://" >&2; exit 1 ;;
           esac
           base=${SITE_URL%/}
           host=${base#https://}

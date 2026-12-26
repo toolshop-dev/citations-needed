@@ -56,7 +56,7 @@ jobs:
         id: fetch
         env:
           SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
-          SECRET_ID: ${{ vars.STAGING_DEPLOY_SECRET_ID }}
+          SECRET_ID: ${{ vars.DEPLOY_SECRET_ID }}
         run: |
           set -eu
           body=$(curl -sS --fail --proto '=https' --max-time 30 -H "X-Auth-Token: $SCW_SECRET_KEY" "https://api.scaleway.com/secret-manager/v1beta1/regions/nl-ams/secrets/$SECRET_ID/versions/latest/access")
@@ -69,12 +69,12 @@ jobs:
           ssh-private-key: ${{ steps.fetch.outputs.key }}
       - name: Trust the staging host
         env:
-          KNOWN_HOSTS: ${{ secrets.STAGING_KNOWN_HOSTS }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
           mkdir -p ~/.ssh
           printf '%s\n' "$KNOWN_HOSTS" >> ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
       - name: Ask the staging host to deploy this commit
         env:
-          DEPLOY_HOST: ${{ secrets.STAGING_HOST }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
         run: scripts/ci-deploy.sh "${{ github.sha }}"

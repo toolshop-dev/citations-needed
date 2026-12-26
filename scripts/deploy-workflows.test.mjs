@@ -88,7 +88,7 @@ test('staging fetches its deploy key from Secret Manager with the CI secret key,
   const text = readFileSync(path.join(root, STAGING), 'utf8')
   assert.ok(!/secrets\.STAGING_DEPLOY_KEY/.test(text), 'no copy of the deploy key is stored in GitHub')
   assert.match(text, /secrets\/\$SECRET_ID\/versions\/latest\/access/)
-  assert.match(text, /SECRET_ID: \$\{\{ vars\.STAGING_DEPLOY_SECRET_ID \}\}/)
+  assert.match(text, /SECRET_ID: \$\{\{ vars\.DEPLOY_SECRET_ID \}\}/)
   assert.match(text, /ssh-private-key: \$\{\{ steps\.fetch\.outputs\.key \}\}/)
 })
 
@@ -142,15 +142,15 @@ test('no run script reads a github.event field or a secret directly', { skip: sk
 test('the workflows never echo a secret or the host into the log', { skip: skipNoRuby }, () => {
   for (const file of [STAGING, PRODUCTION]) {
     const scripts = runScripts(workflow(file))
-    assert.ok(!/echo[^\n]*\$\{?(DEPLOY_HOST|PRODUCTION_ADDRESS|PRODUCTION_SITE|STAGING_HOST)/.test(scripts), `${file} echoes a host`)
+    assert.ok(!/echo[^\n]*\$\{?(DEPLOY_HOST|PRODUCTION_SITE|DEPLOY_HOST)/.test(scripts), `${file} echoes a host`)
   }
 })
 
 test('production reads its host, site and keys from secrets, not from the repo', { skip: skipNoRuby }, () => {
   const src = text(PRODUCTION)
   assert.match(src, /secrets\.PRODUCTION_DEPLOY_KEY/)
-  assert.match(src, /secrets\.PRODUCTION_KNOWN_HOSTS/)
-  assert.match(src, /secrets\.PRODUCTION_ADDRESS/)
+  assert.match(src, /secrets\.DEPLOY_KNOWN_HOSTS/)
+  assert.match(src, /secrets\.DEPLOY_HOST/)
   assert.ok(!/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/.test(src), 'no IP address in the workflow')
 })
 
@@ -165,9 +165,9 @@ test('production has a smoke-test step, and it runs after the deploy step', { sk
   assert.ok(smoke > deploy, 'the smoke test runs after the deploy')
 })
 
-test('the smoke test takes the site from the PRODUCTION_URL repository variable, and masks it in the log', { skip: skipNoRuby }, () => {
+test('the smoke test takes the site from the SITE_URL variable, and masks it in the log', { skip: skipNoRuby }, () => {
   const smoke = smokeStep()
-  assert.equal(smoke.env.SITE_URL, '${{ vars.PRODUCTION_URL }}')
+  assert.equal(smoke.env.SITE_URL, '${{ vars.SITE_URL }}')
   assert.match(smoke.run, /::add-mask::\$SITE_URL/)
   assert.doesNotMatch(smoke.run, /echo(?![^\n]*::add-mask::)[^\n]*\$(SITE_URL|\{SITE_URL\})/, 'the address is never echoed (masking is not echoing)')
 })
@@ -200,7 +200,7 @@ test('the smoke test checks that /login answers and that / redirects to /login',
 
 test('the smoke test does not use SSH, the host, a port scan, a backup check or deploy-verify', { skip: skipNoRuby }, () => {
   const smoke = smokeStep()
-  assert.doesNotMatch(smoke.run, /\bssh\b|nmap|deploy-verify|backup|DEPLOY_HOST|PRODUCTION_ADDRESS/)
+  assert.doesNotMatch(smoke.run, /\bssh\b|nmap|deploy-verify|backup|DEPLOY_HOST/)
   assert.ok(!('DEPLOY_HOST' in (smoke.env ?? {})) && !('ADDRESS' in (smoke.env ?? {})), 'no host address in its env')
   for (const step of steps(workflow(PRODUCTION), 'deploy')) {
     if (step === smoke) continue
