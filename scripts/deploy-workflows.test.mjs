@@ -80,6 +80,10 @@ test('production triggers on a push of the production tag only', { skip: skipNoR
   assert.equal(on.push.branches, undefined)
 })
 
+test('staging jobs run in the staging environment, so its environment secrets reach them', { skip: skipNoRuby }, () => {
+  for (const job of ['build', 'deploy']) assert.equal(workflow(STAGING).jobs[job].environment, 'staging', job)
+})
+
 test('production runs in the production environment, so approval gates it', { skip: skipNoRuby }, () => {
   assert.equal(workflow(PRODUCTION).jobs.deploy.environment, 'production')
 })
