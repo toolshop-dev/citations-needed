@@ -48,7 +48,7 @@ swappiness: 10
 # The app image is pushed by the staging workflow as <app_image_repo>:<commit SHA>. The deploy pulls that image,
 # so the host never builds. Set the path to the registry namespace, for example
 # rg.nl-ams.scw.cloud/<namespace>/citations-needed. It must match the SCW_REGISTRY_IMAGE repository variable.
-app_image_repo: "rg.nl-ams.scw.cloud/REPLACE-NAMESPACE/citations-needed"
+app_image_repo: "rg.nl-ams.scw.cloud/citations-needed-registry/citations-needed"
 
 # Registry pull credentials are not in the repo. The host keeps the password in this file, and nothing else: it is
 # read whole and passed on stdin, so it must hold only the password. The file must be mode 0600, owned by the deploy
