@@ -81,6 +81,8 @@ test('staging deploy waits for the build, runs the deploy step with the commit S
   const run = deploy.steps.find((s) => /scripts\/ci-deploy\.sh/.test(s.run ?? ''))
   assert.ok(run, 'the deploy job runs scripts/ci-deploy.sh')
   assert.match(run.run, /scripts\/ci-deploy\.sh "\$\{\{ github\.sha \}\}" "\$IMAGE_DIGEST"/)
+  // A second env: block replaces the first when Ruby parses it, and GitHub rejects the file, so check both values.
+  assert.equal(run.env.DEPLOY_HOST, '${{ secrets.DEPLOY_HOST }}', 'the deploy step still has the host')
   assert.equal(run.env.IMAGE_DIGEST, '${{ needs.build.outputs.digest }}', 'the deploy passes the digest the build pushed')
   assert.match(String(workflow(STAGING).jobs.build.outputs.digest), /steps\.build\.outputs\.digest/, 'the build job outputs the digest')
 })

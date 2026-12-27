@@ -96,6 +96,5 @@ jobs:
       - name: Ask the staging host to deploy this commit
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-        env:
           IMAGE_DIGEST: ${{ needs.build.outputs.digest }}
         run: scripts/ci-deploy.sh "${{ github.sha }}" "$IMAGE_DIGEST"
