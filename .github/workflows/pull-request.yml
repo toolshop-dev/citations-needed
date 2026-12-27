@@ -1,0 +1,114 @@
+name: Pull request checks
+
+# Type checks, lint, build and tests for every pull request. Uses no secrets and calls no paid model API:
+# the eval scripts in server/evals are not run (their unit tests, which use no model, are part of the server tests).
+# Each suite is its own job, so one failure does not hide the others.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: Type checks, lint and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
+            web/package-lock.json
+      - run: npm run setup
+      - name: Type check the server
+        run: npm --prefix server run typecheck
+      - name: Lint
+        if: ${{ !cancelled() }}
+        run: npm run lint
+      # The web build runs tsc -b first, so this is also the web type check.
+      - name: Build (includes the web type check)
+        if: ${{ !cancelled() }}
+        run: npm run build
+
+  server:
+    name: Server tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci --prefix server
+      # TEST_DATABASE_URL turns on the migration tests, which are skipped without it. The password belongs to
+      # this job's throwaway database only.
+      - run: npm --prefix server test
+        env:
+          TEST_DATABASE_URL: postgres://postgres:ci@127.0.0.1:5432/postgres
+
+  web:
+    name: Web tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --prefix web
+      - run: npm --prefix web test
+
+  scripts:
+    name: Script tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+      # Without Ansible and Tilt, the tests that need them are skipped.
+      - name: Install Ansible and the pinned collections
+        run: |
+          pip install ansible-core==2.22.1 ansible-lint==26.11.1
+          ansible-galaxy collection install -r ansible/requirements.yml
+      - name: Install Tilt
+        env:
+          TILT_VERSION: 0.35.0
+          TILT_SHA256: 801d79890dfa884f732c310fb2af8b7a959e4ec1352cd5ee7d91d0972305cf2b
+        run: |
+          set -eu
+          curl -sSfL --proto '=https' -o "$RUNNER_TEMP/tilt.tar.gz" "https://github.com/tilt-dev/tilt/releases/download/v$TILT_VERSION/tilt.$TILT_VERSION.linux.x86_64.tar.gz"
+          echo "$TILT_SHA256  $RUNNER_TEMP/tilt.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/tilt"
+          tar -C "$RUNNER_TEMP/tilt" -xzf "$RUNNER_TEMP/tilt.tar.gz" tilt
+          echo "$RUNNER_TEMP/tilt" >> "$GITHUB_PATH"
+      - run: node --test "scripts/*.test.mjs"
