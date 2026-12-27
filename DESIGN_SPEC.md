@@ -172,6 +172,8 @@ Left column, each bookmark row:
 
 The bookmark list has filters: by argument, by claim, by evidence type, and by date (saved). Filters sit above the list and can be combined. A "Clear filters" action appears when any is set.
 
+Above the filters, an "Export all bookmarks" action downloads every bookmark, whatever the filters show, as one JSON file with each bookmark's status, notes and provenance. It is absent when there are no bookmarks.
+
 Right area, bookmark detail, top to bottom:
 1. Title, as a link.
 2. Metadata line and access label, as on the result card.

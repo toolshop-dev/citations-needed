@@ -10,10 +10,12 @@ import {
   type BookmarkRecord,
   deleteBookmark,
   deleteBookmarkNote,
+  exportBookmarks,
   getBookmark,
   setBookmarkStatus,
 } from "@/lib/api"
 import { STATUS_VALUE, toBookmark } from "@/lib/bookmark-view"
+import { downloadJson } from "@/lib/download"
 import { navigate } from "@/lib/router"
 import { usePhone } from "@/lib/use-media-query"
 
@@ -32,6 +34,7 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
   const [detail, setDetail] = useState<{ id: string; record: BookmarkDetailRecord } | null>(null)
   const [version, setVersion] = useState(0)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [exporting, setExporting] = useState(false)
 
   useEffect(() => {
     if (id === null) return
@@ -89,6 +92,19 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
     }
   }
 
+  const exportAll = async () => {
+    setActionError(null)
+    setExporting(true)
+    try {
+      const data = await exportBookmarks()
+      downloadJson(`citations-needed-bookmarks-${data.exportedAt.slice(0, 10)}.json`, data)
+    } catch {
+      setActionError("Could not export your bookmarks. Try again.")
+    } finally {
+      setExporting(false)
+    }
+  }
+
   return (
     <section className={layoutClasses("bookmarksColumn")}>
       <Masthead
@@ -129,6 +145,8 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
             onAddNote={(bookmarkId, text) => void change(() => addBookmarkNote(bookmarkId, text))}
             onDeleteNote={(bookmarkId, noteId) => void change(() => deleteBookmarkNote(bookmarkId, noteId))}
             onRemove={(bookmarkId) => void remove(bookmarkId)}
+            onExport={() => void exportAll()}
+            exporting={exporting}
           />
         ) : null}
       </div>
