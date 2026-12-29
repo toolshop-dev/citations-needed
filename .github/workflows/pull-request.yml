@@ -61,8 +61,11 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: server/package-lock.json
-      - run: npm ci --prefix server
+          cache-dependency-path: |
+            server/package-lock.json
+            web/package-lock.json
+      # Both packages: the dev server proxy and session tests in server/test load web/vite.config.ts.
+      - run: npm run setup
       # TEST_DATABASE_URL turns on the migration tests, which are skipped without it. The password belongs to
       # this job's throwaway database only.
       - run: npm --prefix server test
