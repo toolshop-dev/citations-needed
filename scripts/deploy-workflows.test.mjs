@@ -90,6 +90,16 @@ test('production triggers on a push of the production tag only', { skip: skipNoR
   assert.equal(on.push.branches, undefined)
 })
 
+test('every action in the deploy workflows is pinned to a full commit SHA', () => {
+  for (const file of [STAGING, PRODUCTION]) {
+    const text = readFileSync(path.join(root, file), 'utf8')
+    for (const match of text.matchAll(/uses:\s*(\S+)/g)) {
+      if (match[1].startsWith('./')) continue
+      assert.match(match[1], /@[0-9a-f]{40}$/, `${file}: ${match[1]} is not pinned to a commit SHA`)
+    }
+  }
+})
+
 test('staging jobs run in the staging environment, so its environment secrets reach them', { skip: skipNoRuby }, () => {
   for (const job of ['build', 'deploy']) assert.equal(workflow(STAGING).jobs[job].environment, 'staging', job)
 })
