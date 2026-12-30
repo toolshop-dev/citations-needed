@@ -706,6 +706,14 @@ test('TERM, INT and HUP sent to the script reach tilt, and the lock is held unti
 // True when script(1), which runs a command under a pseudo-terminal, is on PATH, and python3 is there to hold the terminal.
 // The terminal tests are skipped without both.
 const hasScript = spawnSync('/bin/sh', ['-c', 'command -v script'], { encoding: 'utf8' }).status === 0
+// script(1) has two command lines. BSD (macOS) takes the file then the command's argv. util-linux (Linux) takes the command
+// as one shell string after -c, and -e makes it exit with the command's status. Only util-linux accepts --version.
+const utilLinuxScript = spawnSync('script', ['--version'], { encoding: 'utf8' }).status === 0
+const shellQuote = (word) => `'${word.replaceAll("'", `'\\''`)}'`
+const scriptCommand = (...argv) =>
+  utilLinuxScript
+    ? ['script', '-q', '-e', '-c', `exec ${argv.map(shellQuote).join(' ')}`, '/dev/null']
+    : ['script', '-q', '/dev/null', ...argv]
 const hasPython = spawnSync('/bin/sh', ['-c', 'command -v python3'], { encoding: 'utf8' }).status === 0
 const hasTerminal = hasScript && hasPython
 
@@ -784,7 +792,8 @@ printf 'tilt-stat-after %s\\n' "$(ps -o stat= -p $$)" >> "$CALLS_LOG"
   const env = { ...process.env, PATH: `${tools.bin}${path.delimiter}${process.env.PATH}`, CALLS_LOG: tools.log, TILT_PORT_LOCK_DIR: tools.lockDir, TILT_START_PORT: String(start) }
   for (const key of ['TILT_PORT', 'FAKE_TILT_HOLD', 'FAKE_TILT_STATUS']) delete env[key]
   // script(1) needs a terminal or /dev/null as stdin, not a pipe, so stdin is /dev/null here.
-  const child = spawn('script', ['-q', '/dev/null', '/bin/sh', script], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true })
+  const [command, ...args] = scriptCommand('/bin/sh', script)
+  const child = spawn(command, args, { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true })
   running.add(child)
   child.stdout.on('data', () => {})
   child.stderr.on('data', () => {})
@@ -827,7 +836,7 @@ test('Ctrl-C in the terminal reaches Tilt once: the script forwards no second IN
   // FAKE_TILT_SHUTDOWN keeps the fake tilt alive for a second after its INT, so a second INT would be logged too.
   const env = { TILT_START_PORT: String(start), FAKE_TILT_HOLD: '30', FAKE_TILT_SHUTDOWN: '1' }
   // The script is the terminal's foreground job, so Ctrl-C sends INT to the script and to Tilt, which share its group.
-  const run = startTerminal({ tools, env, command: ['script', '-q', '/dev/null', '/bin/sh', script] })
+  const run = startTerminal({ tools, env, command: scriptCommand('/bin/sh', script) })
   try {
     await waitFor(() => /^tilt up/m.test(callsOf(tools.log)), 10000, 'the tilt up call')
     const { tilt } = fakePids(tools.log)

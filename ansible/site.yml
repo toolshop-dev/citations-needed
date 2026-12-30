@@ -223,6 +223,7 @@
           - mkswap
           - "{{ swap_file }}"
       when: swap_signature.stdout != 'swap'
+      changed_when: true
 
     # The fstab entry makes swap come back after a reboot. state present only
     # writes the entry; swapon below turns it on now.
@@ -251,6 +252,7 @@
           - swapon
           - "{{ swap_file }}"
       when: swap_file not in active_swap.stdout_lines
+      changed_when: true
 
     # Set in a sysctl.d file so it survives a reboot, and live so it applies now.
     - name: Lower vm.swappiness so swap is a safety net, applied now and at boot

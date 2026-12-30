@@ -55,6 +55,7 @@ describe.skipIf(!adminUrl)('migrations against an empty database', () => {
         { column_name: 'title', data_type: 'text' },
         { column_name: 'text', data_type: 'text' },
         { column_name: 'created_at', data_type: 'timestamp with time zone' },
+        { column_name: 'structure_source_json', data_type: 'jsonb' },
       ])
       const stub = await client.query(
         `select 1 from information_schema.tables where table_schema = 'public' and table_name = 'arguments'`,
