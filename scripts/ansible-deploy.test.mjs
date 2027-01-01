@@ -231,11 +231,13 @@ test('ansible-playbook --syntax-check passes on deploy.yml', { skip: skipNoPlayb
 
 // Functional runs: deploy.yml against localhost, with a fake docker and a local git repo as the remote.
 
-// Fake docker: logs its argv; prints FAKE_PS for ps; writes FAKE_UP to stderr for up.
+// Fake docker: logs its argv; prints FAKE_PS for ps; writes FAKE_UP to stderr for up. For login it reads stdin to the end,
+// as docker does with --password-stdin: a fake that exits unread lets Ansible's write race the exit (EPIPE).
 const FAKE_DOCKER = `#!/bin/sh
 echo "$*" >> "$FAKE_LOG"
 echo "APP_IMAGE=$APP_IMAGE" >> "$FAKE_LOG"
 case " $* " in
+  *" login "*) cat > /dev/null ;;
   *" ps "*) printf '%s\\n' "$FAKE_PS" ;;
   *" up "*) printf '%s\\n' "$FAKE_UP" >&2 ;;
   *" pull "*) if [ -n "$FAKE_PULL_FAIL" ]; then echo "pull denied" >&2; exit 1; fi ;;
