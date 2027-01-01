@@ -47,14 +47,14 @@ export type ReadingPaneProps = {
 
 // Where focus goes when the pane closes: the claim's row (it stays on the page; the Find reading button it held is
 // replaced by the searching status while the pane is open). Without a row, the element that had focus when the pane
-// opened, if it is still on the page; otherwise the back link.
+// opened, if it is still on the page; otherwise the masthead's breadcrumb link back to the list.
 function returnFocusTarget(claimId: string | undefined, opener: HTMLElement | null): HTMLElement | null {
   if (claimId !== undefined) {
     const row = [...document.querySelectorAll<HTMLElement>("[data-claim-id]")].find((el) => el.dataset.claimId === claimId)
     if (row) return row
   }
   if (opener?.isConnected) return opener
-  return document.querySelector<HTMLElement>('[data-slot="source-column"] a[href="#/arguments"]')
+  return document.querySelector<HTMLElement>('a[data-slot="breadcrumb-back"]')
 }
 
 // Moves focus to the close control when the pane opens. When it closes, focus moves to returnFocusTarget only if it was in
@@ -264,8 +264,9 @@ const PANE_TIMER_MS = 320
 // track width, so the claims (flex-1) take the remaining width and move continuously. The panel inside the slot slides
 // with a transform. The track is clipped while it is open and while the pane is exiting, so the source card does not
 // paint over the claims during the slide-out; the clip is dropped when the exit ends. On phone (dialog) the pane is
-// portalled full screen, the slot is not rendered, and the source column stacks above the claims. On a narrow desktop
-// the widths are shares of the row, and the claims keep a 360 px minimum, so the row scrolls sideways only when it is narrower than that.
+// portalled full screen, the slot is not rendered, and the source column stacks above the claims. Below 1024 px (lg) the
+// inline row stacks the same way, with the source column above the claims and the pane below them: a 50% source column beside
+// the claims' 360 px minimum cannot fit at 800 px with the sidebar open, so the row must not scroll sideways there.
 // The widths come from pageLayouts through layoutClasses; the transition and the clip classes are literal here.
 const WIDTH_TRANSITION = "transition-[width] duration-300 motion-reduce:transition-none"
 export function ReadingWorkspace({ source, tree, pane, paneOpen, presentation = "inline" }: ReadingWorkspaceProps) {
@@ -299,14 +300,15 @@ export function ReadingWorkspace({ source, tree, pane, paneOpen, presentation = 
   const panelContent = open ? pane : exitingPane
   const slotVisible = inline
   return (
-    <div className="@container flex items-stretch max-md:flex-col md:overflow-x-auto">
+    <div className="@container flex items-stretch max-lg:flex-col lg:overflow-x-auto">
       <div
         data-slot="source-track"
         className={open
-          ? `${layoutClasses("sourceVisibleTrack")} md:shrink-0 md:overflow-hidden ${WIDTH_TRANSITION}`
-          : `${layoutClasses("sourceColumn", { part: "track" })} ${exiting && inline ? "md:overflow-hidden " : ""}${WIDTH_TRANSITION}`}
+          ? `${layoutClasses("sourceVisibleTrack")} lg:shrink-0 lg:overflow-hidden ${WIDTH_TRANSITION}`
+          : `${layoutClasses("sourceColumn", { part: "track" })} ${exiting && inline ? "lg:overflow-hidden " : ""}${WIDTH_TRANSITION}`}
       >
-        <div data-slot="source-column" className={cn(layoutClasses("sourceColumn"), "bg-parchment-sheet")}>{source}</div>
+        {/* The sheet is the desktop column's fill. On phone the column is paper, and the sheet sits on the source card alone (Argument card, OJo6r). */}
+        <div data-slot="source-column" className={cn(layoutClasses("sourceColumn"), inline && "bg-parchment-sheet")}>{source}</div>
       </div>
       <div data-slot="claim-workspace" className={layoutClasses("splitWorkspace", { presentation: inline ? "inline" : "dialog", open: paneOpen })}>{tree}</div>
       {slotVisible ? (

@@ -157,7 +157,7 @@ function SignedInApp() {
             // The not-found page fills the viewport and centres its stack, so its shell drops the bottom padding at md and up.
             flush: route.name === "argument" || route.name === "not-found",
             // These pages pad themselves on phone, so their masthead's rule runs edge to edge. The others use the shell's sides.
-            bleed: route.name === "arguments" || route.name === "all-arguments" || route.name === "settings",
+            bleed: route.name === "arguments" || route.name === "all-arguments" || route.name === "settings" || route.name === "argument",
           })}
         >
           {route.name === "arguments" ? <ArgumentsPage /> : null}

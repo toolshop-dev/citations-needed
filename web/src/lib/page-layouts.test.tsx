@@ -24,14 +24,14 @@ const SNAPSHOT = {
   settingsColumn: "flex flex-col gap-0",
   // Issue 117 (pen: Argument Workspace HSSc8, Reading UhWnC). The argument route's shell is wide: no 1240 px cap.
   shellWide: "mx-auto flex box-content flex-col gap-6 max-md:px-5 md:px-0 pb-9",
-  sourceColumn: "flex flex-col gap-[18px] pt-[22px] max-md:pt-5 md:w-[50cqw] md:min-h-dvh md:px-8 pb-8",
-  sourceTrackClosed: "md:w-[50cqw] md:shrink-0 transition-[width] duration-300 motion-reduce:transition-none",
-  sourceTrackOpen: "flex flex-col gap-0 md:w-[33cqw] md:shrink-0 md:overflow-hidden transition-[width] duration-300 motion-reduce:transition-none",
-  claimsInline: "flex min-w-0 md:min-w-[360px] flex-1 flex-col gap-[15px] px-[28px] pt-[28px] pb-8 md:min-h-dvh bg-parchment-paper border-l border-parchment-rule",
-  claimsInlineOpen: "flex min-w-0 md:min-w-[360px] flex-1 flex-col gap-[15px] px-[28px] pt-[28px] pb-8 md:min-h-dvh bg-parchment-paper border-l border-parchment-rule md:shadow-[-6px_0_16px_#33251720]",
+  sourceColumn: "flex flex-col gap-[18px] pt-[22px] max-md:pt-5 lg:w-[50cqw] lg:min-h-dvh md:px-8 pb-8",
+  sourceTrackClosed: "lg:w-[50cqw] lg:shrink-0 transition-[width] duration-300 motion-reduce:transition-none",
+  sourceTrackOpen: "flex flex-col gap-0 lg:w-[33cqw] lg:shrink-0 lg:overflow-hidden transition-[width] duration-300 motion-reduce:transition-none",
+  claimsInline: "flex min-w-0 lg:min-w-[360px] flex-1 flex-col gap-[15px] px-[28px] pt-[28px] pb-8 lg:min-h-dvh bg-parchment-paper border-l border-parchment-rule",
+  claimsInlineOpen: "flex min-w-0 lg:min-w-[360px] flex-1 flex-col gap-[15px] px-[28px] pt-[28px] pb-8 lg:min-h-dvh bg-parchment-paper border-l border-parchment-rule lg:shadow-[-6px_0_16px_#33251720]",
   claimsDialog: "flex min-w-0 flex-1 flex-col gap-4",
-  readingPane: "md:w-[35cqw] md:max-w-[476px] md:h-full shrink-0 border-l border-parchment-rule",
-  readingPanePanelOpen: "md:w-[35cqw] md:max-w-[476px] md:h-full shrink-0 border-l border-parchment-rule transition-transform duration-300 motion-reduce:transition-none translate-x-0",
+  readingPane: "lg:w-[35cqw] lg:max-w-[476px] lg:h-full shrink-0 border-l border-parchment-rule",
+  readingPanePanelOpen: "lg:w-[35cqw] lg:max-w-[476px] lg:h-full shrink-0 border-l border-parchment-rule transition-transform duration-300 motion-reduce:transition-none translate-x-0",
 } as const
 
 const SETTINGS = {
@@ -260,7 +260,7 @@ describe("layoutClasses returns the snapshot strings", () => {
     ["bookmarksColumn", SNAPSHOT.bookmarksColumn],
     ["settingsColumn", SNAPSHOT.settingsColumn],
     ["sourceColumn", SNAPSHOT.sourceColumn],
-    ["sourceVisibleTrack", "flex flex-col gap-0 md:w-[33cqw]"],
+    ["sourceVisibleTrack", "flex flex-col gap-0 lg:w-[33cqw]"],
   ] as const)("%s", (name, expected) => {
     expect(layoutClasses(name)).toBe(expected)
   })
@@ -355,21 +355,21 @@ describe("the not-found page is centred, as pen frame BNQbn is", () => {
 // Round 4 fixes for issue 117: the reading row's widths come from the map, not from the component.
 describe("the reading row's widths come from pageLayouts", () => {
   it("the closed source track is the source column's width", () => {
-    expect(layoutClasses("sourceColumn", { part: "track" })).toBe(`md:w-[${pageLayouts.sourceColumn.share}cqw] md:shrink-0`)
+    expect(layoutClasses("sourceColumn", { part: "track" })).toBe(`lg:w-[${pageLayouts.sourceColumn.share}cqw] lg:shrink-0`)
   })
 
   it("the pane slot is the pane width when open and 0 when closed", () => {
-    expect(layoutClasses("splitWorkspace", { part: "slot", open: true })).toContain(`md:w-[${pageLayouts.splitWorkspace.paneShare}cqw]`)
-    expect(layoutClasses("splitWorkspace", { part: "slot", open: false })).toContain("md:w-0")
+    expect(layoutClasses("splitWorkspace", { part: "slot", open: true })).toContain(`lg:w-[${pageLayouts.splitWorkspace.paneShare}cqw]`)
+    expect(layoutClasses("splitWorkspace", { part: "slot", open: false })).toContain("lg:w-0")
   })
 })
 
-// Issue 126. The argument workspace fills the viewport below the header when its content is shorter (md:min-h-dvh on the
+// Issue 126. The argument workspace fills the viewport below the header when its content is shorter (lg:min-h-dvh on the
 // split and on the source column), its bottom padding comes from one constant, and the argument route's shell adds none.
 describe("issue 126: the argument workspace fills the viewport and takes its bottom spacing from one place", () => {
   it("the claim workspace (split, inline) and the source column have a viewport minimum height on desktop", () => {
-    expect(layoutClasses("splitWorkspace", { presentation: "inline" })).toContain("md:min-h-dvh")
-    expect(layoutClasses("sourceColumn")).toContain("md:min-h-dvh")
+    expect(layoutClasses("splitWorkspace", { presentation: "inline" })).toContain("lg:min-h-dvh")
+    expect(layoutClasses("sourceColumn")).toContain("lg:min-h-dvh")
   })
 
   it("the dialog claims on phone have no viewport minimum height", () => {

@@ -150,7 +150,9 @@ export function Masthead({ title, size, inset, spacing = "", breadcrumbs, contex
             scrolled ? "text-[24px] font-medium leading-[1.12]" : size
           }`}
         >
-          {title}
+          {/* Compact: one line, cut with an ellipsis, so the title cannot show a cut-through window of wrapped lines. Full: the
+              title wraps, and a long unbroken word (a URL, say) breaks rather than being clipped. */}
+          <span className={scrolled ? "min-w-0 truncate" : "min-w-0 break-words"}>{title}</span>
         </h1>
         {context ? (
           <div aria-hidden={textHidden || undefined} className={textGroup}>

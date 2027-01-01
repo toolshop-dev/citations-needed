@@ -7,9 +7,10 @@ import { BOOKMARK_ROWS } from "@/test/api-fixtures"
 import { json, stubApi } from "@/test/fake-api"
 
 // Issue 117. Pen: Argument Workspace · Source and claims (HSSc8) and Reading · Source overlay · Desktop (UhWnC).
-// The source column (684 px) holds the back control "←  Arguments" (EbQOa) and the source argument card, in that order.
+// The source column (684 px) holds the source argument card. The masthead above the split holds the breadcrumb back to the
+// list (issue 204), in place of the old "←  Arguments" link (EbQOa).
 // The claim workspace (Claims foreground, padding [28,28,32,28], gap 15) holds the Claims area, beside the source column.
-// Phone: the source column stacks above the claims in one column.
+// Phone, and below 1024 px (issue 204): the source column stacks above the claims in one column.
 
 const CLAIMS = [
   { id: "1", text: "Coffee improves focus.", evidence: "source", note: "", recency: "either" },
@@ -69,17 +70,20 @@ afterEach(() => {
   window.location.hash = ""
 })
 
-describe("pen: the source column holds the back control and the argument card, beside the claim workspace", () => {
-  it("puts the back control and the argument card inside the source column, above the claim workspace", async () => {
+// The way back to the list is the masthead's breadcrumb above the split (issue 204), not a link in the source column.
+const backLink = () => within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole("link", { name: "Arguments" })
+
+describe("pen: the source column holds the argument card, beside the claim workspace", () => {
+  it("puts the argument card inside the source column, with the back link in the masthead above the split", async () => {
     renderArgument(1280)
     const claims = await screen.findByRole("region", { name: "Claims" })
     const column = document.querySelector('[data-slot="source-column"]') as HTMLElement
     expect(column).not.toBeNull()
-    const back = within(column).getByRole("link", { name: /←\s+Arguments/ })
     const card = column.querySelector('[data-slot="source-argument-card"]') as HTMLElement
     expect(card).not.toBeNull()
-    expect(back.getAttribute("href")).toBe("#/arguments")
-    expect(back.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(column).queryByRole("link")).toBeNull()
+    expect(backLink().getAttribute("href")).toBe("#/arguments")
+    expect(backLink().compareDocumentPosition(column) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(column.contains(claims)).toBe(false)
     expect((await claimWorkspace()).contains(column)).toBe(false)
   })
@@ -98,20 +102,22 @@ describe("pen: the source column holds the back control and the argument card, b
     expect(within(workspace).queryByText("pane")).toBeNull()
   })
 
-  it("on phone the source column (back control and card) stacks above the Claims area in one column", async () => {
+  it("on phone the source column stacks above the Claims area in one column, under the masthead", async () => {
     renderArgument(390)
     const workspace = await claimWorkspace()
     const column = document.querySelector('[data-slot="source-column"]') as HTMLElement
-    const back = within(column).getByRole("link", { name: /←\s+Arguments/ })
     const card = column.querySelector('[data-slot="source-argument-card"]') as HTMLElement
-    expect(back.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(card).not.toBeNull()
+    expect(backLink().compareDocumentPosition(column) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(column.compareDocumentPosition(workspace) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it("has no argument title above the split: the pen shows no h1, only the Claims title", async () => {
+  // Issue 204: every workspace carries the page masthead, titled with the argument's stored title. The Claims area is the h2.
+  it("titles the masthead with the argument's stored title, and the Claims area is the only h2", async () => {
     renderArgument(1280)
     await claimWorkspace()
-    expect(screen.queryByRole("heading", { level: 1 })).toBeNull()
+    const title = screen.getByRole("heading", { level: 1, name: ARGUMENT.title })
+    expect(classTokens(title)).toEqual(expect.arrayContaining(["text-[30px]", "md:text-[38px]", "font-medium"]))
     expect(screen.getByRole("heading", { level: 2, name: "Claims" })).toBeTruthy()
   })
 })

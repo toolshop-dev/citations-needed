@@ -28,9 +28,12 @@ export type PageLayout = {
   // Bottom padding (shell, source column, split). The workspace's two columns take WORKSPACE_BOTTOM, the one place the
   // workspace's bottom spacing is set.
   bottom?: number
-  // Desktop: the column fills the viewport below the header when its content is shorter (md:min-h-dvh). A minimum, so
-  // taller content still grows it.
+  // Desktop: the column fills the viewport below the header when its content is shorter (min-h-dvh from fillAt). A minimum,
+  // so taller content still grows it.
   fill?: boolean
+  // The breakpoint the fill starts at. The argument workspace (split and source column) stacks below lg, so it fills from
+  // lg and does not leave an empty viewport above the stacked claims; the not-found page fills from md.
+  fillAt?: "md" | "lg"
   // Column only: the column's children are centred across it (items-center, text-center). With fill, on desktop they are
   // centred down the viewport too (md:justify-center).
   center?: boolean
@@ -147,6 +150,7 @@ export const pageLayouts = {
     inset: 28,
     bottom: WORKSPACE_BOTTOM,
     fill: true,
+    fillAt: "lg",
     paneShare: 35,
     paneMax: 476,
     penFrames: [
@@ -169,6 +173,7 @@ export const pageLayouts = {
     inset: 32,
     bottom: WORKSPACE_BOTTOM,
     fill: true,
+    fillAt: "lg",
     penFrames: [
       "Argument Workspace · Source and claims (HSSc8): Source arguments AvoHz/SXuAK",
       "Reading · Source overlay · Desktop (UhWnC): Source arguments WFKLE",
@@ -224,18 +229,18 @@ export const EMITTED_LAYOUT_CLASSES = [
   // centred column at the content column's width instead of shrinking it to its content.
   "md:mx-auto", "md:w-full", "md:max-w-[calc(100%-80px)]",
   // sourceColumn (half the row, with the pen's padding), sourceVisibleTrack (a third of the row)
-  "gap-[18px]", "pt-[22px]", "max-md:pt-5", "md:w-[50cqw]", "md:w-[33cqw]", "md:px-8", "pb-8", "gap-0",
+  "gap-[18px]", "pt-[22px]", "max-md:pt-5", "lg:w-[50cqw]", "lg:w-[33cqw]", "md:px-8", "pb-8", "gap-0",
   // splitWorkspace: the inline claim workspace (paper, rule), the dialog
-  "gap-[15px]", "px-[28px]", "pt-[28px]", "min-w-0", "md:min-w-[360px]", "flex-1", "gap-4", "bg-parchment-paper", "border-l",
+  "gap-[15px]", "px-[28px]", "pt-[28px]", "min-w-0", "lg:min-w-[360px]", "flex-1", "gap-4", "bg-parchment-paper", "border-l",
   // the claims' shadow, shown while the reading pane is open
-  "md:shadow-[-6px_0_16px_#33251720]",
+  "lg:shadow-[-6px_0_16px_#33251720]",
   // the split and the source column fill the viewport below the header on desktop (a minimum height)
-  "md:min-h-dvh",
-  // notFound: the stack centred across the column, and down the viewport on desktop (pt-0 is its desktop top)
-  "items-center", "text-center", "md:justify-center", "pt-0",
+  "lg:min-h-dvh",
+  // notFound fills the viewport from md, and its stack is centred across the column and down the viewport (pt-0 is its desktop top)
+  "md:min-h-dvh", "items-center", "text-center", "md:justify-center", "pt-0",
   // the reading row's pane and its slot (open and closed): the pane's share of the row, its cap, the closed slot, and the
   // slot and panel stretching to the row's height
-  "md:w-[35cqw]", "md:max-w-[476px]", "shrink-0", "md:w-0", "md:shrink-0", "md:overflow-hidden", "md:self-stretch", "md:h-full",
+  "lg:w-[35cqw]", "lg:max-w-[476px]", "shrink-0", "lg:w-0", "lg:shrink-0", "lg:overflow-hidden", "lg:self-stretch", "lg:h-full",
   "border-parchment-rule",
 ] as const
 
@@ -280,11 +285,11 @@ function columnClasses(l: PageLayout): string {
   if (l.sideCap !== null) out.push("md:mx-auto")
   // A column with a side cap and no fixed width fills the content column. Without md:w-full it is a centred flex-col
   // child (md:mx-auto turns off stretch), so it shrinks to fit its content.
-  if (l.share !== undefined) out.push(`md:w-[${l.share}cqw]`)
+  if (l.share !== undefined) out.push(`lg:w-[${l.share}cqw]`)
   else if (l.width !== null) out.push(`md:w-[${l.width}px]`)
   else if (l.sideCap !== null) out.push("md:w-full")
   if (l.sideCap !== null) out.push(`md:max-w-[calc(100%-${2 * l.sideCap}px)]`)
-  if (l.fill) out.push("md:min-h-dvh")
+  if (l.fill) out.push(`${l.fillAt ?? "md"}:min-h-dvh`)
   if (l.center) out.push("items-center text-center")
   if (l.center && l.fill) out.push("md:justify-center")
   if (l.inset !== undefined) out.push(`md:${spacing("px", l.inset)}`)
@@ -294,21 +299,22 @@ function columnClasses(l: PageLayout): string {
 }
 
 // The claims' shadow falls onto the source track while the pane is open (the pen's outer shadow, offset -6 px, blur 16).
-const CLAIMS_SHADOW_OPEN = "md:shadow-[-6px_0_16px_#33251720]"
+const CLAIMS_SHADOW_OPEN = "lg:shadow-[-6px_0_16px_#33251720]"
 
 function splitClasses(l: PageLayout, options: LayoutOptions): string {
   // The pane and its slot take the same share of the row, so the slot's width animation and the pane's width agree.
-  const paneShare = `md:w-[${l.paneShare}cqw]`
+  const paneShare = `lg:w-[${l.paneShare}cqw]`
+  const fill = l.fill ? ` ${l.fillAt ?? "md"}:min-h-dvh` : ""
   // The panel fills the slot's height on desktop, so its left rule runs the full row.
-  if (options.part === "pane") return `${paneShare} md:max-w-[${l.paneMax}px] md:h-full shrink-0 border-l border-parchment-rule`
+  if (options.part === "pane") return `${paneShare} lg:max-w-[${l.paneMax}px] lg:h-full shrink-0 border-l border-parchment-rule`
   // The slot reserves the pane's width when open and 0 when closed, so the claims move with it.
   // The cap stays on the closed slot too, so the slot's width never exceeds the pane's cap while it animates.
   // The slot stretches to the row's height, so the pane has a full-height column to fill.
-  if (options.part === "slot") return `${options.open ? paneShare : "md:w-0"} md:max-w-[${l.paneMax}px] md:shrink-0 md:self-stretch md:overflow-hidden`
+  if (options.part === "slot") return `${options.open ? paneShare : "lg:w-0"} lg:max-w-[${l.paneMax}px] lg:shrink-0 lg:self-stretch lg:overflow-hidden`
   if (options.presentation === "dialog") return `flex min-w-0 flex-1 flex-col ${spacing("gap", l.gap.phone)}`
   // The claims sit on the paper with a rule on their left; the shadow appears only while the pane is open.
   return [
-    `flex min-w-0 md:min-w-[360px] flex-1 flex-col ${spacing("gap", l.gap.desktop)} ${spacing("px", l.inset!)} ${spacing("pt", l.top!.desktop)} ${spacing("pb", l.bottom!)}${l.fill ? " md:min-h-dvh" : ""}`,
+    `flex min-w-0 lg:min-w-[360px] flex-1 flex-col ${spacing("gap", l.gap.desktop)} ${spacing("px", l.inset!)} ${spacing("pt", l.top!.desktop)} ${spacing("pb", l.bottom!)}${fill}`,
     "bg-parchment-paper border-l border-parchment-rule",
     options.open ? CLAIMS_SHADOW_OPEN : null,
   ]
@@ -321,6 +327,6 @@ export function layoutClasses(name: LayoutName, options: LayoutOptions = {}): st
   const layout: PageLayout = pageLayouts[name]
   if (layout.kind === "shell") return shellClasses(layout, options)
   if (layout.kind === "split") return splitClasses(layout, options)
-  if (options.part === "track" && layout.share !== undefined) return `md:w-[${layout.share}cqw] md:shrink-0`
+  if (options.part === "track" && layout.share !== undefined) return `lg:w-[${layout.share}cqw] lg:shrink-0`
   return columnClasses(layout)
 }

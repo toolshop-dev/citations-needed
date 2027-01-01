@@ -425,21 +425,21 @@ describe('criterion 10: reading pane copy and phone header', () => {
 })
 
 // Issue 117, focus on close. When nothing focusable had focus as the pane opened (activeElement is body, as in Safari and
-// Firefox after a click on a button), and the claim's row is not on the page, focus goes to the back link.
+// Firefox after a click on a button), and the claim's row is not on the page, focus goes to the masthead's breadcrumb back link.
 describe('issue 117: focus on close falls back to the back link', () => {
-  it('lands on the back link when the opener is body and the claim row is absent', () => {
+  it('lands on the breadcrumb back link when the opener is body and the claim row is absent', () => {
     const tree = (open: boolean) => (
       <>
-        <div data-slot="source-column">
-          <a href="#/arguments">←  Arguments</a>
-        </div>
+        <nav aria-label="Breadcrumb">
+          <a data-slot="breadcrumb-back" href="#/arguments">Arguments</a>
+        </nav>
         <ReadingPane {...makeProps({ open, claimId: '9' })} />
       </>
     )
     const { rerender } = render(tree(true))
     expect(document.activeElement).not.toBe(document.body.querySelector('a'))
     rerender(tree(false))
-    expect(document.activeElement).toBe(screen.getByRole('link', { name: /←\s+Arguments/ }))
+    expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Arguments' }))
   })
 })
 
