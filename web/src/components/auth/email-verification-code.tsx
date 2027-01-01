@@ -160,7 +160,9 @@ export function EmailVerificationCodeScreen({ state, values: valuesProp, onValue
       : state === 'ExpiredCode'
         ? 'This code has expired. Resend it.'
         : undefined
-  const resendTooSoon = state === 'ResendTooSoon' || state === 'ResendSent' || waiting
+  // The live flow passes the countdown, which ends on its own: once it reaches zero the control is enabled again even
+  // though the state stays ResendSent. The fixtures pass no countdown, so their state decides.
+  const resendTooSoon = waiting || (resendSeconds === undefined && (state === 'ResendTooSoon' || state === 'ResendSent'))
   const tone =
     state === 'CodeFocused'
       ? 'focused'

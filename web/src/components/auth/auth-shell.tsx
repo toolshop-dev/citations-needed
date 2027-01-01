@@ -70,7 +70,9 @@ export function AuthField({ id, label, error, invalid, describedBy, ...input }: 
         className={cn(
           'h-[42px] rounded-[5px] border-parchment-rule px-3 text-[13px] text-parchment-ink placeholder:text-parchment-muted-ink focus-visible:ring-2 focus-visible:ring-ring/50 md:text-[13px]',
           busy ? 'bg-parchment-secondary-paper' : 'bg-parchment-sheet',
-          'aria-invalid:border-parchment-rule aria-invalid:ring-0',
+          // An invalid field keeps a neutral border and no ring at rest. Focus still shows the ring: the combined
+          // variant is more specific than the focus-visible one, so it wins over aria-invalid:ring-0.
+          'aria-invalid:border-parchment-rule aria-invalid:ring-0 aria-invalid:focus-visible:ring-2 aria-invalid:focus-visible:ring-ring/50',
           error ? 'border-parchment-destructive-ink aria-invalid:border-parchment-destructive-ink' : '',
         )}
         {...input}

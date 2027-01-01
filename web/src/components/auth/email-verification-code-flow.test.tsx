@@ -133,3 +133,26 @@ describe("the resend call", () => {
     expect(resendButton().disabled).toBe(true)
   })
 })
+
+describe("the resend control after a successful resend", () => {
+  it("is enabled again once the countdown ends, so a second code can be asked for", async () => {
+    vi.useFakeTimers()
+    stubApi({ "POST /api/sign-in/resend": () => json({ status: "sent" }) })
+    render(<EmailVerificationCodeFlow pendingVerification={PENDING} resendSeconds={0} onVerified={() => {}} />)
+    await act(async () => {
+      fireEvent.click(resendButton())
+    })
+    expect(screen.getByText("A new code has been sent.")).toBeTruthy()
+    expect(resendButton().disabled).toBe(true)
+
+    // The countdown started by the resend runs out; the state is still ResendSent, but the control must be enabled.
+    // Each second is its own act, so React re-renders and re-arms the countdown's timer between ticks.
+    for (let second = 0; second < 30; second++) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1_000)
+      })
+    }
+    expect(resendButton().disabled).toBe(false)
+    expect(screen.queryByText(/Resend available in/)).toBeNull()
+  })
+})

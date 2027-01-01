@@ -190,7 +190,9 @@ export function SetNewPasswordPage({ token }: { token: string | null }) {
   const score = password === '' ? undefined : strengthLevel(password).score
   const lengthMet = passwordLength(password) >= MIN_PASSWORD_LENGTH
   const weak = score !== undefined && score < MIN_SCORE
-  const guidance = refusedAsWeak || (lengthMet && weak) ? 'error' : password !== '' && !lengthMet && weak ? 'paragraph' : 'none'
+  // Weak guidance is a paragraph under the meter, as the pen draws it, whether or not the length rule is met. Only the
+  // server's refusal is shown as the field's own error.
+  const guidance = refusedAsWeak ? 'error' : password !== '' && weak ? 'paragraph' : 'none'
 
   async function submit() {
     if (!token || phase === 'submitting' || !canSubmitPassword(password, confirmation)) return

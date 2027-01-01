@@ -44,6 +44,8 @@ function ForgotPasswordView({ alert, busy, emailError, email, onEmailChange, onS
   const enter = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Enter') return
     event.preventDefault()
+    // Enter must not send what the button cannot: no second request while one is in flight, and none after a rate limit.
+    if (busy || alert === 'tooManyRequests') return
     onSubmit()
   }
   const disabled = Boolean(busy) || email.trim() === '' || alert === 'tooManyRequests'
@@ -105,6 +107,7 @@ export function ForgotPasswordPage() {
   const [busy, setBusy] = useState(false)
 
   async function send() {
+    if (busy) return
     const address = email.trim()
     if (address === '') {
       setProblem('emailEmpty')
