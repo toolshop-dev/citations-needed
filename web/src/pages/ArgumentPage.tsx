@@ -170,9 +170,20 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
     }
   }, [searchingClaimId])
 
-  if (view.kind === "loading") return <p role="status" className="text-sm text-parchment-muted-ink">Loading the argument…</p>
+  // The route is bleed (see App.tsx), so each state pads itself on phone, the loading and error states included.
+  if (view.kind === "loading") {
+    return (
+      <div className="max-md:px-5">
+        <p role="status" className="text-sm text-parchment-muted-ink">Loading the argument…</p>
+      </div>
+    )
+  }
   if (view.kind === "load-error") {
-    return <Failure message="Could not load this argument." onRetry={() => setAttempt((n) => n + 1)} />
+    return (
+      <div className="max-md:px-5">
+        <Failure message="Could not load this argument." onRetry={() => setAttempt((n) => n + 1)} />
+      </div>
+    )
   }
 
   const argument = view.argument
