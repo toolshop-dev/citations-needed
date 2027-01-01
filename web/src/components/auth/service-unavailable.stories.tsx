@@ -5,7 +5,8 @@ import { ServiceUnavailableScreen } from './service-unavailable'
 const meta = {
   title: 'Auth/Service unavailable',
   component: ServiceUnavailableScreen,
-  args: { state: 'SignInServiceUnreachable' },
+  // The pen draws the Try again control, so the story passes a handler; the live app passes the recheck.
+  args: { state: 'SignInServiceUnreachable', onRetry: () => {} },
 } satisfies Meta<typeof ServiceUnavailableScreen>
 
 export default meta
