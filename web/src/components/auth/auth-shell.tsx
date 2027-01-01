@@ -9,7 +9,7 @@ export function AuthShell({ heading, intro, children }: { heading: string; intro
     <main className="flex min-h-svh flex-col items-center bg-parchment-paper px-[18px] py-12 text-parchment-ink md:py-20">
       <div className="flex w-full max-w-[354px] flex-col gap-6">
         <BrandLockup variant="standard" />
-        <h1 className="font-heading text-[42px] leading-tight font-semibold">{heading}</h1>
+        <h1 className="font-heading text-[36px] leading-[1.08] md:text-[42px]">{heading}</h1>
         {intro ? <p className="text-[14px] text-parchment-muted-ink">{intro}</p> : null}
         {children}
       </div>
@@ -114,7 +114,7 @@ export function AuthSubmit({ children, disabled, autoFocus }: { children: ReactN
 
 // A text action (link-style) with the focus-visible ring the handoff asks for.
 // React does not focus an <a> for autoFocus, so the link is focused in an effect.
-export function AuthLink({ children, href = '#', autoFocus }: { children: ReactNode; href?: string; autoFocus?: boolean }) {
+export function AuthLink({ children, href, autoFocus }: { children: ReactNode; href: string; autoFocus?: boolean }) {
   const ref = useRef<HTMLAnchorElement>(null)
   useEffect(() => {
     if (autoFocus) ref.current?.focus()

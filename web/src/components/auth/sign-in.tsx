@@ -97,7 +97,7 @@ export function SignInView({
           describedBy={wrong ? ALERT_ID : undefined}
         />
         {retryIn ? <p className="text-[12px] text-parchment-muted-ink">{`Try again in ${retryIn}`}</p> : null}
-        <AuthLink autoFocus={focus === 'forgot'}>Forgot password?</AuthLink>
+        <AuthLink href="/forgot-password" autoFocus={focus === 'forgot'}>Forgot password?</AuthLink>
         <AuthSubmit disabled={Boolean(busy) || Boolean(submitDisabled)} autoFocus={focus === 'submit'}>
           Sign in
         </AuthSubmit>

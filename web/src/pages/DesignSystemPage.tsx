@@ -47,7 +47,7 @@ const SAMPLE_ARGUMENT =
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-3 border-t border-border pt-6">
-      <h2 className="text-2xl">{title}</h2>
+      <h2 className="font-heading text-2xl leading-[1.42]">{title}</h2>
       <div className="flex flex-wrap items-start gap-4">{children}</div>
     </section>
   )
@@ -62,7 +62,7 @@ export function DesignSystemPage() {
   return (
     <main className="mx-auto flex max-w-5xl flex-col gap-2 px-6 py-10">
       <p className="text-xs uppercase tracking-wider text-parchment-muted-ink">Citations needed / component library</p>
-      <h1 className="text-4xl">Design system</h1>
+      <h1 className="font-heading text-4xl leading-[1.08]">Design system</h1>
 
       <Section title="01 / Foundations">
         <div className="grid w-full grid-cols-4 gap-2">

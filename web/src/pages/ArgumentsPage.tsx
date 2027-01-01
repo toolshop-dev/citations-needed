@@ -81,7 +81,7 @@ export function ArgumentsPage() {
         ) : null}
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-heading text-[23px] text-parchment-ink md:text-[27px]">Recent arguments</h2>
+            <h2 className="font-heading text-[23px] font-medium leading-[normal] text-parchment-ink md:text-[27px]">Recent arguments</h2>
             <a href={hashHref("/arguments/all")} className="text-[13px] font-semibold text-parchment-accent">
               View all arguments
             </a>

@@ -14,11 +14,12 @@ import { cn } from "@/lib/utils"
 const triggerClass =
   "flex size-10 shrink-0 items-center justify-center rounded-full border border-parchment-rule bg-parchment-sheet text-parchment-accent outline-none data-popup-open:border-parchment-accent data-popup-open:bg-parchment-active-wash focus-visible:border-2 focus-visible:border-parchment-accent focus-visible:ring-0"
 
-// Issue 116 (sidebar, expanded): a full-width row with a smaller avatar and the text "Account". Same menu, same label.
+// Pen (Desktop Sidebar, "Account control"): a full-width row with the 40px avatar and the text "Account". Same menu, same label.
+// The focus ring is outside the row, because the avatar would cover an inset ring at the left edge.
 const labelledTriggerClass =
-  "flex h-10 w-full items-center gap-2.5 rounded-[6px] px-2.5 text-[14px] font-medium text-parchment-ink outline-none hover:bg-parchment-active-wash data-popup-open:bg-parchment-active-wash focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-parchment-accent"
+  "flex h-10 w-full items-center gap-2.5 rounded-[6px] text-[13px] font-medium text-parchment-ink outline-none hover:bg-parchment-active-wash data-popup-open:bg-parchment-active-wash focus-visible:ring-2 focus-visible:ring-parchment-accent"
 const labelledAvatarClass =
-  "flex size-7 shrink-0 items-center justify-center rounded-full border border-parchment-rule bg-parchment-sheet text-parchment-accent"
+  "flex size-10 shrink-0 items-center justify-center rounded-full border border-parchment-rule bg-parchment-sheet text-parchment-accent"
 
 // Storybook only: these classes force the open and focus-visible looks. The app never sets previewState.
 const previewOpenClass = "border-parchment-accent bg-parchment-active-wash"
@@ -76,7 +77,7 @@ export function AccountMenu({ layout = "avatar", onNavigate, onSignOut, toHref =
         {labelled ? (
           <>
             <span className={labelledAvatarClass}>
-              <UserRound className="size-3.5" aria-hidden="true" />
+              <UserRound className="size-4" aria-hidden="true" />
             </span>
             <span>Account</span>
           </>

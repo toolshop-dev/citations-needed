@@ -57,7 +57,7 @@ export function SettingsPage() {
     <section className={layoutClasses("settingsColumn")}>
       <Masthead
         title="Model settings"
-        size="text-[38px] md:text-[48px]"
+        size="text-[38px] leading-[1.08] md:text-[48px] md:leading-[1.08]"
         inset="px-5 md:px-10"
         spacing="gap-5 pt-3 pb-3 md:pt-5 md:pb-[18px]"
         context={<p className="text-sm text-parchment-muted-ink">These choices apply to new runs. Each run records the choices it used.</p>}
