@@ -254,7 +254,7 @@ describe("AC17: reading pane at phone width", () => {
     delete (window as { matchMedia?: unknown }).matchMedia
   })
 
-  it("opens full screen, and closes from its Close reading action", async () => {
+  it("opens as a page under the app header (not a dialog), and closes from its Close reading action", async () => {
     window.matchMedia = ((query: string) => ({
       matches: /max-width:\s*767px/.test(query),
       media: query,
@@ -268,9 +268,11 @@ describe("AC17: reading pane at phone width", () => {
     renderApp({ "GET /api/claims/:id/reading": () => json(readingFixture({ runId: 40 })) })
     await screen.findByText("Dose matters.")
     fireEvent.click(findReadingOn("Dose matters."))
-    const dialog = await screen.findByRole("dialog")
-    expect(dialog.className).toContain("inset-0")
-    fireEvent.click(within(dialog).getByRole("button", { name: "Close reading" }))
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    const reading = await paneOf()
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(reading.className).toContain("bg-parchment-paper")
+    expect(reading.className).not.toContain("fixed")
+    fireEvent.click(within(reading).getByRole("button", { name: "Close reading" }))
+    await waitFor(() => expect(screen.queryByRole("complementary", { name: "Reading" })).toBeNull())
   })
 })

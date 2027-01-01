@@ -121,7 +121,7 @@ export const pageLayouts = {
     gap: { phone: 24, desktop: 24 },
     penFrames: [],
   },
-  // The claim workspace beside the source column (desktop inline) or the full-screen reading dialog (phone). The split
+  // The claim workspace beside the source column (desktop inline) or the phone reading page, which replaces it while a reading is open. The split
   // padding is the claims in Argument Workspace (HSSc8): [28, 28, 32, 28], gap 15.
   splitWorkspace: {
     kind: "split",
@@ -210,7 +210,7 @@ export const EMITTED_LAYOUT_CLASSES = [
   "md:mx-auto", "md:w-full", "md:max-w-[calc(100%-80px)]",
   // sourceColumn (half the row, with the pen's padding), sourceVisibleTrack (a third of the row)
   "gap-[18px]", "pt-[22px]", "max-md:pt-5", "lg:w-[50cqw]", "lg:w-[33cqw]", "md:px-8", "pb-8", "gap-0",
-  // splitWorkspace: the inline claim workspace (paper, rule), the dialog
+  // splitWorkspace: the inline claim workspace (paper, rule), the phone claim workspace
   "gap-[15px]", "px-[28px]", "pt-[28px]", "min-w-0", "lg:min-w-[360px]", "flex-1", "gap-4", "bg-parchment-paper", "border-l",
   // the claims' shadow, shown while the reading pane is open
   "lg:shadow-[-6px_0_16px_#33251720]",
@@ -229,7 +229,7 @@ export type LayoutOptions = {
   flush?: boolean
   // shell only: no side padding on phone either. For routes whose page pads itself, so a masthead's rule reaches the edges.
   bleed?: boolean
-  // split only: inline beside the source column on desktop, or the full-screen dialog on phone.
+  // split only: inline beside the source column on desktop, or the phone reading page (not a dialog) on phone.
   presentation?: "inline" | "dialog"
   // split only: the classes of the pane's wrapper ("pane"), or of the pane slot beside the claims ("slot", with open).
   // column only: the closed source track, the column's width as a flex item ("track").

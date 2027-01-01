@@ -340,26 +340,45 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
 
   return (
     <article>
-      {/* The page masthead: the breadcrumb back to the list, and the argument's stored title. */}
-      <Masthead
-        title={argument.title}
-        size="text-[30px] font-medium leading-[1.08] md:text-[38px]"
-        inset="px-5 md:px-10"
-        spacing="gap-[5px] py-3 md:pt-5 md:pb-[18px]"
-        breadcrumbs={
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[12px]">
-            <a href={hashHref("/arguments")} data-slot="breadcrumb-back" className="text-[12px] font-medium text-parchment-accent">
-              Arguments
-            </a>
-            <ChevronRightIcon aria-hidden="true" className="size-3 text-parchment-muted-ink" />
-            <span className="text-[12px] font-semibold text-parchment-ink">Argument</span>
-          </nav>
-        }
-      />
+      {/* The page masthead: the breadcrumb back to the list, and the argument's stored title. On phone, while a reading is open,
+          the reading takes the page (the pen's Argument · Reading results · Phone): Argument > Reading, titled with the claim. */}
+      {claim && presentation === "dialog" ? (
+        <Masthead
+          title={claim.text}
+          size="text-[27px] font-medium leading-[1.08]"
+          inset="px-5 md:px-10"
+          spacing="gap-[5px] py-3 md:pt-5 md:pb-[18px]"
+          breadcrumbs={
+            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[12px]">
+              <button type="button" onClick={closePane} className="text-[12px] font-medium text-parchment-accent">
+                Argument
+              </button>
+              <ChevronRightIcon aria-hidden="true" className="size-3 text-parchment-muted-ink" />
+              <span className="text-[12px] font-semibold text-parchment-ink">Reading</span>
+            </nav>
+          }
+        />
+      ) : (
+        <Masthead
+          title={argument.title}
+          size="text-[30px] font-medium leading-[1.08] md:text-[38px]"
+          inset="px-5 md:px-10"
+          spacing="gap-[5px] py-3 md:pt-5 md:pb-[18px]"
+          breadcrumbs={
+            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[12px]">
+              <a href={hashHref("/arguments")} data-slot="breadcrumb-back" className="text-[12px] font-medium text-parchment-accent">
+                Arguments
+              </a>
+              <ChevronRightIcon aria-hidden="true" className="size-3 text-parchment-muted-ink" />
+              <span className="text-[12px] font-semibold text-parchment-ink">Argument</span>
+            </nav>
+          }
+        />
+      )}
       {/* The shell's side padding is not applied to this route (it is bleed, so the masthead rule runs edge to edge), so the workspace takes it on phone. */}
       <div className="max-md:px-5">
         <ReadingWorkspace
-          paneOpen={pane !== null}
+          paneOpen={pane !== null && claim !== undefined}
           presentation={presentation}
           source={sourceNode}
           tree={claimColumn}
