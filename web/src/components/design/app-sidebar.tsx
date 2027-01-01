@@ -16,7 +16,7 @@ const DESTINATION_ICONS: Record<NavDestinationId, LucideIcon> = { arguments: Fil
 const linkClass =
   "group flex h-10 w-full items-center rounded-[6px] text-[13px] hover:bg-parchment-active-wash hover:text-parchment-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-parchment-accent"
 const currentLinkClass = "bg-parchment-selected-wash font-bold text-parchment-accent"
-const otherLinkClass = "font-medium text-parchment-muted-ink"
+const otherLinkClass = "font-medium text-parchment-ink"
 
 const toggleClass =
   "flex h-10 w-full items-center rounded-[6px] text-[12px] font-medium text-parchment-muted-ink hover:bg-parchment-active-wash hover:text-parchment-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-parchment-accent"
@@ -55,8 +55,8 @@ export function AppSidebar({
       )}
     >
       {expanded ? (
-        <a href={toHref("/arguments")} onClick={() => onNavigate?.("/arguments")} className="flex items-center">
-          <BrandLockup variant="compact" />
+        <a href={toHref("/arguments")} onClick={() => onNavigate?.("/arguments")} className="flex h-9 items-center">
+          <BrandLockup variant="sidebar" />
         </a>
       ) : (
         <a
@@ -64,17 +64,17 @@ export function AppSidebar({
           aria-label="Citations Needed"
           title="Citations Needed"
           onClick={() => onNavigate?.("/arguments")}
-          className="flex h-10 w-full items-center justify-center"
+          className="flex h-9 w-full items-center justify-center"
         >
           <BrandMark size={24} />
         </a>
       )}
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1.5">
         {expanded ? (
-          <div className="px-2.5 text-[10px] font-bold tracking-[1.2px] text-parchment-muted-ink">WORKSPACE</div>
+          <div className="px-2.5 pt-1 pb-1.5 text-[10px] leading-3 font-bold text-parchment-muted-ink">WORKSPACE</div>
         ) : null}
-        <nav aria-label="Main" className="flex flex-col gap-1">
+        <nav aria-label="Main" className="flex flex-col gap-1.5">
           {NAV_DESTINATIONS.map((d) => {
             const Icon = DESTINATION_ICONS[d.id]
             const count = countFor(d.id)
@@ -88,10 +88,13 @@ export function AppSidebar({
                 onClick={() => onNavigate?.(d.href)}
                 className={cn(linkClass, expanded ? "gap-2.5 px-2.5" : "justify-center", current === d.id ? currentLinkClass : otherLinkClass)}
               >
-                <Icon className="size-4 shrink-0" aria-hidden="true" />
+                <Icon
+                  className={cn("size-[18px] shrink-0", current !== d.id && "text-parchment-muted-ink group-hover:text-parchment-accent")}
+                  aria-hidden="true"
+                />
                 {expanded ? d.label : null}
-                {expanded && count !== null ? (
-                  <span className="ml-auto rounded-[4px] bg-parchment-count-wash px-1.5 py-[3px] text-[11px] font-semibold text-parchment-accent group-hover:bg-parchment-selected-wash">
+                {expanded && count !== null && count > 0 ? (
+                  <span className="ml-auto text-[11px] font-semibold text-parchment-muted-ink">
                     {count}
                   </span>
                 ) : null}
@@ -101,7 +104,7 @@ export function AppSidebar({
         </nav>
       </div>
 
-      <div className="mt-auto flex flex-col gap-2.5">
+      <div className="mt-auto flex flex-col gap-2">
         <button
           type="button"
           aria-expanded={expanded}
@@ -115,9 +118,9 @@ export function AppSidebar({
           className={cn(toggleClass, expanded ? "gap-2.5 px-2.5" : "justify-center")}
         >
           {expanded ? (
-            <PanelLeftClose className="size-4 shrink-0" aria-hidden="true" />
+            <PanelLeftClose className="size-[18px] shrink-0" aria-hidden="true" />
           ) : (
-            <PanelLeftOpen className="size-4 shrink-0" aria-hidden="true" />
+            <PanelLeftOpen className="size-[18px] shrink-0" aria-hidden="true" />
           )}
           {expanded ? "Collapse sidebar" : null}
         </button>

@@ -5,12 +5,13 @@ const meta = {
   title: 'Design/Logo',
   component: BrandLockup,
   args: { variant: 'standard' },
-  argTypes: { variant: { control: 'inline-radio', options: ['compact', 'standard', 'display'] } },
+  argTypes: { variant: { control: 'inline-radio', options: ['sidebar', 'compact', 'standard', 'display'] } },
 } satisfies Meta<typeof BrandLockup>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
+export const Sidebar: Story = { args: { variant: 'sidebar' } }
 export const Compact: Story = { args: { variant: 'compact' } }
 export const Standard: Story = { args: { variant: 'standard' } }
 export const Display: Story = { args: { variant: 'display' } }

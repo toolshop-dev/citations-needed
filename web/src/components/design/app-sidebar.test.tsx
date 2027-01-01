@@ -62,17 +62,18 @@ describe("issue 116: sidebar width and toggle", () => {
 })
 
 describe("issue 116: expanded contents", () => {
-  it("shows the compact wordmark as a link to Arguments", () => {
+  it("shows the sidebar wordmark as a link to Arguments", () => {
     render(<AppSidebar bookmarkCount={0} />)
     const brand = screen.getByRole("link", { name: "Citations Needed" })
     expect(brand.getAttribute("href")).toBe("/arguments")
-    expect(brand.querySelector("img")?.getAttribute("src")).toContain("OlrYT.svg")
+    expect(brand.querySelector("img")?.getAttribute("src")).toContain("IS5jY.svg")
   })
 
-  it("shows the WORKSPACE section label in 10px bold muted tracked type", () => {
+  it("shows the WORKSPACE section label in 10px bold muted untracked type", () => {
     render(<AppSidebar bookmarkCount={0} />)
     const label = screen.getByText("WORKSPACE")
-    expectTokens(label, ["text-[10px]", "font-bold", "text-parchment-muted-ink", "tracking-[1.2px]"])
+    expectTokens(label, ["text-[10px]", "font-bold", "text-parchment-muted-ink"])
+    expect(label.className).not.toContain("tracking-")
   })
 
   it("lists Arguments and Bookmarks as 40px links with the bookmark count on the right", () => {
@@ -144,7 +145,8 @@ describe("issue 116: current destination", () => {
     expect(arguments_.getAttribute("aria-current")).toBe("page")
     const bookmarks = screen.getByRole("link", { name: /Bookmarks/ })
     expect(bookmarks.getAttribute("aria-current")).toBeNull()
-    expectTokens(bookmarks, ["font-medium", "text-parchment-muted-ink"])
+    expectTokens(bookmarks, ["font-medium", "text-parchment-ink"])
+    expectTokens(bookmarks.querySelector("svg") as SVGElement, ["text-parchment-muted-ink"])
     expect(classTokens(bookmarks)).not.toContain("bg-parchment-selected-wash")
   })
 
@@ -166,6 +168,45 @@ describe("issue 116: current destination", () => {
     render(<AppSidebar bookmarkCount={2} onNavigate={onNavigate} />)
     fireEvent.click(screen.getByRole("link", { name: /Bookmarks/ }))
     expect(onNavigate).toHaveBeenCalledWith("/bookmarks")
+  })
+})
+
+describe("issue 201: sizes and colours from the pen", () => {
+  it("draws the wordmark at 182 x 29", () => {
+    render(<AppSidebar bookmarkCount={0} />)
+    const img = screen.getByAltText("Citations Needed")
+    expect([img.getAttribute("width"), img.getAttribute("height")]).toEqual(["182", "29"])
+  })
+
+  it("has 18px icons, 6px between links and an 8px footer gap", () => {
+    render(<AppSidebar bookmarkCount={2} />)
+    const nav = screen.getByRole("navigation", { name: "Main" })
+    expectTokens(nav, ["gap-1.5"])
+    const button = toggle()
+    for (const el of [...within(nav).getAllByRole("link"), button]) {
+      expectTokens(el.querySelector("svg") as SVGElement, ["size-[18px]"])
+    }
+    expectTokens(button.parentElement as HTMLElement, ["gap-2"])
+  })
+
+  it("shows the saved count as plain muted text", () => {
+    render(<AppSidebar bookmarkCount={7} />)
+    const count = screen.getByText("7")
+    expectTokens(count, ["text-parchment-muted-ink"])
+    expect(count.className).not.toMatch(/bg-|rounded|px-|py-/)
+  })
+
+  it("hides the saved count at zero", () => {
+    render(<AppSidebar bookmarkCount={0} />)
+    expect(screen.getByRole("link", { name: "Bookmarks" }).textContent).toBe("Bookmarks")
+  })
+
+  it("has a 40px account avatar, a 13px label and no side padding", () => {
+    render(<AppSidebar bookmarkCount={0} />)
+    const account = screen.getByRole("button", { name: "Account menu" })
+    expectTokens(account, ["text-[13px]"])
+    expect(account.className).not.toMatch(/(^| )px-/)
+    expectTokens(account.querySelector("span") as HTMLElement, ["size-10"])
   })
 })
 
