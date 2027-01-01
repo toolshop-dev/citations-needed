@@ -136,3 +136,14 @@ describe("the length rule counts characters, not UTF-16 code units", () => {
     expect(submit().disabled).toBe(true)
   })
 })
+
+describe("weak-password guidance on the live form", () => {
+  it("is a paragraph under the meter, not the field's error, for a weak password of 10 characters or more", () => {
+    stubApi({})
+    render(<SetNewPasswordPage token="tok_1" />)
+    type("password12", "password12")
+    expect(screen.getByText("Choose a stronger password. Avoid common words and patterns.")).toBeTruthy()
+    expect(newPassword().getAttribute("aria-invalid")).toBeNull()
+    expect(newPassword().getAttribute("aria-describedby")).toContain("new-password-guidance")
+  })
+})

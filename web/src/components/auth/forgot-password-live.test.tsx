@@ -27,7 +27,9 @@ describe("criterion 1: the live forgot-password form validates the email before 
   it("says the email is missing and sends nothing when the field is empty", () => {
     const fetchMock = stubApi({})
     render(<ForgotPasswordPage />)
-    fireEvent.click(send())
+    // The button is disabled while the field is empty, so Enter in the field is what asks for the email.
+    expect((send() as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.keyDown(emailField(), { key: "Enter" })
     expect(screen.getByText("Enter your email address.")).toBeTruthy()
     expect(fetchMock).not.toHaveBeenCalled()
   })
@@ -89,5 +91,34 @@ describe("criterion 1: the server's refusals show on the form", () => {
     fireEvent.change(emailField(), { target: { value: "owner@example.test" } })
     fireEvent.click(send())
     expect(await screen.findByText("Could not send the reset link. Check your connection and try again.")).toBeTruthy()
+  })
+})
+
+describe("criterion 1: Enter sends no more than the button does", () => {
+  it("sends nothing more while a request is in flight", async () => {
+    let answer: (response: Response) => void = () => {}
+    const fetchMock = stubApi({
+      "POST /api/password-reset": () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve
+        }),
+    })
+    render(<ForgotPasswordPage />)
+    fireEvent.change(emailField(), { target: { value: "owner@example.test" } })
+    fireEvent.click(send())
+    fireEvent.keyDown(emailField(), { key: "Enter" })
+    fireEvent.keyDown(emailField(), { key: "Enter" })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    answer(json({ status: "ok" }))
+  })
+
+  it("sends nothing after a rate limit, until the address is edited", async () => {
+    const fetchMock = stubApi({ "POST /api/password-reset": () => json({ error: "rate_limited" }, 429) })
+    render(<ForgotPasswordPage />)
+    fireEvent.change(emailField(), { target: { value: "owner@example.test" } })
+    fireEvent.click(send())
+    expect(await screen.findByText("Too many requests. Try again in a few minutes.")).toBeTruthy()
+    fireEvent.keyDown(emailField(), { key: "Enter" })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })
