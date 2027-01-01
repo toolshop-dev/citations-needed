@@ -82,18 +82,18 @@ afterEach(() => {
 })
 
 describe("pen: each page sets its own phone top padding and gap", () => {
-  it("Arguments · List · Phone: top 28, gap 22", async () => {
+  it("Arguments home · Phone: top 16, gap 28", async () => {
     renderPage("#/arguments")
     await screen.findByRole("heading", { name: "Make your case." })
     const root = homeColumn()
-    expect(classTokens(root)).toEqual(expect.arrayContaining(["max-md:pt-[28px]", "max-md:gap-[22px]"]))
+    expect(classTokens(root)).toEqual(expect.arrayContaining(["max-md:pt-4", "max-md:gap-[28px]"]))
   })
 
-  it("Arguments home · draft · Phone: top 28, gap 22", async () => {
+  it("Arguments home · draft · Phone: top 16, gap 28", async () => {
     renderPage("#/arguments/new")
     await waitFor(() => expect(document.querySelector("main")?.firstElementChild).toBeTruthy())
     const root = homeColumn()
-    expect(classTokens(root)).toEqual(expect.arrayContaining(["max-md:pt-[28px]", "max-md:gap-[22px]"]))
+    expect(classTokens(root)).toEqual(expect.arrayContaining(["max-md:pt-4", "max-md:gap-[28px]"]))
   })
 
   it("Settings · Phone: the masthead starts at the top with its own 12 px, and the rows are 20 px apart", async () => {

@@ -1,7 +1,7 @@
 import { Files } from "lucide-react"
 import { ArgumentsEmptyState } from "@/components/design/arguments-empty-state"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { cleanup, render, screen } from "@testing-library/react"
 import { ArgumentsPage } from "@/pages/ArgumentsPage"
 import { AllArgumentsPage } from "@/pages/AllArgumentsPage"
 import { ARGUMENT_ROWS } from "@/test/api-fixtures"
@@ -24,26 +24,23 @@ const LIST_TITLE = "No arguments yet"
 const LIST_GUIDANCE = "Start with a claim or a rough draft. Your arguments will appear here after you submit them."
 const ACTION = "Start an argument"
 
-const postCalls = (fetchMock: ReturnType<typeof stubApi>) =>
-  fetchMock.mock.calls.filter(([url, init]) => String(url) === "/api/arguments" && (init as RequestInit)?.method === "POST")
-
-describe("home empty state: copy and action", () => {
-  it("shows the heading, guidance and a Start an argument button, and no old message", async () => {
+describe("home empty state: copy only", () => {
+  it("shows the heading and guidance, and no old message", async () => {
     stubApi({ "GET /api/arguments": () => json([]) })
     render(<ArgumentsPage />)
     expect(await screen.findByRole("heading", { name: HOME_TITLE })).toBeTruthy()
     expect(screen.getByText(HOME_GUIDANCE)).toBeTruthy()
-    expect(screen.getByRole("button", { name: ACTION })).toBeTruthy()
     expect(screen.queryByText("No arguments yet. Start by creating a new argument.")).toBeNull()
   })
 
-  it("Start an argument moves focus to the composer textarea and posts nothing", async () => {
-    const fetchMock = stubApi({ "GET /api/arguments": () => json([]) })
-    render(<ArgumentsPage />)
-    fireEvent.click(await screen.findByRole("button", { name: ACTION }))
-    expect(document.activeElement).toBe(screen.getByRole("textbox"))
-    expect(postCalls(fetchMock)).toHaveLength(0)
-    expect(window.location.hash).toBe("")
+  it("has no icon tile, no Start an argument button and no View all arguments link (pen F0fcCu, ybRpQ)", async () => {
+    stubApi({ "GET /api/arguments": () => json([]) })
+    const { container } = render(<ArgumentsPage />)
+    await screen.findByRole("heading", { name: HOME_TITLE })
+    expect(container.querySelector('[data-slot="empty-state-tile"]')).toBeNull()
+    expect(screen.queryByRole("button", { name: ACTION })).toBeNull()
+    expect(screen.queryByRole("link", { name: ACTION })).toBeNull()
+    expect(screen.queryByRole("link", { name: "View all arguments" })).toBeNull()
   })
 
   it("the populated home still shows the first three rows and View all arguments, with no empty copy", async () => {
@@ -76,33 +73,12 @@ describe("home empty state: pen type sizes and spacing", () => {
     )
   })
 
-  it("the action is 13px semibold on the accent fill with 12px 16px padding and 5px radius", async () => {
-    stubApi({ "GET /api/arguments": () => json([]) })
-    render(<ArgumentsPage />)
-    const action = await screen.findByRole("button", { name: ACTION })
-    expect(classTokens(action)).toEqual(
-      expect.arrayContaining(["px-4", "py-3", "rounded-[5px]", "bg-parchment-accent", "text-[13px]", "font-semibold", "text-parchment-sheet"]),
-    )
-  })
-
-  it("the icon tile is 52 by 52 with the active wash and an 8px radius, holding a 23px accent icon", async () => {
+  it("the title and guidance stack with a 6px gap, and the home has no action to size", async () => {
     stubApi({ "GET /api/arguments": () => json([]) })
     const { container } = render(<ArgumentsPage />)
-    await screen.findByRole("heading", { name: HOME_TITLE })
-    const tile = container.querySelector('[data-slot="empty-state-tile"]')!
-    expect(classTokens(tile)).toEqual(
-      expect.arrayContaining(["h-[52px]", "w-[52px]", "rounded-[8px]", "bg-parchment-active-wash"]),
-    )
-    const icon = tile.querySelector("svg")!
-    expect(classTokens(icon)).toEqual(expect.arrayContaining(["size-[23px]", "text-parchment-accent"]))
-  })
-
-  it("the home block has a 14px gap", async () => {
-    stubApi({ "GET /api/arguments": () => json([]) })
-    const { container } = render(<ArgumentsPage />)
-    await screen.findByRole("heading", { name: HOME_TITLE })
-    const root = container.querySelector('[data-slot="empty-state"]')!
-    expect(classTokens(root)).toContain("gap-[14px]")
+    const title = await screen.findByRole("heading", { name: HOME_TITLE })
+    expect(classTokens(title.parentElement!)).toContain("gap-[6px]")
+    expect(container.querySelector('[data-slot="empty-state"] button, [data-slot="empty-state"] a')).toBeNull()
   })
 })
 
