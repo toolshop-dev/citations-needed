@@ -98,8 +98,10 @@ describe("A4: the flush row lays out summary left and date with arrow right on d
   it("the desktop date is followed by the arrow", () => {
     render(<ArgumentListRow {...base} flush variant="desktop" lastChanged="12 Mar 2025" />)
     const date = screen.getByText("12 Mar 2025")
-    expect(tokensOf(date)).toEqual(expect.arrayContaining(["text-[12px]", "text-parchment-muted-ink"]))
+    expect(tokensOf(date)).toEqual(expect.arrayContaining(["text-[12px]", "text-parchment-muted-ink", "whitespace-nowrap"]))
     expect(date.nextElementSibling?.textContent).toContain("→")
+    // The pen's "12 Mar 2025    →" has spaces before the arrow; whitespace-pre keeps them, where HTML would collapse them.
+    expect(tokensOf(date.nextElementSibling!)).toContain("whitespace-pre")
   })
 
   it("the phone row has no arrow", () => {
@@ -109,11 +111,19 @@ describe("A4: the flush row lays out summary left and date with arrow right on d
   })
 })
 
-describe("A2 and pen: titles wrap, with no truncation, at 15px weight 600", () => {
-  it("the flush title does not truncate", () => {
+describe("A2 and pen: titles are 15px weight 600; desktop wraps, phone keeps one line", () => {
+  it("the flush title does not truncate on desktop", () => {
     render(<ArgumentListRow {...base} flush />)
     const title = screen.getByText(base.title)
     expect(tokensOf(title)).toEqual(expect.arrayContaining(["text-[15px]", "font-semibold", "text-parchment-ink"]))
     expect(tokensOf(title)).not.toContain("truncate")
+  })
+
+  // Pen k5udzz and XfrS4: each phone title is one line with an ellipsis. The ellipsis is CSS, so the full title is kept.
+  it("the flush title is one line with an ellipsis below md, and wraps from md", () => {
+    render(<ArgumentListRow {...base} flush />)
+    const title = screen.getByText(base.title)
+    expect(tokensOf(title)).toContain("max-md:truncate")
+    expect(tokensOf(title)).not.toContain("md:truncate")
   })
 })

@@ -79,8 +79,8 @@ export const pageLayouts = {
     kind: "column",
     width: 760,
     sideCap: 40,
-    top: { phone: 28, desktop: 24 },
-    gap: { phone: 22, desktop: 16 },
+    top: { phone: 16, desktop: 20 },
+    gap: { phone: 28, desktop: 38 },
     phoneSide: 20,
     penFrames: ["Arguments · Home · Desktop (AwZsr)", "Arguments · Home · Phone (k5udzz)"],
   },
@@ -204,7 +204,7 @@ export const EMITTED_LAYOUT_CLASSES = [
   // listColumn, formColumn, bookmarksColumn, settingsColumn, textPage
   // homeColumn: the fixed 760 px track on desktop
   "md:w-[760px]",
-  "gap-4", "gap-3", "pt-6", "max-md:pt-[28px]", "max-md:pt-5", "max-md:gap-[22px]",
+  "gap-4", "gap-3", "pt-6", "pt-5", "max-md:pt-[28px]", "max-md:pt-5", "max-md:pt-4", "max-md:gap-[22px]", "gap-[38px]", "max-md:gap-[28px]",
   // md:w-full is written as a literal because columnClasses() emits it from a string built at runtime. It keeps a
   // centred column at the content column's width instead of shrinking it to its content.
   "md:mx-auto", "md:w-full", "md:max-w-[calc(100%-80px)]",

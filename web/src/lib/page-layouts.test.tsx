@@ -18,7 +18,7 @@ const SNAPSHOT = {
   shellBleed: "mx-auto flex box-content flex-col gap-6 md:px-0 pb-9",
   listColumn: "flex flex-col gap-0",
   // The Arguments home (pen AwZsr, k5udzz): a fixed 760 px track, centred in the content area on desktop.
-  homeColumn: "flex flex-col gap-4 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:w-[760px] md:max-w-[calc(100%-80px)] max-md:px-5",
+  homeColumn: "flex flex-col gap-[38px] pt-5 max-md:pt-4 max-md:gap-[28px] md:mx-auto md:w-[760px] md:max-w-[calc(100%-80px)] max-md:px-5",
   formColumn: "flex flex-col gap-3 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:w-full md:max-w-[calc(100%-80px)]",
   bookmarksColumn: "flex flex-col gap-0",
   settingsColumn: "flex flex-col gap-0",
@@ -177,8 +177,9 @@ describe("page layout classes: snapshot at HEAD", () => {
 
 // The pen values from results-w18.md (desktop widths and phone values) and fix5-adhoc-3.md (desktop side padding).
 describe("page layouts: the numbers match the pen", () => {
-  it("phone top and gap: Arguments home 28/22, New Argument 28/22", () => {
-    expect([pageLayouts.homeColumn.top.phone, pageLayouts.homeColumn.gap.phone]).toEqual([28, 22])
+  it("top and gap: Arguments home 20/38 desktop and 16/28 phone (pen AwZsr, k5udzz); New Argument phone 28/22", () => {
+    expect([pageLayouts.homeColumn.top.desktop, pageLayouts.homeColumn.gap.desktop]).toEqual([20, 38])
+    expect([pageLayouts.homeColumn.top.phone, pageLayouts.homeColumn.gap.phone]).toEqual([16, 28])
     expect([pageLayouts.formColumn.top.phone, pageLayouts.formColumn.gap.phone]).toEqual([28, 22])
   })
 
