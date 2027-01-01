@@ -1,3 +1,4 @@
+import { useRef } from "react"
 import { MenuIcon } from "lucide-react"
 import {
   DropdownMenu,
@@ -30,16 +31,23 @@ type AppHeaderProps = {
   onSignOut?: () => void
 }
 
-// Pen (phone menu): 15px items; the current one is bold accent with a check mark, the others medium ink.
-const phoneItemClass = "text-[15px]"
+// Pen (Navigation menu · Phone, Expanded navigation): a full-width panel under the header, on the sheet fill with 20 px
+// padding and 18 px between items. The popup is anchored to the header bar, so w-(--anchor-width) spans the bar.
+const phonePanelClass = "flex w-(--anchor-width) flex-col gap-[18px] rounded-none border-0 bg-parchment-sheet p-5 shadow-none"
+
+// Pen (phone menu): 15px items, with no inset of their own (the panel's 20 px is the inset); the current one is bold accent
+// with a check mark, the others medium ink.
+const phoneItemClass = "rounded-none px-0 py-0 text-[15px] leading-[1.43]"
 const phoneCurrentItemClass = "font-bold text-parchment-accent"
 const phoneOtherItemClass = "font-medium text-parchment-ink"
 
 export function AppHeader({ bookmarkCount, current, onNavigate, toHref = (href) => href, defaultMenuOpen, onSignOut }: AppHeaderProps) {
   const countFor = (id: NavDestinationId) => (id === "bookmarks" ? bookmarkCount : null)
+  // The phone menu's panel is positioned against this bar, not the Menu button.
+  const bar = useRef<HTMLElement>(null)
 
   return (
-    <header className="flex h-[60px] items-center justify-between gap-3 border-b border-border bg-card px-5 text-parchment-accent">
+    <header ref={bar} className="flex h-[60px] items-center justify-between gap-3 border-b border-border bg-card px-5 text-parchment-accent">
       <a
         href={toHref("/arguments")}
         onClick={() => onNavigate?.("/arguments")}
@@ -56,7 +64,8 @@ export function AppHeader({ bookmarkCount, current, onNavigate, toHref = (href) 
           >
             <MenuIcon className="size-[18px]" aria-hidden="true" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent>
+          {/* No collision padding: the panel is exactly the bar's width, so the default 5 px inset would push it off the edge. */}
+          <DropdownMenuContent anchor={bar} align="start" sideOffset={0} collisionPadding={0} className={phonePanelClass}>
             {NAV_DESTINATIONS.map((d) => (
               <DropdownMenuItem
                 key={d.id}

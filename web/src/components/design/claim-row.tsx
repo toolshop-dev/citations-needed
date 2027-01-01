@@ -44,11 +44,11 @@ export function ClaimRow({
       tabIndex={-1}
       data-state={state}
       className={cn(
-        // A claim row is a sheet card with a 1px rule and 12 px padding all round (the pen's Claim row, bz2kD). The selected
-        // and searching rows take the active wash and an accent rule on their left and bottom.
-        // The text sits at the same x in every row: the accent's 3 px takes 3 of the 12 px left padding.
-        "flex flex-col gap-[7px] border border-parchment-rule bg-parchment-sheet p-3",
-        accented && "border-t-0 border-r-0 border-b-parchment-accent border-l-[3px] border-l-parchment-accent bg-parchment-active-wash pl-[9px]",
+        // A claim row is a sheet fill with 12 px padding all round and a 1px rule on its bottom edge only (the pen's Claim row,
+        // bz2kD: strokeWidth bottom 1). The selected and searching rows take the active wash, a 3 px accent on the left and a
+        // 1 px accent on the bottom. The text sits at the same x in every row: the accent's 3 px takes 3 of the 12 px left padding.
+        "flex flex-col gap-[7px] border-b border-parchment-rule bg-parchment-sheet p-3",
+        accented && "border-b-parchment-accent border-l-[3px] border-l-parchment-accent bg-parchment-active-wash pl-[9px]",
         className,
       )}
     >

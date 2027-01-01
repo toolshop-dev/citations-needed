@@ -170,9 +170,20 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
     }
   }, [searchingClaimId])
 
-  if (view.kind === "loading") return <p role="status" className="text-sm text-parchment-muted-ink">Loading the argument…</p>
+  // The route is bleed (see App.tsx), so each state pads itself on phone, the loading and error states included.
+  if (view.kind === "loading") {
+    return (
+      <div className="max-md:px-5">
+        <p role="status" className="text-sm text-parchment-muted-ink">Loading the argument…</p>
+      </div>
+    )
+  }
   if (view.kind === "load-error") {
-    return <Failure message="Could not load this argument." onRetry={() => setAttempt((n) => n + 1)} />
+    return (
+      <div className="max-md:px-5">
+        <Failure message="Could not load this argument." onRetry={() => setAttempt((n) => n + 1)} />
+      </div>
+    )
   }
 
   const argument = view.argument
@@ -286,6 +297,10 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
     />
   ) : null
 
+  // The phone structuring progress box sits inside the source card (Argument · Structuring · Phone, Pubpl). On desktop it
+  // is in the claims column instead.
+  const phone = presentation === "dialog"
+
   // The source column: the source argument card. The way back to the list is the masthead's breadcrumb.
   const sourceNode = (
     <SourceArgumentCard
@@ -293,6 +308,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
       spans={argument.spans}
       onPassageSelected={view.kind === "ready" ? (selected) => { setPassage(selected); setLinkError(null) } : undefined}
       presentation={presentation}
+      footer={phone && view.kind === "structuring" ? <StructuringProgress /> : undefined}
     />
   )
 
@@ -315,7 +331,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
 
       <section aria-label="Claims" className="flex flex-col gap-3">
         <h2 className="font-heading text-[31px] leading-[1.08] text-parchment-ink">Claims</h2>
-        {view.kind === "structuring" ? <StructuringProgress /> : null}
+        {view.kind === "structuring" && !phone ? <StructuringProgress /> : null}
         {view.kind === "structuring" ? <p className="text-[14px] text-parchment-muted-ink">Structuring…</p> : null}
         {view.kind === "structure-error" ? (
           // The retry bypasses the cache: a reply stored for this argument is the one that failed, or none was stored.

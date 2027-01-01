@@ -28,6 +28,14 @@ describe("issue 204: desktop text width and the phone card", () => {
     expect(tokens).toEqual(expect.arrayContaining(["rounded-[6px]", "border", "border-parchment-rule", "p-[18px]"]))
     expect(classTokens(card(container).querySelector("p") as HTMLElement)).not.toContain("max-w-[536px]")
   })
+
+  it("spaces the phone card 11 px apart, as the pen does, and shows a footer inside the card after the text", () => {
+    const { container } = render(<SourceArgumentCard text={TEXT} presentation="dialog" footer={<p>Footer node</p>} />)
+    expect(classTokens(card(container))).toContain("gap-[11px]")
+    const footer = screen.getByText("Footer node")
+    expect(card(container).contains(footer)).toBe(true)
+    expect(screen.getByText(TEXT).compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
 })
 
 describe("pen: source argument card (HSSc8 source column)", () => {

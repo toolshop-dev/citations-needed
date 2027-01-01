@@ -31,14 +31,25 @@ describe('pen: selected claim', () => {
     expect(classes).toContain('border-l-[3px]')
     expect(classes).toContain('border-l-parchment-accent')
     expect(classes).toContain('border-b-parchment-accent')
-    expect(classes).toContain('border-t-0')
-    expect(classes).toContain('border-r-0')
+    expect(classes).not.toContain('border-t')
+    expect(classes).not.toContain('border-r')
   })
 
   it('an unselected claim has no accent border', () => {
     const { container } = render(<ClaimRow {...base} state="flagged" />)
     const row = container.querySelector('[data-slot="claim-row"]') as HTMLElement
     expect(row.className).not.toContain('border-l-[3px]')
+  })
+
+  it('an unselected claim draws only a bottom rule: no top, left or right border', () => {
+    const { container } = render(<ClaimRow {...base} state="flagged" />)
+    const classes = (container.querySelector('[data-slot="claim-row"]') as HTMLElement).className.split(' ')
+    expect(classes).toContain('border-b')
+    expect(classes).toContain('border-parchment-rule')
+    expect(classes).not.toContain('border')
+    expect(classes).not.toContain('border-t')
+    expect(classes).not.toContain('border-l')
+    expect(classes).not.toContain('border-r')
   })
 })
 

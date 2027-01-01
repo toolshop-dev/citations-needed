@@ -110,6 +110,57 @@ describe("pen: structuring panel in the claims column", () => {
   })
 })
 
+// Issue 204. Phone: the structuring progress box is inside the source card, and the claims area holds only the Claims heading
+// and the Structuring… line (Argument · Structuring · Phone, Pubpl).
+describe("issue 204: phone structuring progress sits in the source card", () => {
+  const renderPhoneStructuring = () => {
+    window.matchMedia = ((query: string) => ({
+      matches: /max-width:\s*767px/.test(query),
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia
+    window.location.hash = "#/arguments/7?structure=1"
+    stubApi({
+      "GET /api/bookmarks": () => json(BOOKMARK_ROWS),
+      "GET /api/session": () => json({ status: "ok" }),
+      "GET /api/arguments/:id": () => json({ id: 7, title: "Coffee", text: TEXT, claims: [] }),
+      "POST /api/arguments/:id/structure": () => new Promise(() => {}),
+    })
+    render(
+      <TooltipProvider>
+        <App />
+      </TooltipProvider>,
+    )
+  }
+  afterEach(() => {
+    delete (window as { matchMedia?: unknown }).matchMedia
+  })
+
+  it("puts the progress box inside the source card", async () => {
+    renderPhoneStructuring()
+    await screen.findByRole("region", { name: "Claims" })
+    const card = document.querySelector<HTMLElement>('[data-slot="source-argument-card"]')!
+    expect(within(card).getByRole("status")).toBeTruthy()
+    expect(within(card).getByText("Structuring argument…")).toBeTruthy()
+    expect(within(card).getByText(/Your text is read-only/)).toBeTruthy()
+  })
+
+  it("keeps the progress box out of the claims area, which holds the Claims heading and the Structuring… line", async () => {
+    renderPhoneStructuring()
+    const claims = await screen.findByRole("region", { name: "Claims" })
+    expect(within(claims).queryByRole("status")).toBeNull()
+    expect(within(claims).queryByText("Structuring argument…")).toBeNull()
+    const line = within(claims).getByText("Structuring…")
+    expect(line.tagName).toBe("P")
+    expect(screen.getByRole("heading", { level: 2, name: "Claims" }).compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
 describe("pen: submit button states", () => {
   it("disabled: count-wash fill that beats the disabled opacity, and a pending-ink arrow", () => {
     render(<SubmitButton disabled />)
@@ -216,11 +267,12 @@ describe("pen: list masthead, breadcrumbs and title", () => {
     expect(classTokens(inset.parentElement!)).not.toContain("border-b")
   })
 
-  it("the context line is Inter 14px at 1.46 leading in muted ink, with the curly apostrophe", async () => {
+  it("has no context line: the pen hides it on All arguments (s7AAOs, XfrS4)", async () => {
     stubApi({ "GET /api/arguments": () => json([]) })
     render(<AllArgumentsPage />)
-    const line = await screen.findByText("Revisit saved works and the claims they’re linked to.")
-    expect(classTokens(line)).toEqual(expect.arrayContaining(["text-[14px]", "leading-[1.46]", "text-parchment-muted-ink"]))
+    await screen.findByText(EMPTY_LIST)
+    expect(screen.queryByText("Revisit saved works and the claims they’re linked to.")).toBeNull()
+    expect(document.querySelector('[data-slot="masthead"] p')).toBeNull()
   })
 
   it("there is no WORKSPACE eyebrow and no New argument button on the list", async () => {
@@ -261,6 +313,8 @@ describe("pen: list empty, error and loading states", () => {
     const { container } = render(<AllArgumentsPage />)
     const busy = container.querySelector('[aria-busy="true"]')!
     expect(busy.children).toHaveLength(3)
+    // The loading rows are 12 px apart, as the list's rows are (pen GcCW2: the content column's gap).
+    expect(classTokens(busy)).toContain("gap-3")
     for (const row of Array.from(busy.children)) {
       expect(classTokens(row)).toContain("py-[5px]")
       const bars = row.querySelectorAll(".h-3")

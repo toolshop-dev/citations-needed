@@ -426,6 +426,38 @@ describe("issue 126: the argument workspace fills the viewport and has no shell 
   })
 })
 
+// Review on PR #216: the argument route is bleed, so the loading and load-error states pad themselves on phone too, as the
+// ready states do.
+describe("issue 204 review: phone side padding in the loading and error states", () => {
+  function renderWithArgument(getArgument: () => Response | Promise<Response>) {
+    setViewport(390)
+    window.location.hash = "#/arguments/7"
+    stubApi({
+      "GET /api/bookmarks": () => json(BOOKMARK_ROWS),
+      "GET /api/session": () => json({ status: "ok" }),
+      "GET /api/arguments/:id": getArgument,
+    })
+    render(
+      <TooltipProvider>
+        <App />
+      </TooltipProvider>,
+    )
+  }
+  const paddedAncestor = (el: Element) => el.closest<HTMLElement>('[class~="max-md:px-5"]')
+
+  it("pads the loading state on phone", async () => {
+    renderWithArgument(() => new Promise(() => {}))
+    expect(paddedAncestor(await screen.findByText("Loading the argument…"))).not.toBeNull()
+  })
+
+  it("pads the load error, with its Try again, on phone", async () => {
+    renderWithArgument(() => json({ error: "boom" }, 500))
+    const message = await screen.findByText("Could not load this argument.")
+    expect(paddedAncestor(message)).not.toBeNull()
+    expect(within(paddedAncestor(message)!).getByRole("button", { name: "Try again" })).toBeTruthy()
+  })
+})
+
 // Issue 171. With no claim selected, no claim row takes the selected treatment, statistic claims included.
 describe("issue 171: no row is accented when no claim is selected", () => {
   it("renders the statistic claim with no active wash and no 3 px accent edge while nothing is selected", async () => {
