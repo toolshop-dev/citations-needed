@@ -267,11 +267,12 @@ describe("pen: list masthead, breadcrumbs and title", () => {
     expect(classTokens(inset.parentElement!)).not.toContain("border-b")
   })
 
-  it("the context line is Inter 14px at 1.46 leading in muted ink, with the curly apostrophe", async () => {
+  it("has no context line: the pen hides it on All arguments (s7AAOs, XfrS4)", async () => {
     stubApi({ "GET /api/arguments": () => json([]) })
     render(<AllArgumentsPage />)
-    const line = await screen.findByText("Revisit saved works and the claims they’re linked to.")
-    expect(classTokens(line)).toEqual(expect.arrayContaining(["text-[14px]", "leading-[1.46]", "text-parchment-muted-ink"]))
+    await screen.findByText(EMPTY_LIST)
+    expect(screen.queryByText("Revisit saved works and the claims they’re linked to.")).toBeNull()
+    expect(document.querySelector('[data-slot="masthead"] p')).toBeNull()
   })
 
   it("there is no WORKSPACE eyebrow and no New argument button on the list", async () => {
@@ -312,6 +313,8 @@ describe("pen: list empty, error and loading states", () => {
     const { container } = render(<AllArgumentsPage />)
     const busy = container.querySelector('[aria-busy="true"]')!
     expect(busy.children).toHaveLength(3)
+    // The loading rows are 12 px apart, as the list's rows are (pen GcCW2: the content column's gap).
+    expect(classTokens(busy)).toContain("gap-3")
     for (const row of Array.from(busy.children)) {
       expect(classTokens(row)).toContain("py-[5px]")
       const bars = row.querySelectorAll(".h-3")

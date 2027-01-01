@@ -132,6 +132,22 @@ describe("pen parity 5: textarea grows with its text", () => {
     expect(cls.filter((t) => /(^|:)h-/.test(t))).toEqual([])
     expect(cls).toContain("max-h-48")
   })
+
+  // The pen's Input text is 64 px on phone and 84 px on desktop (pen zu26O, F0fcCu); the build's minimum is the same.
+  it("has a 64 px minimum on phone and 84 px from md", () => {
+    render(<ArgumentComposer onSubmit={vi.fn()} />)
+    const cls = classTokens(screen.getByRole("textbox"))
+    expect(cls).toEqual(expect.arrayContaining(["min-h-[64px]", "md:min-h-[84px]"]))
+    expect(cls).not.toContain("min-h-11")
+  })
+})
+
+describe("pen: the composer's gap below the card is 12 px on desktop, 10 px on phone", () => {
+  it("gives the wrapper a 10 px gap on phone and 12 px from md", () => {
+    const { container } = render(<ArgumentComposer onSubmit={vi.fn()} />)
+    const wrapper = container.querySelector('[data-slot="argument-composer"]')!.parentElement!
+    expect(classTokens(wrapper)).toEqual(expect.arrayContaining(["gap-[10px]", "md:gap-3"]))
+  })
 })
 
 const expectTokens = (el: Element, tokens: string[]) => {
@@ -151,13 +167,14 @@ describe("R2-6 composer focus: the input container takes the ring, not the texta
   })
 })
 
-describe("R2-7 composer error: the container border turns destructive", () => {
-  it("sets data-invalid on the container only while an error shows", () => {
+describe("R2-7 composer error: only the message is destructive; the card keeps its rule border (pen zu26O)", () => {
+  it("sets data-invalid on the container only while an error shows, and does not recolour its border", () => {
     render(<ArgumentComposer onSubmit={vi.fn()} />)
     expect(composerContainer().getAttribute("data-invalid")).toBeNull()
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" })
     expect(composerContainer().getAttribute("data-invalid")).toBe("true")
-    expectTokens(composerContainer(), ["data-[invalid=true]:border-parchment-destructive-ink"])
+    expectTokens(composerContainer(), ["border-parchment-rule"])
+    expect(classTokens(composerContainer())).not.toContain("data-[invalid=true]:border-parchment-destructive-ink")
   })
 
   it("clears data-invalid once the text changes", () => {

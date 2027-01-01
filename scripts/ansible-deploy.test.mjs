@@ -232,10 +232,12 @@ test('ansible-playbook --syntax-check passes on deploy.yml', { skip: skipNoPlayb
 // Functional runs: deploy.yml against localhost, with a fake docker and a local git repo as the remote.
 
 // Fake docker: logs its argv; prints FAKE_PS for ps; writes FAKE_UP to stderr for up.
+// login reads the password from stdin, as docker does: exiting first can give Ansible "Broken pipe".
 const FAKE_DOCKER = `#!/bin/sh
 echo "$*" >> "$FAKE_LOG"
 echo "APP_IMAGE=$APP_IMAGE" >> "$FAKE_LOG"
 case " $* " in
+  *" login "*) cat >/dev/null ;;
   *" ps "*) printf '%s\\n' "$FAKE_PS" ;;
   *" up "*) printf '%s\\n' "$FAKE_UP" >&2 ;;
   *" pull "*) if [ -n "$FAKE_PULL_FAIL" ]; then echo "pull denied" >&2; exit 1; fi ;;
@@ -325,6 +327,12 @@ function runDeploy(f, { ps = DEFAULT_PS, up = DEFAULT_UP, pullFail = false, regi
   }
 }
 
+// The deploy that sets up a second-run test. A failure here shows the play's output.
+function firstDeploy(f) {
+  const r = runDeploy(f)
+  assert.equal(r.status, 0, r.output)
+}
+
 test('missing env file: the run fails, names the env path, creates no checkout and runs no docker', { skip: skipNoFunctional }, () => {
   withFixture((f) => {
     const r = runDeploy(f)
@@ -353,7 +361,7 @@ test('env file present, first run: exits 0, clones the repo, links .env to the e
 test('second run with the same ref and default compose output: changed=0, failed=0', { skip: skipNoFunctional }, () => {
   withFixture((f) => {
     writeFileSync(f.envFile, 'POSTGRES_PASSWORD=zz-test\n')
-    assert.equal(runDeploy(f).status, 0)
+    firstDeploy(f)
     const r = runDeploy(f)
     assert.equal(r.status, 0, r.output)
     assert.equal(r.failed, 0)
@@ -364,7 +372,7 @@ test('second run with the same ref and default compose output: changed=0, failed
 test('second run where compose recreates a container: reports changed', { skip: skipNoFunctional }, () => {
   withFixture((f) => {
     writeFileSync(f.envFile, 'POSTGRES_PASSWORD=zz-test\n')
-    assert.equal(runDeploy(f).status, 0)
+    firstDeploy(f)
     const r = runDeploy(f, { up: ' Container citations-needed-app-1  Recreated' })
     assert.equal(r.status, 0, r.output)
     assert.ok(r.changed >= 1, r.output)
@@ -374,7 +382,7 @@ test('second run where compose recreates a container: reports changed', { skip: 
 test('second run where only the migrate one-shot shows Started: changed=0', { skip: skipNoFunctional }, () => {
   withFixture((f) => {
     writeFileSync(f.envFile, 'POSTGRES_PASSWORD=zz-test\n')
-    assert.equal(runDeploy(f).status, 0)
+    firstDeploy(f)
     const r = runDeploy(f, { up: ' Container citations-needed-migrate-1  Started\n Container citations-needed-app-1  Running' })
     assert.equal(r.status, 0, r.output)
     assert.equal(r.changed, 0, r.output)

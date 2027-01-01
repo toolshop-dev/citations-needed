@@ -294,7 +294,9 @@ describe("sign-in page at /login", () => {
 describe("malformed hashes", () => {
   it("renders the not-found screen, not a throw, for a bad percent escape", async () => {
     renderAt("#/arguments/%E0%A4%A")
-    expect(await screen.findByText("This page does not exist.")).toBeTruthy()
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy()
+    expect(screen.getByText("There is nothing at this address.")).toBeTruthy()
+    expect(screen.getByRole("link", { name: "Back to Citations Needed" }).getAttribute("href")).toBe("#/arguments")
   })
 })
 
