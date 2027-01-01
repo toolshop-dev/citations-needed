@@ -110,6 +110,57 @@ describe("pen: structuring panel in the claims column", () => {
   })
 })
 
+// Issue 204. Phone: the structuring progress box is inside the source card, and the claims area holds only the Claims heading
+// and the Structuring… line (Argument · Structuring · Phone, Pubpl).
+describe("issue 204: phone structuring progress sits in the source card", () => {
+  const renderPhoneStructuring = () => {
+    window.matchMedia = ((query: string) => ({
+      matches: /max-width:\s*767px/.test(query),
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia
+    window.location.hash = "#/arguments/7?structure=1"
+    stubApi({
+      "GET /api/bookmarks": () => json(BOOKMARK_ROWS),
+      "GET /api/session": () => json({ status: "ok" }),
+      "GET /api/arguments/:id": () => json({ id: 7, title: "Coffee", text: TEXT, claims: [] }),
+      "POST /api/arguments/:id/structure": () => new Promise(() => {}),
+    })
+    render(
+      <TooltipProvider>
+        <App />
+      </TooltipProvider>,
+    )
+  }
+  afterEach(() => {
+    delete (window as { matchMedia?: unknown }).matchMedia
+  })
+
+  it("puts the progress box inside the source card", async () => {
+    renderPhoneStructuring()
+    await screen.findByRole("region", { name: "Claims" })
+    const card = document.querySelector<HTMLElement>('[data-slot="source-argument-card"]')!
+    expect(within(card).getByRole("status")).toBeTruthy()
+    expect(within(card).getByText("Structuring argument…")).toBeTruthy()
+    expect(within(card).getByText(/Your text is read-only/)).toBeTruthy()
+  })
+
+  it("keeps the progress box out of the claims area, which holds the Claims heading and the Structuring… line", async () => {
+    renderPhoneStructuring()
+    const claims = await screen.findByRole("region", { name: "Claims" })
+    expect(within(claims).queryByRole("status")).toBeNull()
+    expect(within(claims).queryByText("Structuring argument…")).toBeNull()
+    const line = within(claims).getByText("Structuring…")
+    expect(line.tagName).toBe("P")
+    expect(screen.getByRole("heading", { level: 2, name: "Claims" }).compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
 describe("pen: submit button states", () => {
   it("disabled: count-wash fill that beats the disabled opacity, and a pending-ink arrow", () => {
     render(<SubmitButton disabled />)

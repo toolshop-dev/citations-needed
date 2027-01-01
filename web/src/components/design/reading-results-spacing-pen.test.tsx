@@ -75,12 +75,13 @@ describe('pen: claims area spacing', () => {
     expect(classTokens(container.querySelector('[data-slot="claim-tree"]') as HTMLElement)).toContain('gap-3')
   })
 
-  it('a claim row is a sheet card with a 1 px rule and 12 px padding all round, and a 7 px internal gap', () => {
+  it('a claim row is a sheet fill with 12 px padding all round, a bottom rule only, and a 7 px internal gap', () => {
     const { container } = render(<ClaimRow text="Tea is calming." evidence="source" state="flagged" />)
     const tokens = classTokens(container.querySelector('[data-slot="claim-row"]') as HTMLElement)
-    expect(tokens).toEqual(expect.arrayContaining(['p-3', 'gap-[7px]', 'border', 'border-parchment-rule', 'bg-parchment-sheet']))
+    expect(tokens).toEqual(expect.arrayContaining(['p-3', 'gap-[7px]', 'border-b', 'border-parchment-rule', 'bg-parchment-sheet']))
     expect(tokens).not.toContain('py-3')
-    expect(tokens).not.toContain('border-b')
+    expect(tokens).not.toContain('border')
+    expect(tokens).not.toContain('border-t')
     expect(tokens).not.toContain('bg-card')
   })
 })

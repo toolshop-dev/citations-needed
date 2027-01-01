@@ -307,7 +307,8 @@ export function ReadingWorkspace({ source, tree, pane, paneOpen, presentation = 
           ? `${layoutClasses("sourceVisibleTrack")} lg:shrink-0 lg:overflow-hidden ${WIDTH_TRANSITION}`
           : `${layoutClasses("sourceColumn", { part: "track" })} ${exiting && inline ? "lg:overflow-hidden " : ""}${WIDTH_TRANSITION}`}
       >
-        <div data-slot="source-column" className={cn(layoutClasses("sourceColumn"), "bg-parchment-sheet")}>{source}</div>
+        {/* The sheet is the desktop column's fill. On phone the column is paper, and the sheet sits on the source card alone (Argument card, OJo6r). */}
+        <div data-slot="source-column" className={cn(layoutClasses("sourceColumn"), inline && "bg-parchment-sheet")}>{source}</div>
       </div>
       <div data-slot="claim-workspace" className={layoutClasses("splitWorkspace", { presentation: inline ? "inline" : "dialog", open: paneOpen })}>{tree}</div>
       {slotVisible ? (
