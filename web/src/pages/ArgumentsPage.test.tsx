@@ -255,14 +255,15 @@ describe("criterion 4: View all arguments", () => {
   })
 })
 
-// A8: the home has its own empty state with a Start an argument button; the error keeps its outline Retry button.
+// A8: the home has its own empty state, with its guidance only (pen F0fcCu, ybRpQ); the error keeps its outline Retry button.
 describe("A8: the home keeps its empty and error states", () => {
-  it("the home empty state shows its guidance and a Start an argument button, and no Try again", async () => {
+  it("the home empty state shows its guidance, with no action and no Try again", async () => {
     stubApi({ "GET /api/arguments": () => json([]) })
     render(<ArgumentsPage />)
     const message = await screen.findByText(HOME_EMPTY)
     expect(message.className).toContain("text-[14px]")
-    expect(screen.getByRole("button", { name: "Start an argument" })).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Start an argument" })).toBeNull()
+    expect(screen.queryByRole("link", { name: "View all arguments" })).toBeNull()
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull()
   })
 
@@ -271,6 +272,42 @@ describe("A8: the home keeps its empty and error states", () => {
     render(<ArgumentsPage />)
     await screen.findByText("Could not load your arguments.")
     expect(screen.getByRole("button", { name: "Try again" }).className).toContain("border")
+  })
+})
+
+// Pen AwZsr and k5udzz: "Recent arguments" is 500 weight with a 1px rule under its header; the "View all arguments" link
+// is 13px (12px on phone), 600 weight, accent, with a 14px arrow, and 44px tall.
+describe("the home's recent header matches the pen", () => {
+  it("draws a 1px parchment rule under the heading's row, before the rows", async () => {
+    stubApi({ "GET /api/arguments": () => json(ARGUMENT_ROWS) })
+    render(<ArgumentsPage />)
+    const heading = screen.getByRole("heading", { level: 2, name: "Recent arguments" })
+    const rule = heading.parentElement!.nextElementSibling as HTMLElement
+    expect(tokens(rule)).toEqual(expect.arrayContaining(["h-px", "bg-parchment-rule"]))
+    await screen.findByText(ROW.title)
+  })
+
+  it("the heading is 500 weight", () => {
+    stubApi({ "GET /api/arguments": () => json([]) })
+    render(<ArgumentsPage />)
+    const heading = screen.getByRole("heading", { level: 2, name: "Recent arguments" })
+    expect(tokens(heading)).toContain("font-medium")
+  })
+
+  it("the View all arguments link is 12px on phone and 13px from md, 600 weight, 44px tall, with an arrow", async () => {
+    stubApi({ "GET /api/arguments": () => json(ARGUMENT_ROWS) })
+    render(<ArgumentsPage />)
+    const link = await screen.findByRole("link", { name: "View all arguments" })
+    expect(tokens(link)).toEqual(expect.arrayContaining(["text-[12px]", "md:text-[13px]", "font-semibold", "text-parchment-accent", "h-11"]))
+    expect(link.querySelector("svg")).not.toBeNull()
+    expect(tokens(link.querySelector("svg"))).toEqual(expect.arrayContaining(["size-3.5"]))
+  })
+
+  it("the empty home's header holds the heading only, with no View all arguments link", async () => {
+    stubApi({ "GET /api/arguments": () => json([]) })
+    render(<ArgumentsPage />)
+    const heading = await screen.findByRole("heading", { level: 2, name: "Recent arguments" })
+    expect(heading.parentElement!.querySelector("a")).toBeNull()
   })
 })
 
