@@ -58,35 +58,37 @@ export function SettingsPage() {
       <Masthead
         title="Model settings"
         size="text-[38px] md:text-[48px]"
-        inset="px-0"
-        spacing="gap-5 pb-3 md:pb-[18px]"
+        inset="px-5 md:px-10"
+        spacing="gap-5 pt-3 pb-3 md:pt-5 md:pb-[18px]"
         context={<p className="text-sm text-parchment-muted-ink">These choices apply to new runs. Each run records the choices it used.</p>}
       />
-      {status === "loading" ? <p className="text-sm text-parchment-muted-ink">Loading settings…</p> : null}
-      {status === "error" ? (
-        <p role="alert" className="text-sm text-parchment-destructive-ink">Could not load your settings. Try again.</p>
-      ) : null}
-      {data
-        ? STAGE_ROWS.map(({ stage, number, label }) => {
-            const choice = data.stages[stage]
-            return (
-              <SettingsStageRow
-                key={stage}
-                variant={variant}
-                number={number}
-                stage={label}
-                model={choice.model}
-                modelOptions={data.models.map(modelOption)}
-                effort={choice.effort as EffortLevel}
-                onModelChange={(model) => change(stage, { ...choice, model })}
-                onEffortChange={(effort) => change(stage, { ...choice, effort })}
-              />
-            )
-          })
-        : null}
-      {actionError ? (
-        <p role="alert" className="text-sm text-parchment-destructive-ink">{actionError}</p>
-      ) : null}
+      <div className="flex flex-col gap-5 px-5 pt-5 md:px-10">
+        {status === "loading" ? <p className="text-sm text-parchment-muted-ink">Loading settings…</p> : null}
+        {status === "error" ? (
+          <p role="alert" className="text-sm text-parchment-destructive-ink">Could not load your settings. Try again.</p>
+        ) : null}
+        {data
+          ? STAGE_ROWS.map(({ stage, number, label }) => {
+              const choice = data.stages[stage]
+              return (
+                <SettingsStageRow
+                  key={stage}
+                  variant={variant}
+                  number={number}
+                  stage={label}
+                  model={choice.model}
+                  modelOptions={data.models.map(modelOption)}
+                  effort={choice.effort as EffortLevel}
+                  onModelChange={(model) => change(stage, { ...choice, model })}
+                  onEffortChange={(effort) => change(stage, { ...choice, effort })}
+                />
+              )
+            })
+          : null}
+        {actionError ? (
+          <p role="alert" className="text-sm text-parchment-destructive-ink">{actionError}</p>
+        ) : null}
+      </div>
     </section>
   )
 }

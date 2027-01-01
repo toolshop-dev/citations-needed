@@ -47,7 +47,8 @@ export function ArgumentsPage() {
       <Masthead
         title="Make your case."
         size="text-[30px] font-medium leading-[1.08] md:text-[38px]"
-        inset="px-5 md:px-[216px]"
+        // The text lines up with the centred 760 px homeColumn below, with 40 px sides once the track no longer fits.
+        inset="px-5 md:px-[max(40px,calc((100%-760px)/2))]"
         spacing="gap-[5px] py-3 md:pt-5 md:pb-[18px]"
         breadcrumbs={
           <nav aria-label="Breadcrumb">

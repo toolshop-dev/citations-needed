@@ -96,12 +96,13 @@ describe("pen: each page sets its own phone top padding and gap", () => {
     expect(classTokens(root)).toEqual(expect.arrayContaining(["max-md:pt-[28px]", "max-md:gap-[22px]"]))
   })
 
-  it("Settings · Phone: top 24 (the desktop top), gap 20", async () => {
+  it("Settings · Phone: the masthead starts at the top with its own 12 px, and the rows are 20 px apart", async () => {
     renderPage("#/settings")
-    await screen.findByRole("heading", { name: "Model settings" })
-    const root = pageRoot()
-    expect(classTokens(root)).toEqual(expect.arrayContaining(["pt-6", "gap-5"]))
-    expect(classTokens(root)).not.toContain("max-md:pt-[28px]")
+    const title = await screen.findByRole("heading", { name: "Model settings" })
+    expect(classTokens(pageRoot())).not.toContain("pt-6")
+    expect(classTokens(title.parentElement as HTMLElement)).toContain("pt-3")
+    const body = title.closest('[data-slot="masthead"]')!.nextElementSibling as HTMLElement
+    expect(classTokens(body)).toEqual(expect.arrayContaining(["pt-5", "gap-5"]))
   })
 
   it("Bookmarks · list · Phone: masthead top 12, content top 16 and bottom 28 (BCwSg)", async () => {

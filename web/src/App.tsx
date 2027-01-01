@@ -150,7 +150,14 @@ function SignedInApp() {
         <AppSidebar bookmarkCount={bookmarks.items.length} current={current} toHref={hashHref} onSignOut={handleSignOut} />
       )}
       <div className={phone ? undefined : "min-w-0 flex-1"}>
-        <main className={layoutClasses("pageShell", { wide: route.name === "argument", flush: route.name === "argument" })}>
+        <main
+          className={layoutClasses("pageShell", {
+            wide: route.name === "argument",
+            flush: route.name === "argument",
+            // These pages pad themselves on phone, so their masthead's rule runs edge to edge. The others use the shell's sides.
+            bleed: route.name === "arguments" || route.name === "all-arguments" || route.name === "settings",
+          })}
+        >
           {route.name === "arguments" ? <ArgumentsPage /> : null}
           {route.name === "all-arguments" ? <AllArgumentsPage /> : null}
           {route.name === "argument" ? (

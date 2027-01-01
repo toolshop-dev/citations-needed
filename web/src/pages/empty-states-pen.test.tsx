@@ -1,3 +1,5 @@
+import { Files } from "lucide-react"
+import { ArgumentsEmptyState } from "@/components/design/arguments-empty-state"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { ArgumentsPage } from "@/pages/ArgumentsPage"
@@ -178,5 +180,24 @@ describe("list empty state: pen type sizes and spacing", () => {
     const { container } = render(<AllArgumentsPage />)
     await screen.findByRole("heading", { name: LIST_TITLE })
     expect(classTokens(container.querySelector('[data-slot="empty-state"]')!)).toContain("gap-[14px]")
+  })
+})
+
+describe("pen: the collection empty state is centred in a 440 px column (z5EUm); the home's is not", () => {
+  const CENTRED = ["max-w-[440px]", "self-center", "items-center", "text-center"]
+  const rootFor = (titleSize: "home" | "list") => {
+    const { container } = render(
+      <ArgumentsEmptyState icon={Files} title="t" guidance="g" action={{ label: "a" }} titleSize={titleSize} />,
+    )
+    return container.querySelector('[data-slot="empty-state"]')!
+  }
+
+  it("list", () => {
+    expect(classTokens(rootFor("list"))).toEqual(expect.arrayContaining(CENTRED))
+  })
+
+  it("home", () => {
+    const tokens = classTokens(rootFor("home"))
+    for (const token of CENTRED) expect(tokens).not.toContain(token)
   })
 })

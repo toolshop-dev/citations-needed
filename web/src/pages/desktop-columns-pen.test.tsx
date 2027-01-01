@@ -58,7 +58,7 @@ const hasFixedWidth = (tokens: string[]) => tokens.some((token) => /^(md:)?w-\[/
 
 describe("pen: the shell has no side padding on desktop, and keeps 20 px on phone", () => {
   it("pads the shell 20 px on phone only", async () => {
-    renderPage("#/arguments")
+    renderPage("#/bookmarks")
     await waitFor(() => expect(document.querySelector("main")?.firstElementChild).toBeTruthy())
     const tokens = classTokens(document.querySelector("main") as HTMLElement)
     expect(tokens).toEqual(expect.arrayContaining(["max-md:px-5", "md:px-0"]))
@@ -69,10 +69,10 @@ describe("pen: the shell has no side padding on desktop, and keeps 20 px on phon
 describe("pen: each desktop content column fills the content column beside the sidebar, with 40 px side padding", () => {
   const FILLS = ["md:mx-auto", "md:w-full", "md:max-w-[calc(100%-80px)]"]
 
-  it("Arguments · List · Desktop (Full-width list M04Y1p): no fixed width", async () => {
+  it("Arguments · List · Desktop (Full-width list M04Y1p): full-bleed, no fixed width", async () => {
     renderPage("#/arguments/all")
     await screen.findByRole("heading", { name: "All arguments" })
-    expect(classTokens(pageRoot())).toEqual(expect.arrayContaining(FILLS))
+    for (const f of FILLS) expect(classTokens(pageRoot())).not.toContain(f)
     expect(hasFixedWidth(classTokens(pageRoot()))).toBe(false)
   })
 
@@ -93,10 +93,10 @@ describe("pen: each desktop content column fills the content column beside the s
     expect(classTokens(pageRoot())).not.toContain("md:w-full")
   })
 
-  it("Settings · Desktop: no fixed width", async () => {
+  it("Settings · Desktop: full-bleed, no fixed width", async () => {
     renderPage("#/settings")
     await screen.findByRole("heading", { name: "Model settings" })
-    expect(classTokens(pageRoot())).toEqual(expect.arrayContaining(FILLS))
+    for (const f of FILLS) expect(classTokens(pageRoot())).not.toContain(f)
     expect(hasFixedWidth(classTokens(pageRoot()))).toBe(false)
   })
 
@@ -210,5 +210,28 @@ describe("pen: the bookmarks page's total side inset, through the shell", () => 
     renderPage("#/bookmarks")
     const title = await screen.findByRole("heading", { level: 1, name: "Bookmarks" })
     expect(insetFromMain(title.parentElement as HTMLElement, 1280)).toEqual({ left: 40, right: 40 })
+  })
+})
+
+// Issue 200: the masthead's sides are applied once (20 px phone, 40 px desktop) and its rule runs edge to edge.
+describe("pen: each masthead page pads once, and the rule runs edge to edge", () => {
+  afterEach(() => {
+    delete (window as { matchMedia?: unknown }).matchMedia
+  })
+
+  it.each([
+    ["#/arguments", "Make your case.", 390, 20],
+    ["#/arguments/all", "All arguments", 390, 20],
+    ["#/arguments/all", "All arguments", 1280, 40],
+    ["#/settings", "Model settings", 390, 20],
+    ["#/settings", "Model settings", 1280, 40],
+  ] as const)("%s (%s) at %i: %i px", async (hash, name, width, side) => {
+    setViewport(width)
+    renderPage(hash)
+    const title = await screen.findByRole("heading", { level: 1, name })
+    const inner = title.parentElement as HTMLElement
+    expect(insetFromMain(inner, width)).toEqual({ left: side, right: side })
+    // Nothing outside the block that carries the rule is inset.
+    expect(insetFromMain(inner.parentElement as HTMLElement, width)).toEqual({ left: 0, right: 0 })
   })
 })
