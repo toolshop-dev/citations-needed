@@ -37,7 +37,8 @@ export function SourceArgumentCard({
     if (range) onPassageSelected({ ...range, quote: text.slice(range.start, range.end) })
   }
   return (
-    <div data-slot="source-argument-card" className={cn("flex flex-col gap-[18px]", className)}>
+    // The phone card has the pen's rule border, 6 px radius and 18 px padding (Argument card, OJo6r and vl6zX).
+    <div data-slot="source-argument-card" className={cn("flex flex-col gap-[18px]", dialog && "rounded-[6px] border border-parchment-rule p-[18px]", className)}>
       <div className={cn("flex items-center gap-2", !dialog && "h-7 border-b border-parchment-rule")}>
         <span
           className={cn(
@@ -54,7 +55,8 @@ export function SourceArgumentCard({
         data-start={segments ? undefined : 0}
         onMouseUp={readSelection}
         onKeyUp={readSelection}
-        className={cn("font-sans text-[16px] leading-[1.46] whitespace-pre-wrap text-parchment-ink", dialog && !expanded && "line-clamp-7")}
+        // The desktop argument text is 536 px wide (the pen's Source argument text, vhcyt), within the source column.
+        className={cn("font-sans text-[16px] leading-[1.46] whitespace-pre-wrap text-parchment-ink", !dialog && "max-w-[536px]", dialog && !expanded && "line-clamp-7")}
       >
         {segments
           ? segments.map((segment, i) =>

@@ -94,6 +94,14 @@ describe("pen: structuring panel in the claims column", () => {
     expect(heading.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  // Issue 204: the progress box comes first in the claims column, then the Structuring… line.
+  it("puts the progress box before the Structuring… line", async () => {
+    renderStructuring()
+    const panel = await panelIn()
+    const line = within(await screen.findByRole("region", { name: "Claims" })).getByText("Structuring…")
+    expect(panel.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it("has no footer Structuring… span any more", async () => {
     renderStructuring()
     await panelIn()

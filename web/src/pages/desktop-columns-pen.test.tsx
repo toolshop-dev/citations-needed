@@ -106,7 +106,7 @@ describe("pen: each desktop content column fills the content column beside the s
     renderPage("#/arguments/7")
     await screen.findByRole("region", { name: "Claims" })
     const column = document.querySelector('[data-slot="source-column"]') as HTMLElement
-    expect(classTokens(column)).toContain("md:w-[50cqw]")
+    expect(classTokens(column)).toContain("lg:w-[50cqw]")
     expect(classTokens(column)).not.toContain("md:mx-auto")
     const workspace = document.querySelector('[data-slot="claim-workspace"]') as HTMLElement
     expect(classTokens(workspace)).toEqual(expect.arrayContaining(["flex-1", "min-w-0"]))

@@ -155,7 +155,7 @@ function SignedInApp() {
             wide: route.name === "argument",
             flush: route.name === "argument",
             // These pages pad themselves on phone, so their masthead's rule runs edge to edge. The others use the shell's sides.
-            bleed: route.name === "arguments" || route.name === "all-arguments" || route.name === "settings",
+            bleed: route.name === "arguments" || route.name === "all-arguments" || route.name === "settings" || route.name === "argument",
           })}
         >
           {route.name === "arguments" ? <ArgumentsPage /> : null}

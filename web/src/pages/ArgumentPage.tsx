@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react"
+import { ChevronRightIcon } from "lucide-react"
 import { ClaimTree } from "@/components/design/claim-tree"
 import { ReadingPane, ReadingWorkspace, type ReadingPaneState } from "@/components/design/reading-pane"
 import type { SearchStage } from "@/components/design/search-progress"
 import { PassageLinker } from "@/components/design/passage-linker"
+import { Masthead } from "@/components/design/sticky-masthead"
 import { SourceArgumentCard } from "@/components/design/source-argument-card"
 import { StructuringProgress } from "@/components/design/structuring-progress"
 import { Button } from "@/components/ui/button"
@@ -284,17 +286,14 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
     />
   ) : null
 
-  // The source column: the back control and the source argument card.
+  // The source column: the source argument card. The way back to the list is the masthead's breadcrumb.
   const sourceNode = (
-    <>
-      <a href={hashHref("/arguments")} className="self-start py-[5px] text-[13px] font-semibold text-parchment-accent">←  Arguments</a>
-      <SourceArgumentCard
-        text={argument.text}
-        spans={argument.spans}
-        onPassageSelected={view.kind === "ready" ? (selected) => { setPassage(selected); setLinkError(null) } : undefined}
-        presentation={presentation}
-      />
-    </>
+    <SourceArgumentCard
+      text={argument.text}
+      spans={argument.spans}
+      onPassageSelected={view.kind === "ready" ? (selected) => { setPassage(selected); setLinkError(null) } : undefined}
+      presentation={presentation}
+    />
   )
 
   // The claims column: the passage linker, the claims status and the claim tree.
@@ -316,8 +315,8 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
 
       <section aria-label="Claims" className="flex flex-col gap-3">
         <h2 className="font-heading text-[31px] leading-[1.08] text-parchment-ink">Claims</h2>
-        {view.kind === "structuring" ? <p className="text-[14px] text-parchment-muted-ink">Structuring…</p> : null}
         {view.kind === "structuring" ? <StructuringProgress /> : null}
+        {view.kind === "structuring" ? <p className="text-[14px] text-parchment-muted-ink">Structuring…</p> : null}
         {view.kind === "structure-error" ? (
           // The retry bypasses the cache: a reply stored for this argument is the one that failed, or none was stored.
           <Failure message="Could not structure this argument. Your text is still here." onRetry={() => runStructure(argument, true)} />
@@ -341,36 +340,55 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
 
   return (
     <article>
-      <ReadingWorkspace
-        paneOpen={pane !== null}
-        presentation={presentation}
-        source={sourceNode}
-        tree={claimColumn}
-        pane={
-          pane && claim && paneState ? (
-            <ReadingPane
-              claimText={claim.text}
-              claimId={claim.id}
-              evidence={claim.evidence}
-              recency={claim.recency ? RECENCY_LABELS[claim.recency] : undefined}
-              presentation={presentation}
-              open
-              onClose={closePane}
-              onSearchAgain={() => startSearch(pane.claimId, (signal) => findReading(pane.claimId, signal))}
-              onSearchAgainWithoutCache={() =>
-                startSearch(pane.claimId, (signal) => findReading(pane.claimId, signal, { bypassCache: true }))
-              }
-              stages={reading ? reading.stages : undefined}
-              libraryHref={libraryHref(claim.text)}
-              state={paneState}
-              results={reading ? resultsFrom(reading, isSaved(reading)) : []}
-              noRecords={reading ? reading.candidates.length === 0 : false}
-              fallbackQueries={reading?.fallbackSearches ?? []}
-              onToggleBookmark={toggleBookmark}
-            />
-          ) : null
+      {/* The page masthead: the breadcrumb back to the list, and the argument's stored title. */}
+      <Masthead
+        title={argument.title}
+        size="text-[30px] font-medium leading-[1.08] md:text-[38px]"
+        inset="px-5 md:px-10"
+        spacing="gap-[5px] py-3 md:pt-5 md:pb-[18px]"
+        breadcrumbs={
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[12px]">
+            <a href={hashHref("/arguments")} data-slot="breadcrumb-back" className="text-[12px] font-medium text-parchment-accent">
+              Arguments
+            </a>
+            <ChevronRightIcon aria-hidden="true" className="size-3 text-parchment-muted-ink" />
+            <span className="text-[12px] font-semibold text-parchment-ink">Argument</span>
+          </nav>
         }
       />
+      {/* The shell's side padding is not applied to this route (it is bleed, so the masthead rule runs edge to edge), so the workspace takes it on phone. */}
+      <div className="max-md:px-5">
+        <ReadingWorkspace
+          paneOpen={pane !== null}
+          presentation={presentation}
+          source={sourceNode}
+          tree={claimColumn}
+          pane={
+            pane && claim && paneState ? (
+              <ReadingPane
+                claimText={claim.text}
+                claimId={claim.id}
+                evidence={claim.evidence}
+                recency={claim.recency ? RECENCY_LABELS[claim.recency] : undefined}
+                presentation={presentation}
+                open
+                onClose={closePane}
+                onSearchAgain={() => startSearch(pane.claimId, (signal) => findReading(pane.claimId, signal))}
+                onSearchAgainWithoutCache={() =>
+                  startSearch(pane.claimId, (signal) => findReading(pane.claimId, signal, { bypassCache: true }))
+                }
+                stages={reading ? reading.stages : undefined}
+                libraryHref={libraryHref(claim.text)}
+                state={paneState}
+                results={reading ? resultsFrom(reading, isSaved(reading)) : []}
+                noRecords={reading ? reading.candidates.length === 0 : false}
+                fallbackQueries={reading?.fallbackSearches ?? []}
+                onToggleBookmark={toggleBookmark}
+              />
+            ) : null
+          }
+        />
+      </div>
     </article>
   )
 }
