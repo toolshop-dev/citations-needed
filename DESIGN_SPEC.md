@@ -127,7 +127,7 @@ Contents, top to bottom:
 4. A rule.
 5. While a search runs: the status line for the current step ("Planning searches…", "Searching OpenAlex…", "Choosing the best matches…"), then a one-line explanation, then the three steps. A completed step has an accent tick. On error: the error message, in 14 px, with "Try again".
 6. The hint: "Results come from the OpenAlex scholarly index. To check access, search for the work or terms in:", with "Royal Holloway LibrarySearch" as a link on its own line below it.
-7. Once results are in: the match count ("2 matches", bold accent) and a "Search again" action, then up to five result cards (5.6), then any note and the fallback list (5.7).
+7. Once results are in: with one or more results, the match count ("2 matches", bold accent) and a "Search again" action on one row, then up to five result cards (5.6), then any note and the fallback list (5.7). With no results, "Search again" sits under the rule, left-aligned, ahead of the hint, and there is no match count.
 
 Behaviour:
 - Opening the pane for a claim with a saved reading shows the saved result at once. A "Search again" action runs a new search.
@@ -139,8 +139,8 @@ States:
 - *Searching:* the status line shows the current step, and the results area is empty. No "Search again" shows.
 - *Results:* result cards in order.
 - *Few matches (fewer than two):* the results shown, then a note, "Few strong matches. Try these by hand.", and the fallback list.
-- *No matches:* a note, "No strong matches. Try these by hand.", and the fallback list.
-- *No OpenAlex records matched:* a note saying so, with the fallback list.
+- *No matches:* "Search again" under the rule, then the hint, then a note, "No strong matches. Try these by hand.", and the fallback list.
+- *No OpenAlex records matched:* "Search again" under the rule, as for no matches, then a note saying so, with the fallback list.
 - *Error:* the error message names what went wrong in plain words, above the hint, with "Try again". No "Search again" shows.
 
 ### 5.6 Result card

@@ -389,6 +389,58 @@ describe('Search again keeps keyboard focus in the pane', () => {
   })
 })
 
+// The pen's no-results frames (Argument · Reading none, and no records, both phone): Search again sits under the rule,
+// left-aligned, ahead of the library hint, and there is no match count.
+describe('Search again with no results: under the rule, left-aligned, ahead of the hint', () => {
+  afterEach(() => {
+    debug.on = false
+  })
+
+  it.each(['inline', 'dialog'] as const)('%s: Search again comes after the divider and before the library hint, with no count', (presentation) => {
+    render(<ReadingPane {...makeProps({ presentation, results: [] })} />)
+    const again = screen.getByRole('button', { name: 'Search again' })
+    const divider = document.querySelector('[data-slot="pane-divider"]')!
+    const hint = screen.getByText(/Results come from the OpenAlex scholarly index/)
+    expect(divider.compareDocumentPosition(again) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(again.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByText(/^\d+ match(es)?$/)).toBeNull()
+  })
+
+  it('the Search again row is not pushed to the right edge', () => {
+    render(<ReadingPane {...makeProps({ results: [] })} />)
+    const row = screen.getByRole('button', { name: 'Search again' }).parentElement!
+    expect(row.className).not.toMatch(/justify-between|justify-end|ml-auto/)
+    expect(row.parentElement!.className).toContain('flex-col')
+  })
+
+  it('no results, with the debug flag: both Search again buttons sit under the rule', () => {
+    debug.on = true
+    render(<ReadingPane {...makeProps({ results: [] })} />)
+    const again = screen.getByRole('button', { name: 'Search again' })
+    const without = screen.getByRole('button', { name: 'Search again without cache' })
+    const hint = screen.getByText(/Results come from the OpenAlex scholarly index/)
+    expect(again.parentElement).toBe(without.parentElement)
+    expect(without.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    debug.on = false
+  })
+})
+
+// With one or more results the count row holds the match count and Search again, after the hint and before the cards.
+describe('Search again with results: the count row, after the hint and before the cards', () => {
+  it('one result: the count sits left and Search again right in one row, then the card', () => {
+    render(<ReadingPane {...makeProps({ results: [makeResult()] })} />)
+    const count = screen.getByText('1 match')
+    const again = screen.getByRole('button', { name: 'Search again' })
+    const row = count.parentElement!
+    expect(row.className).toContain('justify-between')
+    expect(row.contains(again)).toBe(true)
+    const hint = screen.getByText(/Results come from the OpenAlex scholarly index/)
+    const card = screen.getByRole('article')
+    expect(hint.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(row.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
 // The pen's order: the error message sits above the library hint, with 14 px text.
 describe('the error sits above the library hint, in 14 px', () => {
   it('the error message is 14 px destructive ink, and comes before the hint', () => {

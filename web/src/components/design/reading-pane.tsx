@@ -107,7 +107,8 @@ function StageSources({ stages }: { stages: ReadingStages | null }) {
 
 // The pane's column, in the pen's order: the label and close control, the claim (desktop only: on phone the masthead
 // carries it), the evidence chip, the recency on its own line, a rule, the status (progress, loading or error), the
-// library hint, then the match count with Search again and the results. Spacing is the pen's: 14 px between the items
+// library hint, then the match count with Search again and the results. With no results, Search again sits under the rule
+// and ahead of the hint, as the pen's no-results frames do. Spacing is the pen's: 14 px between the items
 // beside the claims (padding [24, 24, 36, 24]), and 16 px with a 10 px top and 28 px bottom on phone.
 function PaneBody({
   claimText,
@@ -128,6 +129,14 @@ function PaneBody({
   const phone = presentation === "dialog"
   const note = state.kind === "ready" ? thinResultNote(results, noRecords) : null
   const shown = state.kind === "ready" ? Math.min(results.length, MAX_RESULTS) : 0
+  const searchAgainButtons = (
+    <div className="flex items-center gap-2">
+      <Button variant="ghost" onClick={onSearchAgain}>Search again</Button>
+      {SHOW_DEBUG_SOURCES ? (
+        <Button variant="ghost" onClick={onSearchAgainWithoutCache}>Search again without cache</Button>
+      ) : null}
+    </div>
+  )
   return (
     <div className={cn("flex flex-col", phone ? "gap-4 pt-2.5 pb-7" : "gap-[14px] px-6 pt-6 pb-9")}>
       <div className="flex items-center justify-between gap-2">
@@ -149,20 +158,13 @@ function PaneBody({
         </div>
       ) : null}
       {state.kind === "ready" && stages !== undefined ? <StageSources stages={stages} /> : null}
+      {/* With no results the pen puts Search again under the rule, left-aligned, ahead of the hint (no count). */}
+      {state.kind === "ready" && shown === 0 ? searchAgainButtons : null}
       <CatalogueHint libraryHref={libraryHref} />
-      {state.kind === "ready" ? (
+      {state.kind === "ready" && shown > 0 ? (
         <div className="flex items-center justify-between gap-2">
-          {shown > 0 ? (
-            <p className="text-[12px] font-bold text-parchment-accent">{`${shown} ${shown === 1 ? "match" : "matches"}`}</p>
-          ) : (
-            <span />
-          )}
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" onClick={onSearchAgain}>Search again</Button>
-            {SHOW_DEBUG_SOURCES ? (
-              <Button variant="ghost" onClick={onSearchAgainWithoutCache}>Search again without cache</Button>
-            ) : null}
-          </div>
+          <p className="text-[12px] font-bold text-parchment-accent">{`${shown} ${shown === 1 ? "match" : "matches"}`}</p>
+          {searchAgainButtons}
         </div>
       ) : null}
       {state.kind === "ready" && shown > 0 ? (
