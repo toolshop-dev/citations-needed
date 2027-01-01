@@ -27,7 +27,9 @@ describe("criterion 1: the live forgot-password form validates the email before 
   it("says the email is missing and sends nothing when the field is empty", () => {
     const fetchMock = stubApi({})
     render(<ForgotPasswordPage />)
-    fireEvent.click(send())
+    // The button is disabled while the field is empty, so Enter in the field is what asks for the email.
+    expect((send() as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.keyDown(emailField(), { key: "Enter" })
     expect(screen.getByText("Enter your email address.")).toBeTruthy()
     expect(fetchMock).not.toHaveBeenCalled()
   })

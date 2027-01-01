@@ -75,6 +75,7 @@ export function SignInView({
           label="Email"
           type="email"
           autoComplete="email"
+          placeholder="you@example.com"
           autoFocus={focus === 'email'}
           value={email}
           onChange={(event) => onEmailChange(event.target.value)}
@@ -88,6 +89,7 @@ export function SignInView({
           label="Password"
           type="password"
           autoComplete="current-password"
+          placeholder="Enter your password"
           autoFocus={focus === 'password'}
           value={password}
           onChange={(event) => onPasswordChange(event.target.value)}
@@ -96,11 +98,18 @@ export function SignInView({
           invalid={wrong}
           describedBy={wrong ? ALERT_ID : undefined}
         />
-        {retryIn ? <p className="text-[12px] text-parchment-muted-ink">{`Try again in ${retryIn}`}</p> : null}
-        <AuthLink href="/forgot-password" autoFocus={focus === 'forgot'}>Forgot password?</AuthLink>
-        <AuthSubmit disabled={Boolean(busy) || Boolean(submitDisabled)} autoFocus={focus === 'submit'}>
+        <AuthSubmit
+          disabled={Boolean(busy) || Boolean(submitDisabled)}
+          busy={busy}
+          busyLabel="Signing in…"
+          autoFocus={focus === 'submit'}
+        >
           Sign in
         </AuthSubmit>
+        {retryIn ? <p className="text-[12px] text-parchment-muted-ink">{`Try again in ${retryIn}`}</p> : null}
+        <AuthLink href="/forgot-password" autoFocus={focus === 'forgot'}>
+          Forgot password?
+        </AuthLink>
       </AuthForm>
     </AuthShell>
   )
@@ -113,15 +122,43 @@ const FOCUS: Partial<Record<SignInState, SignInFocus>> = {
   SignInButtonFocused: 'submit',
 }
 
+// The values the pen shows in each state's fields. A blank field shows its placeholder.
+const PEN_FILLED = { email: 'reader@example.com', password: 'correct-horse-battery' }
+const PEN_VALUES: Partial<Record<SignInState, { email: string; password: string }>> = {
+  Ready: PEN_FILLED,
+  PasswordFocused: PEN_FILLED,
+  SignInButtonFocused: PEN_FILLED,
+  WrongEmailOrPassword: PEN_FILLED,
+  TooManyAttempts: PEN_FILLED,
+  Submitting: PEN_FILLED,
+  NetworkOrServiceError: PEN_FILLED,
+  BadEmailFormat: { email: 'reader@example', password: PEN_FILLED.password },
+  EmptyEmail: { email: '', password: PEN_FILLED.password },
+  EmptyPassword: { email: PEN_FILLED.email, password: '' },
+}
+
+// The states the pen draws with the submit control in its count-wash fill. The others show it in the accent.
+const PEN_SUBMIT_DISABLED = new Set<SignInState>([
+  'Empty',
+  'EmailFocused',
+  'ForgotPasswordLinkFocused',
+  'EmptyEmail',
+  'EmptyPassword',
+  'BothFieldsEmpty',
+  'WrongEmailOrPassword',
+  'TooManyAttempts',
+  'NetworkOrServiceError',
+])
+
 // The pen's fixtures: one export per state in the stories. The fields keep typed text, as before.
 export function SignInScreen({ state }: { state: SignInState }) {
   return <SignInFixture key={state} state={state} />
 }
 
 function SignInFixture({ state }: { state: SignInState }) {
-  const ready = state === 'Ready'
-  const [email, setEmail] = useState(ready ? 'name@example.com' : '')
-  const [password, setPassword] = useState(ready ? 'correct-horse-battery' : '')
+  const start = PEN_VALUES[state] ?? { email: '', password: '' }
+  const [email, setEmail] = useState(start.email)
+  const [password, setPassword] = useState(start.password)
   return (
     <SignInView
       email={email}
@@ -148,7 +185,7 @@ function SignInFixture({ state }: { state: SignInState }) {
       }
       retryIn={state === 'TooManyAttempts' ? '02:14' : undefined}
       busy={state === 'Submitting'}
-      submitDisabled={state === 'TooManyAttempts'}
+      submitDisabled={PEN_SUBMIT_DISABLED.has(state)}
       focus={FOCUS[state]}
     />
   )

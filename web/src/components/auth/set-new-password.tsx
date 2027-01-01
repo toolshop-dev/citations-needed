@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Check, Circle } from 'lucide-react'
 import { ApiError, confirmPasswordReset } from '@/lib/api'
 import {
   canSubmitPassword,
@@ -29,6 +30,8 @@ const GUIDANCE = 'Choose a stronger password. Avoid common words and patterns.'
 const NOT_SET = 'Could not set the password. Check your connection and try again.'
 const EXPIRED = 'This link has expired. Request a new one.'
 const LENGTH_HINT = `At least ${MIN_PASSWORD_LENGTH} characters`
+const LENGTH_ID = 'new-password-length'
+const GUIDANCE_ID = 'new-password-guidance'
 
 // The meter's score for each pen state. Empty has no meter.
 const METER: Partial<Record<SetNewPasswordState, StrengthScore>> = {
@@ -46,9 +49,9 @@ const METER: Partial<Record<SetNewPasswordState, StrengthScore>> = {
 type FormProps = {
   busy?: boolean
   networkError?: boolean
-  submitLabel?: string
   meterScore?: StrengthScore
   lengthHint: string
+  lengthMet: boolean
   passwordInvalid?: boolean
   // The guidance under the field, shown as the field's error (guidanceAsError) or as a paragraph below the meter.
   guidance?: 'none' | 'error' | 'paragraph'
@@ -65,9 +68,9 @@ type FormProps = {
 function SetNewPasswordForm({
   busy,
   networkError,
-  submitLabel = 'Set password',
   meterScore,
   lengthHint,
+  lengthMet,
   passwordInvalid,
   guidance = 'none',
   confirmError,
@@ -82,29 +85,48 @@ function SetNewPasswordForm({
     <AuthShell heading="Set a new password">
       {networkError ? <AuthAlert>{NOT_SET}</AuthAlert> : null}
       <AuthForm busy={busy} onSubmit={onSubmit ? () => onSubmit() : undefined}>
-        <AuthField
-          id="new-password"
-          label="New password"
-          type="password"
-          autoComplete="new-password"
-          hint={lengthHint}
-          invalid={passwordInvalid}
-          error={guidance === 'error' ? GUIDANCE : undefined}
-          value={password}
-          onChange={onPasswordChange ? (event) => onPasswordChange(event.target.value) : undefined}
-        />
-        {meterScore !== undefined ? <PasswordStrengthMeter score={meterScore} /> : null}
-        {guidance === 'paragraph' ? <p className="text-[12px] text-parchment-muted-ink">{GUIDANCE}</p> : null}
+        <div className="flex flex-col gap-2">
+          <AuthField
+            id="new-password"
+            label="New password"
+            type="password"
+            autoComplete="new-password"
+            placeholder="Enter a new password"
+            describedBy={[LENGTH_ID, guidance === 'paragraph' ? GUIDANCE_ID : undefined].filter(Boolean).join(' ')}
+            invalid={passwordInvalid}
+            error={guidance === 'error' ? GUIDANCE : undefined}
+            value={password}
+            onChange={onPasswordChange ? (event) => onPasswordChange(event.target.value) : undefined}
+          />
+          <div className="flex flex-col gap-1.5">
+            <p
+              id={LENGTH_ID}
+              className={`flex items-center gap-1.5 text-[12px] ${lengthMet ? 'text-parchment-positive-ink' : 'text-parchment-muted-ink'}`}
+            >
+              {lengthMet ? <Check aria-hidden="true" className="size-[13px]" /> : <Circle aria-hidden="true" className="size-[13px]" />}
+              <span>{lengthHint}</span>
+            </p>
+            {meterScore !== undefined ? <PasswordStrengthMeter score={meterScore} /> : null}
+            {guidance === 'paragraph' ? (
+              <p id={GUIDANCE_ID} className="text-[12px] text-parchment-destructive-ink">
+                {GUIDANCE}
+              </p>
+            ) : null}
+          </div>
+        </div>
         <AuthField
           id="confirm-password"
           label="Confirm password"
           type="password"
           autoComplete="new-password"
+          placeholder="Re-enter your new password"
           error={confirmError}
           value={confirmation}
           onChange={onConfirmationChange ? (event) => onConfirmationChange(event.target.value) : undefined}
         />
-        <AuthSubmit disabled={submitDisabled ?? busy}>{submitLabel}</AuthSubmit>
+        <AuthSubmit disabled={submitDisabled ?? busy} busy={busy} busyLabel="Setting password…">
+          Set password
+        </AuthSubmit>
       </AuthForm>
     </AuthShell>
   )
@@ -136,7 +158,7 @@ export function SetNewPasswordScreen({ state }: { state: SetNewPasswordState }) 
   const lengthHint =
     state === 'Empty' ? LENGTH_HINT : state === 'PasswordUnder10Characters' ? `${LENGTH_HINT} · not met` : `${LENGTH_HINT} · met`
   const guidance =
-    state === 'TooWeak' ? 'error' : state === 'PasswordUnder10Characters' || state === 'Weak' || state === 'Fair' ? 'paragraph' : 'none'
+    state === 'PasswordUnder10Characters' || state === 'TooWeak' || state === 'Weak' || state === 'Fair' ? 'paragraph' : 'none'
 
   return (
     <SetNewPasswordForm
@@ -144,9 +166,12 @@ export function SetNewPasswordScreen({ state }: { state: SetNewPasswordState }) 
       networkError={state === 'NetworkOrServiceError'}
       meterScore={meterScore}
       lengthHint={lengthHint}
+      lengthMet={state !== 'Empty' && state !== 'PasswordUnder10Characters'}
       passwordInvalid={state === 'PasswordUnder10Characters'}
       guidance={guidance}
       confirmError={state === 'ConfirmPasswordDoesNotMatch' ? 'Passwords do not match.' : undefined}
+      // The pen enables Set password only once the password is strong enough, or while a request is in flight.
+      submitDisabled={!(state === 'Strong' || state === 'VeryStrong' || state === 'NetworkOrServiceError')}
     />
   )
 }
@@ -189,9 +214,9 @@ export function SetNewPasswordPage({ token }: { token: string | null }) {
     <SetNewPasswordForm
       busy={busy}
       networkError={phase === 'networkError'}
-      submitLabel={busy ? 'Setting password…' : 'Set password'}
       meterScore={score}
       lengthHint={password === '' ? LENGTH_HINT : `${LENGTH_HINT} · ${lengthMet ? 'met' : 'not met'}`}
+      lengthMet={password !== '' && lengthMet}
       passwordInvalid={password !== '' && !lengthMet}
       guidance={guidance}
       confirmError={confirmation !== '' && confirmation !== password ? 'Passwords do not match.' : undefined}
