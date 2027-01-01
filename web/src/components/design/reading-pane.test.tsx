@@ -346,6 +346,49 @@ describe('Search again is hidden while searching, loading or on error', () => {
   })
 })
 
+// Search again leaves the results row (the pane moves to searching, which hides the row), so the harness makes that real state change.
+function SearchAgainHarness({ presentation }: { presentation: 'inline' | 'dialog' }) {
+  const [state, setState] = useState<ReadingPaneProps['state']>({ kind: 'ready' })
+  const startSearch = () => setState({ kind: 'searching', stage: 'planning' })
+  return (
+    <ReadingPane
+      {...makeProps({
+        presentation,
+        state,
+        results: [makeResult()],
+        onSearchAgain: startSearch,
+        onSearchAgainWithoutCache: startSearch,
+      })}
+    />
+  )
+}
+
+// Focus must not fall to body when the focused Search again button is removed: it moves to the close control, which stays in the pane.
+describe('Search again keeps keyboard focus in the pane', () => {
+  afterEach(() => {
+    debug.on = false
+  })
+
+  it.each(['inline', 'dialog'] as const)('%s: after Search again, focus is on the close control', (presentation) => {
+    render(<SearchAgainHarness presentation={presentation} />)
+    const again = screen.getByRole('button', { name: 'Search again' })
+    again.focus()
+    fireEvent.click(again)
+    expect(screen.queryByRole('button', { name: 'Search again' })).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close reading' }))
+  })
+
+  it('after Search again without cache, focus is on the close control', () => {
+    debug.on = true
+    render(<SearchAgainHarness presentation="inline" />)
+    const again = screen.getByRole('button', { name: 'Search again without cache' })
+    again.focus()
+    fireEvent.click(again)
+    expect(screen.queryByRole('button', { name: 'Search again without cache' })).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close reading' }))
+  })
+})
+
 // The pen's order: the error message sits above the library hint, with 14 px text.
 describe('the error sits above the library hint, in 14 px', () => {
   it('the error message is 14 px destructive ink, and comes before the hint', () => {

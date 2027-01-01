@@ -182,9 +182,20 @@ function closeControl(root: HTMLElement | null) {
 }
 
 export function ReadingPane(props: ReadingPaneProps) {
-  const { presentation, open, exiting, onClose } = props
+  const { presentation, open, exiting, onClose, onSearchAgain, onSearchAgainWithoutCache } = props
   const asideRef = useRef<HTMLElement>(null)
   useFocusHandoff(open, asideRef, props.claimId)
+
+  // Starting a search hides the results row, and with it the button that had focus, which would drop focus to body. So focus
+  // moves to the close control (it stays in the pane) before the search starts.
+  const searchAgain = () => {
+    closeControl(asideRef.current)?.focus()
+    onSearchAgain()
+  }
+  const searchAgainWithoutCache = () => {
+    closeControl(asideRef.current)?.focus()
+    onSearchAgainWithoutCache()
+  }
 
   useEffect(() => {
     if (!open) return
@@ -202,7 +213,7 @@ export function ReadingPane(props: ReadingPaneProps) {
       aria-label="Reading"
       className={cn("min-h-full", presentation === "dialog" ? "bg-parchment-paper" : "bg-parchment-secondary-paper")}
     >
-      <PaneBody {...props} />
+      <PaneBody {...props} onSearchAgain={searchAgain} onSearchAgainWithoutCache={searchAgainWithoutCache} />
     </aside>
   )
 }
