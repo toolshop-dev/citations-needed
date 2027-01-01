@@ -315,7 +315,7 @@ export function ArgumentPage({ id, structure, claimId, bookmarks, onBookmarksCha
       ) : null}
 
       <section aria-label="Claims" className="flex flex-col gap-3">
-        <h2 className="font-heading text-[31px] text-parchment-ink">Claims</h2>
+        <h2 className="font-heading text-[31px] leading-[1.08] text-parchment-ink">Claims</h2>
         {view.kind === "structuring" ? <p className="text-[14px] text-parchment-muted-ink">Structuring…</p> : null}
         {view.kind === "structuring" ? <StructuringProgress /> : null}
         {view.kind === "structure-error" ? (

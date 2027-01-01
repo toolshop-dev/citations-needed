@@ -242,7 +242,7 @@ describe("Masthead once the page scrolls", () => {
     const { container } = renderMasthead()
     scrollTo(240)
     expectTokens(masthead(container), ["sticky", "top-0", "h-14", "bg-parchment-paper", "border-b", "border-parchment-rule"])
-    expectTokens(titleOf(container), ["font-heading", "text-[24px]", "font-medium", "leading-none"])
+    expectTokens(titleOf(container), ["font-heading", "text-[24px]", "font-medium", "leading-[1.12]"])
   })
 
   it("keeps exactly one heading with the page title", () => {
