@@ -114,7 +114,7 @@ export function AuthSubmit({ children, disabled, autoFocus }: { children: ReactN
 
 // A text action (link-style) with the focus-visible ring the handoff asks for.
 // React does not focus an <a> for autoFocus, so the link is focused in an effect.
-export function AuthLink({ children, href = '#', autoFocus }: { children: ReactNode; href?: string; autoFocus?: boolean }) {
+export function AuthLink({ children, href, autoFocus }: { children: ReactNode; href: string; autoFocus?: boolean }) {
   const ref = useRef<HTMLAnchorElement>(null)
   useEffect(() => {
     if (autoFocus) ref.current?.focus()

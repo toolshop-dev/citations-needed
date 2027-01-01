@@ -355,6 +355,18 @@ describe('criterion A: pane background is secondary paper', () => {
   })
 })
 
+describe('issue 199: inline pane fill and label spacing', () => {
+  it('the inline aside is at least as tall as its panel', () => {
+    render(<ReadingPane {...makeProps({ presentation: 'inline' })} />)
+    expect(screen.getByRole('complementary', { name: 'Reading' }).classList.contains('min-h-full')).toBe(true)
+  })
+
+  it('the READING label has the pen letter spacing', () => {
+    render(<ReadingPane {...makeProps({ presentation: 'inline' })} />)
+    expect(screen.getByText('READING').classList.contains('tracking-[1.35px]')).toBe(true)
+  })
+})
+
 describe('criterion 10: reading pane copy and phone header', () => {
   afterEach(() => {
     debug.on = false

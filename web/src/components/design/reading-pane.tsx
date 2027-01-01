@@ -137,7 +137,7 @@ function PaneBody({
     >
       <header className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-parchment-accent">READING</p>
+          <p className="text-[11px] font-bold uppercase tracking-[1.35px] text-parchment-accent">READING</p>
           <ReadingToolbar onClose={onClose} />
         </div>
         <h2
@@ -239,7 +239,7 @@ export function ReadingPane(props: ReadingPaneProps) {
   }
   if (!open && !exiting) return null
   return (
-    <aside ref={asideRef} aria-label="Reading" className="bg-parchment-secondary-paper">
+    <aside ref={asideRef} aria-label="Reading" className="min-h-full bg-parchment-secondary-paper">
       <PaneBody {...props} />
     </aside>
   )
