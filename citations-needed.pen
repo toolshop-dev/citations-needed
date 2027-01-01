@@ -5547,7 +5547,7 @@
                               "fontSize": 16
                             },
                             "zR3vD": {
-                              "content": "Journal article · Jonathan Leape · 2006 · Journal of Economic Perspectives",
+                              "content": "Journal article · Jonathan Leape · 2006 · Journal of Economic Perspectives · 412 citations",
                               "fill": "$parchment-muted-ink",
                               "fontWeight": "normal",
                               "fontSize": 11
@@ -5590,7 +5590,7 @@
                               "fontSize": 16
                             },
                             "A8NUY": {
-                              "content": "Journal article · Maria Börjesson, Jonas Eliasson, Muriel B. Hugosson, Karin Brundell-Freij · 2012 · Transport Policy",
+                              "content": "Journal article · Maria Börjesson, Jonas Eliasson, Muriel B. Hugosson, Karin Brundell-Freij · 2012 · Transport Policy · 268 citations",
                               "fill": "$parchment-muted-ink",
                               "fontWeight": "normal",
                               "fontSize": 11
@@ -8385,7 +8385,7 @@
                               "fontSize": 16
                             },
                             "zR3vD": {
-                              "content": "Journal article · Jonathan Leape · 2006 · Journal of Economic Perspectives",
+                              "content": "Journal article · Jonathan Leape · 2006 · Journal of Economic Perspectives · 412 citations",
                               "fill": "$parchment-muted-ink",
                               "fontWeight": "normal",
                               "fontSize": 11
@@ -9552,7 +9552,7 @@
                           "fontSize": 39
                         },
                         "aSyXa": {
-                          "content": "Journal article · Jonathan Leape · 2006 · Journal of Economic Perspectives",
+                          "content": "Journal article · Jonathan Leape · 2006 · Journal of Economic Perspectives · 412 citations",
                           "fill": "$parchment-muted-ink",
                           "fontWeight": "normal",
                           "fontSize": 12
@@ -9886,7 +9886,7 @@
                       "fontSize": 28
                     },
                     "GiKwl": {
-                      "content": "Journal article · Jonathan Leape · 2006 · Journal of Economic Perspectives",
+                      "content": "Journal article · Jonathan Leape · 2006 · Journal of Economic Perspectives · 412 citations",
                       "fontSize": 13
                     }
                   }
@@ -10188,7 +10188,7 @@
                       "fontSize": 28
                     },
                     "GiKwl": {
-                      "content": "Journal article · Jonathan Leape · 2006 · Journal of Economic Perspectives",
+                      "content": "Journal article · Jonathan Leape · 2006 · Journal of Economic Perspectives · 412 citations",
                       "fontSize": 13
                     }
                   }
@@ -11567,7 +11567,7 @@
                         },
                         "aSyXa": {
                           "fill": "$parchment-muted-ink",
-                          "content": "Journal article · Jonathan Leape · 2006 · Journal of Economic Perspectives",
+                          "content": "Journal article · Jonathan Leape · 2006 · Journal of Economic Perspectives · 412 citations",
                           "fontSize": 12,
                           "fontWeight": "normal",
                           "enabled": false
@@ -16974,7 +16974,7 @@
                           "fontSize": 11,
                           "fontWeight": "normal",
                           "lineHeight": 1.46,
-                          "content": "Journal article · Jonathan Leape · 2006 · Journal of Economic Perspectives",
+                          "content": "Journal article · Jonathan Leape · 2006 · Journal of Economic Perspectives · 412 citations",
                           "textGrowth": "fixed-width"
                         },
                         {
@@ -17110,7 +17110,7 @@
                           "fontSize": 11,
                           "fontWeight": "normal",
                           "lineHeight": 1.46,
-                          "content": "Journal article · Maria Börjesson, Jonas Eliasson, Muriel B. Hugosson, Karin Brundell-Freij · 2012 · Transport Policy",
+                          "content": "Journal article · Maria Börjesson, Jonas Eliasson, Muriel B. Hugosson, Karin Brundell-Freij · 2012 · Transport Policy · 268 citations",
                           "textGrowth": "fixed-width"
                         },
                         {
@@ -19267,7 +19267,7 @@
                           "fontSize": 12,
                           "fontWeight": "normal",
                           "lineHeight": 1.44,
-                          "content": "Journal article · Jonathan Leape · 2006 · Journal of Economic Perspectives",
+                          "content": "Journal article · Jonathan Leape · 2006 · Journal of Economic Perspectives · 412 citations",
                           "textGrowth": "fixed-width"
                         },
                         {
