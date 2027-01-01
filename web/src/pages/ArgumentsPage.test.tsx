@@ -120,7 +120,7 @@ describe("#157: the home masthead", () => {
     stubApi({ "GET /api/arguments": () => json([]) })
     render(<ArgumentsPage />)
     const inner = masthead().querySelector("h1")!.parentElement
-    expect(tokens(inner)).toEqual(expect.arrayContaining(["px-5", "md:px-[216px]", "py-3", "md:pt-5", "md:pb-[18px]"]))
+    expect(tokens(inner)).toEqual(expect.arrayContaining(["px-5", "md:px-[max(40px,calc((100%-760px)/2))]", "py-3", "md:pt-5", "md:pb-[18px]"]))
     expect(tokens(masthead().querySelector("nav[aria-label=\"Breadcrumb\"] ol"))).toContain("text-[12px]")
     const strapline = screen.getByText(STRAPLINE)
     expect(tokens(strapline)).toEqual(expect.arrayContaining(["text-[13px]", "md:text-[14px]", "text-parchment-muted-ink"]))

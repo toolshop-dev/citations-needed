@@ -16,12 +16,17 @@ const actionClasses =
   "inline-flex items-center rounded-[5px] bg-parchment-accent px-4 py-3 text-[13px] font-semibold text-parchment-sheet"
 
 export function ArgumentsEmptyState({ icon: Icon, title, guidance, action, titleSize }: ArgumentsEmptyStateProps) {
+  // The collection (list) state is centred in a 440 px column (pen Empty State · Collection, z5EUm). The home's is not.
+  const collection = titleSize === "list"
   return (
-    <div data-slot="empty-state" className="flex flex-col items-start gap-[14px]">
+    <div
+      data-slot="empty-state"
+      className={`flex flex-col gap-[14px] ${collection ? "w-full max-w-[440px] items-center self-center text-center" : "items-start"}`}
+    >
       <div data-slot="empty-state-tile" className="flex h-[52px] w-[52px] items-center justify-center rounded-[8px] bg-parchment-active-wash">
         <Icon aria-hidden="true" className="size-[23px] text-parchment-accent" />
       </div>
-      <div className="flex flex-col gap-[6px]">
+      <div className={`flex flex-col gap-[6px] ${collection ? "w-full" : ""}`}>
         <h2
           className={`font-heading font-medium leading-[1.08] text-parchment-ink ${titleSize === "home" ? "text-[21px]" : "text-[27px] md:text-[30px]"}`}
         >

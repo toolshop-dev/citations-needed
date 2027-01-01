@@ -14,12 +14,14 @@ import { EMITTED_LAYOUT_CLASSES, SIDEBAR_WIDTH, WORKSPACE_BOTTOM, contentWidth, 
 
 const SNAPSHOT = {
   shell: "mx-auto flex box-content flex-col gap-6 max-md:px-5 md:px-0 pb-9",
-  listColumn: "flex flex-col gap-4 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:w-full md:max-w-[calc(100%-80px)]",
+  // Issue 200: on routes whose page pads itself, the shell has no side padding, so the masthead rule reaches the edges.
+  shellBleed: "mx-auto flex box-content flex-col gap-6 md:px-0 pb-9",
+  listColumn: "flex flex-col gap-0",
   // The Arguments home (pen AwZsr, k5udzz): a fixed 760 px track, centred in the content area on desktop.
-  homeColumn: "flex flex-col gap-4 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:w-[760px] md:max-w-[calc(100%-80px)]",
+  homeColumn: "flex flex-col gap-4 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:w-[760px] md:max-w-[calc(100%-80px)] max-md:px-5",
   formColumn: "flex flex-col gap-3 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:w-full md:max-w-[calc(100%-80px)]",
   bookmarksColumn: "flex flex-col gap-0",
-  settingsColumn: "flex flex-col gap-5 pt-6 md:mx-auto md:w-full md:max-w-[calc(100%-80px)]",
+  settingsColumn: "flex flex-col gap-0",
   // Issue 117 (pen: Argument Workspace HSSc8, Reading UhWnC). The argument route's shell is wide: no 1240 px cap.
   shellWide: "mx-auto flex box-content flex-col gap-6 max-md:px-5 md:px-0 pb-9",
   sourceColumn: "flex flex-col gap-[18px] pt-[22px] max-md:pt-5 md:w-[50cqw] md:min-h-dvh md:px-8 pb-8",
@@ -113,7 +115,7 @@ describe("page layout classes: snapshot at HEAD", () => {
   it("shell", async () => {
     renderApp("#/arguments")
     await screen.findByRole("heading", { name: "Make your case." })
-    expect(classOf(document.querySelector("main"))).toBe(SNAPSHOT.shell)
+    expect(classOf(document.querySelector("main"))).toBe(SNAPSHOT.shellBleed)
   })
 
   it("Arguments home: the fixed 760 px track", async () => {
@@ -122,7 +124,7 @@ describe("page layout classes: snapshot at HEAD", () => {
     expect(classOf(homeColumn())).toBe(SNAPSHOT.homeColumn)
   })
 
-  it("Arguments list (#/arguments/all): the full content column", async () => {
+  it("Arguments list (#/arguments/all): full-bleed", async () => {
     renderApp("#/arguments/all")
     await screen.findByRole("heading", { name: "All arguments" })
     expect(classOf(pageRoot())).toBe(SNAPSHOT.listColumn)
@@ -175,10 +177,9 @@ describe("page layout classes: snapshot at HEAD", () => {
 
 // The pen values from results-w18.md (desktop widths and phone values) and fix5-adhoc-3.md (desktop side padding).
 describe("page layouts: the numbers match the pen", () => {
-  it("phone top and gap: Arguments 28/22, New Argument 28/22, Settings 24/20", () => {
-    expect([pageLayouts.listColumn.top.phone, pageLayouts.listColumn.gap.phone]).toEqual([28, 22])
+  it("phone top and gap: Arguments home 28/22, New Argument 28/22", () => {
+    expect([pageLayouts.homeColumn.top.phone, pageLayouts.homeColumn.gap.phone]).toEqual([28, 22])
     expect([pageLayouts.formColumn.top.phone, pageLayouts.formColumn.gap.phone]).toEqual([28, 22])
-    expect([pageLayouts.settingsColumn.top.phone, pageLayouts.settingsColumn.gap.phone]).toEqual([24, 20])
   })
 
   // The bookmarks masthead (12 px top) and the list's content padding (16 px top) are the page's own, not the column's.
@@ -208,10 +209,11 @@ describe("page layouts: the numbers match the pen", () => {
     expect(pageLayouts.pageShell.maxWidth).toBeNull()
   })
 
-  it("no column has a fixed desktop width: each fills the content column, with 40 px sides", () => {
-    for (const name of ["listColumn", "formColumn", "settingsColumn"] as const) {
-      expect(pageLayouts[name].width).toBeNull()
-      expect(pageLayouts[name].sideCap).toBe(40)
+  it("no column has a fixed desktop width: the form column has 40 px sides, and the list and settings are full-bleed", () => {
+    for (const name of ["listColumn", "formColumn", "settingsColumn"] as const) expect(pageLayouts[name].width).toBeNull()
+    expect(pageLayouts.formColumn.sideCap).toBe(40)
+    for (const name of ["listColumn", "settingsColumn"] as const) {
+      expect([pageLayouts[name].sideCap, pageLayouts[name].top]).toEqual([null, null])
     }
   })
   it("the reading pane is 35% of the row capped at 476 px, the source column half the row, and the visible track a third", () => {
@@ -291,6 +293,7 @@ function emittedTokens(): Set<string> {
   }
   add(layoutClasses("pageShell", { wide: true }))
   add(layoutClasses("pageShell", { wide: true, flush: true }))
+  add(layoutClasses("pageShell", { bleed: true }))
   return out
 }
 
@@ -384,13 +387,9 @@ describe("content width follows the sidebar state", () => {
     expect(SIDEBAR_WIDTH).toEqual({ expanded: 248, collapsed: 72 })
   })
 
-  it("the list column at 1440: 1112 px expanded, 1288 px collapsed", () => {
-    expect(contentWidth("listColumn", { frame, sidebar: "expanded" })).toBe(1112)
-    expect(contentWidth("listColumn", { frame, sidebar: "collapsed" })).toBe(1288)
-  })
-
-  it("the expanded list column is the pen's Full-width list content slot (M04Y1p): 1112 px", () => {
-    expect(contentWidth("listColumn", { frame, sidebar: "expanded" })).toBe(1192 - 2 * 40)
+  it("the list column at 1440: 1192 px expanded, 1368 px collapsed (full-bleed)", () => {
+    expect(contentWidth("listColumn", { frame, sidebar: "expanded" })).toBe(1192)
+    expect(contentWidth("listColumn", { frame, sidebar: "collapsed" })).toBe(1368)
   })
 
   it("the split workspace at 1440 collapsed (XFpTQ, WAyDY): 1368 px", () => {
@@ -415,13 +414,12 @@ describe("the rendered app in both sidebar states", () => {
   const sidebarOf = (button: HTMLElement) => button.closest("aside") as HTMLElement
   const classTokensOf = (el: Element) => classOf(el).split(/\s+/).filter(Boolean)
 
-  it("expanded by default: the aside is 248 px, and the list page fills the content column", async () => {
+  it("expanded by default: the aside is 248 px, and the list page takes the content column", async () => {
     renderApp("#/arguments/all", 1440)
     await screen.findByRole("heading", { name: "All arguments" })
     const aside = sidebarOf(screen.getByRole("button", { name: "Collapse sidebar" }))
     expect(classOf(aside)).toContain("w-[248px]")
     expect(classOf(pageRoot())).toBe(layoutClasses("listColumn"))
-    expect(classTokensOf(pageRoot())).toEqual(expect.arrayContaining(["md:mx-auto", "md:max-w-[calc(100%-80px)]"]))
     expect(classTokensOf(pageRoot()).some((token) => token.startsWith("md:w-["))).toBe(false)
   })
 

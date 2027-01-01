@@ -34,6 +34,8 @@ export type PageLayout = {
   // Side padding on each side. Split: the claim workspace's inline path (desktop); the dialog path has none. Source
   // column: desktop only, so the phone stack keeps the shell's 20 px and no inset.
   inset?: number
+  // Column only: side padding below md, for a column on a route whose shell has none (layoutClasses' bleed option).
+  phoneSide?: number
   // Width as a share of the workspace row, in percent (a container query unit, so the column scales with the row). Set on
   // the source column (its share of the split row) and the visible track (its share while the pane is open).
   share?: number
@@ -61,12 +63,14 @@ export const pageLayouts = {
       "Every phone content area: XfrS4, cmY77, BCwSg, PMhbh, AgZew",
     ],
   },
+  // All arguments is full-bleed, as the bookmarks page is: the masthead and the content each carry their own sides
+  // (20 px phone, 40 px desktop), so the masthead's rule runs edge to edge.
   listColumn: {
     kind: "column",
     width: null,
-    sideCap: 40,
-    top: { phone: 28, desktop: 24 },
-    gap: { phone: 22, desktop: 16 },
+    sideCap: null,
+    top: null,
+    gap: { phone: 0, desktop: 0 },
     penFrames: ["Desktop Layout · Full-width list (M04Y1p)", "Arguments · List · Phone (XfrS4)"],
   },
   // The Arguments home (pen AwZsr desktop, k5udzz phone): the composer and recent list in a fixed 760 px track, centred in
@@ -77,6 +81,7 @@ export const pageLayouts = {
     sideCap: 40,
     top: { phone: 28, desktop: 24 },
     gap: { phone: 22, desktop: 16 },
+    phoneSide: 20,
     penFrames: ["Arguments · Home · Desktop (AwZsr)", "Arguments · Home · Phone (k5udzz)"],
   },
   formColumn: {
@@ -97,12 +102,13 @@ export const pageLayouts = {
     gap: { phone: 0, desktop: 0 },
     penFrames: ["Bookmarks · selected · Desktop (xiPHw)", "Bookmarks · list · Phone (BCwSg)"],
   },
+  // Full-bleed, as listColumn is: the masthead and the rows carry their own sides.
   settingsColumn: {
     kind: "column",
     width: null,
-    sideCap: 40,
-    top: { phone: 24, desktop: 24 },
-    gap: { phone: 20, desktop: 20 },
+    sideCap: null,
+    top: null,
+    gap: { phone: 0, desktop: 0 },
     penFrames: ["Desktop Layout · Full-width list (M04Y1p)", "Settings · Phone (cmY77)"],
   },
   // Full-width text pages (the not-found paragraph, the work article). No pen frame: the side cap is the 40 px the
@@ -198,7 +204,7 @@ export const EMITTED_LAYOUT_CLASSES = [
   // listColumn, formColumn, bookmarksColumn, settingsColumn, textPage
   // homeColumn: the fixed 760 px track on desktop
   "md:w-[760px]",
-  "gap-4", "gap-3", "gap-5", "pt-6", "max-md:pt-[28px]", "max-md:pt-5", "max-md:gap-[22px]",
+  "gap-4", "gap-3", "pt-6", "max-md:pt-[28px]", "max-md:pt-5", "max-md:gap-[22px]",
   // md:w-full is written as a literal because columnClasses() emits it from a string built at runtime. It keeps a
   // centred column at the content column's width instead of shrinking it to its content.
   "md:mx-auto", "md:w-full", "md:max-w-[calc(100%-80px)]",
@@ -221,6 +227,8 @@ export type LayoutOptions = {
   wide?: boolean
   // shell only: no bottom padding at md and up (md:pb-0). The argument route uses it: its workspace sets its own bottom spacing.
   flush?: boolean
+  // shell only: no side padding on phone either. For routes whose page pads itself, so a masthead's rule reaches the edges.
+  bleed?: boolean
   // split only: inline beside the source column on desktop, or the full-screen dialog on phone.
   presentation?: "inline" | "dialog"
   // split only: the classes of the pane's wrapper ("pane"), or of the pane slot beside the claims ("slot", with open).
@@ -235,7 +243,7 @@ function shellClasses(l: PageLayout, options: LayoutOptions): string {
     options.wide || l.maxWidth == null ? null : `max-w-[${l.maxWidth}px]`,
     "flex-col",
     spacing("gap", l.gap.desktop),
-    `max-md:${spacing("px", l.side!.phone)}`,
+    options.bleed ? null : `max-md:${spacing("px", l.side!.phone)}`,
     `md:${spacing("px", l.side!.desktop)}`,
     spacing("pb", l.bottom!),
     // flush (the argument route): the padding stays on phone and goes at md and up, where the columns reach the edge.
@@ -262,6 +270,7 @@ function columnClasses(l: PageLayout): string {
   if (l.fill) out.push("md:min-h-dvh")
   if (l.inset !== undefined) out.push(`md:${spacing("px", l.inset)}`)
   if (l.bottom !== undefined) out.push(spacing("pb", l.bottom))
+  if (l.phoneSide !== undefined) out.push(`max-md:${spacing("px", l.phoneSide)}`)
   return out.join(" ")
 }
 
