@@ -4,6 +4,13 @@ import { SignInScreen } from "./sign-in"
 
 afterEach(() => cleanup())
 
+describe("forgot password link", () => {
+  it("goes to /forgot-password", () => {
+    render(<SignInScreen state="Empty" />)
+    expect(screen.getByRole("link", { name: "Forgot password?" }).getAttribute("href")).toBe("/forgot-password")
+  })
+})
+
 describe("criterion 2: too many attempts shows the countdown and disables the button", () => {
   it("the TooManyAttempts state shows the countdown text", () => {
     render(<SignInScreen state="TooManyAttempts" />)
