@@ -4,6 +4,30 @@ import { AppHeader } from "@/components/design/app-header"
 
 afterEach(() => cleanup())
 
+// Issue 206: the phone menu is a full-width panel under the header, with the pen's 20 px padding, not a small dropdown.
+describe("issue 206: the phone menu is a full-width panel under the header", () => {
+  const tokensOf = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean)
+
+  it("the panel spans the header bar, with 20 px padding, the sheet fill, and no border, radius or shadow", () => {
+    render(<AppHeader variant="phone" bookmarkCount={1} current="arguments" />)
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }))
+    const tokens = tokensOf(screen.getByRole("menu"))
+    expect(tokens).toEqual(
+      expect.arrayContaining(["w-(--anchor-width)", "p-5", "gap-[18px]", "bg-parchment-sheet", "rounded-none", "border-0", "shadow-none"]),
+    )
+  })
+
+  it("the items sit on the panel's 20 px edge, with no inset of their own", () => {
+    render(<AppHeader variant="phone" bookmarkCount={1} current="arguments" />)
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }))
+    for (const item of screen.getAllByRole("menuitem")) {
+      const tokens = tokensOf(item)
+      expect(tokens).toEqual(expect.arrayContaining(["px-0", "py-0"]))
+      expect(tokens).not.toContain("px-2")
+    }
+  })
+})
+
 describe("AppHeader brand", () => {
   it("renders the compact lockup as the brand link, with no book icon or Source Serif 4 span", () => {
     render(<AppHeader variant="phone" bookmarkCount={0} />)

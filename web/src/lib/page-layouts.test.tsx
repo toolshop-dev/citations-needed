@@ -316,20 +316,13 @@ describe("every class a layout emits is a literal Tailwind can see", () => {
   })
 })
 
-// The not-found paragraph and the work page are full-width text, with no pen frame. They take the same desktop side
-// inset as the fixed columns (40 px each side), so their text does not run to the shell's edge.
-describe("the not-found and work pages have the desktop side inset", () => {
+// The work page is full-width text, with no pen frame. It takes the same desktop side inset as the fixed columns
+// (40 px each side), so its text does not run to the shell's edge.
+describe("the work page has the desktop side inset", () => {
   const INSET = ["md:mx-auto", "md:max-w-[calc(100%-80px)]"]
 
   it("the textPage layout is 40 px on each side on desktop", () => {
     expect(pageLayouts.textPage.sideCap).toBe(40)
-  })
-
-  it("the not-found paragraph", async () => {
-    renderApp("#/nope")
-    const paragraph = await screen.findByText("This page does not exist.")
-    expect(paragraph).toBe(pageRoot())
-    for (const token of INSET) expect(paragraph.classList).toContain(token)
   })
 
   it("the work article", async () => {
@@ -337,6 +330,24 @@ describe("the not-found and work pages have the desktop side inset", () => {
     const article = (await screen.findByRole("heading", { name: "Caffeine and attention" })).closest("article")
     expect(article).toBe(pageRoot())
     for (const token of INSET) expect(article!.classList).toContain(token)
+  })
+})
+
+// The not-found page has a pen frame (BNQbn): its stack is centred, and on desktop it fills the viewport and centres down it.
+describe("the not-found page is centred, as pen frame BNQbn is", () => {
+  it("the notFound layout centres its stack and fills the viewport on desktop", () => {
+    expect(pageLayouts.notFound.center).toBe(true)
+    expect(pageLayouts.notFound.fill).toBe(true)
+    expect(pageLayouts.notFound.penFrames.join(" | ")).toContain("BNQbn")
+  })
+
+  it("the not-found page is the notFound layout, in a shell that drops its bottom padding at md and up", async () => {
+    renderApp("#/nope")
+    const heading = await screen.findByRole("heading", { name: "Page not found" })
+    const section = heading.closest("section")
+    expect(section).toBe(pageRoot())
+    expect(classOf(section)).toBe(layoutClasses("notFound"))
+    expect(classOf(document.querySelector("main"))).toBe(layoutClasses("pageShell", { flush: true }))
   })
 })
 

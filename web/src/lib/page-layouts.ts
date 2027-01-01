@@ -31,6 +31,9 @@ export type PageLayout = {
   // Desktop: the column fills the viewport below the header when its content is shorter (md:min-h-dvh). A minimum, so
   // taller content still grows it.
   fill?: boolean
+  // Column only: the column's children are centred across it (items-center, text-center). With fill, on desktop they are
+  // centred down the viewport too (md:justify-center).
+  center?: boolean
   // Side padding on each side. Split: the claim workspace's inline path (desktop); the dialog path has none. Source
   // column: desktop only, so the phone stack keeps the shell's 20 px and no inset.
   inset?: number
@@ -120,6 +123,18 @@ export const pageLayouts = {
     top: { phone: 24, desktop: 24 },
     gap: { phone: 24, desktop: 24 },
     penFrames: [],
+  },
+  // The not-found page (pen frame BNQbn): the heading, the line and the link, stacked and centred. On desktop the column
+  // fills the viewport and centres the stack down it, as the pen's frame does. Phone starts it under the shell's top padding.
+  notFound: {
+    kind: "column",
+    width: null,
+    sideCap: null,
+    top: { phone: 28, desktop: 0 },
+    gap: { phone: 16, desktop: 16 },
+    fill: true,
+    center: true,
+    penFrames: ["Not found (404) reference (BNQbn)"],
   },
   // The claim workspace beside the source column (desktop inline) or the full-screen reading dialog (phone). The split
   // padding is the claims in Argument Workspace (HSSc8): [28, 28, 32, 28], gap 15.
@@ -216,6 +231,8 @@ export const EMITTED_LAYOUT_CLASSES = [
   "md:shadow-[-6px_0_16px_#33251720]",
   // the split and the source column fill the viewport below the header on desktop (a minimum height)
   "md:min-h-dvh",
+  // notFound: the stack centred across the column, and down the viewport on desktop (pt-0 is its desktop top)
+  "items-center", "text-center", "md:justify-center", "pt-0",
   // the reading row's pane and its slot (open and closed): the pane's share of the row, its cap, the closed slot, and the
   // slot and panel stretching to the row's height
   "md:w-[35cqw]", "md:max-w-[476px]", "shrink-0", "md:w-0", "md:shrink-0", "md:overflow-hidden", "md:self-stretch", "md:h-full",
@@ -268,6 +285,8 @@ function columnClasses(l: PageLayout): string {
   else if (l.sideCap !== null) out.push("md:w-full")
   if (l.sideCap !== null) out.push(`md:max-w-[calc(100%-${2 * l.sideCap}px)]`)
   if (l.fill) out.push("md:min-h-dvh")
+  if (l.center) out.push("items-center text-center")
+  if (l.center && l.fill) out.push("md:justify-center")
   if (l.inset !== undefined) out.push(`md:${spacing("px", l.inset)}`)
   if (l.bottom !== undefined) out.push(spacing("pb", l.bottom))
   if (l.phoneSide !== undefined) out.push(`max-md:${spacing("px", l.phoneSide)}`)
