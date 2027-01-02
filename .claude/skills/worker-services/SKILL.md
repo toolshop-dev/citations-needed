@@ -9,23 +9,27 @@ Steps for a worker to run its own copy of the stack, find its URLs, check it is 
 
 Run every command from the worktree root. The compose project is named after the worktree directory, so `docker compose -f compose.yaml ...` from the worktree touches only that worktree's containers, network and `pgdata` volume. Never run compose or `docker volume` commands against another project's name.
 
-## What works outside herdr, and what does not
+## Worker IDs, and what works outside herdr
 
-A worker is in herdr when `HERDR_WORKSPACE_ID` is set. An Orchestrator session has `AO_SESSION_ID` and no herdr variables, so it takes the non-herdr path below. Check with `echo "${HERDR_WORKSPACE_ID:-unset}"`.
+A worktree's worker ID is the first label of its names: `https://<ID>.app.citations-needed.localhost` and `https://<ID>.storybook.citations-needed.localhost`. Under herdr the ID is `HERDR_WORKSPACE_ID`. Outside herdr, such as in an Orchestrator session, the worktree makes its own ID and keeps it in `.worker-id` at the worktree root, which is git-ignored. The first `npm run up` makes the file. Later runs, Tilt restarts and reloads use the same ID while the worktree exists.
 
-**Works outside herdr today** (verified by running `npm run up` in an Orchestrator session worktree):
+`scripts/worker-id.sh` prints the ID and changes nothing. Use it for URLs and cleanup: `ID=$(scripts/worker-id.sh)`. Before the first `npm run up` it has no ID and says so, and exits with status 1. Under herdr it prints `HERDR_WORKSPACE_ID`.
 
-- `npm run up` starts `db`, `migrate`, `app` and Storybook. The Tilt UI is on the first free port from 10350.
-- The app is on `127.0.0.1` at the first free port from 3100, and Storybook on the first free port from 6006.
+**Works outside herdr:**
+
+- `npm run up` starts `db`, `migrate`, `app`, the `portless` alias and Storybook. The Tilt UI is on the first free port from 10350.
+- The app and Storybook have https names under the worktree's ID, with no port, as they do under herdr.
+- The ID stays the same across Tilt restarts and reloads. Each worktree has its own ID.
+- The app is also on `127.0.0.1` at the first free port from 3100, and Storybook on the first free port from 6006.
 - Each worktree has its own compose project, network and `pgdata` volume, because the project name is the directory name. Reset, `tilt down` and the stop steps act only on that project.
 - The database reset, logs, `tilt trigger`, and a TERM to the launcher work as described below.
 
-**Does not work outside herdr:**
+**Does not work outside herdr, or needs someone else:**
 
-- **No https names.** Without `HERDR_WORKSPACE_ID` the worktree has no portless name. The `portless` resource fails on purpose with "This worktree has no HERDR_WORKSPACE_ID, so it has no portless name", and the Tiltfile gives the app and Storybook no https link. Use the `127.0.0.1` URLs below instead.
-- **Sign-out goes to the wrong place.** The app's `APP_ORIGIN` comes from `.env`, because `PORTLESS_ORIGIN` is empty. `.env.example` sets `http://localhost:5173`, so sign-out returns to `http://localhost:5173/login`, which this stack does not serve. The WorkOS end-session step was not tested in this setup, so whether WorkOS accepts that origin is unknown. Check the value with `docker compose -f compose.yaml exec -T app printenv APP_ORIGIN`.
+- **Sign-out needs a WorkOS registration for the worktree's origin.** Sign-out returns to `https://<ID>.app.citations-needed.localhost/login`. WorkOS must have that URL registered as a sign-out redirect before sign-out works there. A worker cannot register it, so ask the owner. Password sign-in at `/login` does not need it.
 - **`.env` is not copied.** inky copies it, and Orchestrator does not run inky. You create it (see Before you start).
 - **Aliases and containers are left behind.** Stopping Tilt does not remove portless aliases or the containers. Orchestrator removes containers that carry an `ao.session` label when a session ends, and these containers have no such label. Stop them yourself (see Stop and clean up).
+- **The portless system service** must already be running. Starting it needs sudo, so a worker reports it instead. Check with `portless doctor`.
 
 ## Before you start
 
@@ -55,17 +59,17 @@ A worker is in herdr when `HERDR_WORKSPACE_ID` is set. An Orchestrator session h
 ## Find the URLs
 
 - **Tilt UI:** `http://localhost:<port>`, the address the script prints.
-- **App, under herdr:** `https://<worker>.app.citations-needed.localhost`, with no port.
-- **App, outside herdr:** `http://127.0.0.1:<port>`. Read the port with `docker compose -f compose.yaml port app 3000`, which prints `127.0.0.1:<port>`. A running app keeps its port until its container is removed.
-- **Storybook, under herdr:** `https://<worker>.storybook.citations-needed.localhost`.
-- **Storybook, outside herdr:** `http://127.0.0.1:<port>`. The port is the one in the log line `Storybook on 127.0.0.1:<port>`.
+- **App:** `https://<ID>.app.citations-needed.localhost`, with no port. `<ID>` is the output of `scripts/worker-id.sh`.
+- **App on 127.0.0.1:** `http://127.0.0.1:<port>`. Read the port with `docker compose -f compose.yaml port app 3000`, which prints `127.0.0.1:<port>`. A running app keeps its port until its container is removed.
+- **Storybook:** `https://<ID>.storybook.citations-needed.localhost`.
+- **Storybook on 127.0.0.1:** `http://127.0.0.1:<port>`. The port is the one in the log line `Storybook on 127.0.0.1:<port>`.
 
 ## Check it is up
 
 1. The app: `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:<app port>/login` prints `200`. Use `/login` to check liveness. `/api/health` is behind the session gate, so without a session it returns `401` and says nothing about the database.
 2. Containers: `docker compose -f compose.yaml ps` shows `db` healthy, `app` up, and `migrate` exited with status 0.
 3. Storybook: `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:<storybook port>/` prints `200`.
-4. Under herdr, the https name: `curl -sk https://<worker>.app.citations-needed.localhost/login`. The `-k` is for this check only, because curl may not trust the portless certificate. If you need the certificate to be trusted, check `portless doctor`. Do not change the system trust store.
+4. The https name: `curl -sk https://<ID>.app.citations-needed.localhost/login`. The `-k` is for this check only, because curl may not trust the portless certificate. If you need the certificate to be trusted, check `portless doctor`. Do not change the system trust store.
 5. A resource's state: the Tilt UI, or `TILT_PORT=<port> tilt get uiresources` for the names.
 
 ## Sign in
@@ -94,11 +98,11 @@ A worker is in herdr when `HERDR_WORKSPACE_ID` is set. An Orchestrator session h
 1. Stop Tilt: Ctrl-C in the foreground, or `kill -TERM <launcher pid>` for the `scripts/tilt-up.sh` process. Storybook stops with Tilt. The containers and aliases stay.
 2. Stop the containers and keep the data: `TILT_PORT=<port> tilt down`. The `pgdata` volume survives. Set `TILT_PORT` as the README says for tilt commands, so the command reaches your Tilt and not another one. With no Tilt running, `tilt down` removed the containers and network and kept the volume.
 3. Delete the data, when the task is done: run `docker compose -f compose.yaml down -v` from the worktree. This removes only this project's containers, network and volume. Never run `docker volume rm` by name, and never prune.
-4. Remove the portless aliases you registered: `portless alias --remove <worker>.app.citations-needed` and `portless alias --remove <worker>.storybook.citations-needed`. Portless lowercases names. Removing the mixed-case name the script set worked when tested. Check with `portless list`. A route left behind shows in `portless doctor` as pointing at a port with nothing listening.
+4. Remove the portless aliases you registered: `portless alias --remove <ID>.app.citations-needed` and `portless alias --remove <ID>.storybook.citations-needed`, where `<ID>` is `scripts/worker-id.sh`'s output. Portless lowercases names. Removing the mixed-case name the script set worked when tested. Check with `portless list`. A route left behind shows in `portless doctor` as pointing at a port with nothing listening.
 5. Remove the worktree's image after step 3, because Docker refuses to remove an image that a container uses: `docker image rm citations-needed-<directory name>`. Never remove the `citations-needed` tag, because the main checkout uses it.
 6. Confirm nothing is left. The project name is the worktree directory name in lowercase, with only letters, digits, `-` and `_` kept:
    `docker ps -a --filter label=com.docker.compose.project=<project>` should print nothing.
-7. `.env` is git-ignored and stays unless the task says to delete it.
+7. `.env` and `.worker-id` are git-ignored and stay unless the task says to delete them. Deleting `.worker-id` gives the worktree a new ID on its next `npm run up`, and the old aliases stay until removed.
 
 ## Common failures
 
@@ -106,7 +110,9 @@ A worker is in herdr when `HERDR_WORKSPACE_ID` is set. An Orchestrator session h
 | --- | --- | --- |
 | `Missing or empty in .env: ...` | A required key is missing or empty | Set those keys in `.env`, then `npm run up` again |
 | `POSTGRES_PASSWORD in .env may only contain ...` | Characters that are not safe in `DATABASE_URL` | Generate a new password with letters and digits only |
-| `This worktree has no HERDR_WORKSPACE_ID, so it has no portless name` (the `portless` resource) | Outside herdr | Expected. The app and Storybook still run on `127.0.0.1` |
+| `worker-id.sh: .worker-id does not hold a worker ID` | The file was edited or damaged, so the Tilt load stops | Stop the stack, delete `.worker-id`, then `npm run up` makes a new ID and the names change. Remove the old aliases |
+| `worker-id.sh: this worktree has no worker ID yet` | `scripts/worker-id.sh` ran before the first `npm run up` | Run `npm run up`, or `scripts/worker-id.sh --create`, to make the ID |
+| `worker-id.sh: the main checkout has no worker ID` | The script ran in the main checkout | Expected. Run it in a worktree |
 | `sh: storybook: command not found` | No `node_modules` in `web/` | `npm run setup`, then `TILT_PORT=<port> tilt trigger storybook` |
 | `TILT_PORT=<port>: another tilt-up run holds that port` or `something already listens` | The port is taken | Use another `TILT_PORT`, or find the owner with `lsof -nP -iTCP:<port> -sTCP:LISTEN` |
 | `no free port from 10350 ...` | Many Tilts are running | Stop one of your own, not another checkout's |
