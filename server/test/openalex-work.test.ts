@@ -15,7 +15,7 @@ const fixture = JSON.parse(
 )
 
 function titled(title: string, year: number) {
-  return { title, type: null, year, authors: [], venue: null, citations: 0, doi: null, openalexId: '', isOa: false, abstractText: null }
+  return { title, type: null, sourceType: null, year, authors: [], venue: null, citations: 0, doi: null, openalexId: '', isOa: false, abstractText: null }
 }
 
 describe('OpenAlex work parsing', () => {
@@ -24,6 +24,7 @@ describe('OpenAlex work parsing', () => {
     expect(work).toEqual({
       title: 'Example Study of Sample Things',
       type: 'article',
+      sourceType: 'journal',
       authors: ['Ada Lovelace', 'Alan Turing'],
       year: 2019,
       venue: 'Journal of Examples',
@@ -52,6 +53,7 @@ describe('OpenAlex work parsing', () => {
     expect(work?.citations).toBe(0)
     expect(work?.authors).toEqual([])
     expect(work?.type).toBeNull()
+    expect(work?.sourceType).toBeNull()
 
     expect(parseWork({ id: 'https://openalex.org/W2' })).toBeUndefined()
   })
@@ -61,19 +63,37 @@ describe('OpenAlex work parsing', () => {
     expect(parseWork({ title: 'T', type: 3 })?.type).toBeNull()
   })
 
-  it('workTypeLabel gives the pen label for an article, and capitalised words for other types', () => {
-    expect(workTypeLabel('article')).toBe('Journal article')
-    expect(workTypeLabel('book-chapter')).toBe('Book chapter')
-    expect(workTypeLabel('review')).toBe('Review article')
-    // A type this list does not name still reads as words, not as an OpenAlex slug.
-    expect(workTypeLabel('peer-review')).toBe('Peer review')
-    expect(workTypeLabel('other')).toBe('Other')
+  it('reads the primary location source type, and a blank or non-text one is no type', () => {
+    const at = (source: unknown) => parseWork({ title: 'T', primary_location: { source } })?.sourceType
+    expect(at({ display_name: 'Proc', type: 'conference' })).toBe('conference')
+    expect(at({ display_name: 'Repo', type: ' ' })).toBeNull()
+    expect(at({ display_name: 'Repo', type: 3 })).toBeNull()
+    expect(at(undefined)).toBeNull()
+  })
+
+  it('an article takes its label from its source: a journal is a journal article, a conference paper is a conference paper, and any other source is a plain article', () => {
+    expect(workTypeLabel('article', 'journal')).toBe('Journal article')
+    expect(workTypeLabel('article', 'conference')).toBe('Conference paper')
+    expect(workTypeLabel('article', 'repository')).toBe('Article')
+    expect(workTypeLabel('article', 'book series')).toBe('Article')
+    expect(workTypeLabel('article', null)).toBe('Article')
     // Not an own property of the label table, so it is not a label.
-    expect(workTypeLabel('constructor')).toBe('Constructor')
+    expect(workTypeLabel('article', 'constructor')).toBe('Article')
+  })
+
+  it('other work types keep their label whatever the source is', () => {
+    expect(workTypeLabel('book-chapter', 'conference')).toBe('Book chapter')
+    expect(workTypeLabel('review', 'journal')).toBe('Review article')
+    // A type this list does not name still reads as words, not as an OpenAlex slug.
+    expect(workTypeLabel('peer-review', null)).toBe('Peer review')
+    expect(workTypeLabel('other', null)).toBe('Other')
+    // Not an own property of the label table, so it is not a label.
+    expect(workTypeLabel('constructor', null)).toBe('Constructor')
   })
 
   it('workTypeLabel gives an empty string for no type, so the pipeline and its prompts show none', () => {
-    expect(workTypeLabel(null)).toBe('')
+    expect(workTypeLabel(null, 'journal')).toBe('')
+    expect(workTypeLabel(null, null)).toBe('')
   })
 
   it('rebuildAbstract puts words in position order', () => {

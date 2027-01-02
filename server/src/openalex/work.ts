@@ -4,6 +4,8 @@ export type Work = {
   title: string
   // OpenAlex's work type, as it sends it (for example "article"), or null when it sends none.
   type: string | null
+  // The type of the primary location's source ("journal", "conference", "repository", ...), or null when it sends none.
+  sourceType: string | null
   authors: string[]
   year: number | null
   venue: string | null
@@ -14,10 +16,9 @@ export type Work = {
   abstractText: string | null
 }
 
-// The labels the screens show for OpenAlex's work types. Only "article" ("Journal article") is on the pen; the rest are
-// this list's own wording. A type not listed here is shown with its words capitalised, so a new OpenAlex type still reads.
+// The labels the screens show for OpenAlex's work types. "Journal article" is the only article label on the pen; the rest
+// are this list's own wording. A type not listed here is shown with its words capitalised, so a new OpenAlex type still reads.
 const WORK_TYPE_LABELS: Record<string, string> = {
-  article: 'Journal article',
   review: 'Review article',
   book: 'Book',
   'book-chapter': 'Book chapter',
@@ -29,9 +30,22 @@ const WORK_TYPE_LABELS: Record<string, string> = {
   report: 'Report',
 }
 
-/** The label for an OpenAlex work type, or '' when there is no type. */
-export function workTypeLabel(type: string | null): string {
+// OpenAlex's "article" also covers conference papers and repository items, so its label depends on the source's type.
+// Any other source (or none) gets the plain "Article".
+const ARTICLE_LABELS: Record<string, string> = {
+  journal: 'Journal article',
+  conference: 'Conference paper',
+}
+
+/**
+ * The label for an OpenAlex work type, or '' when there is no type. sourceType is the primary location's source type;
+ * only an "article" uses it.
+ */
+export function workTypeLabel(type: string | null, sourceType: string | null): string {
   if (type === null) return ''
+  if (type === 'article') {
+    return sourceType !== null && Object.hasOwn(ARTICLE_LABELS, sourceType) ? ARTICLE_LABELS[sourceType] : 'Article'
+  }
   if (Object.hasOwn(WORK_TYPE_LABELS, type)) return WORK_TYPE_LABELS[type]
   const words = type.replace(/-/g, ' ')
   return words.charAt(0).toUpperCase() + words.slice(1)
@@ -82,6 +96,7 @@ export function parseWork(value: unknown): Work | undefined {
   return {
     title,
     type: nonEmpty(child(value, 'type')) ?? null,
+    sourceType: nonEmpty(child(child(child(value, 'primary_location'), 'source'), 'type')) ?? null,
     authors,
     year: typeof year === 'number' && Number.isInteger(year) && Math.abs(year) <= 2_147_483_647 ? year : null,
     venue: nonEmpty(child(child(child(value, 'primary_location'), 'source'), 'display_name')) ?? null,

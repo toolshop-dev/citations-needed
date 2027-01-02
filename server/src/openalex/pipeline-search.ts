@@ -12,7 +12,7 @@ export const CLOSED_ACCESS_LABEL = 'publisher page (check your access)'
 /** Maps one adapter record to the record the pipeline's prompts and candidates use. */
 export function toPipelineWork(work: Work): PipelineWork {
   return {
-    type: workTypeLabel(work.type),
+    type: workTypeLabel(work.type, work.sourceType),
     title: work.title,
     authors: work.authors.join(', '),
     year: work.year === null ? '' : String(work.year),

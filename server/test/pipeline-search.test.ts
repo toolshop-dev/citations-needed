@@ -91,6 +91,12 @@ describe('createPipelineSearch', () => {
     expect(toPipelineWork(parseWork({ ...recorded, type: undefined })!).type).toBe('')
   })
 
+  it('labels an article by its source, so a conference paper is not called a journal article', () => {
+    const conference = { ...recorded, primary_location: { source: { display_name: 'Proc. Example Conf', type: 'conference' } } }
+    expect(toPipelineWork(parseWork(conference)!).type).toBe('Conference paper')
+    expect(toPipelineWork(parseWork({ ...recorded, primary_location: null })!).type).toBe('Article')
+  })
+
   it('links a record without a DOI to its OpenAlex page, and labels closed access', () => {
     const work = parseWork({
       ...recorded,
