@@ -59,15 +59,20 @@
         registry_pull_password: "{{ pull_secret_response.json.data | b64decode }}"
       no_log: true
 
+    # The check is no_log, so only a boolean is kept and the value never prints. The assert that reads
+    # the boolean is not no_log, so its fail_msg reaches the operator.
+    - name: Check the pull credential is not empty and has no line break
+      ansible.builtin.set_fact:
+        pull_credential_ok: "{{ registry_pull_password | length > 0 and '\n' not in registry_pull_password }}"
+      no_log: true
+
     - name: Stop unless the pull credential is not empty and has no line break
       ansible.builtin.assert:
         that:
-          - registry_pull_password | length > 0
-          - "'\n' not in registry_pull_password"
+          - pull_credential_ok | bool
         fail_msg: >-
           The secret's latest version is empty, or contains a line break. Write the password alone,
           with no newline, as a new version. Nothing was written to the host.
-      no_log: true
 
     # Written with the deploy user as owner and mode 0600, which is what deploy.yml checks for.
     - name: Write the pull credential to the host

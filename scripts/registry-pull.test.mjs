@@ -55,9 +55,16 @@ test('the Secret Manager read uses the regional versions/latest/access URL, runs
 })
 
 test('the decoded value and every task that touches it are no_log', () => {
-  for (const frag of ['Decode the pull credential', 'Stop unless the pull credential', 'Write the pull credential', 'Remove the decoded value']) {
+  for (const frag of ['Decode the pull credential', 'Check the pull credential', 'Write the pull credential', 'Remove the decoded value']) {
     assert.match(task(frag), /no_log: true/, `${frag} must be no_log`)
   }
+})
+
+test('the assert that refuses a bad credential is not no_log, so its fail_msg reaches the operator', () => {
+  const t = task('Stop unless the pull credential')
+  assert.doesNotMatch(t, /no_log/, 'no_log would hide the fail_msg and its instruction')
+  assert.match(t, /that:\n\s+- pull_credential_ok \| bool/)
+  assert.match(t, /Write the password alone/)
 })
 
 test('the file is written as a copy with mode 0600 for deploy_user, to registry_pull_secret_file', () => {
@@ -70,12 +77,12 @@ test('the file is written as a copy with mode 0600 for deploy_user, to registry_
 
 test('an empty secret or one with a line break is refused before anything is written', () => {
   const names = tasks().map((t) => t.name)
-  const checkIdx = names.findIndex((n) => n.includes('Stop unless the pull credential'))
+  const checkIdx = names.findIndex((n) => n.includes('Check the pull credential'))
+  const assertIdx = names.findIndex((n) => n.includes('Stop unless the pull credential'))
   const writeIdx = names.findIndex((n) => n.includes('Write the pull credential'))
-  assert.ok(checkIdx !== -1 && checkIdx < writeIdx, 'the check must come before the write')
-  const check = task('Stop unless the pull credential')
-  assert.match(check, /registry_pull_password \| length > 0/)
-  assert.match(check, /'\\n' not in registry_pull_password/)
+  assert.ok(checkIdx !== -1 && checkIdx < assertIdx && assertIdx < writeIdx, 'the check, then the assert, must come before the write')
+  const check = task('Check the pull credential')
+  assert.match(check, /pull_credential_ok: "\{\{ registry_pull_password \| length > 0 and '\\n' not in registry_pull_password \}\}"/)
 })
 
 test('the playbook holds no secret value and no PEM block', () => {
