@@ -1,0 +1,114 @@
+---
+name: worker-services
+description: Run this repo's Tilt stack (database, migrate, app, Storybook) from a worker worktree with npm run up. Use when a worker needs the app or Storybook running, needs its URLs, a sign-in check, logs, a database reset, or a clean stop. Says what works outside herdr (for example in Orchestrator sessions) and what does not.
+---
+
+# Worker services
+
+Steps for a worker to run its own copy of the stack, find its URLs, check it is up, and stop it cleanly. The README has the reference: "Running with Tilt" and "Worker worktrees and .env". Follow the steps here, and read the README for the detail behind a step, such as the signal rules for the launcher and the port rules for `TILT_PORT`.
+
+Run every command from the worktree root. The compose project is named after the worktree directory, so `docker compose -f compose.yaml ...` from the worktree touches only that worktree's containers, network and `pgdata` volume. Never run compose or `docker volume` commands against another project's name.
+
+## What works outside herdr, and what does not
+
+A worker is in herdr when `HERDR_WORKSPACE_ID` is set. An Orchestrator session has `AO_SESSION_ID` and no herdr variables, so it takes the non-herdr path below. Check with `echo "${HERDR_WORKSPACE_ID:-unset}"`.
+
+**Works outside herdr today** (verified by running `npm run up` in an Orchestrator session worktree):
+
+- `npm run up` starts `db`, `migrate`, `app` and Storybook. The Tilt UI is on the first free port from 10350.
+- The app is on `127.0.0.1` at the first free port from 3100, and Storybook on the first free port from 6006.
+- Each worktree has its own compose project, network and `pgdata` volume, because the project name is the directory name. Reset, `tilt down` and the stop steps act only on that project.
+- The database reset, logs, `tilt trigger`, and a TERM to the launcher work as described below.
+
+**Does not work outside herdr:**
+
+- **No https names.** Without `HERDR_WORKSPACE_ID` the worktree has no portless name. The `portless` resource fails on purpose with "This worktree has no HERDR_WORKSPACE_ID, so it has no portless name", and the Tiltfile gives the app and Storybook no https link. Use the `127.0.0.1` URLs below instead.
+- **Sign-out goes to the wrong place.** The app's `APP_ORIGIN` comes from `.env`, because `PORTLESS_ORIGIN` is empty. `.env.example` sets `http://localhost:5173`, so sign-out returns to `http://localhost:5173/login`, which this stack does not serve. The WorkOS end-session step was not tested in this setup, so whether WorkOS accepts that origin is unknown. Check the value with `docker compose -f compose.yaml exec -T app printenv APP_ORIGIN`.
+- **`.env` is not copied.** inky copies it, and Orchestrator does not run inky. You create it (see Before you start).
+- **Aliases and containers are left behind.** Stopping Tilt does not remove portless aliases or the containers. Orchestrator removes containers that carry an `ao.session` label when a session ends, and these containers have no such label. Stop them yourself (see Stop and clean up).
+
+## Before you start
+
+1. Docker is running (`docker info` succeeds). `tilt`, `nc`, and `lockf` or `flock` are on the PATH. `npm run up` stops with a message when one is missing.
+2. Install the dependencies once per worktree with `npm run setup`. Storybook needs them: without them it fails with `sh: storybook: command not found`.
+3. `.env` must exist at the worktree root and hold the five keys Tilt requires: `POSTGRES_PASSWORD`, `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `APP_ORIGIN`, `WORKOS_COOKIE_PASSWORD`. Under herdr, inky copies it. Elsewhere, create it from `.env.example`:
+   - Set `POSTGRES_PASSWORD` to a generated value, for example `openssl rand -hex 24`. It may use only letters, digits and `- . _ ~`.
+   - Set `WORKOS_COOKIE_PASSWORD` to at least 32 characters, for example `openssl rand -base64 36`.
+   - Copy the WorkOS values from the owner, or from the main checkout's `.env` with `grep` into the file. Do not copy the whole main `.env`: it holds the production and backup keys, which the local stack does not need.
+   - Leave out `SITE_ADDRESS`, `BACKUP_*` and `SCW_*`. Use placeholders for model keys unless a run calls a model.
+   - Never print a value from `.env`. Check names only: `npm run env:check` lists missing keys by name, and the production keys show up there by design. `npm run stack:config` prints the resolved config with secrets redacted.
+4. Nothing in WorkOS is created or changed by a worker. Sign-up is off, and the owner creates accounts.
+
+## Start
+
+1. From the worktree root, run `npm run up`. Before Tilt starts, the script prints `Tilt UI: http://localhost:<port>`. To pick the Tilt port, set `TILT_PORT`: `TILT_PORT=10400 npm run up`. Pass arguments after `--`. Never pass `--port`, and never run a bare `tilt up`.
+2. In a terminal, run it in the foreground. From an agent shell, which has no terminal, run it as a background job with output to a file outside the repository (the system temp directory), and note the launcher's process id:
+   `npm run up > "${TMPDIR:-/tmp}/worker-tilt.log" 2>&1 &`
+   Then read that log with `tail`. Find the launcher with `pgrep -f scripts/tilt-up.sh`.
+3. The first start builds the image, which takes minutes. Wait until the app logs a `listening` line, and until Storybook prints its address.
+
+## Find the URLs
+
+- **Tilt UI:** `http://localhost:<port>`, the address the script prints.
+- **App, under herdr:** `https://<worker>.app.citations-needed.localhost`, with no port.
+- **App, outside herdr:** `http://127.0.0.1:<port>`. Read the port with `docker compose -f compose.yaml port app 3000`, which prints `127.0.0.1:<port>`. A running app keeps its port until its container is removed.
+- **Storybook, under herdr:** `https://<worker>.storybook.citations-needed.localhost`.
+- **Storybook, outside herdr:** `http://127.0.0.1:<port>`. The port is the one in the log line `Storybook on 127.0.0.1:<port>`.
+
+## Check it is up
+
+1. The app: `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:<app port>/login` prints `200`. Use `/login` to check liveness. `/api/health` is behind the session gate, so without a session it returns `401` and says nothing about the database.
+2. Containers: `docker compose -f compose.yaml ps` shows `db` healthy, `app` up, and `migrate` exited with status 0.
+3. Storybook: `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:<storybook port>/` prints `200`.
+4. Under herdr, the https name: `curl -sk https://<worker>.app.citations-needed.localhost/login`. The `-k` is for this check only, because curl may not trust the portless certificate. If you need the certificate to be trusted, check `portless doctor`. Do not change the system trust store.
+5. A resource's state: the Tilt UI, or `TILT_PORT=<port> tilt get uiresources` for the names.
+
+## Sign in
+
+- The sign-in is the password form at `/login`. It needs an existing account. Get a test account from the owner and keep its password out of every file, log and command. Do not create an account. Sign-up is off.
+- Sign-in needs no WorkOS redirect or callback. Sign-out is a `POST` to `/logout`, and it returns to `<APP_ORIGIN>/login`. That origin must be registered as a sign-out redirect in WorkOS, as the README's Authentication section says.
+- Seeded data belongs to the owner named by `SEED_WORKOS_USER_ID` in `.env`, or to `seed-owner` when it is empty. To see the seeded data, set `SEED_WORKOS_USER_ID` to the WorkOS user ID of the account you will sign in with, before the reset. Any other account starts with an empty library.
+
+## Logs
+
+- All services: `docker compose -f compose.yaml logs -f app migrate db`, from the worktree. The Tilt UI shows the same output per resource.
+- One request: every response has an `X-Request-Id` header. Run `docker compose -f compose.yaml logs app | grep <request-id>`.
+- Lines are JSON, because the image sets `NODE_ENV=production`. The levels and what each one means are in the README's Reading the logs section.
+- Secrets are removed from the log lines. Do not echo the raw output of `docker compose config`: it holds the values.
+
+## Reset the database
+
+1. Trigger the reset: `TILT_PORT=<port> tilt trigger db-reset`, or click `db-reset` in the Tilt UI. It is a manual resource. It removes this worktree's `pgdata` volume, starts `db`, runs the migrations, and seeds.
+2. The seed writes 2 arguments, 4 claims, 3 works and 2 bookmarks, owned by one user. Check with `docker compose -f compose.yaml exec -T db psql -U postgres -d citations_needed -tAc "select count(*) from argument"`.
+3. The reset also stops `app` and `migrate`. Start them again: `TILT_PORT=<port> tilt trigger app`.
+4. The script refuses, and changes nothing, when the volume belongs to another checkout or has no container to show which checkout made it. Then stop and tell the owner. If no container shows the checkout, run `docker compose -f compose.yaml up -d db` from this worktree, then trigger `db-reset` again.
+5. Never run the reset on the main checkout from a worker. That button needs a second confirmation, and a worker must not pass it.
+
+## Stop and clean up
+
+1. Stop Tilt: Ctrl-C in the foreground, or `kill -TERM <launcher pid>` for the `scripts/tilt-up.sh` process. Storybook stops with Tilt. The containers and aliases stay.
+2. Stop the containers and keep the data: `TILT_PORT=<port> tilt down`. The `pgdata` volume survives. Set `TILT_PORT` as the README says for tilt commands, so the command reaches your Tilt and not another one. With no Tilt running, `tilt down` removed the containers and network and kept the volume.
+3. Delete the data, when the task is done: run `docker compose -f compose.yaml down -v` from the worktree. This removes only this project's containers, network and volume. Never run `docker volume rm` by name, and never prune.
+4. Remove the portless aliases you registered: `portless alias --remove <worker>.app.citations-needed` and `portless alias --remove <worker>.storybook.citations-needed`. Portless lowercases names. Removing the mixed-case name the script set worked when tested. Check with `portless list`. A route left behind shows in `portless doctor` as pointing at a port with nothing listening.
+5. Do not remove the `citations-needed` image, because the main checkout uses it. If you set `APP_IMAGE`, remove only that image.
+6. Confirm nothing is left. The project name is the worktree directory name in lowercase, with only letters, digits, `-` and `_` kept:
+   `docker ps -a --filter label=com.docker.compose.project=<project>` should print nothing.
+7. `.env` is git-ignored and stays unless the task says to delete it.
+
+## Common failures
+
+| Message or symptom | Cause | Fix |
+| --- | --- | --- |
+| `Missing or empty in .env: ...` | A required key is missing or empty | Set those keys in `.env`, then `npm run up` again |
+| `POSTGRES_PASSWORD in .env may only contain ...` | Characters that are not safe in `DATABASE_URL` | Generate a new password with letters and digits only |
+| `This worktree has no HERDR_WORKSPACE_ID, so it has no portless name` (the `portless` resource) | Outside herdr | Expected. The app and Storybook still run on `127.0.0.1` |
+| `sh: storybook: command not found` | No `node_modules` in `web/` | `npm run setup`, then `TILT_PORT=<port> tilt trigger storybook` |
+| `TILT_PORT=<port>: another tilt-up run holds that port` or `something already listens` | The port is taken | Use another `TILT_PORT`, or find the owner with `lsof -nP -iTCP:<port> -sTCP:LISTEN` |
+| `no free port from 10350 ...` | Many Tilts are running | Stop one of your own, not another checkout's |
+| `no free port from 3100 ...` for the app | Many apps are running | Stop a stack you started |
+| `db-reset refuses: volume ... belongs to another checkout` | Two checkouts share a directory name, so they share a project | Stop. Do not work around it. Tell the owner |
+| `db-reset refuses: ... has no container to show which checkout made it` | The volume has no container | `docker compose -f compose.yaml up -d db`, then `db-reset` again |
+| `portless doctor` does not show the proxy responding on port 443 | The portless system service is not running | Report it. Starting it needs sudo, so do not start it yourself |
+| `portless doctor` warns that a route points at a port with nothing listening | An alias from a stopped run | `portless alias --remove <name>` |
+| Storybook link returns 502 | Storybook is stopped | `TILT_PORT=<port> tilt trigger storybook` |
+| `docker` commands fail | Docker is stopped | Start Docker, then `npm run up` again |
