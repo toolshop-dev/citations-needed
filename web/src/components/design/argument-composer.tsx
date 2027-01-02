@@ -54,12 +54,15 @@ export function ArgumentComposer({ onSubmit, className, describedBy }: ArgumentC
   }
 
   return (
-    <div className={cn("flex w-full flex-col gap-1.5", className)}>
+    // The gap below the card is the keyboard hint's (12 px, pen P9J1Yk). On phone, where the hint is hidden, it is the
+    // validation message's (10 px, pen p9p84).
+    <div className={cn("flex w-full flex-col gap-[10px] md:gap-3", className)}>
+      {/* Only the message turns red on an error (pen zu26O): the card keeps its rule border. data-invalid marks the state. */}
       <div
         data-slot="argument-composer"
         data-invalid={error ? "true" : undefined}
         onClick={focusText}
-        className="flex cursor-text flex-col gap-3 rounded-[7px] border border-parchment-rule bg-parchment-sheet px-4 pt-4 pb-3 focus-within:border-parchment-accent focus-within:ring-1 focus-within:ring-inset focus-within:ring-parchment-accent data-[invalid=true]:border-parchment-destructive-ink"
+        className="flex cursor-text flex-col gap-3 rounded-[7px] border border-parchment-rule bg-parchment-sheet px-4 pt-4 pb-3 focus-within:border-parchment-accent focus-within:ring-1 focus-within:ring-inset focus-within:ring-parchment-accent"
       >
         <Textarea
           ref={textRef}
@@ -73,7 +76,7 @@ export function ArgumentComposer({ onSubmit, className, describedBy }: ArgumentC
             if (error) setError(null)
           }}
           onKeyDown={onKeyDown}
-          className="field-sizing-content max-h-48 min-h-11 w-full resize-none overflow-y-auto border-0 bg-transparent p-0 text-base leading-[1.46] text-parchment-ink placeholder:text-parchment-muted-ink focus-visible:border-0 focus-visible:ring-0 aria-invalid:border-0 aria-invalid:ring-0 md:text-base dark:bg-transparent"
+          className="field-sizing-content max-h-48 min-h-[64px] w-full resize-none md:min-h-[84px] overflow-y-auto border-0 bg-transparent p-0 text-base leading-[1.46] text-parchment-ink placeholder:text-parchment-muted-ink focus-visible:border-0 focus-visible:ring-0 aria-invalid:border-0 aria-invalid:ring-0 md:text-base dark:bg-transparent"
         />
         <div data-slot="composer-actions" className="flex items-center justify-end gap-2">
           <SubmitButton disabled={isEmpty} onClick={submit} />

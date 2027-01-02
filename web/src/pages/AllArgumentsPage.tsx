@@ -17,22 +17,20 @@ export type ArgumentsList = ReturnType<typeof useRequest<Awaited<ReturnType<type
 // The argument rows, or the skeleton, error or empty state in their place. The home and the list screen both use it.
 // limit shows only the first rows; the list screen shows them all. variant "list" is the list screen's own rows and
 // states (pen s7AAOs, XfrS4, y1aeYq, GcCW2, FgpZk); the home keeps its own skeleton, error and empty states but
-// draws the same rows as the list.
+// draws the same rows as the list. The home's empty state is the heading and guidance only (pen F0fcCu, ybRpQ).
 export function ArgumentRows({
   list,
   limit,
   variant = "home",
-  onStart,
 }: {
   list: ArgumentsList
   limit?: number
   variant?: "home" | "list"
-  onStart?: () => void
 }) {
   if (variant === "list") return <ListArgumentRows list={list} />
   if (list.status === "loading") {
     return (
-      <div aria-busy="true" className="flex flex-col gap-4">
+      <div aria-busy="true" className="flex flex-col gap-3">
         {SKELETON_ROWS.map((i) => (
           <ArgumentSkeletonRow key={i} />
         ))}
@@ -43,11 +41,9 @@ export function ArgumentRows({
   if (list.data.length === 0) {
     return (
       <ArgumentsEmptyState
-        icon={Files}
         titleSize="home"
         title="Nothing to revisit yet"
         guidance="Submit your first argument above, and it’ll appear here."
-        action={{ label: "Start an argument", onClick: onStart }}
       />
     )
   }
@@ -80,7 +76,7 @@ function ArgumentRowList({ rows }: { rows: Awaited<ReturnType<typeof listArgumen
 function ListArgumentRows({ list }: { list: ArgumentsList }) {
   if (list.status === "loading") {
     return (
-      <div aria-busy="true" className="flex flex-col">
+      <div aria-busy="true" className="flex flex-col gap-3">
         {SKELETON_ROWS.map((i) => (
           <ArgumentSkeletonRow key={i} className="py-[5px]" />
         ))}
@@ -135,7 +131,7 @@ export function AllArgumentsPage() {
               <span className="text-[12px] font-semibold text-parchment-ink">All arguments</span>
             </nav>
           }
-          context={<p className="text-[14px] leading-[1.46] text-parchment-muted-ink">Revisit saved works and the claims they’re linked to.</p>}
+          // No context line: the pen hides it on this frame (s7AAOs, XfrS4).
         />
         <div
           data-slot="list-content"

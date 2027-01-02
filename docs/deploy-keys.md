@@ -2,6 +2,22 @@
 
 This page is the inventory and runbook for the credentials the deploy path uses. It is part of #47, and the CI deploy path is #150. It names credentials only. No secret value, key body, IP address or account id is written here, and none may be added.
 
+## The rule
+
+There is one way to get a deploy key, for every environment and every caller:
+
+1. **Secret Manager is the only store.** The deploy key for an environment is the latest version of the secret `deploy-key` at path `/<environment>` (for example `/staging`, `/production`), in region nl-ams. GitHub does not hold a copy of any deploy key, and no laptop keeps a standing one.
+2. **One fetch, everywhere.** A caller reads the latest version through the Secret Manager API, with its own IAM identity. The value is masked in logs, loaded into an ssh-agent for the step, and removed when the step ends. CI, the production workflow and the operator wrapper all use this fetch.
+3. **One IAM application per caller per environment**, named `citations-needed-<caller>-<environment>`, with only the permission set it needs. Reading a deploy key needs `SecretManagerSecretAccess`. Every API key has a one-year expiry, and its renewal date is recorded when it is created.
+4. **Bootstrap only in GitHub.** An environment's secrets hold the Scaleway API key that lets its CI identity call Secret Manager, the registry push key, the host address and the host's known-hosts line. None of these is a deploy key.
+5. **Rotate by disabling, not deleting.** A new version is written, the host accepts both keys, the deploy is checked, and then the old version is disabled. The steps are under Rotation.
+
+Exceptions, each with a named owner until it is moved into Secret Manager:
+
+- The registry pull credential on each host is placed by hand at `/home/deploy/.registry-pull-secret`, mode 0600. It is not a deploy key. It moves to Secret Manager under this rule when the host has its own fetch.
+- The backup bucket key stays in the host env file. It is not a deploy key.
+- `PRODUCTION_DEPLOY_KEY` in GitHub is the one deploy key that breaks rule 1. It is removed when production uses the fetch (#185).
+
 ## Access model
 
 Each host is to have a `deploy` user (planned). It is a service account, used only by CI and by the operator's deploy command, and not an individual's login. Its `authorized_keys` entry is to be a forced command that runs only scripts/deploy-wrapper.sh (planned; see Deploy path).
@@ -18,9 +34,9 @@ Scaleway IAM issues no SSH certificates, as far as the public docs we checked sh
 
 The forced command on each host is the deploy wrapper, one script, scripts/deploy-wrapper.sh (planned: it is not installed on any host yet). The deploy user's authorized_keys entry names it as the command, so a key that reaches the host can run only this script (planned).
 
-CI and the operator wrapper call the deploy wrapper over SSH, with one argument: a 40-hex commit SHA or a tag (planned). Nobody runs Ansible over SSH as the deploy user. The host runs Ansible against itself, with a local connection (-i localhost, -c local). The shared group vars come in as an extra-vars file beside the playbook, and the ref is passed as app_ref. The deploy playbook's git task checks out that ref.
+CI and the operator wrapper call the deploy wrapper over SSH, with two arguments: a 40-hex commit SHA or a tag, then the image digest (see below). Nobody runs Ansible over SSH as the deploy user. The host runs Ansible against itself, with a local connection (-i localhost, -c local). The shared group vars come in as an extra-vars file beside the playbook, and the ref is passed as app_ref. The deploy playbook's git task checks out that ref.
 
-The script accepts exactly one token, with no leading or trailing whitespace. A 40-character lowercase hex string is a SHA. Any other hex string is read as a tag name, so an 18-character hex string is a tag name. A tag name is 1 to 100 letters, digits, dots, underscores and hyphens, starts with a letter or digit, and has no two dots in a row. An uppercase 40-character hex string is refused. Anything else is refused with exit 2 before anything runs. If ansible-playbook is not on PATH, the script exits 127 with one message. The playbook path defaults to /home/deploy/citations-needed/ansible/deploy.yml, and DEPLOY_PLAYBOOK overrides it.
+The script takes two arguments: the commit SHA (or tag), then the image digest, `sha256:` followed by 64 lowercase hex digits. The digest is what the host pulls, so a tag that is moved later cannot change what runs. Each argument is checked on its own, with no whitespace inside or around it. A 40-character lowercase hex string is a SHA. Any other hex string is read as a tag name, so an 18-character hex string is a tag name. A tag name is 1 to 100 letters, digits, dots, underscores and hyphens, starts with a letter or digit, and has no two dots in a row. An uppercase 40-character hex string is refused. Anything else is refused with exit 2 before anything runs. If ansible-playbook is not on PATH, the script exits 127 with one message. The playbook path defaults to /home/deploy/citations-needed/ansible/deploy.yml, and DEPLOY_PLAYBOOK overrides it.
 
 ## Inventory
 

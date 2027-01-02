@@ -369,8 +369,9 @@ describe("#91 review round 2: replies and claim rows follow the current search",
     await claimsRegion()
     fireEvent.click(screen.getAllByRole("button", { name: "Find reading →" })[0])
     await waitFor(() => expect(progressCalls).toBe(1))
-    fireEvent.click(screen.getByRole("button", { name: "Search again" }))
-    expect(screen.getByText("Planning searches…")).toBeTruthy()
+    // No Search again shows while a search runs, so the newer search starts from another claim's Find reading.
+    fireEvent.click(screen.getAllByRole("button", { name: "Find reading →" })[0])
+    expect(await screen.findByText("Planning searches…")).toBeTruthy()
     late.resolve({ stage: "selection" })
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(screen.queryByText("Choosing the best matches…")).toBeNull()

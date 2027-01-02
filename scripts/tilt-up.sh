@@ -30,8 +30,9 @@
 # interactive shell: a script backgrounded from such a shell is in a background group, and a terminal read or terminal mode
 # change stops it (SIGTTIN or SIGTTOU), so the script stops with it. With job control Tilt would be in a group of its own,
 # which the terminal treats as background: a read from the terminal stops it with SIGTTIN. Tilt's stdin is this script's
-# (<&0), because a background job of a non-interactive sh otherwise gets /dev/null. TERM and HUP sent to this script are
-# forwarded to Tilt and its descendants by pid (not under nohup, which ignores HUP).
+# (passed on fd 3), because a background job of a non-interactive sh otherwise gets /dev/null. A plain <&0 is not enough:
+# dash, which is /bin/sh on Ubuntu, points stdin at /dev/null before it applies that redirection.
+# TERM and HUP sent to this script are forwarded to Tilt and its descendants by pid (not under nohup, which ignores HUP).
 # INT is forwarded the same way, but only when this script is not in the terminal's foreground process group
 # (its pgid differs from the terminal's tpgid, as read by ps). In that group the terminal sends Ctrl-C to Tilt and to this
 # script together, so forwarding would give Tilt a second INT. The consequence: an INT sent to this script alone while it
@@ -224,8 +225,10 @@ trap 'forward TERM' TERM
 trap 'forward_int' INT
 trap 'forward HUP' HUP
 # Tilt starts with fd 9 closed, so only this script holds the port's lock, and the lock ends when the script exits.
-tilt up --port "$port" "$@" <&0 9>&- &
+exec 3<&0
+tilt up --port "$port" "$@" <&3 3<&- 9>&- &
 child=$!
+exec 3<&-
 # A trapped signal ends a wait early, while Tilt is still up, so keep waiting until Tilt has really exited.
 while :; do
   status=0

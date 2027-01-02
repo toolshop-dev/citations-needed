@@ -9,6 +9,7 @@ const root = path.resolve(import.meta.dirname, '..')
 const script = path.join(root, 'scripts/ci-deploy.sh')
 const SHA = 'abcdef0123456789abcdef0123456789abcdef01'
 const HOST = '203.0.113.77'
+const DIGEST = 'sha256:' + '0123456789abcdef'.repeat(4)
 
 // A fake ssh on PATH. It writes its arguments, one per line, to a log, and exits with FAKE_SSH_EXIT (default 0).
 // host: null leaves DEPLOY_HOST unset. (A default value would replace undefined, so null is the marker.)
@@ -43,10 +44,18 @@ test('no argument: exit 2 and ssh is not called', () => {
   assert.equal(r.ssh, null)
 })
 
-test('two arguments: exit 2 and ssh is not called', () => {
-  const r = run([SHA, SHA])
+test('one argument (no digest): exit 2 and ssh is not called', () => {
+  const r = run([SHA])
   assert.equal(r.status, 2)
   assert.equal(r.ssh, null)
+})
+
+test('a digest that is not sha256 plus 64 lowercase hex is refused with exit 2, and ssh is not called', () => {
+  for (const bad of ['sha256:ABC', 'md5:' + '0'.repeat(32), 'sha256:' + 'g'.repeat(64), 'sha256:' + '0'.repeat(63), SHA]) {
+    const r = run([SHA, bad])
+    assert.equal(r.status, 2, bad)
+    assert.equal(r.ssh, null, bad)
+  }
 })
 
 for (const [label, ref] of [
@@ -62,7 +71,7 @@ for (const [label, ref] of [
   ['a leading dash', `-${SHA.slice(1)}`],
 ]) {
   test(`${label} is refused with exit 2, and ssh is not called`, () => {
-    const r = run([ref])
+    const r = run([ref, DIGEST])
     assert.equal(r.status, 2, r.stderr)
     assert.equal(r.ssh, null)
     assert.match(r.stderr, /refusing/)
@@ -70,21 +79,21 @@ for (const [label, ref] of [
 }
 
 test('a missing DEPLOY_HOST is refused with exit 2, and ssh is not called', () => {
-  const r = run([SHA], { host: null })
+  const r = run([SHA, DIGEST], { host: null })
   assert.equal(r.status, 2)
   assert.equal(r.ssh, null)
 })
 
 for (const host of ['', '-oProxyCommand=id', '203.0.113.7 extra', 'host\tname', 'user@203.0.113.7', 'a@b@c']) {
   test(`DEPLOY_HOST ${JSON.stringify(host)} is refused with exit 2, and ssh is not called`, () => {
-    const r = run([SHA], { host })
+    const r = run([SHA, DIGEST], { host })
     assert.equal(r.status, 2)
     assert.equal(r.ssh, null)
   })
 }
 
 test('a valid SHA runs ssh with BatchMode, strict host keys, the deploy user, and the SHA as one argument', () => {
-  const r = run([SHA])
+  const r = run([SHA, DIGEST])
   assert.equal(r.status, 0, r.stderr)
   assert.ok(r.ssh, 'ssh must be called')
   const args = r.ssh
@@ -92,19 +101,19 @@ test('a valid SHA runs ssh with BatchMode, strict host keys, the deploy user, an
   assert.ok(args.includes('StrictHostKeyChecking=yes'), 'StrictHostKeyChecking=yes')
   assert.ok(args.includes('-T'), 'no pty')
   assert.ok(args.includes(`deploy@${HOST}`), 'target is deploy@<DEPLOY_HOST>')
-  assert.equal(args[args.length - 1], SHA, 'the SHA is the last, single, remote command argument')
-  assert.equal(args.filter((a) => a === SHA).length, 1)
+  assert.equal(args[args.length - 1], `${SHA} ${DIGEST}`, 'the SHA and digest are the last remote command, one argument')
+  assert.equal(args.filter((a) => a === `${SHA} ${DIGEST}`).length, 1)
   assert.ok(!args.includes('-i'), 'no key path is passed: the workflow loads the key into ssh-agent')
 })
 
 test("ssh's exit status is the script's exit status", () => {
-  const r = run([SHA], { sshExit: '7' })
+  const r = run([SHA, DIGEST], { sshExit: '7' })
   assert.equal(r.status, 7)
 })
 
 test('the host is never printed, on success or on refusal', () => {
-  const ok = run([SHA])
+  const ok = run([SHA, DIGEST])
   assert.ok(!ok.stdout.includes(HOST) && !ok.stderr.includes(HOST))
-  const bad = run(['nope'])
+  const bad = run(['nope', DIGEST])
   assert.ok(!bad.stdout.includes(HOST) && !bad.stderr.includes(HOST))
 })

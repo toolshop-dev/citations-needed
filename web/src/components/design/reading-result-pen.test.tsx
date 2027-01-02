@@ -4,7 +4,6 @@ import { ReadingResultCard, type ReadingResult } from '@/components/design/readi
 
 afterEach(() => cleanup())
 
-// Pen (#57 glyphs): external links end with a decorative ↗.
 const result: ReadingResult = {
   id: 'w1',
   title: 'Ferry emissions study',
@@ -18,10 +17,23 @@ const result: ReadingResult = {
   saved: false,
 } as ReadingResult
 
-describe('pen: external link glyph', () => {
-  it('the title link ends with ↗ outside its accessible name', () => {
+describe('pen: work titles carry no arrow', () => {
+  it('the title link has no ↗, so its accessible name and text are the title alone', () => {
     render(<ReadingResultCard {...result} onToggleBookmark={vi.fn()} />)
     const link = screen.getByRole('link', { name: 'Ferry emissions study' })
-    expect(link.querySelector('[aria-hidden="true"]')?.textContent).toContain('↗')
+    expect(link.textContent).toBe('Ferry emissions study')
+    expect(link.querySelector('[aria-hidden="true"]')).toBeNull()
+  })
+})
+
+describe('pen: result card spacing', () => {
+  it('pads the card 16 px, with a 10 px gap and a 6 px radius', () => {
+    const { container } = render(<ReadingResultCard {...result} onToggleBookmark={vi.fn()} />)
+    const card = container.querySelector('article') as HTMLElement
+    expect(card.className).toContain('p-4')
+    expect(card.className).toContain('gap-2.5')
+    expect(card.className).toContain('rounded-[6px]')
+    expect(card.className).not.toContain('p-3')
+    expect(card.className).not.toContain('gap-1.5')
   })
 })

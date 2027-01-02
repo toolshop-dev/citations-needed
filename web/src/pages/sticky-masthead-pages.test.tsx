@@ -107,7 +107,7 @@ pageStates("Settings", "Model settings", false, async () => {
 })
 
 // The masthead's side padding must match where each page's content sits: All arguments insets px-5 on phone and
-// md:px-10 on desktop, Bookmarks gets only md:px-10 (phone takes the main pad), and Settings has no inset.
+// md:px-10 on desktop, Bookmarks gets only md:px-10 (phone takes the main pad), and Settings insets as All arguments does.
 describe("masthead side padding per page", () => {
   it("All arguments insets px-5 on phone and md:px-10 on desktop", async () => {
     stubApi({ "GET /api/arguments": () => json([]) })
@@ -125,13 +125,13 @@ describe("masthead side padding per page", () => {
     expect(tokens).not.toContain("px-5")
   })
 
-  it("Settings insets px-0 at both widths", async () => {
+  it("Settings insets px-5 on phone and md:px-10 on desktop", async () => {
     stubApi({ "GET /api/settings": () => json(SETTINGS) })
     render(<SettingsPage />)
     await screen.findByText(/Structuring/)
     const tokens = classTokens(insetBlock(screen.getByRole("heading", { level: 1, name: "Model settings" })))
-    expect(tokens).toContain("px-0")
-    expect(tokens).not.toContain("md:px-10")
+    expect(tokens).toContain("px-5")
+    expect(tokens).toContain("md:px-10")
   })
 })
 

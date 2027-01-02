@@ -217,16 +217,27 @@ test('apt cache refresh reports no change, so a second run more than an hour lat
   assert.match(refresh.text, /^ {6}changed_when: false\s*$/m)
 })
 
-test('playbook has no shell, raw or script task, command only for the swap tasks, and every task names an FQCN module', () => {
+test('playbook has no shell, raw or script task, command only for the galaxy install and the swap tasks, and every task names an FQCN module', () => {
   assert.doesNotMatch(read('site.yml'), /^ {6}(ansible\.builtin\.)?(shell|raw|script)\s*:/m)
   for (const block of allBlocks()) {
     assert.ok(block.module, `task "${block.name}" has no module`)
     assert.match(block.module, /^[a-z_]+\.[a-z_]+\.[a-z_]+$/, `task "${block.name}" uses ${block.module}, not an FQCN`)
     assert.doesNotMatch(block.module, /\.(shell|raw|script)$/)
     if (block.module === 'ansible.builtin.command') {
-      assert.ok(['blkid', 'mkswap', 'swapon'].includes(argvOf(block.text)?.[0]), `task "${block.name}" runs a command outside the swap tasks`)
+      assert.ok(['ansible-galaxy', 'blkid', 'mkswap', 'swapon'].includes(argvOf(block.text)?.[0]), `task "${block.name}" runs a command outside the galaxy install and the swap tasks`)
     }
   }
+})
+
+test('pinned collections: ansible-galaxy installs the copied requirements system-wide, changed only when it installs', () => {
+  const [galaxy] = findBlock('ansible.builtin.command', (text) => argvOf(text)?.[0] === 'ansible-galaxy')
+  assert.deepEqual(argvOf(galaxy.text), [
+    'ansible-galaxy', 'collection', 'install',
+    '-r', '/usr/local/share/citations-needed/requirements.yml',
+    '-p', '/usr/share/ansible/collections',
+  ])
+  assert.match(galaxy.text, /^ {6}register: galaxy\s*$/m)
+  assert.match(galaxy.text, /^ {6}changed_when: "'Installing' in galaxy\.stdout"\s*$/m)
 })
 
 test('swap file settings live in group_vars: /swapfile, 2G, swappiness 10', () => {
@@ -270,8 +281,8 @@ test('swap file is mode 0600 and owned by root', () => {
   assert.match(task.text, /^ {8}mode: "0600"\s*$/m)
 })
 
-test('swap commands are argv tasks: blkid, guarded mkswap, swapon --show, guarded swapon; exactly four command tasks', () => {
-  assert.equal(allBlocks().filter((b) => b.module === 'ansible.builtin.command').length, 4)
+test('swap commands are argv tasks: blkid, guarded mkswap, swapon --show, guarded swapon; with the galaxy install, exactly five command tasks', () => {
+  assert.equal(allBlocks().filter((b) => b.module === 'ansible.builtin.command').length, 5)
   const [blkid] = findBlock('ansible.builtin.command', (text) => argvOf(text)?.[0] === 'blkid')
   assert.deepEqual(argvOf(blkid.text), ['blkid', '-p', '-s', 'TYPE', '-o', 'value', '{{ swap_file }}'])
   assert.match(blkid.text, /^ {6}register: swap_signature\s*$/m)

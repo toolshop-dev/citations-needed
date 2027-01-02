@@ -135,7 +135,13 @@ test('the image tag is the commit the checkout is at (git rev-parse HEAD in app_
   assert.deepEqual(argvOf(head.text), ['git', 'rev-parse', 'HEAD'])
   assert.match(head.text, /^ {8}chdir: "?\{\{ app_dir \}\}"?\s*$/m)
   assert.match(head.text, /^ {6}register: head\s*$/m)
-  assert.match(read('deploy.yml'), /app_image: "\{\{ app_image_repo \}\}:\{\{ head\.stdout \}\}"/)
+  assert.match(read('deploy.yml'), /app_image: "\{\{ app_image_repo \}\}@\{\{ app_digest \}\}"/)
+})
+
+test('the playbook refuses to run without a sha256 app_digest, and pulls the image by that digest', () => {
+  const text = read('deploy.yml')
+  assert.match(text, /app_digest is match\('\^sha256:\[0-9a-f\]\{64\}\$'\)/)
+  assert.match(text, /app_image: "\{\{ app_image_repo \}\}@\{\{ app_digest \}\}"/)
 })
 
 test('the registry login reads the password from the host file on stdin, with no_log, and never puts it in argv', () => {
@@ -226,10 +232,12 @@ test('ansible-playbook --syntax-check passes on deploy.yml', { skip: skipNoPlayb
 // Functional runs: deploy.yml against localhost, with a fake docker and a local git repo as the remote.
 
 // Fake docker: logs its argv; prints FAKE_PS for ps; writes FAKE_UP to stderr for up.
+// login reads the password from stdin, as docker does: exiting first can give Ansible "Broken pipe".
 const FAKE_DOCKER = `#!/bin/sh
 echo "$*" >> "$FAKE_LOG"
 echo "APP_IMAGE=$APP_IMAGE" >> "$FAKE_LOG"
 case " $* " in
+  *" login "*) cat >/dev/null ;;
   *" ps "*) printf '%s\\n' "$FAKE_PS" ;;
   *" up "*) printf '%s\\n' "$FAKE_UP" >&2 ;;
   *" pull "*) if [ -n "$FAKE_PULL_FAIL" ]; then echo "pull denied" >&2; exit 1; fi ;;
@@ -283,6 +291,7 @@ function runDeploy(f, { ps = DEFAULT_PS, up = DEFAULT_UP, pullFail = false, regi
     app_dir: f.appDir,
     app_env_file: f.envFile,
     app_ref: 'main',
+    app_digest: 'sha256:' + '0123456789abcdef'.repeat(4),
   }
   if (registry) Object.assign(extra, { app_image_repo: REGISTRY, registry_pull_secret_file: f.secretFile })
   const result = spawnSync('ansible-playbook', [
@@ -318,6 +327,12 @@ function runDeploy(f, { ps = DEFAULT_PS, up = DEFAULT_UP, pullFail = false, regi
   }
 }
 
+// The deploy that sets up a second-run test. A failure here shows the play's output.
+function firstDeploy(f) {
+  const r = runDeploy(f)
+  assert.equal(r.status, 0, r.output)
+}
+
 test('missing env file: the run fails, names the env path, creates no checkout and runs no docker', { skip: skipNoFunctional }, () => {
   withFixture((f) => {
     const r = runDeploy(f)
@@ -346,7 +361,7 @@ test('env file present, first run: exits 0, clones the repo, links .env to the e
 test('second run with the same ref and default compose output: changed=0, failed=0', { skip: skipNoFunctional }, () => {
   withFixture((f) => {
     writeFileSync(f.envFile, 'POSTGRES_PASSWORD=zz-test\n')
-    assert.equal(runDeploy(f).status, 0)
+    firstDeploy(f)
     const r = runDeploy(f)
     assert.equal(r.status, 0, r.output)
     assert.equal(r.failed, 0)
@@ -357,7 +372,7 @@ test('second run with the same ref and default compose output: changed=0, failed
 test('second run where compose recreates a container: reports changed', { skip: skipNoFunctional }, () => {
   withFixture((f) => {
     writeFileSync(f.envFile, 'POSTGRES_PASSWORD=zz-test\n')
-    assert.equal(runDeploy(f).status, 0)
+    firstDeploy(f)
     const r = runDeploy(f, { up: ' Container citations-needed-app-1  Recreated' })
     assert.equal(r.status, 0, r.output)
     assert.ok(r.changed >= 1, r.output)
@@ -367,7 +382,7 @@ test('second run where compose recreates a container: reports changed', { skip: 
 test('second run where only the migrate one-shot shows Started: changed=0', { skip: skipNoFunctional }, () => {
   withFixture((f) => {
     writeFileSync(f.envFile, 'POSTGRES_PASSWORD=zz-test\n')
-    assert.equal(runDeploy(f).status, 0)
+    firstDeploy(f)
     const r = runDeploy(f, { up: ' Container citations-needed-migrate-1  Started\n Container citations-needed-app-1  Running' })
     assert.equal(r.status, 0, r.output)
     assert.equal(r.changed, 0, r.output)
@@ -395,8 +410,9 @@ test('a deploy logs in, pulls the image for the checked-out commit, then runs up
     assert.ok(login !== -1 && pull !== -1 && up !== -1, r.dockerLog)
     assert.ok(login < pull && pull < up, 'login, then pull, then up')
     const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: f.repo, encoding: 'utf8' }).stdout.trim()
-    assert.equal(log[pull + 1], `APP_IMAGE=${REGISTRY}:${head}`, 'the pull names the image for the checked-out commit')
-    assert.equal(log[up + 1], `APP_IMAGE=${REGISTRY}:${head}`)
+    const digest = `sha256:${'0123456789abcdef'.repeat(4)}`
+    assert.equal(log[pull + 1], `APP_IMAGE=${REGISTRY}@${digest}`, 'the pull names the image by its digest')
+    assert.equal(log[up + 1], `APP_IMAGE=${REGISTRY}@${digest}`)
     assert.doesNotMatch(r.dockerLog, /--build\b/)
   })
 })

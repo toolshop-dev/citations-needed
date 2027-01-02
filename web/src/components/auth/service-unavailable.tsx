@@ -10,8 +10,7 @@ export function ServiceUnavailableScreen({ onRetry }: { state: ServiceUnavailabl
       {onRetry ? (
         <Button
           type="button"
-          variant="outline"
-          className="h-10 w-full text-[14px] focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="h-[42px] w-full rounded-[5px] text-[13px] focus-visible:ring-2 focus-visible:ring-ring/50"
           onClick={onRetry}
         >
           Try again

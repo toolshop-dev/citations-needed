@@ -147,10 +147,12 @@ export function Masthead({ title, size, inset, spacing = "", breadcrumbs, contex
           ref={titleRef}
           style={pinTitle ? { minHeight: layout.titleHeight } : undefined}
           className={`font-heading flex items-center text-parchment-ink transition-[font-size] duration-200 motion-reduce:transition-none ${
-            scrolled ? "text-[24px] font-medium leading-none" : size
+            scrolled ? "text-[24px] font-medium leading-[1.12]" : size
           }`}
         >
-          {title}
+          {/* Compact: one line, cut with an ellipsis, so the title cannot show a cut-through window of wrapped lines. Full: the
+              title wraps, and a long unbroken word (a URL, say) breaks rather than being clipped. */}
+          <span className={scrolled ? "min-w-0 truncate" : "min-w-0 break-words"}>{title}</span>
         </h1>
         {context ? (
           <div aria-hidden={textHidden || undefined} className={textGroup}>
