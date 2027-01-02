@@ -34,6 +34,34 @@ describe("BookmarkRow selected state", () => {
   })
 })
 
+// The row cuts a long author list as the phone masthead does (shortAuthors), and keeps the year; the full list stays in the detail.
+describe("BookmarkRow author list", () => {
+  const MANY = "A. One, B. Two, C. Three, D. Four, E. Five, F. Six, G. Seven"
+
+  it("cuts a long author list to the first four names then et al., and keeps the year", () => {
+    render(
+      <BookmarkRow
+        bookmark={{ id: "b1", title: "Ferry study", authors: MANY, year: 2021, claimText: "Ferries emit less" }}
+        selected={false}
+        onSelect={vi.fn()}
+      />,
+    )
+    expect(screen.getByText("A. One, B. Two, C. Three, D. Four et al. · 2021")).toBeTruthy()
+    expect(screen.queryByText(/G\. Seven/)).toBeNull()
+  })
+
+  it("leaves a short author list as it is", () => {
+    render(
+      <BookmarkRow
+        bookmark={{ id: "b1", title: "Ferry study", authors: "A. Rivera, K. Osei", year: 2021, claimText: "Ferries emit less" }}
+        selected={false}
+        onSelect={vi.fn()}
+      />,
+    )
+    expect(screen.getByText("A. Rivera, K. Osei · 2021")).toBeTruthy()
+  })
+})
+
 describe("BookmarkRow pen geometry", () => {
   const bookmark = { id: "b1", title: "Ferry study", authors: "A. One", year: 2021, claimText: "Ferries emit less" }
   const tokens = (el: HTMLElement) => el.className.split(/\s+/)

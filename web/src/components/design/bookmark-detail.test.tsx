@@ -62,6 +62,22 @@ describe("BookmarkDetail pen values", () => {
     expect(screen.queryByText(/citation/)).toBeNull()
   })
 
+  // The list rows cut a long author list; the split detail keeps the full list.
+  it("keeps the full author list on the split layout when the list is long", () => {
+    const many = "A. One, B. Two, C. Three, D. Four, E. Five, F. Six, G. Seven"
+    render(
+      <BookmarkDetail
+        bookmark={{ ...BOOKMARK_FIXTURE, authors: many, passages: [] }}
+        onStatusChange={vi.fn()}
+        onAddNote={vi.fn()}
+        onDeleteNote={vi.fn()}
+        onRemove={vi.fn()}
+        onOpenBookmark={vi.fn()}
+      />,
+    )
+    expect(screen.getByText(`${many} · ${BOOKMARK_FIXTURE.year} · ${BOOKMARK_FIXTURE.venue}`)).toBeTruthy()
+  })
+
   it("sets the claim text in 16 px ink", () => {
     renderDetail()
     const claim = screen.getByText(BOOKMARK_FIXTURE.claimText)

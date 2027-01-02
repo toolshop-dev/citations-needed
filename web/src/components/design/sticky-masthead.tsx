@@ -1,9 +1,12 @@
-import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 
 // The compact masthead height from the pen (Page Header · Compact, 56px).
 const COMPACT_HEIGHT = 56
 // The expansion duration. Matches the duration-200 classes on the masthead, the title and the text group.
 const EXPAND_MS = 200
+// Cutting the title with overflow hidden clips its descenders at a tight line height (1.12 compact, 1.08 full). Both cuts get
+// 0.1em of padding, with a matching negative margin, so the layout does not change.
+const DESCENDER_ROOM: CSSProperties = { padding: "0.1em 0", margin: "-0.1em 0" }
 
 // Reduced motion: no hold and no fade delay. jsdom has no matchMedia, so the check is guarded.
 const prefersReducedMotion = () =>
@@ -200,13 +203,14 @@ export function Masthead({ title, size, inset, spacing = "", breadcrumbs, contex
               title wraps, and a long unbroken word (a URL, say) breaks rather than being clipped. */}
           <span
             className={scrolled ? "min-w-0 truncate" : "min-w-0 break-words"}
-            // The clamp needs overflow hidden, which at a 1.08 line height clips the descenders of the last line. The box gets
-            // 0.1em of padding, with a matching negative margin, so the layout does not change. The bottom padding must stay
-            // small: about 0.12em or more lets the tops of the next (hidden) line show.
+            // Both cuts need overflow hidden, which clips the descenders below the line box (see DESCENDER_ROOM). The bottom
+            // padding must stay small: about 0.12em or more lets the tops of the next (hidden) line show in the full clamp.
             style={
-              !scrolled && titleLines
-                ? { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: titleLines, overflow: "hidden", padding: "0.1em 0", margin: "-0.1em 0" }
-                : undefined
+              scrolled
+                ? DESCENDER_ROOM
+                : titleLines
+                  ? { ...DESCENDER_ROOM, display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: titleLines, overflow: "hidden" }
+                  : undefined
             }
           >
             {title}
