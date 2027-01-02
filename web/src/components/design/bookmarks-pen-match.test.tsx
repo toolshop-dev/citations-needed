@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { BookmarkDetail } from "@/components/design/bookmark-detail"
+import { BookmarkDetail, WorkTitle } from "@/components/design/bookmark-detail"
 import { BookmarkFilters, NO_FILTERS } from "@/components/design/bookmark-filters"
 import { BookmarkNotes } from "@/components/design/bookmark-notes"
 import { BookmarksView } from "@/components/design/bookmarks-view"
@@ -216,20 +216,20 @@ describe("pen: the divider under the filters", () => {
   })
 })
 
-// Phone: a very long title is cut to three lines in the masthead, and the masthead reports the cut so the detail can show the
+// Phone: a very long title is cut to four lines in the masthead, and the masthead reports the cut so the detail can show the
 // full title. It must report on mount, so a masthead that is not cut cannot keep an earlier cut.
 describe("phone masthead: a very long title", () => {
   it("reports that the title is not cut when it mounts (jsdom has no layout, so nothing is cut)", () => {
     const onClamp = vi.fn()
-    render(<Masthead title="Short" size="text-[28px]" inset="" titleLines={3} onTitleClampChange={onClamp} />)
+    render(<Masthead title="Short" size="text-[28px]" inset="" titleLines={4} onTitleClampChange={onClamp} />)
     expect(onClamp).toHaveBeenCalledWith(false)
   })
 
   it("cuts the full-size title to the given number of lines", () => {
-    render(<Masthead title="A long title" size="text-[28px]" inset="" titleLines={3} onTitleClampChange={vi.fn()} />)
+    render(<Masthead title="A long title" size="text-[28px]" inset="" titleLines={4} onTitleClampChange={vi.fn()} />)
     const span = screen.getByText("A long title")
     // React sets this as a style property; jsdom keeps it on the style object, not in the style attribute.
-    expect((span.style as unknown as Record<string, string>).WebkitLineClamp).toBe("3")
+    expect((span.style as unknown as Record<string, string>).WebkitLineClamp).toBe("4")
   })
 })
 
@@ -244,7 +244,7 @@ describe("phone detail: the full title when the masthead cut it", () => {
   }
 
   it("shows the full title when the masthead cut it", () => {
-    const long = "A very long work title that the masthead cuts to three lines, so the detail keeps the whole of it"
+    const long = "A very long work title that the masthead cuts to four lines, so the detail keeps the whole of it"
     render(<BookmarkDetail bookmark={{ ...BOOKMARK_FIXTURE, title: long }} fullTitleShown {...detailProps} />)
     expect(screen.getByText(`Full title: ${long}`)).toBeTruthy()
   })
@@ -252,5 +252,15 @@ describe("phone detail: the full title when the masthead cut it", () => {
   it("shows no full-title line when the masthead did not cut it", () => {
     render(<BookmarkDetail bookmark={BOOKMARK_FIXTURE} {...detailProps} />)
     expect(screen.queryByText(/Full title:/)).toBeNull()
+  })
+})
+
+// The phone masthead's title stays a link to the work, also when it is cut to four lines.
+describe("phone masthead: the title stays a link to the work", () => {
+  it("renders the title as a link with the work's URL inside the clamped masthead", () => {
+    render(<Masthead title={<WorkTitle bookmark={BOOKMARK_FIXTURE} />} size="text-[28px]" inset="" titleLines={4} onTitleClampChange={vi.fn()} />)
+    const link = screen.getByRole("link", { name: BOOKMARK_FIXTURE.title })
+    expect(link.getAttribute("href")).toBe(BOOKMARK_FIXTURE.url)
+    expect(link.closest("h1")).toBeTruthy()
   })
 })

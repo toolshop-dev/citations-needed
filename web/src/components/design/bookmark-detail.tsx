@@ -14,7 +14,7 @@ type BookmarkDetailProps = {
   // Split: the detail beside the list, with its own label, title and metadata. Stack (phone): the page's masthead
   // shows the title and metadata, so the detail starts at the access line.
   layout?: "split" | "stack"
-  // Stack only: the masthead cuts a very long title to three lines, so the full title is shown here.
+  // Stack only: the masthead cuts a very long title to four lines, so the full title is shown here.
   fullTitleShown?: boolean
   onStatusChange: (status: ReadingStatus) => void
   onAddNote: (text: string) => void

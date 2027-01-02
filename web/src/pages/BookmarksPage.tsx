@@ -36,7 +36,7 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
   const [version, setVersion] = useState(0)
   const [actionError, setActionError] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
-  // Phone detail: whether the masthead cut the work's title to three lines. If it did, the detail shows the full title.
+  // Phone detail: whether the masthead cut the work's title to four lines. If it did, the detail shows the full title.
   const [titleClamped, setTitleClamped] = useState(false)
 
   useEffect(() => {
@@ -117,7 +117,7 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
         <Masthead
           key="detail"
           title={<WorkTitle bookmark={phoneDetail} />}
-          titleLines={3}
+          titleLines={4}
           onTitleClampChange={setTitleClamped}
           size="text-[28px] font-medium leading-[1.08]"
           inset="md:px-10"
