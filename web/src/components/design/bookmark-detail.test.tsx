@@ -75,7 +75,11 @@ describe("BookmarkDetail pen values", () => {
         onOpenBookmark={vi.fn()}
       />,
     )
-    expect(screen.getByText(`${many} · ${BOOKMARK_FIXTURE.year} · ${BOOKMARK_FIXTURE.venue}`)).toBeTruthy()
+    expect(
+      screen.getByText(
+        `${BOOKMARK_FIXTURE.workType} · ${many} · ${BOOKMARK_FIXTURE.year} · ${BOOKMARK_FIXTURE.venue} · ${BOOKMARK_FIXTURE.citations} citations`,
+      ),
+    ).toBeTruthy()
   })
 
   it("sets the claim text in 16 px ink", () => {
