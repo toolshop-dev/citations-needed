@@ -184,7 +184,7 @@ Right area, bookmark detail, top to bottom:
 4. **Status.** A control with four values: *To read*, *Read*, *Used*, *Rejected*. Default *To read*.
 5. **Abstract.** Collapsed to about five lines, with a toggle. If there is no abstract: "No abstract was returned for this record."
 6. **Notes.** A list of dated notes, newest first, each with a delete action. Below the list, a note input and an "Add note" action.
-7. **How this was found** (provenance). A collapsed section, closed by default. When opened it shows, in this order: why it was recommended; the claim's path from the top of the argument; the evidence type and recency; the gap note; the sub-claims sent as context; the search queries; the candidates the selector saw, and which it chose; the models and effort used; when it was saved; the argument text as it was at the time, collapsed inside this section; and cross-references (5.9).
+7. **How this was found** (provenance). A collapsed section, closed by default: its trigger shows a `›` when closed and a `⌃` when open. When opened it shows, in this order: why it was recommended; the claim's path from the top of the argument; the evidence type and recency, as their labels (e.g. "Statistic needed · Needs recent sources"); the gap note; the sub-claims sent as context; the search queries; the candidates the selector saw, with a "Chosen" chip on the ones it chose; the effort used at each stage, with no model names (e.g. "Search planning: Low · Selection: Medium"); when it was saved, as "12 Mar 2025"; the argument text as it was at the time, collapsed inside this section behind the same `›` control; and cross-references (5.9).
 8. A "Remove bookmark" action at the bottom of the detail, not at the top.
 
 States:
@@ -230,7 +230,7 @@ Behaviour: changes apply at once and are saved for the user. No save button.
 - Use plain words. Say "Find reading", not "Retrieve scholarly records".
 - Errors say what happened and what to do: "Could not find reading: the catalogue did not respond. Try again."
 - Empty states say what the user can do next.
-- Don't use "AI", "model" or "LLM" in user-facing text. The settings screen is the only place model names appear.
+- Don't use "AI", "model" or "LLM" in user-facing text. The settings screen is the only place model names appear. Bookmark provenance shows the effort each stage used, and never the model: the model is stored with the bookmark but not shown.
 - Numbers are shown as digits with their noun: "9 claims", "2 other claims".
 
 ## 8. Responsive behaviour
