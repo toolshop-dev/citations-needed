@@ -1,3 +1,4 @@
+import { shortAuthors } from "@/lib/bookmark-view"
 import { cn } from "@/lib/utils"
 import type { Bookmark } from "@/types/bookmarks"
 
@@ -23,8 +24,9 @@ export function BookmarkRow({ bookmark, selected, onSelect }: BookmarkRowProps) 
       )}
     >
       <span className="text-sm font-semibold text-parchment-ink">{bookmark.title}</span>
+      {/* The same cut as the phone masthead (shortAuthors), so a long list is bounded; the full list is in the detail. */}
       <span className="text-xs text-parchment-muted-ink">
-        {[bookmark.authors, bookmark.year].filter(Boolean).join(" · ")}
+        {[shortAuthors(bookmark.authors), bookmark.year].filter(Boolean).join(" · ")}
       </span>
       <span className="truncate text-[11px] text-parchment-claim-preview">{`For: ${bookmark.claimText}`}</span>
     </button>
