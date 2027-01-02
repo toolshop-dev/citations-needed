@@ -108,6 +108,8 @@ function CodeBoxes({
 
   const boxBorder = tone === 'destructive' ? 'border-parchment-destructive-ink' : 'border-parchment-rule'
   const boxFill = tone === 'busy' ? 'bg-parchment-secondary-paper' : 'bg-parchment-sheet'
+  // The shared Input draws a pink ring on aria-invalid. The pen's error state is the red border alone, so that ring is
+  // switched off here. The focus ring stays on for a box that is both invalid and focused.
   return (
     <div role="group" aria-labelledby={labelId} className="flex flex-col gap-[5px]">
       <span id={labelId} className="text-[13px] font-medium text-parchment-ink">
@@ -134,7 +136,7 @@ function CodeBoxes({
               autoFocus={autoFocus && digit === 1}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? errorId : undefined}
-              className={`h-[46px] min-w-0 flex-1 rounded-[5px] px-0 text-center text-[19px] font-semibold text-parchment-ink focus-visible:ring-2 focus-visible:ring-ring/50 md:text-[19px] ${boxFill} ${focusedBox ? 'border-parchment-accent' : boxBorder}`}
+              className={`h-[46px] min-w-0 flex-1 rounded-[5px] px-0 text-center text-[19px] font-semibold text-parchment-ink focus-visible:ring-2 focus-visible:ring-ring/50 aria-invalid:ring-0 focus-visible:aria-invalid:ring-2 focus-visible:aria-invalid:ring-ring/50 md:text-[19px] ${boxFill} ${focusedBox ? 'border-parchment-accent' : boxBorder}`}
             />
           )
         })}

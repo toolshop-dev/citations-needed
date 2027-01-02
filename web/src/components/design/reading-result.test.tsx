@@ -55,6 +55,17 @@ describe('criterion 13: metadata line', () => {
     expect(screen.queryByText('Journal article · A, B, C, D et al. · 2021 · Transport Journal · 12 citations')).not.toBeNull()
   })
 
+  it('says "1 citation" for one citation, as the bookmark metadata does', () => {
+    renderCard(makeResult({ citedBy: 1 }))
+    expect(screen.queryByText('Journal article · A. One, B. Two · 2021 · Transport Journal · 1 citation')).not.toBeNull()
+    expect(screen.queryByText(/1 citations/)).toBeNull()
+  })
+
+  it('keeps "citations" for zero and for other counts', () => {
+    renderCard(makeResult({ citedBy: 0 }))
+    expect(screen.queryByText('Journal article · A. One, B. Two · 2021 · Transport Journal · 0 citations')).not.toBeNull()
+  })
+
   it('leaves out missing parts instead of showing unknown', () => {
     renderCard(makeResult({ authors: [], year: undefined, venue: undefined, citedBy: undefined }))
     expect(screen.queryByText('Journal article')).not.toBeNull()

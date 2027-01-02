@@ -1,4 +1,5 @@
 import { BookmarkToggle } from "@/components/design/bookmark-toggle"
+import { citationsLabel } from "@/lib/bookmark-view"
 
 export type ReadingResult = {
   id: string
@@ -29,7 +30,7 @@ function metadataLine({ kind, authors, year, venue, citedBy }: ReadingResult): s
     authorPart,
     year === undefined ? undefined : String(year),
     venue,
-    citedBy === undefined ? undefined : `${citedBy} citations`,
+    citationsLabel(citedBy ?? null),
   ]
   return parts.filter((part): part is string => Boolean(part)).join(" · ")
 }

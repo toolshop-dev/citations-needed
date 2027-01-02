@@ -10544,7 +10544,7 @@
                               ]
                             },
                             "C3eAGn": {
-                              "content": "Search planning: configured option 1 · Low\nSelection: configured option 2 · Medium",
+                              "content": "Search planning: Low\nSelection: Medium",
                               "fill": "$parchment-muted-ink",
                               "fontWeight": "normal",
                               "fontSize": 13
@@ -19005,7 +19005,7 @@
                               "fontSize": 13,
                               "fontWeight": "normal",
                               "lineHeight": 1.44,
-                              "content": "Search planning: configured option 1 · Low\nSelection: configured option 2 · Medium",
+                              "content": "Search planning: Low\nSelection: Medium",
                               "textGrowth": "fixed-width"
                             },
                             {
