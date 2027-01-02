@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { Bookmark as BookmarkIcon } from "lucide-react"
+import { Bookmark as BookmarkIcon, Download } from "lucide-react"
 import { ArgumentsEmptyState } from "@/components/design/arguments-empty-state"
 import { BookmarkDetail } from "@/components/design/bookmark-detail"
 import { BookmarkFilters, NO_FILTERS, type BookmarkFilterValue } from "@/components/design/bookmark-filters"
@@ -21,6 +21,9 @@ type BookmarksViewProps = {
   onAddNote: (id: string, text: string) => void
   onDeleteNote: (id: string, noteId: string) => void
   onRemove: (id: string) => void
+  // Exports every bookmark, whatever the filters show. Without it there is no export button.
+  onExport?: () => void
+  exporting?: boolean
   // Stories and tests start with filters already set.
   initialFilters?: BookmarkFilterValue
 }
@@ -51,6 +54,8 @@ export function BookmarksView({
   onAddNote,
   onDeleteNote,
   onRemove,
+  onExport,
+  exporting = false,
   initialFilters = NO_FILTERS,
 }: BookmarksViewProps) {
   const [filters, setFilters] = useState<BookmarkFilterValue>(initialFilters)
@@ -79,6 +84,12 @@ export function BookmarksView({
         />
       ) : (
         <>
+          {onExport ? (
+            <Button variant="outline" className="self-start" onClick={onExport} disabled={exporting}>
+              <Download aria-hidden="true" />
+              {exporting ? "Exporting…" : "Export all bookmarks"}
+            </Button>
+          ) : null}
           <BookmarkFilters
             value={filters}
             options={options}

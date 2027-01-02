@@ -14,6 +14,7 @@ import {
   listBookmarkNotes,
   listBookmarks,
   NOTE_MAX_CHARS,
+  notesByBookmark,
   setBookmarkStatus,
   type BookmarkSnapshot,
 } from '../data/bookmark.ts'
@@ -67,6 +68,19 @@ function bookmarkBody(row: { id: number; runId: number | null; workId: number; s
     status: row.status ?? 'to_read',
     createdAt: isoDate(row.createdAt),
     ...(row.snapshot as BookmarkSnapshot),
+  }
+}
+
+// Raised when the shape of the export file changes, so a reader can tell which shape it has.
+const EXPORT_VERSION = 1
+
+// One bookmark in the export file. Row ids of runs and works mean nothing outside this database, so they are left out.
+function exportBody(row: Parameters<typeof bookmarkBody>[0], notes: Array<{ text: string; savedAt: Date | string }>) {
+  const { runId: _runId, workId: _workId, ...body } = bookmarkBody(row)
+  return {
+    ...body,
+    provenance: body.provenance ?? null,
+    notes: notes.map((n) => ({ text: n.text, savedAt: isoDate(n.savedAt) })),
   }
 }
 
@@ -215,6 +229,22 @@ export function createArgumentsRouter({ db }: { db: Database }): Router {
     try {
       const rows = await listBookmarks(db, res.locals.ownerId as number)
       res.json(rows.map(bookmarkBody))
+    } catch (error) {
+      sendFailure(res, error)
+    }
+  })
+
+  // Registered before /bookmarks/:id, which would otherwise read "export" as an id.
+  router.get('/bookmarks/export', owner, async (_req, res) => {
+    try {
+      const ownerId = res.locals.ownerId as number
+      const rows = await listBookmarks(db, ownerId)
+      const notes = await notesByBookmark(db, ownerId)
+      res.json({
+        version: EXPORT_VERSION,
+        exportedAt: new Date().toISOString(),
+        bookmarks: rows.map((row) => exportBody(row, notes.get(row.id) ?? [])),
+      })
     } catch (error) {
       sendFailure(res, error)
     }

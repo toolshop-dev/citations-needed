@@ -639,3 +639,50 @@ describe('N1, N2: body limit, NUL bytes and failure logging', () => {
     }
   })
 })
+
+describe('R10: GET /api/bookmarks/export', () => {
+  type Export = { version: number; exportedAt: string; bookmarks: Array<Record<string, unknown> & { id: number }> }
+
+  it('rejects a request without credentials', async () => {
+    expect((await get('/api/bookmarks/export')).status).toBe(401)
+  })
+
+  it('returns every bookmark of the owner in list order, with its status, provenance and notes newest first', async () => {
+    const { id } = (await (await send('POST', '/api/bookmarks', { runId: otherRunId, openalexId: 'W3' }, ALICE)).json()) as { id: number }
+    await send('PATCH', `/api/bookmarks/${id}`, { status: 'used' }, ALICE)
+    await send('POST', `/api/bookmarks/${id}/notes`, { text: 'Older note' }, ALICE)
+    await new Promise((r) => setTimeout(r, 5))
+    await send('POST', `/api/bookmarks/${id}/notes`, { text: 'Newer note' }, ALICE)
+
+    const res = await get('/api/bookmarks/export', ALICE)
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as Export
+    expect(body.version).toBe(1)
+    expect(Number.isNaN(Date.parse(body.exportedAt))).toBe(false)
+
+    const list = (await (await get('/api/bookmarks', ALICE)).json()) as Array<{ id: number }>
+    expect(body.bookmarks.map((b) => b.id)).toEqual(list.map((b) => b.id))
+
+    const detail = (await (await get(`/api/bookmarks/${id}`, ALICE)).json()) as Record<string, unknown>
+    const exported = body.bookmarks.find((b) => b.id === id)!
+    expect(exported).toMatchObject({ title: 'Second study', doi: '10.1000/W3', openalexId: 'W3', status: 'used', claimText: detail.claimText })
+    expect(exported.provenance).toEqual(detail.provenance)
+    expect(exported.provenance).toMatchObject({ why: 'newer', queries: ['caffeine focus review'] })
+    expect((exported.notes as Array<{ text: string }>).map((n) => n.text)).toEqual(['Newer note', 'Older note'])
+    expect(exported).not.toHaveProperty('runId')
+    expect(exported).not.toHaveProperty('workId')
+  })
+
+  it("leaves out another owner's bookmarks and notes", async () => {
+    const { id } = (await (await send('POST', '/api/bookmarks', { runId: bobRunId, openalexId: 'W1' }, BOB)).json()) as { id: number }
+    await send('POST', `/api/bookmarks/${id}/notes`, { text: 'A private note of Bob' }, BOB)
+
+    const text = await (await get('/api/bookmarks/export', ALICE)).text()
+    expect((JSON.parse(text) as Export).bookmarks.map((b) => b.id)).not.toContain(id)
+    expect(text).not.toContain('A private note of Bob')
+    const bobs = (await (await get('/api/bookmarks/export', BOB)).json()) as Export
+    const bobList = (await (await get('/api/bookmarks', BOB)).json()) as Array<{ id: number }>
+    expect(bobs.bookmarks.map((b) => b.id)).toEqual(bobList.map((b) => b.id))
+    expect(bobs.bookmarks.find((b) => b.id === id)?.notes).toMatchObject([{ text: 'A private note of Bob' }])
+  })
+})

@@ -248,6 +248,12 @@ export async function listBookmarks(): Promise<BookmarkRecord[]> {
   return rows.map((row) => ({ ...row, id: String(row.id), provenance: row.provenance ?? null }))
 }
 
+// GET /api/bookmarks/export: every bookmark with its provenance and notes. The app saves it as a file and reads none of
+// the entries, so they are left untyped.
+export type BookmarkExport = { version: number; exportedAt: string; bookmarks: unknown[] }
+
+export const exportBookmarks = () => call<BookmarkExport>("GET", "/api/bookmarks/export")
+
 type ServerNote = { id: number; text: string; savedAt: string }
 type ServerDetail = Omit<BookmarkRecord, "id" | "provenance"> & {
   id: number
