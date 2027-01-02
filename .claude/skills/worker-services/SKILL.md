@@ -27,8 +27,8 @@ A worktree's name is its worker ID, the first label of its names: `https://<ID>.
 **Limits, and what needs someone else:**
 
 - **Sign-out needs a WorkOS registration for the worktree's origin.** Sign-out returns to `https://<ID>.app.citations-needed.localhost/login`. WorkOS must have that URL registered as a sign-out redirect before sign-out works there. A worker cannot register it, so ask the owner. Password sign-in at `/login` does not need it.
-- **`.env` is not copied.** inky copies it, and Orchestrator does not run inky. You create it (see Before you start).
-- **Aliases and containers are left behind.** Stopping Tilt does not remove portless aliases or the containers. Orchestrator removes containers that carry an `ao.session` label when a session ends, and these containers have no such label. Stop them yourself (see Stop and clean up).
+- **`.env` is not copied.** inky copies it into the worktrees it creates. A worktree that inky did not create has no `.env`, so you create one (see Before you start).
+- **Aliases and containers are left behind.** Stopping Tilt does not remove portless aliases or the containers. They stay until you remove them, whatever ends the session. Remove them yourself (see Stop and clean up).
 - **The portless system service** must already be running. Starting it needs sudo, so a worker reports it instead. Check with `portless doctor`.
 
 ## Before you start

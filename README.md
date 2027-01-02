@@ -52,7 +52,7 @@ inky copies the repo-root `.env` into each new worker worktree when it spawns a 
 - When `.env.example` gains a key, copy the key into the main checkout's `.env` yourself, keeping the value you set, then run `npm run env:check` in the main checkout.
 - inky never overwrites a worktree's existing `.env`. An existing worker worktree needs the new key copied by hand too, then `npm run env:check` in that worktree.
 - No key is marked as shared (inky's `--shared`). inky does not copy from a worktree whose `.env` sets a shared key. Marking the API keys shared would leave a worker with no copy source once the main `.env` holds them.
-- A worktree that inky did not create, such as an Orchestrator session's, gets no `.env`. Create one from `.env.example` with the keys the stack needs. Do not copy the main checkout's `.env` whole, because it holds the production and backup keys. The worker-services skill lists the keys.
+- A worktree that inky did not create gets no `.env`. Create one from `.env.example` with the keys the stack needs. Do not copy the main checkout's `.env` whole, because it holds the production and backup keys. The worker-services skill lists the keys.
 
 ## Authentication
 
