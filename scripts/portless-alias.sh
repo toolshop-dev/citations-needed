@@ -6,7 +6,7 @@
 # the name again whenever the port changes, so a recreated app is reached without a manual step. Without --watch
 # it aliases once and exits; run that by hand to fix a stale alias.
 # The portless system service on port 443 runs the proxy with HTTPS, so nothing here starts it.
-# A worker sets PORTLESS_NAME (for example wP.app.citations-needed) to get its own https://<name>.localhost.
+# A worker sets PORTLESS_NAME (for example k3fq0xa9.app.citations-needed) to get its own https://<name>.localhost.
 set -eu
 # The proxy listens on port 443, which the system service owns, so this script needs no sudo and starts nothing.
 export PORTLESS_PORT=${PORTLESS_PORT:-443}

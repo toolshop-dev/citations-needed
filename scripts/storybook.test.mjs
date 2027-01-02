@@ -166,15 +166,15 @@ test('with a name, storybook.sh registers that name as the alias at the first fr
   }
 })
 
-test('with a worker name, storybook.sh registers wP.storybook.citations-needed at the port it runs on', async () => {
+test('with a worker name, storybook.sh registers k3fq0xa9.storybook.citations-needed at the port it runs on', async () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'storybook-test-'))
   const port = await freePort()
   try {
     const tools = fakeTools(dir, { npmBody: listenBody({ listenJs: path.join(dir, 'listen.cjs') }, port, 1000) })
-    await runUntilAliased(['wP.storybook.citations-needed'], { ...tools, env: { STORYBOOK_START_PORT: String(port) } })
+    await runUntilAliased(['k3fq0xa9.storybook.citations-needed'], { ...tools, env: { STORYBOOK_START_PORT: String(port) } })
     const calls = callsOf(tools.log)
-    assert.match(calls, new RegExp(`^portless alias wP\\.storybook\\.citations-needed ${port}$`, 'm'))
-    assert.doesNotMatch(calls, /storybook\.wP/)
+    assert.match(calls, new RegExp(`^portless alias k3fq0xa9\\.storybook\\.citations-needed ${port}$`, 'm'))
+    assert.doesNotMatch(calls, /storybook\.k3fq0xa9/)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
@@ -184,8 +184,8 @@ test('without STORYBOOK_START_PORT, storybook.sh starts at 6006 when 6006 is fre
   const dir = mkdtempSync(path.join(tmpdir(), 'storybook-test-'))
   try {
     const tools = fakeTools(dir, { npmBody: listenBody({ listenJs: path.join(dir, 'listen.cjs') }, 6006) })
-    await runUntilAliased(['wP.storybook.citations-needed'], tools)
-    assert.match(callsOf(tools.log), /^portless alias wP\.storybook\.citations-needed 6006$/m)
+    await runUntilAliased(['k3fq0xa9.storybook.citations-needed'], tools)
+    assert.match(callsOf(tools.log), /^portless alias k3fq0xa9\.storybook\.citations-needed 6006$/m)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

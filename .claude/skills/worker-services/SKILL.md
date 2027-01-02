@@ -1,6 +1,6 @@
 ---
 name: worker-services
-description: Run this repo's Tilt stack (database, migrate, app, Storybook) from a worker worktree with npm run up. Use when a worker needs the app or Storybook running, needs its URLs, a sign-in check, logs, a database reset, or a clean stop. Says what works outside herdr (for example in Orchestrator sessions) and what does not.
+description: Run this repo's Tilt stack (database, migrate, app, Storybook) from a worker worktree with npm run up. Use when a worker needs the app or Storybook running, needs its URLs, a sign-in check, logs, a database reset, or a clean stop. Covers the worktree's generated worker ID and the limits that need the owner.
 ---
 
 # Worker services
@@ -9,22 +9,22 @@ Steps for a worker to run its own copy of the stack, find its URLs, check it is 
 
 Run every command from the worktree root. The compose project is named after the worktree directory, so `docker compose -f compose.yaml ...` from the worktree touches only that worktree's containers, network and `pgdata` volume. Never run compose or `docker volume` commands against another project's name.
 
-## Worker IDs, and what works outside herdr
+## Worker IDs
 
-A worktree's worker ID is the first label of its names: `https://<ID>.app.citations-needed.localhost` and `https://<ID>.storybook.citations-needed.localhost`. Under herdr the ID is `HERDR_WORKSPACE_ID`. Outside herdr, such as in an Orchestrator session, the worktree makes its own ID and keeps it in `.worker-id` at the worktree root, which is git-ignored. The first `npm run up` makes the file. Later runs, Tilt restarts and reloads use the same ID while the worktree exists.
+A worktree's name is its worker ID, the first label of its names: `https://<ID>.app.citations-needed.localhost` and `https://<ID>.storybook.citations-needed.localhost`. `scripts/worker-id.sh --create`, which `npm run up` runs, makes the ID the first time Tilt loads the worktree and keeps it in `.worker-id` at the worktree root, which is git-ignored. Later runs, Tilt restarts and reloads use the same ID for as long as the worktree exists. Nothing else supplies it.
 
-`scripts/worker-id.sh` prints the ID and changes nothing. Use it for URLs and cleanup: `ID=$(scripts/worker-id.sh)`. Before the first `npm run up` it has no ID and says so, and exits with status 1. Under herdr it prints `HERDR_WORKSPACE_ID`.
+`scripts/worker-id.sh` prints the ID and changes nothing. Use it for URLs and cleanup: `ID=$(scripts/worker-id.sh)`. Before the first `npm run up` it has no ID, says so, and exits with status 1.
 
-**Works outside herdr:**
+**What works:**
 
 - `npm run up` starts `db`, `migrate`, `app`, the `portless` alias and Storybook. The Tilt UI is on the first free port from 10350.
-- The app and Storybook have https names under the worktree's ID, with no port, as they do under herdr.
+- The app and Storybook have https names under the worktree's ID, with no port.
 - The ID stays the same across Tilt restarts and reloads. Each worktree has its own ID.
 - The app is also on `127.0.0.1` at the first free port from 3100, and Storybook on the first free port from 6006.
 - Each worktree has its own compose project, network and `pgdata` volume, because the project name is the directory name. Reset, `tilt down` and the stop steps act only on that project.
 - The database reset, logs, `tilt trigger`, and a TERM to the launcher work as described below.
 
-**Does not work outside herdr, or needs someone else:**
+**Limits, and what needs someone else:**
 
 - **Sign-out needs a WorkOS registration for the worktree's origin.** Sign-out returns to `https://<ID>.app.citations-needed.localhost/login`. WorkOS must have that URL registered as a sign-out redirect before sign-out works there. A worker cannot register it, so ask the owner. Password sign-in at `/login` does not need it.
 - **`.env` is not copied.** inky copies it, and Orchestrator does not run inky. You create it (see Before you start).
@@ -35,7 +35,7 @@ A worktree's worker ID is the first label of its names: `https://<ID>.app.citati
 
 1. Docker is running (`docker info` succeeds). `tilt`, `nc`, and `lockf` or `flock` are on the PATH. `npm run up` stops with a message when one is missing.
 2. Install the dependencies once per worktree with `npm run setup`. Storybook needs them: without them it fails with `sh: storybook: command not found`.
-3. `.env` must exist at the worktree root and hold the five keys Tilt requires: `POSTGRES_PASSWORD`, `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `APP_ORIGIN`, `WORKOS_COOKIE_PASSWORD`. Under herdr, inky copies it. Elsewhere, create it from `.env.example`:
+3. `.env` must exist at the worktree root and hold the five keys Tilt requires: `POSTGRES_PASSWORD`, `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `APP_ORIGIN`, `WORKOS_COOKIE_PASSWORD`. When inky makes the worktree, it copies `.env` in. Otherwise create it from `.env.example`:
    - Set `POSTGRES_PASSWORD` to a generated value, for example `openssl rand -hex 24`. It may use only letters, digits and `- . _ ~`.
    - Set `WORKOS_COOKIE_PASSWORD` to at least 32 characters, for example `openssl rand -base64 36`.
    - Copy the WorkOS values from the owner, or from the main checkout's `.env` with `grep` into the file. Do not copy the whole main `.env`: it holds the production and backup keys, which the local stack does not need.
@@ -43,8 +43,8 @@ A worktree's worker ID is the first label of its names: `https://<ID>.app.citati
    - Never print a value from `.env`. Check names only: `npm run env:check` lists missing keys by name, and the production keys show up there by design. `npm run stack:config` prints the resolved config with secrets redacted.
 4. Give the worktree its own image name. Add `APP_IMAGE=citations-needed-<directory name>` to the worktree's `.env`, with the directory name in lowercase, because Docker image names must be lowercase. For a directory named `citations-needed-16`, the line is `APP_IMAGE=citations-needed-citations-needed-16`.
    - Why: without it, `app` and `migrate` build and tag the image `citations-needed`, and every checkout shares that tag. The main checkout's containers use it. A worktree's build moves the tag, so the next time the main checkout recreates its `app` or `migrate` container, it starts the worktree's build.
-   - `.env.example` says to leave `APP_IMAGE` unset, because the deploy sets it for the Compose command. This line is a deliberate exception for worktrees. It applies under herdr too: `compose.yaml` is the only file that reads it, and the Tiltfile never sets it.
-   - Under herdr, inky copies `.env` from the main checkout, so add the line to the worktree's copy. Never put `APP_IMAGE` in the main checkout's `.env`: inky would copy the same value into every worker.
+   - `.env.example` says to leave `APP_IMAGE` unset, because the deploy sets it for the Compose command. This line is a deliberate exception for worktrees. `compose.yaml` is the only file that reads it, and the Tiltfile never sets it.
+   - Where inky makes the worktree, it copies `.env` from the main checkout, so add the line to the worktree's copy. Never put `APP_IMAGE` in the main checkout's `.env`: inky would copy the same value into every worker.
    - Check it with `npm run stack:config`, which prints each service's `image`. `app` and `migrate` should show your name, not `citations-needed`.
 5. Nothing in WorkOS is created or changed by a worker. Sign-up is off, and the owner creates accounts.
 

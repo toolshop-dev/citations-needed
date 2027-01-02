@@ -8,7 +8,8 @@ import { promisify } from 'node:util'
 
 const root = path.resolve(import.meta.dirname, '..')
 const scriptSource = path.join(root, 'scripts', 'worker-id.sh')
-const GENERATED = /^w[A-Z0-9]{10}$/
+// An ID: a lowercase letter, then seven lowercase letters or digits.
+const GENERATED = /^[a-z][a-z0-9]{7}$/
 const execFileAsync = promisify(execFile)
 
 // Runs git in cwd and returns its stdout. A failure stops the test with git's message.
@@ -47,7 +48,7 @@ function worktree({ base, main }, name) {
   return dir
 }
 
-// The environment a run gets: the caller's PATH and HOME, without HERDR_WORKSPACE_ID unless the test sets it.
+// The environment a run gets: the caller's PATH and HOME, plus the variables the test sets. Nothing else is passed on.
 function envFor(extra = {}) {
   const env = { PATH: process.env.PATH, HOME: process.env.HOME }
   return { ...env, ...extra }
@@ -72,9 +73,9 @@ function idFiles(dir) {
   return readdirSync(dir).filter((name) => name.startsWith('.worker-id'))
 }
 
-test('the main checkout has no ID: print and --create both refuse, with or without HERDR_WORKSPACE_ID, and write nothing', () =>
+test('the main checkout has no ID: print and --create both refuse, whatever the environment, and write nothing', () =>
   withScratch(({ main }) => {
-    for (const [args, extra] of [[[], {}], [['--create'], {}], [['--create'], { HERDR_WORKSPACE_ID: 'wP' }]]) {
+    for (const [args, extra] of [[[], {}], [['--create'], {}], [['--create'], { WORKER_ID: 'abcdefgh' }]]) {
       const r = run(main, args, extra)
       assert.equal(r.status, 1, r.stderr)
       assert.equal(r.stdout, '')
@@ -93,12 +94,12 @@ test('print mode never creates an ID, and says how to make one', () =>
     assert.deepEqual(idFiles(wt), [])
   }))
 
-test('--create makes a generated ID once, and every later run prints the same one', () =>
+test('--create makes an ID once, and every later run prints the same one', () =>
   withScratch((repo) => {
     const wt = worktree(repo, 'persist')
     const created = run(wt, ['--create'])
     assert.equal(created.status, 0, created.stderr)
-    assert.match(created.stdout, /^w[A-Z0-9]{10}\n$/)
+    assert.match(created.stdout, /^[a-z][a-z0-9]{7}\n$/)
     const id = created.stdout.trim()
     assert.equal(readFileSync(path.join(wt, '.worker-id'), 'utf8'), `${id}\n`)
 
@@ -111,7 +112,7 @@ test('--create makes a generated ID once, and every later run prints the same on
     assert.equal(readFileSync(path.join(wt, '.worker-id'), 'utf8'), `${id}\n`)
   }))
 
-test('each worktree gets its own ID: 15 worktrees give 15 different generated IDs, none of them herdr-short', () =>
+test('each worktree gets its own ID: 15 worktrees give 15 different IDs, all in the ID format', () =>
   withScratch((repo) => {
     const ids = []
     for (let i = 0; i < 15; i += 1) {
@@ -120,11 +121,7 @@ test('each worktree gets its own ID: 15 worktrees give 15 different generated ID
       assert.equal(r.status, 0, r.stderr)
       ids.push(r.stdout.trim())
     }
-    for (const id of ids) {
-      assert.match(id, GENERATED)
-      // herdr's IDs are short (w0, w1, wP, w1v): a generated ID has ten characters after the w, so it cannot equal one.
-      assert.doesNotMatch(id, /^w[A-Z0-9]{1,4}$/)
-    }
+    for (const id of ids) assert.match(id, GENERATED)
     assert.equal(new Set(ids).size, 15)
   }))
 
@@ -149,15 +146,15 @@ test('a file that does not hold a valid ID is refused by both modes, and is neve
   withScratch((repo) => {
     const bad = {
       empty: '',
-      lowercase: 'wabcdefghij\n',
-      tooShort: 'wABCDEFGH\n',
-      tooLong: 'wABCDEFGHIJK\n',
-      noLeadingW: 'XABCDEFGHIJ\n',
-      space: 'wABCD EFGHI\n',
-      dash: 'wABCDEFG-IJ\n',
-      twoLines: 'wABCDEFGHIJ\nwKLMNOPQRS\n',
-      shellText: 'wABCDEFGH$(touch injected)\n',
-      herdrShort: 'wP\n',
+      uppercaseFirst: 'Abcdefgh\n',
+      uppercaseRest: 'abcdefgH\n',
+      tooShort: 'abcdefg\n',
+      tooLong: 'abcdefghi\n',
+      digitFirst: '1bcdefgh\n',
+      space: 'abcd efg\n',
+      dash: 'abcd-efg\n',
+      twoLines: 'abcdefgh\nijklmnop\n',
+      shellText: 'abc$(touch injected)\n',
     }
     for (const [name, content] of Object.entries(bad)) {
       const wt = worktree(repo, `bad-${name}`)
@@ -188,52 +185,21 @@ test('a .worker-id directory is refused, not followed', () =>
 test('a hand-written file that holds a valid ID is accepted, with or without a final newline', () =>
   withScratch((repo) => {
     const wt = worktree(repo, 'hand-written')
-    writeFileSync(path.join(wt, '.worker-id'), 'wABCDEFGHIJ')
-    assert.equal(run(wt, []).stdout, 'wABCDEFGHIJ\n')
-    writeFileSync(path.join(wt, '.worker-id'), 'wABCDEFGHIJ\n')
-    assert.equal(run(wt, ['--create']).stdout, 'wABCDEFGHIJ\n')
+    writeFileSync(path.join(wt, '.worker-id'), 'kq2wz8mf')
+    assert.equal(run(wt, []).stdout, 'kq2wz8mf\n')
+    writeFileSync(path.join(wt, '.worker-id'), 'kq2wz8mf\n')
+    assert.equal(run(wt, ['--create']).stdout, 'kq2wz8mf\n')
   }))
 
-test('HERDR_WORKSPACE_ID wins when set: it is printed as given, and no file is created', () =>
+test('the environment supplies no ID: a variable set to an ID is ignored, and the stored ID is used', () =>
   withScratch((repo) => {
-    const wt = worktree(repo, 'herdr')
-    for (const id of ['wP', 'w1', 'wW', 'w0', 'wV1']) {
-      const r = run(wt, ['--create'], { HERDR_WORKSPACE_ID: id })
-      assert.equal(r.status, 0, r.stderr)
-      assert.equal(r.stdout, `${id}\n`)
-    }
-    assert.deepEqual(idFiles(wt), [])
-  }))
-
-test('HERDR_WORKSPACE_ID beats a stored ID, so herdr behaves as it does without this change', () =>
-  withScratch((repo) => {
-    const wt = worktree(repo, 'herdr-over-file')
-    const stored = run(wt, ['--create']).stdout.trim()
-    assert.equal(run(wt, [], { HERDR_WORKSPACE_ID: 'wP' }).stdout, 'wP\n')
-    assert.equal(run(wt, [], {}).stdout, `${stored}\n`)
-  }))
-
-test('an empty HERDR_WORKSPACE_ID counts as unset, as it does in the Tiltfile', () =>
-  withScratch((repo) => {
-    const wt = worktree(repo, 'empty-herdr')
-    const r = run(wt, ['--create'], { HERDR_WORKSPACE_ID: '' })
+    const wt = worktree(repo, 'env-ignored')
+    const r = run(wt, ['--create'], { WORKER_ID: 'zzzzzzzz' })
     assert.equal(r.status, 0, r.stderr)
     assert.match(r.stdout.trim(), GENERATED)
+    assert.notEqual(r.stdout.trim(), 'zzzzzzzz')
+    assert.equal(run(wt, [], { WORKER_ID: 'yyyyyyyy' }).stdout, r.stdout)
     assert.deepEqual(idFiles(wt), ['.worker-id'])
-  }))
-
-test('an invalid HERDR_WORKSPACE_ID is refused by both modes, and no file is created', () =>
-  withScratch((repo) => {
-    const wt = worktree(repo, 'bad-herdr')
-    for (const bad of ['WP', 'wp', 'w', 'w-x', 'w P', 'w$P', 'w"P', "w'P", '123', 'w\nP']) {
-      for (const args of [[], ['--create']]) {
-        const r = run(wt, args, { HERDR_WORKSPACE_ID: bad })
-        assert.equal(r.status, 1, JSON.stringify(bad))
-        assert.equal(r.stdout, '', JSON.stringify(bad))
-        assert.match(r.stderr, /HERDR_WORKSPACE_ID must start with a lowercase w, then uppercase letters or digits/)
-      }
-    }
-    assert.deepEqual(idFiles(wt), [])
   }))
 
 test('bad usage exits 2 and writes nothing', () =>

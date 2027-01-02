@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs Storybook on the first free port from 6006 up, and points the Portless name at that port.
 # The name is the first argument and is registered as given, so it is the full name: storybook.citations-needed for the
-# main checkout or wP.storybook.citations-needed for worker wP (Tilt passes it, see Tiltfile). No prefix is added.
+# main checkout or k3fq0xa9.storybook.citations-needed for a worktree with ID k3fq0xa9 (Tilt passes it, see Tiltfile). No prefix is added.
 # The alias is registered only once this checkout's own Storybook owns the port, so a second checkout that picked the
 # same port at the same moment leaves no alias rather than one that serves the other checkout's Storybook.
 # With no name, Storybook still runs on the free port, but no Portless alias is registered.

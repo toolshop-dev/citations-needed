@@ -181,14 +181,14 @@ describe('README', () => {
     }
   })
 
-  it('Running with Tilt gives the wP.app. and wP.storybook. URL pattern for a worker and app. and storybook. for the main checkout, and says sign-in needs no WorkOS callback', () => {
+  it('Running with Tilt gives the app. and storybook. URLs for the main checkout and the <ID>. URLs for a worktree, and says sign-in needs no WorkOS callback', () => {
     const body = sections.get('Running with Tilt') ?? ''
     // Each name must be a whole table cell, so a URL with a port after its name does not count as a match.
     for (const url of [
       'https://app.citations-needed.localhost',
       'https://storybook.citations-needed.localhost',
-      'https://wP.app.citations-needed.localhost',
-      'https://wP.storybook.citations-needed.localhost',
+      'https://<ID>.app.citations-needed.localhost',
+      'https://<ID>.storybook.citations-needed.localhost',
     ]) {
       expect(body, url).toMatch(new RegExp(`\\| ${url.replace(/[.]/g, '\\.')} \\|`))
     }
@@ -197,7 +197,7 @@ describe('README', () => {
     expect(body).toMatch(/PORTLESS_ORIGIN/)
   })
 
-  it('no README, .env.example, Tiltfile or scripts file has the old app.<worker> or storybook.<worker> name order', () => {
+  it('no README, .env.example, Tiltfile or scripts file has the old name order, an example worker name, or a mention of herdr', () => {
     const files = [
       path.join(repoRoot, 'README.md'),
       path.join(repoRoot, '.env.example'),
@@ -206,9 +206,11 @@ describe('README', () => {
     ]
     for (const file of files) {
       const text = readFileSync(file, 'utf8')
-      for (const old of ['app.wP', 'storybook.wP', 'app.<worker>']) {
-        expect(text, `${path.relative(repoRoot, file)} must not contain ${old}`).not.toContain(old)
+      const rel = path.relative(repoRoot, file)
+      for (const old of ['app.wP', 'storybook.wP', 'app.<worker>', 'wP.']) {
+        expect(text, `${rel} must not contain ${old}`).not.toContain(old)
       }
+      expect(text.toLowerCase(), `${rel} must not mention herdr`).not.toContain('herdr')
     }
   })
 

@@ -51,31 +51,28 @@ for ch in password.elems():
 # The names are served over https on the portless system service's port 443, so the URLs have no port.
 PORTLESS_BASE = 'citations-needed'
 PORTLESS_PORT = '443'
-# A worker ID becomes part of a Portless name and of a shell command (Tilt runs serve_cmd through sh -c), so it
-# must start with a lowercase w, then uppercase letters or digits. Every live herdr ID has this form (w0, w1, wW,
-# wX, ...). Lowercase after the w is refused because Portless lowercases names, so 'wp' and 'wP' would collide.
-# Hyphens and every other character are refused too.
-WORKER_FIRST = 'w'
-WORKER_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+# A worker ID becomes part of a Portless name and of a shell command (Tilt runs serve_cmd through sh -c), so it must
+# match what scripts/worker-id.sh makes: 8 characters, a lowercase letter, then seven lowercase letters or digits.
+# Lowercase is what Portless stores, so the name in a URL is the name that is registered.
+WORKER_FIRST_CHARS = 'abcdefghijklmnopqrstuvwxyz'
+WORKER_CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789'
+WORKER_LENGTH = 8
 # Outside a git checkout both are empty, which counts as the main checkout.
 git_dir = str(local('git rev-parse --git-dir 2>/dev/null || true', quiet=True)).strip()
 git_common_dir = str(local('git rev-parse --git-common-dir 2>/dev/null || true', quiet=True)).strip()
 is_main = git_dir == git_common_dir
-# A worktree's worker ID is HERDR_WORKSPACE_ID when herdr sets it. Otherwise scripts/worker-id.sh --create gives the
-# worktree its own ID, kept in .worker-id (git-ignored): the first call makes the file, and later calls print the same
-# ID, so the names stay the same across Tilt restarts and reloads. The script refuses a .worker-id that holds no valid ID.
-worker = os.getenv('HERDR_WORKSPACE_ID', '')
+# A worktree's worker ID comes only from scripts/worker-id.sh --create. The script makes it the first time, keeps it in
+# .worker-id (git-ignored), and prints the same ID on every later load, so the names stay the same across Tilt restarts
+# and reloads. The script refuses a .worker-id that holds no valid ID. This check applies the same rule to the value.
 if is_main:
     name_prefix = ''
 else:
-    if worker == '':
-        worker = str(local('scripts/worker-id.sh --create', quiet=True)).strip()
-    # A lone w is refused as well: the check needs at least one character after it.
-    if len(worker) < 2 or worker[0] != WORKER_FIRST:
-        fail('HERDR_WORKSPACE_ID must start with a lowercase w, then uppercase letters or digits, because it becomes part of a portless name and a shell command.')
-    for ch in worker[1:].elems():
+    worker = str(local('scripts/worker-id.sh --create', quiet=True)).strip()
+    if len(worker) != WORKER_LENGTH or worker[0] not in WORKER_FIRST_CHARS:
+        fail('The worker ID from scripts/worker-id.sh must be 8 characters: a lowercase letter, then seven lowercase letters or digits. It becomes part of a portless name and a shell command.')
+    for ch in worker.elems():
         if ch not in WORKER_CHARS:
-            fail('HERDR_WORKSPACE_ID must start with a lowercase w, then uppercase letters or digits, because it becomes part of a portless name and a shell command.')
+            fail('The worker ID from scripts/worker-id.sh must be 8 characters: a lowercase letter, then seven lowercase letters or digits. It becomes part of a portless name and a shell command.')
     name_prefix = worker + '.'
 # The main checkout's origin is the app. name over https, with no port.
 MAIN_ORIGIN = 'https://app.citations-needed.localhost'
