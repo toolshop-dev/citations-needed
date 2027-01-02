@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -136,7 +136,8 @@ test('the Tiltfile REQUIRED_KEYS are exactly the five keys the stack needs', () 
 test('Tiltfile runs compose.yaml and orders db, migrate, app', () => {
   const tilt = read('Tiltfile')
   assert.match(tilt, /^\s*local_resource\('portless', serve_cmd='scripts\/portless-alias\.sh --watch ' \+ app_name, resource_deps=\['app'\], links=\[app_url\]/m)
-  assert.match(tilt, /HERDR_WORKSPACE_ID/)
+  assert.match(tilt, /scripts\/worker-id\.sh --create/)
+  assert.doesNotMatch(tilt, /os\.getenv/)
   assert.match(tilt, /^docker_compose\('compose\.yaml'\)/m)
   assert.match(tilt, /^dc_resource\('migrate',.*resource_deps=\['db'\]/m)
   assert.match(tilt, /^\s*dc_resource\('app',.*resource_deps=\['migrate'\]/m)
@@ -211,12 +212,13 @@ test('redactEnvironment leaves ordinary names alone and does not change its inpu
   assert.ok(Object.hasOwn(env, 'WORKOS_CLIENT_ID'), 'a name that is not secret stays in the output')
 })
 
-// Copies what the Tiltfile needs into dir: the Tiltfile, compose.yaml, the Dockerfile and scripts/app-port.sh, which
-// the Tiltfile runs for the app port.
+// Copies what the Tiltfile needs into dir: the Tiltfile, compose.yaml, the Dockerfile, scripts/app-port.sh, which
+// the Tiltfile runs for the app port, and scripts/worker-id.sh, which the Tiltfile runs for a worktree's worker ID.
 function copyTiltfileFiles(dir) {
   for (const file of ['Tiltfile', 'compose.yaml', 'Dockerfile']) copyFileSync(path.join(root, file), path.join(dir, file))
   mkdirSync(path.join(dir, 'scripts'))
   copyFileSync(path.join(root, 'scripts/app-port.sh'), path.join(dir, 'scripts/app-port.sh'))
+  copyFileSync(path.join(root, 'scripts/worker-id.sh'), path.join(dir, 'scripts/worker-id.sh'))
 }
 
 // Runs the Tiltfile in a scratch copy with the given POSTGRES_PASSWORD line.
@@ -347,32 +349,10 @@ test('.dockerignore also excludes nested and suffixed env files, such as web/.en
   assert.match(ignore, /^\.env$/m)
 })
 
-// Runs tilt alpha tiltfile-result on a scratch main checkout, or on a git worktree of it. A worktree gets
-// HERDR_WORKSPACE_ID=worker when worker is set, and no such variable otherwise. Returns each resource's links,
-// command and the app's ServiceYAML, as Tilt would show them. The scratch directory is removed before returning.
-function tiltResult({ worktree = false, worker = '' } = {}) {
-  const run = tiltRun({ worktree, worker })
-  assert.equal(run.status, 0, run.output)
-  const manifests = JSON.parse(run.stdout).Manifests
-  return Object.fromEntries(
-    manifests.map((m) => [
-      m.Name,
-      {
-        links: (m.DeployTarget?.Links ?? []).map((link) => `${link.URL.Scheme}://${link.URL.Host}${link.URL.Path}`),
-        serviceYAML: m.DeployTarget?.ServiceYAML ?? '',
-        cmd: (m.DeployTarget?.UpdateCmdSpec?.args ?? m.DeployTarget?.ServeCmd?.Argv ?? []).join(' '),
-        argv: m.DeployTarget?.UpdateCmdSpec?.args ?? m.DeployTarget?.ServeCmd?.Argv ?? [],
-        triggerMode: m.TriggerMode,
-        // Labels is a map from name to value in the JSON, so only the names are kept.
-        labels: Object.keys(m.Labels ?? {}),
-      },
-    ]),
-  )
-}
-
-// Runs tilt alpha tiltfile-result in a scratch main checkout (or a worktree of it) with exactly envText as .env.
-// verbose adds -v, which is how Tilt prints warn() lines. Returns the status, stdout, stderr, and stdout plus stderr as output.
-function tiltRun({ worktree = false, worker = '', envText = envWith({}), verbose = false, dirName = 'main' } = {}) {
+// Makes a scratch main checkout with the Tilt files and envText as .env, and, when worktree is set, a git worktree of
+// it. fn gets the directory Tilt should load (the worktree when worktree is set). The scratch directory is removed after
+// fn returns, so one test can run Tilt more than once in the same worktree.
+function withScratchCheckout({ worktree = false, envText = envWith({}), dirName = 'main' } = {}, fn) {
   const base = mkdtempSync(path.join(tmpdir(), 'stack-tilt-'))
   try {
     const main = path.join(base, dirName)
@@ -393,15 +373,57 @@ function tiltRun({ worktree = false, worker = '', envText = envWith({}), verbose
       git(main, ['worktree', 'add', '-q', dir, '-b', 'scratch-worker'])
       copyFileSync(path.join(main, '.env'), path.join(dir, '.env'))
     }
-    const env = { ...process.env }
-    delete env.HERDR_WORKSPACE_ID
-    if (worker) env.HERDR_WORKSPACE_ID = worker
-    const args = ['alpha', 'tiltfile-result', ...(verbose ? ['-v'] : []), '-f', path.join(dir, 'Tiltfile')]
-    const result = spawnSync('tilt', args, { cwd: dir, env, encoding: 'utf8' })
-    return { status: result.status, stdout: result.stdout, stderr: result.stderr, output: `${result.stdout}${result.stderr}` }
+    return fn(dir)
   } finally {
     rmSync(base, { recursive: true, force: true })
   }
+}
+
+// Runs tilt alpha tiltfile-result in dir, with extraEnv added to the environment. verbose adds -v, which is how Tilt
+// prints warn() lines. Returns the status, stdout, stderr, and stdout plus stderr as output.
+function tiltIn(dir, { extraEnv = {}, verbose = false } = {}) {
+  const env = { ...process.env, ...extraEnv }
+  const args = ['alpha', 'tiltfile-result', ...(verbose ? ['-v'] : []), '-f', path.join(dir, 'Tiltfile')]
+  const result = spawnSync('tilt', args, { cwd: dir, env, encoding: 'utf8' })
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr, output: `${result.stdout}${result.stderr}` }
+}
+
+// Runs tilt alpha tiltfile-result in a scratch main checkout (or a worktree of it) with exactly envText as .env.
+function tiltRun({ worktree = false, envText = envWith({}), verbose = false, dirName = 'main' } = {}) {
+  return withScratchCheckout({ worktree, envText, dirName }, (dir) => tiltIn(dir, { verbose }))
+}
+
+// Returns each resource's links, command and the app's ServiceYAML from a run that succeeded, as Tilt would show them.
+function resultOf(run) {
+  assert.equal(run.status, 0, run.output)
+  const manifests = JSON.parse(run.stdout).Manifests
+  return Object.fromEntries(
+    manifests.map((m) => [
+      m.Name,
+      {
+        links: (m.DeployTarget?.Links ?? []).map((link) => `${link.URL.Scheme}://${link.URL.Host}${link.URL.Path}`),
+        serviceYAML: m.DeployTarget?.ServiceYAML ?? '',
+        cmd: (m.DeployTarget?.UpdateCmdSpec?.args ?? m.DeployTarget?.ServeCmd?.Argv ?? []).join(' '),
+        argv: m.DeployTarget?.UpdateCmdSpec?.args ?? m.DeployTarget?.ServeCmd?.Argv ?? [],
+        triggerMode: m.TriggerMode,
+        // Labels is a map from name to value in the JSON, so only the names are kept.
+        labels: Object.keys(m.Labels ?? {}),
+      },
+    ]),
+  )
+}
+
+// Runs tilt alpha tiltfile-result on a scratch main checkout, or on a git worktree of it, and returns resultOf's view.
+// The scratch directory is removed before returning.
+function tiltResult({ worktree = false, worker = '' } = {}) {
+  return resultOf(tiltRun({ worktree, worker }))
+}
+
+// The worker ID in an app link, such as https://k3fq0xa9.app.citations-needed.localhost.
+function generatedIdFrom(link) {
+  const match = /^https:\/\/([a-z][a-z0-9]{7})\.app\.citations-needed\.localhost$/.exec(link)
+  assert.ok(match, `the app link must carry a generated worker ID: ${link}`)
+  return match[1]
 }
 
 function resource(result, name) {
@@ -424,40 +446,72 @@ test('main checkout: storybook is auto-started, not auto_init=False', { skip: sk
   assert.equal(resource(r, 'storybook').triggerMode, resource(r, 'app').triggerMode, 'storybook must start with the other resources')
 })
 
-test('worker wP: app and portless link to wP.app.citations-needed, and the app callback is its own', { skip: skipNoTilt }, () => {
-  const r = tiltResult({ worktree: true, worker: 'wP' })
-  assert.deepEqual(resource(r, 'app').links, ['https://wP.app.citations-needed.localhost'])
-  assert.deepEqual(resource(r, 'portless').links, ['https://wP.app.citations-needed.localhost'])
-  assert.match(resource(r, 'app').serviceYAML, /APP_ORIGIN: https:\/\/wP\.app\.citations-needed\.localhost$/m)
-  assert.match(resource(r, 'portless').cmd, /scripts\/portless-alias\.sh --watch wP\.app\.citations-needed$/)
-})
-
-test('worker wP: storybook links to wP.storybook.citations-needed over https, no port', { skip: skipNoTilt }, () => {
-  const r = tiltResult({ worktree: true, worker: 'wP' })
-  assert.deepEqual(resource(r, 'storybook').links, ['https://wP.storybook.citations-needed.localhost'])
-  assert.match(resource(r, 'storybook').cmd, /scripts\/storybook\.sh wP\.storybook\.citations-needed$/)
-})
-
-test('a worktree with no HERDR_WORKSPACE_ID keeps the error portless resource and gets no app or storybook link', { skip: skipNoTilt }, () => {
+test('a worktree gets a generated worker ID, and its names and links use it over https, no port', { skip: skipNoTilt }, () => {
   const r = tiltResult({ worktree: true })
-  assert.match(resource(r, 'portless').cmd, /no HERDR_WORKSPACE_ID/)
-  assert.deepEqual(resource(r, 'portless').links, [])
-  assert.deepEqual(resource(r, 'app').links, [])
-  assert.deepEqual(resource(r, 'storybook').links, [])
+  const id = generatedIdFrom(resource(r, 'app').links[0])
+  assert.deepEqual(resource(r, 'app').links, [`https://${id}.app.citations-needed.localhost`])
+  assert.deepEqual(resource(r, 'portless').links, [`https://${id}.app.citations-needed.localhost`])
+  assert.deepEqual(resource(r, 'storybook').links, [`https://${id}.storybook.citations-needed.localhost`])
+  assert.match(resource(r, 'portless').cmd, new RegExp(`--watch ${id}\\.app\\.citations-needed$`))
+  assert.match(resource(r, 'storybook').cmd, new RegExp(`storybook\\.sh ${id}\\.storybook\\.citations-needed$`))
+  assert.match(resource(r, 'app').serviceYAML, new RegExp(`APP_ORIGIN: https://${id}\\.app\\.citations-needed\\.localhost$`, 'm'))
+  for (const [name, m] of Object.entries(r)) for (const link of m.links) assert.match(link, /^https:\/\/[^:\/]+$/, `${name} must link over https with no port`)
 })
 
-test('a worker ID that is not a lowercase w then uppercase letters or digits fails the load and names HERDR_WORKSPACE_ID', { skip: skipNoTilt }, () => {
-  for (const worker of ['123', 'WP', 'wp', 'a-b', 'w-x', '-x', 'w$P', 'w P', 'w"P', "w'P"]) {
-    const run = tiltRun({ worktree: true, worker })
-    assert.equal(run.status, 5, `${worker}\n${run.output}`)
-    assert.match(run.output, /HERDR_WORKSPACE_ID must start with a lowercase w, then uppercase letters or digits/, worker)
-  }
+test('two worktrees get different generated worker IDs', { skip: skipNoTilt }, () => {
+  const a = generatedIdFrom(resource(tiltResult({ worktree: true }), 'app').links[0])
+  const b = generatedIdFrom(resource(tiltResult({ worktree: true }), 'app').links[0])
+  assert.notEqual(a, b)
 })
 
-test('worker IDs wP, w1 and wW load', { skip: skipNoTilt }, () => {
-  for (const worker of ['wP', 'w1', 'wW']) {
-    const run = tiltRun({ worktree: true, worker })
-    assert.equal(run.status, 0, `${worker}\n${run.output}`)
+test('a worktree keeps its generated worker ID when Tilt loads it again, and .worker-id holds that ID', { skip: skipNoTilt }, () => {
+  withScratchCheckout({ worktree: true }, (dir) => {
+    const first = resultOf(tiltIn(dir))
+    const id = generatedIdFrom(resource(first, 'app').links[0])
+    assert.equal(readFileSync(path.join(dir, '.worker-id'), 'utf8'), `${id}\n`)
+    const second = resultOf(tiltIn(dir))
+    for (const name of ['app', 'portless', 'storybook']) assert.deepEqual(resource(second, name).links, resource(first, name).links, name)
+    assert.equal(readFileSync(path.join(dir, '.worker-id'), 'utf8'), `${id}\n`)
+  })
+})
+
+test('the environment supplies no name: a variable set to an ID is ignored, and the names use the ID of the worktree', { skip: skipNoTilt }, () => {
+  withScratchCheckout({ worktree: true }, (dir) => {
+    const r = resultOf(tiltIn(dir, { extraEnv: { WORKER_ID: 'zzzzzzzz' } }))
+    const id = generatedIdFrom(resource(r, 'app').links[0])
+    assert.notEqual(id, 'zzzzzzzz')
+    assert.equal(readFileSync(path.join(dir, '.worker-id'), 'utf8'), `${id}\n`)
+  })
+})
+
+test('the main checkout gets no worker ID and writes no .worker-id', { skip: skipNoTilt }, () => {
+  withScratchCheckout({}, (dir) => {
+    const r = resultOf(tiltIn(dir))
+    assert.deepEqual(resource(r, 'app').links, ['https://app.citations-needed.localhost'])
+    assert.equal(existsSync(path.join(dir, '.worker-id')), false)
+  })
+})
+
+test('a .worker-id that holds no valid ID fails the load, names .worker-id, and is left as it is', { skip: skipNoTilt }, () => {
+  withScratchCheckout({ worktree: true }, (dir) => {
+    writeFileSync(path.join(dir, '.worker-id'), 'Abcdefgh\n')
+    const run = tiltIn(dir)
+    assert.notEqual(run.status, 0, run.output)
+    assert.match(run.output, /\.worker-id does not hold a worker ID/)
+    assert.equal(readFileSync(path.join(dir, '.worker-id'), 'utf8'), 'Abcdefgh\n')
+  })
+})
+
+test('the Tiltfile checks the ID the script prints too: a malformed ID from the script fails the load', { skip: skipNoTilt }, () => {
+  for (const bad of ['ABCDEFGH', 'abcdefg', 'abc-defg', '1bcdefgh', 'abcdefghi']) {
+    withScratchCheckout({ worktree: true }, (dir) => {
+      const stub = path.join(dir, 'scripts', 'worker-id.sh')
+      writeFileSync(stub, `#!/bin/sh\nprintf '%s\\n' '${bad}'\n`)
+      chmodSync(stub, 0o755)
+      const run = tiltIn(dir)
+      assert.notEqual(run.status, 0, `${bad}\n${run.output}`)
+      assert.match(run.output, /must be 8 characters/, bad)
+    })
   }
 })
 

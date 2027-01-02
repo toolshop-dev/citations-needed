@@ -44,46 +44,46 @@ for ch in password.elems():
     if ch not in SAFE_PASSWORD_CHARS:
         fail('POSTGRES_PASSWORD in .env may only contain letters, digits and - . _ ~ because it goes into DATABASE_URL.')
 
-# The Portless names for this checkout. A worker's worktree uses its worker ID (HERDR_WORKSPACE_ID) as the first
-# label, so each worker gets its own names. The worker goes first so the WorkOS wildcard can be the furthest subdomain:
+# The Portless names for this checkout. A worktree's worker ID is its first label, so each worker gets its own names.
+# The worker goes first so the WorkOS wildcard can be the furthest subdomain:
 #   main:   app.citations-needed and storybook.citations-needed
 #   worker: <worker>.app.citations-needed and <worker>.storybook.citations-needed
 # The names are served over https on the portless system service's port 443, so the URLs have no port.
 PORTLESS_BASE = 'citations-needed'
 PORTLESS_PORT = '443'
-# A worker ID becomes part of a Portless name and of a shell command (Tilt runs serve_cmd through sh -c), so it
-# must start with a lowercase w, then uppercase letters or digits. Every live herdr ID has this form (w0, w1, wW,
-# wX, ...). Lowercase after the w is refused because Portless lowercases names, so 'wp' and 'wP' would collide.
-# Hyphens and every other character are refused too.
-WORKER_FIRST = 'w'
-WORKER_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+# A worker ID becomes part of a Portless name and of a shell command (Tilt runs serve_cmd through sh -c), so it must
+# match what scripts/worker-id.sh makes: 8 characters, a lowercase letter, then seven lowercase letters or digits.
+# Lowercase is what Portless stores, so the name in a URL is the name that is registered.
+WORKER_FIRST_CHARS = 'abcdefghijklmnopqrstuvwxyz'
+WORKER_CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789'
+WORKER_LENGTH = 8
 # Outside a git checkout both are empty, which counts as the main checkout.
 git_dir = str(local('git rev-parse --git-dir 2>/dev/null || true', quiet=True)).strip()
 git_common_dir = str(local('git rev-parse --git-common-dir 2>/dev/null || true', quiet=True)).strip()
-worker = os.getenv('HERDR_WORKSPACE_ID', '')
-if git_dir == git_common_dir:
+is_main = git_dir == git_common_dir
+# A worktree's worker ID comes only from scripts/worker-id.sh --create. The script makes it the first time, keeps it in
+# .worker-id (git-ignored), and prints the same ID on every later load, so the names stay the same across Tilt restarts
+# and reloads. The script refuses a .worker-id that holds no valid ID. This check applies the same rule to the value.
+if is_main:
     name_prefix = ''
-elif worker:
-    if worker[0] != WORKER_FIRST:
-        fail('HERDR_WORKSPACE_ID must start with a lowercase w, then uppercase letters or digits, because it becomes part of a portless name and a shell command.')
-    for ch in worker[1:].elems():
-        if ch not in WORKER_CHARS:
-            fail('HERDR_WORKSPACE_ID must start with a lowercase w, then uppercase letters or digits, because it becomes part of a portless name and a shell command.')
-    name_prefix = worker + '.'
 else:
-    name_prefix = None
+    worker = str(local('scripts/worker-id.sh --create', quiet=True)).strip()
+    if len(worker) != WORKER_LENGTH or worker[0] not in WORKER_FIRST_CHARS:
+        fail('The worker ID from scripts/worker-id.sh must be 8 characters: a lowercase letter, then seven lowercase letters or digits. It becomes part of a portless name and a shell command.')
+    for ch in worker.elems():
+        if ch not in WORKER_CHARS:
+            fail('The worker ID from scripts/worker-id.sh must be 8 characters: a lowercase letter, then seven lowercase letters or digits. It becomes part of a portless name and a shell command.')
+    name_prefix = worker + '.'
 # The main checkout's origin is the app. name over https, with no port.
 MAIN_ORIGIN = 'https://app.citations-needed.localhost'
-app_name = (name_prefix + 'app.' + PORTLESS_BASE) if name_prefix != None else None
-storybook_name = (name_prefix + 'storybook.' + PORTLESS_BASE) if name_prefix != None else None
+app_name = name_prefix + 'app.' + PORTLESS_BASE
+storybook_name = name_prefix + 'storybook.' + PORTLESS_BASE
 # Every checkout's app takes its own origin through compose.yaml's APP_ORIGIN override, so .env's value is not used
 # under Tilt. The origin is also where sign-out returns (<origin>/login); the sign-out redirect must be registered in WorkOS.
-if git_dir == git_common_dir:
+if is_main:
     origin = MAIN_ORIGIN
-elif app_name:
-    origin = 'https://%s.localhost' % app_name
 else:
-    origin = ''
+    origin = 'https://%s.localhost' % app_name
 os.putenv('PORTLESS_ORIGIN', origin)
 # The scripts read the proxy port from the environment, so Tilt sets it. Under Tilt, a stray PORTLESS_PORT in the shell cannot override it, because os.putenv applies only to the scripts Tilt starts.
 os.putenv('PORTLESS_PORT', PORTLESS_PORT)
@@ -99,21 +99,15 @@ docker_compose('compose.yaml')
 
 dc_resource('db', labels=['data'])
 dc_resource('migrate', resource_deps=['db'], labels=['data'])
-if app_name:
-    app_url = 'https://%s.localhost' % app_name
-    storybook_url = 'https://%s.localhost' % storybook_name
-    dc_resource('app', resource_deps=['migrate'], links=[app_url], labels=['app'])
-    # portless-alias.sh --watch keeps running and re-aliases the name whenever the app's port changes (for example
-    # after the app container is recreated), so the name does not go stale. A one-shot run would not see that change.
-    local_resource('portless', serve_cmd='scripts/portless-alias.sh --watch ' + app_name, resource_deps=['app'], links=[app_url], labels=['app'])
-    # storybook.sh picks the first free port from 6006 and registers storybook_name at that port, so a restart
-    # that moves Storybook also moves its alias. It takes the full name, so the alias is exactly that name.
-    local_resource('storybook', serve_cmd='scripts/storybook.sh ' + storybook_name, links=[storybook_url], labels=['app'])
-else:
-    dc_resource('app', resource_deps=['migrate'], labels=['app'])
-    local_resource('portless', 'echo "This worktree has no HERDR_WORKSPACE_ID, so it has no portless name." >&2; exit 1', resource_deps=['app'], labels=['app'])
-    # Without a name, storybook.sh runs Storybook on the free port and registers no alias.
-    local_resource('storybook', serve_cmd='scripts/storybook.sh', labels=['app'])
+app_url = 'https://%s.localhost' % app_name
+storybook_url = 'https://%s.localhost' % storybook_name
+dc_resource('app', resource_deps=['migrate'], links=[app_url], labels=['app'])
+# portless-alias.sh --watch keeps running and re-aliases the name whenever the app's port changes (for example
+# after the app container is recreated), so the name does not go stale. A one-shot run would not see that change.
+local_resource('portless', serve_cmd='scripts/portless-alias.sh --watch ' + app_name, resource_deps=['app'], links=[app_url], labels=['app'])
+# storybook.sh picks the first free port from 6006 and registers storybook_name at that port, so a restart
+# that moves Storybook also moves its alias. It takes the full name, so the alias is exactly that name.
+local_resource('storybook', serve_cmd='scripts/storybook.sh ' + storybook_name, links=[storybook_url], labels=['app'])
 
 # db-reset clears this checkout's database and seeds it again (scripts/db-reset.sh). It is manual: a reload does not run it.
 # It stops the app and migrate resources, which are started again from the UI.

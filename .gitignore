@@ -4,6 +4,9 @@
 node_modules
 dist
 
+# A worktree's worker ID (scripts/worker-id.sh), and the temporary files it writes beside it. Not committed.
+.worker-id*
+
 # Local audit outputs (pen and build extracts, comparisons). Not committed.
 audit/
 tmp/
