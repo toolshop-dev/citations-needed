@@ -53,7 +53,11 @@ A worktree's name is its worker ID, the first label of its names: `https://<ID>.
 1. From the worktree root, run `npm run up`. Before Tilt starts, the script prints `Tilt UI: http://localhost:<port>`. To pick the Tilt port, set `TILT_PORT`: `TILT_PORT=10400 npm run up`. Pass arguments after `--`. Never pass `--port`, and never run a bare `tilt up`.
 2. In a terminal, run it in the foreground. From an agent shell, which has no terminal, run it as a background job with output to a file outside the repository (the system temp directory), and note the launcher's process id:
    `npm run up > "${TMPDIR:-/tmp}/worker-tilt.log" 2>&1 &`
-   Then read that log with `tail`. Find the launcher with `pgrep -f scripts/tilt-up.sh`.
+   Then read that log with `tail`. Find the launcher with the check below, run from the worktree root. Every checkout's launcher has the same command line, so the check also compares the working directory. `scripts/tilt-up.sh` sets it to its checkout root. Only a pid the check prints belongs to this worktree:
+   ```sh
+   for p in $(pgrep -f 'scripts/tilt-up[.]sh'); do lsof -a -p "$p" -d cwd -Fn | grep -qxF "n$(pwd -P)" && echo "$p"; done
+   ```
+   The pattern is bracketed so that the check's own shell does not match it.
 3. The first start builds the image, which takes minutes. Wait until the app logs a `listening` line, and until Storybook prints its address.
 
 ## Find the URLs
@@ -95,7 +99,7 @@ A worktree's name is its worker ID, the first label of its names: `https://<ID>.
 
 ## Stop and clean up
 
-1. Stop Tilt: Ctrl-C in the foreground, or `kill -TERM <launcher pid>` for the `scripts/tilt-up.sh` process. Storybook stops with Tilt. The containers and aliases stay.
+1. Stop Tilt: Ctrl-C in the foreground, or `kill -TERM <launcher pid>`. Signal only a pid that the check in the Start step printed for this worktree. Re-run that check to find it. Never signal a pid from a plain `pgrep -f scripts/tilt-up.sh`, because other checkouts' launchers match it too. Storybook stops with Tilt. The containers and aliases stay.
 2. Stop the containers and keep the data: `TILT_PORT=<port> tilt down`. The `pgdata` volume survives. Set `TILT_PORT` as the README says for tilt commands, so the command reaches your Tilt and not another one. With no Tilt running, `tilt down` removed the containers and network and kept the volume.
 3. Delete the data, when the task is done: run `docker compose -f compose.yaml down -v` from the worktree. This removes only this project's containers, network and volume. Never run `docker volume rm` by name, and never prune.
 4. Remove the portless aliases you registered: `portless alias --remove <ID>.app.citations-needed` and `portless alias --remove <ID>.storybook.citations-needed`, where `<ID>` is `scripts/worker-id.sh`'s output. Portless lowercases names. Removing the mixed-case name the script set worked when tested. Check with `portless list`. A route left behind shows in `portless doctor` as pointing at a port with nothing listening.
