@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -50,9 +50,12 @@ function git(cwd, args) {
   return r.stdout
 }
 
-// Writes a fake docker to bin. For `volume ls` it prints the volumes, or exits 1 when fails is set. Every call is logged.
-function writeFakeDocker(bin, log, { volumes, fails }) {
+// Writes a fake docker to bin. `volume ls` prints the volumes, or exits 1 when fails is set. `ps` prints one working_dir
+// label per container, in the order given (an empty line for a container with no label), or exits 1 when psFails is set.
+// Every call is logged.
+function writeFakeDocker(bin, log, { volumes, fails, containers = [], psFails = false }) {
   const list = volumes.map((name) => `${name}\n`).join('')
+  const labelLines = containers.map(({ dir }) => `  printf '%s\\n' '${dir ?? ''}'`).join('\n')
   writeFileSync(
     path.join(bin, 'docker'),
     [
@@ -60,6 +63,11 @@ function writeFakeDocker(bin, log, { volumes, fails }) {
       `echo "$*" >> '${log}'`,
       fails ? 'exit 1' : '',
       `if [ "$1" = volume ] && [ "$2" = ls ]; then printf '%s' '${list}'; exit 0; fi`,
+      'if [ "$1" = ps ]; then',
+      psFails ? '  exit 1' : '',
+      labelLines,
+      '  exit 0',
+      'fi',
       'exit 1',
       '',
     ].join('\n'),
@@ -90,8 +98,8 @@ function withScratch({ mainEnv } = {}, fn) {
       git(main, ['worktree', 'add', '-q', dir, '-b', `scratch-${name}`])
       return dir
     }
-    const run = (dir, { volumes = [], dockerFails = false } = {}) => {
-      writeFakeDocker(bin, log, { volumes, fails: dockerFails })
+    const run = (dir, { volumes = [], dockerFails = false, containers = [], psFails = false } = {}) => {
+      writeFakeDocker(bin, log, { volumes, fails: dockerFails, containers, psFails })
       return spawnSync(process.execPath, [path.join(dir, 'scripts', 'worktree-env.mjs'), '--create'], {
         cwd: dir,
         encoding: 'utf8',
@@ -354,7 +362,8 @@ test('the script refuses the main checkout and makes no .env there', () => {
 test('a pgdata volume left by an earlier .env stops the run, names the volume, and creates nothing', () => {
   withScratch({ mainEnv: MAIN_ENV }, (s) => {
     const wt = s.addWorktree('wt-envtest')
-    const run = s.run(wt, { volumes: ['wt-envtest_pgdata'] })
+    // This worktree made the project's only container, so the removal commands are given.
+    const run = s.run(wt, { volumes: ['wt-envtest_pgdata'], containers: [{ dir: realpathSync(wt) }] })
     assert.equal(run.status, 1)
     assert.match(run.stderr, /wt-envtest_pgdata/)
     assert.match(run.stderr, /Nothing was created or changed/)
@@ -364,6 +373,67 @@ test('a pgdata volume left by an earlier .env stops the run, names the volume, a
     assert.equal(existsSync(path.join(wt, '.env')), false)
     const calls = readFileSync(s.log, 'utf8')
     assert.match(calls, /volume ls -q --filter label=com\.docker\.compose\.project=wt-envtest --filter label=com\.docker\.compose\.volume=pgdata/)
+    // The owners are read from the project's containers and from the containers that mount the volume.
+    assert.match(calls, /ps -a --filter label=com\.docker\.compose\.project=wt-envtest --format/)
+    assert.match(calls, /ps -a --filter volume=wt-envtest_pgdata --format/)
+  })
+})
+
+// Two checkouts whose directories share a name share a project, and so a volume. The refusal gives the removal commands only
+// when this worktree made every container on the volume; otherwise they would also remove another checkout's containers
+// and data. REMOVAL matches either command.
+const REMOVAL = /xargs -r docker rm -f|docker volume rm/
+
+test('a volume whose containers were made from another checkout is not offered for removal: the refusal names that checkout and gives no command', () => {
+  withScratch({ mainEnv: MAIN_ENV }, (s) => {
+    const wt = s.addWorktree('wt-envtest')
+    const run = s.run(wt, { volumes: ['wt-envtest_pgdata'], containers: [{ dir: '/elsewhere/wt-envtest' }] })
+    assert.equal(run.status, 1)
+    assert.match(run.stderr, /made from another checkout, in \/elsewhere\/wt-envtest, so the volume is not this worktree's/)
+    assert.doesNotMatch(run.stderr, REMOVAL, 'no removal command is given')
+    assert.equal(existsSync(path.join(wt, '.env')), false)
+  })
+})
+
+test('a volume with one container from this worktree and one from another checkout is not offered for removal', () => {
+  withScratch({ mainEnv: MAIN_ENV }, (s) => {
+    const wt = s.addWorktree('wt-envtest')
+    const containers = [{ dir: realpathSync(wt) }, { dir: '/elsewhere/wt-envtest' }]
+    const run = s.run(wt, { volumes: ['wt-envtest_pgdata'], containers })
+    assert.equal(run.status, 1)
+    assert.match(run.stderr, /\/elsewhere\/wt-envtest/)
+    assert.doesNotMatch(run.stderr, REMOVAL, 'no removal command is given')
+  })
+})
+
+test('a volume with a container that has no checkout label is not offered for removal', () => {
+  withScratch({ mainEnv: MAIN_ENV }, (s) => {
+    const wt = s.addWorktree('wt-envtest')
+    const run = s.run(wt, { volumes: ['wt-envtest_pgdata'], containers: [{ dir: undefined }] })
+    assert.equal(run.status, 1)
+    assert.match(run.stderr, /has no checkout label, so the checkout that made the volume is unknown/)
+    assert.doesNotMatch(run.stderr, REMOVAL, 'no removal command is given')
+  })
+})
+
+test('a volume with no container shows no owner, so it is not offered for removal', () => {
+  withScratch({ mainEnv: MAIN_ENV }, (s) => {
+    const wt = s.addWorktree('wt-envtest')
+    const run = s.run(wt, { volumes: ['wt-envtest_pgdata'], containers: [] })
+    assert.equal(run.status, 1)
+    assert.match(run.stderr, /No container shows which checkout made this volume/)
+    assert.doesNotMatch(run.stderr, REMOVAL, 'no removal command is given')
+  })
+})
+
+test('a listing of containers that fails stops the run, offers no removal, and creates no .env', () => {
+  withScratch({ mainEnv: MAIN_ENV }, (s) => {
+    const wt = s.addWorktree('wt-envtest')
+    const run = s.run(wt, { volumes: ['wt-envtest_pgdata'], containers: [{ dir: realpathSync(wt) }], psFails: true })
+    assert.equal(run.status, 1)
+    assert.match(run.stderr, /containers could not be listed, so it cannot tell which checkout the database volume belongs to/)
+    assert.doesNotMatch(run.stderr, REMOVAL, 'no removal command is given')
+    assert.equal(existsSync(path.join(wt, '.env')), false)
   })
 })
 

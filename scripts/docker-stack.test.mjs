@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -763,51 +763,107 @@ test('a worktree with no .env takes a quoted test key as one checked value, and 
 // first. The test runs the two commands exactly as the refusal gives them, then checks that the next run makes the .env.
 const hasBusybox = !skipNoDocker && spawnSync('docker', ['image', 'inspect', 'busybox'], { encoding: 'utf8' }).status === 0
 const skipNoBusybox = hasBusybox ? false : 'docker or the busybox image is not available locally'
-test('the recovery the volume refusal names works as written: its two commands remove the stopped container and the volume, and the next run makes the .env', { skip: skipNoBusybox }, () => {
-  const base = mkdtempSync(path.join(tmpdir(), 'stack-recover-'))
-  const project = `wtrecover${Math.random().toString(36).slice(2, 10)}`
-  const volume = `${project}_pgdata`
-  const container = `${project}-db-1`
-  const wt = path.join(base, project)
+// The real-docker volume tests. A scratch main checkout and a worktree named for the project, so the worktree's .env is missing
+// and the run checks its volumes. The project's pgdata volume and its stopped container are made as compose would leave them.
+const dockerCli = (args) => spawnSync('docker', args, { encoding: 'utf8' })
+const randomProject = (prefix) => `${prefix}${Math.random().toString(36).slice(2, 10)}`
+function projectScratch(base, project) {
+  const main = path.join(base, 'main')
+  mkdirSync(path.join(main, 'scripts'), { recursive: true })
+  copyFileSync(path.join(root, '.gitignore'), path.join(main, '.gitignore'))
+  copyFileSync(path.join(root, 'scripts/worktree-env.mjs'), path.join(main, 'scripts/worktree-env.mjs'))
+  writeFileSync(path.join(main, '.env'), 'POSTGRES_PASSWORD=zz-main-pg\nWORKOS_CLIENT_ID=client_zz\nWORKOS_API_KEY=sk_test_zz-project-key\nWORKOS_COOKIE_PASSWORD=zz-main-cookie-0123456789abcdef0123456789\n')
   const git = (cwd, args) => {
     const r = spawnSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', ...args], { cwd, encoding: 'utf8' })
     assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`)
   }
-  const docker = (args) => spawnSync('docker', args, { encoding: 'utf8' })
-  const makeEnv = () => spawnSync(process.execPath, [path.join(wt, 'scripts/worktree-env.mjs'), '--create'], { cwd: wt, encoding: 'utf8' })
+  git(main, ['init', '-q'])
+  git(main, ['add', '-A'])
+  git(main, ['commit', '-qm', 'scratch'])
+  const wt = path.join(base, project)
+  git(main, ['worktree', 'add', '-q', wt, '-b', `scratch-${project}`])
+  return wt
+}
+const makeEnv = (wt) => spawnSync(process.execPath, [path.join(wt, 'scripts/worktree-env.mjs'), '--create'], { cwd: wt, encoding: 'utf8' })
+// workingDir, when given, is the checkout label Compose writes on its containers. Without it the container has no checkout label.
+function leaveProjectData(project, { workingDir } = {}) {
+  const made = dockerCli(['volume', 'create', '--label', `com.docker.compose.project=${project}`, '--label', 'com.docker.compose.volume=pgdata', `${project}_pgdata`])
+  assert.equal(made.status, 0, made.stderr)
+  const label = workingDir ? ['--label', `com.docker.compose.project.working_dir=${workingDir}`] : []
+  const ran = dockerCli(['create', '--name', `${project}-db-1`, '--label', `com.docker.compose.project=${project}`, ...label, '-v', `${project}_pgdata:/data`, 'busybox', 'true'])
+  assert.equal(ran.status, 0, ran.stderr)
+}
+function removeProjectData(project) {
+  dockerCli(['rm', '-f', `${project}-db-1`])
+  dockerCli(['volume', 'rm', `${project}_pgdata`])
+}
+
+test('the recovery the volume refusal names works as written: its two commands remove the stopped container and the volume, and the next run makes the .env', { skip: skipNoBusybox }, () => {
+  const base = mkdtempSync(path.join(tmpdir(), 'stack-recover-'))
+  const project = randomProject('wtrecover')
   try {
-    const main = path.join(base, 'main')
-    mkdirSync(path.join(main, 'scripts'), { recursive: true })
-    copyFileSync(path.join(root, '.gitignore'), path.join(main, '.gitignore'))
-    copyFileSync(path.join(root, 'scripts/worktree-env.mjs'), path.join(main, 'scripts/worktree-env.mjs'))
-    writeFileSync(path.join(main, '.env'), 'POSTGRES_PASSWORD=zz-main-pg\nWORKOS_CLIENT_ID=client_zz\nWORKOS_API_KEY=sk_test_zz-recover-key\nWORKOS_COOKIE_PASSWORD=zz-main-cookie-0123456789abcdef0123456789\n')
-    git(main, ['init', '-q'])
-    git(main, ['add', '-A'])
-    git(main, ['commit', '-qm', 'scratch'])
-    git(main, ['worktree', 'add', '-q', wt, '-b', `recover-${project}`])
+    const wt = projectScratch(base, project)
+    leaveProjectData(project, { workingDir: realpathSync(wt) })
+    assert.notEqual(dockerCli(['volume', 'rm', `${project}_pgdata`]).status, 0, 'docker refuses to remove a volume that a stopped container uses')
 
-    assert.equal(docker(['volume', 'create', '--label', `com.docker.compose.project=${project}`, '--label', 'com.docker.compose.volume=pgdata', volume]).status, 0)
-    assert.equal(docker(['create', '--name', container, '--label', `com.docker.compose.project=${project}`, '-v', `${volume}:/data`, 'busybox', 'true']).status, 0)
-    assert.notEqual(docker(['volume', 'rm', volume]).status, 0, 'docker refuses to remove a volume that a stopped container uses')
-
-    const refused = makeEnv()
+    const refused = makeEnv(wt)
     assert.equal(refused.status, 1, refused.stderr)
     const containerCommand = /docker ps -aq --filter label=com\.docker\.compose\.project=[a-z0-9_-]+ \| xargs -r docker rm -f/.exec(refused.stderr)?.[0]
     const volumeCommand = /docker volume rm ([a-z0-9_-]+)/.exec(refused.stderr)?.[0]
     assert.ok(containerCommand, 'the refusal names the container command')
-    assert.equal(volumeCommand, `docker volume rm ${volume}`, 'the refusal names this project\'s volume')
+    assert.equal(volumeCommand, `docker volume rm ${project}_pgdata`, 'the refusal names this project\'s volume')
 
     assert.equal(spawnSync('sh', ['-c', containerCommand], { encoding: 'utf8' }).status, 0, 'the container command runs')
     assert.equal(spawnSync('sh', ['-c', volumeCommand], { encoding: 'utf8' }).status, 0, 'the volume command runs')
-    assert.notEqual(docker(['container', 'inspect', container]).status, 0, 'the container is gone')
-    assert.notEqual(docker(['volume', 'inspect', volume]).status, 0, 'the volume is gone')
+    assert.notEqual(dockerCli(['container', 'inspect', `${project}-db-1`]).status, 0, 'the container is gone')
+    assert.notEqual(dockerCli(['volume', 'inspect', `${project}_pgdata`]).status, 0, 'the volume is gone')
 
-    const made = makeEnv()
+    const made = makeEnv(wt)
     assert.equal(made.status, 0, made.stderr)
     assert.ok(existsSync(path.join(wt, '.env')), 'the next run makes the .env')
   } finally {
-    docker(['rm', '-f', container])
-    docker(['volume', 'rm', volume])
+    removeProjectData(project)
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test('a volume whose container belongs to another checkout is not removed: the refusal names that checkout, gives no removal command, and both stay', { skip: skipNoBusybox }, () => {
+  const base = mkdtempSync(path.join(tmpdir(), 'stack-owner-'))
+  const project = randomProject('wtowner')
+  try {
+    const wt = projectScratch(base, project)
+    const elsewhere = path.join(base, 'elsewhere', project)
+    leaveProjectData(project, { workingDir: elsewhere })
+
+    const refused = makeEnv(wt)
+    assert.equal(refused.status, 1, refused.stderr)
+    assert.ok(refused.stderr.includes(`in ${elsewhere}`), 'the refusal names the other checkout')
+    assert.doesNotMatch(refused.stderr, /xargs -r docker rm -f|docker volume rm/, 'no removal command is given')
+    assert.equal(existsSync(path.join(wt, '.env')), false, 'no .env is made beside another checkout\'s data')
+    assert.equal(dockerCli(['container', 'inspect', `${project}-db-1`]).status, 0, 'the other checkout\'s container is still there')
+    assert.equal(dockerCli(['volume', 'inspect', `${project}_pgdata`]).status, 0, 'the other checkout\'s volume is still there')
+  } finally {
+    removeProjectData(project)
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test('a volume whose container has no checkout label is not removed: the refusal says so, gives no removal command, and both stay', { skip: skipNoBusybox }, () => {
+  const base = mkdtempSync(path.join(tmpdir(), 'stack-unlabelled-'))
+  const project = randomProject('wtunlab')
+  try {
+    const wt = projectScratch(base, project)
+    leaveProjectData(project)
+
+    const refused = makeEnv(wt)
+    assert.equal(refused.status, 1, refused.stderr)
+    assert.match(refused.stderr, /has no checkout label, so the checkout that made the volume is unknown/)
+    assert.doesNotMatch(refused.stderr, /xargs -r docker rm -f|docker volume rm/, 'no removal command is given')
+    assert.equal(existsSync(path.join(wt, '.env')), false)
+    assert.equal(dockerCli(['container', 'inspect', `${project}-db-1`]).status, 0, 'the container is still there')
+    assert.equal(dockerCli(['volume', 'inspect', `${project}_pgdata`]).status, 0, 'the volume is still there')
+  } finally {
+    removeProjectData(project)
     rmSync(base, { recursive: true, force: true })
   }
 })
@@ -896,6 +952,20 @@ test('the skill and README make no hand-made .env for a worktree, say every new 
   assert.doesNotMatch(skill, /Never run `docker volume rm` by name/)
   assert.ok(script.includes('xargs -r docker rm -f'), 'the script names the same container command')
   assert.ok(script.includes('Neither command needs .env'), 'the script says the recovery needs no .env')
+  // The owner check before any removal: the same working_dir label db-reset.sh reads, and the rule on what to do with it.
+  for (const doc of [skill, readme]) {
+    assert.ok(doc.includes('--format \'{{.Label "com.docker.compose.project.working_dir"}}\''), 'the owner check reads the checkout label')
+    assert.match(doc, /Every printed line must equal this worktree's directory/)
+    assert.match(doc, /tell the owner/i)
+    assert.match(doc, /another checkout|other checkout|another directory/, 'the owner check names the case of another checkout')
+  }
+  assert.match(skill, /run none of the removal commands/)
+  assert.match(skill, /Owner check, first/)
+  assert.match(skill, /`down -v`/)
+  // The skill's own step 3 runs the owner check before down -v, and so does the README's empty-database note.
+  assert.ok(skill.indexOf('Owner check, first') < skill.indexOf('docker compose -f compose.yaml down -v` from the worktree'), 'the owner check comes before down -v')
+  assert.match(readme, /owner check under Worker worktrees and \.env below/)
+  assert.ok(script.includes('Containers on this volume were made from another checkout, in'), 'the script names the other checkout')
   // The messages the skill quotes must be the ones the script and the Tiltfile print.
   for (const message of [
     "WORKOS_API_KEY in the main checkout's .env is not a test key, so it was not copied",
@@ -903,6 +973,10 @@ test('the skill and README make no hand-made .env for a worktree, say every new 
     "The main checkout's .env does not set",
     'its database volume',
     "This worktree's Docker volumes could not be listed",
+    "This worktree's containers could not be listed",
+    'Containers on this volume were made from another checkout',
+    'has no checkout label, so the checkout that made the volume is unknown',
+    'No container shows which checkout made this volume',
   ]) {
     assert.ok(skill.includes(message), `the skill must quote: ${message}`)
     assert.ok(script.includes(message), `the script must print: ${message}`)

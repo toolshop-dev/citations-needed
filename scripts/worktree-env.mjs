@@ -142,6 +142,55 @@ function existingPgdataVolumes(project) {
   return listed.stdout.split('\n').map((line) => line.trim()).filter(Boolean)
 }
 
+// The working_dir label of each container that matches the filters. Compose sets the label to the directory it ran in, as
+// db-reset.sh reads it. Docker prints one line per container, and a container with no label prints an empty line. A failed
+// listing stops the run, because an empty list would read as "no containers".
+function checkoutLabels(filters) {
+  const listed = spawnSync('docker', ['ps', '-a', ...filters, '--format', '{{.Label "com.docker.compose.project.working_dir"}}'], { encoding: 'utf8' })
+  if (listed.error || listed.status !== 0) {
+    throw new WorktreeEnvError(
+      "This worktree's containers could not be listed, so it cannot tell which checkout the database volume belongs to. Start Docker, then run npm run up again. Nothing was created or changed.",
+    )
+  }
+  const lines = listed.stdout.split('\n')
+  lines.pop() // what follows the last newline is nothing
+  return lines
+}
+
+// The checkout each container of the project, and each container that mounts one of its volumes, was made from.
+function ownerLabels(project, volumes) {
+  return [
+    ...checkoutLabels(['--filter', `label=com.docker.compose.project=${project}`]),
+    ...volumes.flatMap((volume) => checkoutLabels(['--filter', `volume=${volume}`])),
+  ]
+}
+
+function realPath(p) {
+  try {
+    return realpathSync(p)
+  } catch {
+    return p
+  }
+}
+
+// The refusal for a volume with no .env beside it. The removal commands are left out unless every label is this worktree's.
+// Containers are not removed from here: the owner of another checkout decides that.
+function volumeRefusal(dir, project, volumes, labels) {
+  const head = `This worktree has no .env, but its database volume ${volumes.join(', ')} exists, and a new .env's password would not match the one that volume was made with. Nothing was created or changed. To keep the data, put back the .env this worktree used.`
+  const mine = new Set([dir, realPath(dir)])
+  if (labels.includes('')) {
+    return `${head} A container on this project or its volume has no checkout label, so the checkout that made the volume is unknown. The commands that would remove it are left out. Ask the owner before anything is removed.`
+  }
+  const others = [...new Set(labels.filter((label) => !mine.has(label)))]
+  if (others.length > 0) {
+    return `${head} Containers on this volume were made from another checkout, in ${others.join(', ')}, so the volume is not this worktree's. The commands that would remove it are left out, because they would also remove that checkout's containers and data. Ask the owner of that checkout before anything is removed.`
+  }
+  if (labels.length === 0) {
+    return `${head} No container shows which checkout made this volume, so it cannot be told apart from another checkout's. The commands that would remove it are left out. Ask the owner before anything is removed.`
+  }
+  return `${head} To start clean instead, which deletes that data: stop Tilt, then run docker ps -aq --filter label=com.docker.compose.project=${project} | xargs -r docker rm -f, then docker volume rm ${volumes.join(' ')}. Neither command needs .env. Then run npm run up again.`
+}
+
 // Writes text to a temporary file beside .env and links it to .env. A link fails when .env exists, so an existing .env is
 // never replaced, and a crash leaves either no .env or a whole one. Returns false when .env already existed.
 function writeNewEnv(dir, envPath, text) {
@@ -192,11 +241,10 @@ export function createWorktreeEnv(dir) {
   const project = composeProjectName(path.basename(dir))
   const volumes = existingPgdataVolumes(project)
   if (volumes.length > 0) {
-    // Docker refuses to remove a volume that any container uses, even a stopped one, so the containers go first. Both
-    // commands are plain docker, so they work without .env and without Tilt, which would run this script and stop here.
-    throw new WorktreeEnvError(
-      `This worktree has no .env, but its database volume ${volumes.join(', ')} exists, and a new .env's password would not match the one that volume was made with. Nothing was created or changed. To keep the data, put back the .env this worktree used. To start clean instead, which deletes that data: stop Tilt, then run docker ps -aq --filter label=com.docker.compose.project=${project} | xargs -r docker rm -f, then docker volume rm ${volumes.join(' ')}. Neither command needs .env. Then run npm run up again.`,
-    )
+    // The removal commands are given only when this worktree made every container on the project and its volumes. Two
+    // checkouts whose directories share a name share a project, so without this check the commands would remove the other
+    // checkout's containers and data.
+    throw new WorktreeEnvError(volumeRefusal(dir, project, volumes, ownerLabels(project, volumes)))
   }
 
   const copied = COPIED_KEYS.flatMap((key) => {
