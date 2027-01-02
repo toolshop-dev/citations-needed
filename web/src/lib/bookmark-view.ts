@@ -22,20 +22,29 @@ export function bookmarkMetadata(b: Pick<Bookmark, "authors" | "year" | "venue">
   return [b.authors, b.year, b.venue].filter(Boolean).join(" · ")
 }
 
-// The most authors shown before "et al.". The reading list's result line uses the same cap.
+// The most authors shown before "et al.". The reading list's result line uses the same count cap.
 export const MAX_SHOWN_AUTHORS = 4
+// The most characters of author names shown before "et al.", about two lines at 13px on a phone. Long names can make four
+// names too long for that, so the list is also cut by length. The first name is always shown.
+export const MAX_SHOWN_AUTHOR_CHARS = 80
 
 /** The author string cut to its first few names and "et al.", when it has more. The server joins the names with ", ". */
 export function shortAuthors(authors: string): string {
   const names = authors.split(", ")
-  if (names.length <= MAX_SHOWN_AUTHORS) return authors
-  return `${names.slice(0, MAX_SHOWN_AUTHORS).join(", ")} et al.`
+  const shown: string[] = []
+  for (const name of names) {
+    if (shown.length === MAX_SHOWN_AUTHORS) break
+    if (shown.length > 0 && [...shown, name].join(", ").length > MAX_SHOWN_AUTHOR_CHARS) break
+    shown.push(name)
+  }
+  if (shown.length === names.length) return authors
+  return `${shown.join(", ")} et al.`
 }
 
 /**
  * The phone masthead's metadata. The masthead is sticky and stays at its full height until the page scrolls past it, so
- * a long author list is cut short here, and the year and venue stay visible. The full list is in the detail (see
- * BookmarkDetail).
+ * the author part is cut short here. The year and venue are never cut, so they stay readable. The full author list is in
+ * the detail when it was cut (see BookmarkDetail).
  */
 export function mastheadMetadata(b: Pick<Bookmark, "authors" | "year" | "venue">): string {
   return [shortAuthors(b.authors), b.year, b.venue].filter(Boolean).join(" · ")

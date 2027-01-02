@@ -137,7 +137,7 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
               </ol>
             </nav>
           }
-          context={<p className="line-clamp-2 text-[13px] leading-[1.46] text-parchment-muted-ink">{mastheadMetadata(phoneDetail)}</p>}
+          context={<p className="text-[13px] leading-[1.46] text-parchment-muted-ink">{mastheadMetadata(phoneDetail)}</p>}
         />
       ) : (
       <Masthead
