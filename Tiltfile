@@ -6,8 +6,9 @@
 SAFE_PASSWORD_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~'
 
 # Keys the stack needs from .env. Optional keys (ANTHROPIC_API_KEY, PIPELINE_*, PORT, WEB_DIST_DIR) are not listed.
+# APP_ORIGIN is not listed: Tilt sets the app's origin per checkout through PORTLESS_ORIGIN, so .env does not need it here.
 # scripts/docker-stack.test.mjs and server/test/docs.test.ts keep this list in step with .env.example.
-REQUIRED_KEYS = ['POSTGRES_PASSWORD', 'WORKOS_CLIENT_ID', 'WORKOS_API_KEY', 'APP_ORIGIN', 'WORKOS_COOKIE_PASSWORD']
+REQUIRED_KEYS = ['POSTGRES_PASSWORD', 'WORKOS_CLIENT_ID', 'WORKOS_API_KEY', 'WORKOS_COOKIE_PASSWORD']
 
 # Reads a .env value the way Compose does: a quoted value is taken up to its closing quote, and
 # an unquoted value loses an inline comment that starts after a space (" #").
@@ -24,6 +25,19 @@ def env_value(raw):
         value = value[:i]
     return value.strip()
 
+# Outside a git checkout both are empty, which counts as the main checkout.
+git_dir = str(local('git rev-parse --git-dir 2>/dev/null || true', quiet=True)).strip()
+git_common_dir = str(local('git rev-parse --git-common-dir 2>/dev/null || true', quiet=True)).strip()
+is_main = git_dir == git_common_dir
+# A worktree with no .env gets one before the check below reads .env. scripts/worktree-env.mjs makes it from the main
+# checkout's allowlisted keys and two generated passwords. It changes nothing when .env exists and never overwrites one.
+# When it cannot make the file, the load stops with a message that names keys and files only. The main checkout is not
+# changed here.
+if not is_main:
+    made = str(local('node scripts/worktree-env.mjs --create', quiet=True)).strip()
+    if made:
+        print(made)
+
 values = {}
 for line in str(read_file('.env', default='')).splitlines():
     stripped = line.strip()
@@ -37,7 +51,7 @@ for line in str(read_file('.env', default='')).splitlines():
 
 missing = [key for key in REQUIRED_KEYS if values.get(key, '') == '']
 if missing:
-    fail('Missing or empty in .env: %s. To fix it, copy .env.example to .env again, then add the keys listed.' % ', '.join(missing))
+    fail('Missing or empty in .env: %s. Set those keys in .env, then run npm run up again. A main checkout starts from a copy of .env.example.' % ', '.join(missing))
 
 password = values['POSTGRES_PASSWORD']
 for ch in password.elems():
@@ -57,10 +71,6 @@ PORTLESS_PORT = '443'
 WORKER_FIRST_CHARS = 'abcdefghijklmnopqrstuvwxyz'
 WORKER_CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789'
 WORKER_LENGTH = 8
-# Outside a git checkout both are empty, which counts as the main checkout.
-git_dir = str(local('git rev-parse --git-dir 2>/dev/null || true', quiet=True)).strip()
-git_common_dir = str(local('git rev-parse --git-common-dir 2>/dev/null || true', quiet=True)).strip()
-is_main = git_dir == git_common_dir
 # A worktree's worker ID comes only from scripts/worker-id.sh --create. The script makes it the first time, keeps it in
 # .worker-id (git-ignored), and prints the same ID on every later load, so the names stay the same across Tilt restarts
 # and reloads. The script refuses a .worker-id that holds no valid ID. This check applies the same rule to the value.

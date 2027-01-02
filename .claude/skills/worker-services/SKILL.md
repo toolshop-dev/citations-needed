@@ -28,7 +28,7 @@ A worktree's name is its worker ID, the first label of its names: `https://<ID>.
 **Limits, and what needs someone else:**
 
 - **Sign-out needs a WorkOS registration for the worktree's origin.** Sign-out returns to `https://<ID>.app.citations-needed.localhost/login`. WorkOS must have that URL registered as a sign-out redirect before sign-out works there. A worker cannot register it, so ask the owner. Password sign-in at `/login` does not need it.
-- **`.env` is not copied.** inky copies it into the worktrees it creates. A worktree that inky did not create has no `.env`, so you create one (see Before you start).
+- **`.env` is made for you.** `npm run up` makes a worktree's `.env` when it has none, from the main checkout's WorkOS and OpenAlex values and two generated passwords. It refuses to make one beside an existing database volume, and it names the volume (see Before you start). Do not write `.env` by hand.
 - **Aliases and containers are left behind.** Stopping Tilt does not remove portless aliases or the containers. They stay until you remove them, whatever ends the session. Remove them yourself (see Stop and clean up).
 - **The portless system service** must already be running. Starting it needs sudo, so a worker reports it instead. Check with `portless doctor`.
 - **Do not build the app image by hand.** Tilt builds `citations-needed-<ID>`. A by-hand `docker compose build`, `docker compose up --build` or `docker build -t citations-needed` tags the shared `citations-needed` image, which the main checkout uses. Leave building to Tilt.
@@ -37,11 +37,11 @@ A worktree's name is its worker ID, the first label of its names: `https://<ID>.
 
 1. Docker is running (`docker info` succeeds). `tilt`, `nc`, and `lockf` or `flock` are on the PATH. `npm run up` stops with a message when one is missing.
 2. Install the dependencies once per worktree with `npm run setup`. Storybook needs them: without them it fails with `sh: storybook: command not found`.
-3. `.env` must exist at the worktree root and hold the five keys Tilt requires: `POSTGRES_PASSWORD`, `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `APP_ORIGIN`, `WORKOS_COOKIE_PASSWORD`. When inky makes the worktree, it copies `.env` in. Otherwise create it from `.env.example`:
-   - Set `POSTGRES_PASSWORD` to a generated value, for example `openssl rand -hex 24`. It may use only letters, digits and `- . _ ~`.
-   - Set `WORKOS_COOKIE_PASSWORD` to at least 32 characters, for example `openssl rand -base64 36`.
-   - Copy the WorkOS values from the owner, or from the main checkout's `.env` with `grep` into the file. Do not copy the whole main `.env`: it holds the production and backup keys, which the local stack does not need.
-   - Leave out `SITE_ADDRESS`, `BACKUP_*` and `SCW_*`. Use placeholders for model keys unless a run calls a model.
+3. You do not write `.env`. The worktree needs one at its root, and `npm run up` makes it when the worktree has none. Tilt then requires four keys in it: `POSTGRES_PASSWORD`, `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `WORKOS_COOKIE_PASSWORD`. `APP_ORIGIN` is not needed, because Tilt sets the origin itself.
+   - `npm run up` generates `POSTGRES_PASSWORD` and `WORKOS_COOKIE_PASSWORD`, and copies `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `SEED_WORKOS_USER_ID`, `OPENALEX_API_KEY` and `OPENALEX_MAILTO` from the main checkout's `.env`, only the ones that checkout sets. Nothing else is copied. Every new worktree therefore receives the main checkout's WorkOS API key.
+   - If the main checkout has no `.env`, or leaves `WORKOS_CLIENT_ID` or `WORKOS_API_KEY` empty, the run stops and names the key. Set it in the main checkout's `.env`, then run `npm run up` again. The run creates nothing.
+   - If the worktree's `.env` was deleted but its `pgdata` volume still exists, the run stops and names the volume. Put back the `.env` the worktree used. To start from an empty database instead, stop Tilt and remove that volume yourself with `docker volume rm`. That deletes its data, so it is the owner's call. Nothing is deleted automatically.
+   - A `.env` that inky copied into the worktree is used as it is.
    - Never print a value from `.env`. Check names only: `npm run env:check` lists missing keys by name, and the production keys show up there by design. `npm run stack:config` prints the resolved config with secrets redacted.
 4. Nothing in WorkOS is created or changed by a worker. Sign-up is off, and the owner creates accounts.
 
@@ -110,7 +110,11 @@ A worktree's name is its worker ID, the first label of its names: `https://<ID>.
 
 | Message or symptom | Cause | Fix |
 | --- | --- | --- |
-| `Missing or empty in .env: ...` | A required key is missing or empty | Set those keys in `.env`, then `npm run up` again |
+| `Missing or empty in .env: ...` | A required key is missing or empty in this checkout's `.env` | Set those keys in `.env`, then `npm run up` again. A worktree whose `.env` was made by `npm run up` should not reach this; check the main checkout's `.env` |
+| `The main checkout has no .env, so this worktree cannot take ...` | The main checkout has no `.env` to copy from | Owner or main checkout: copy `.env.example` to its `.env` and set the WorkOS keys there, then `npm run up` |
+| `The main checkout's .env does not set ...` | The main checkout's `.env` leaves a WorkOS key empty | Set that key in the main checkout's `.env`, then `npm run up` |
+| `This worktree has no .env, but its database volume ... exists` | The worktree's `.env` was deleted, and its data is still there | Put back the `.env` the worktree used. Remove the volume with `docker volume rm` only if its data can go, and only the owner decides that |
+| `This worktree's Docker volumes could not be listed` | Docker is not running, or the listing failed | Start Docker, then `npm run up` again. Nothing was created |
 | `POSTGRES_PASSWORD in .env may only contain ...` | Characters that are not safe in `DATABASE_URL` | Generate a new password with letters and digits only |
 | `worker-id.sh: .worker-id does not hold a worker ID` | The file was edited or damaged, so the Tilt load stops | Stop the stack, delete `.worker-id`, then `npm run up` makes a new ID and the names change. Remove the old aliases |
 | `worker-id.sh: this worktree has no worker ID yet` | `scripts/worker-id.sh` ran before the first `npm run up` | Run `npm run up`, or `scripts/worker-id.sh --create`, to make the ID |
