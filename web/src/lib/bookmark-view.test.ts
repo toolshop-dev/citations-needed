@@ -21,8 +21,8 @@ describe("bookmarkMetadata", () => {
     expect(bookmarkMetadata({ ...BOOKMARK_FIXTURE, citations: 1 })).toMatch(/ · 1 citation$/)
   })
 
-  it("leaves the phone masthead's metadata as authors, year and venue, without the type and count", () => {
-    expect(mastheadMetadata(BOOKMARK_FIXTURE)).toBe("A. Rivera, K. Osei · 2024 · Journal of Public Policy")
+  it("leaves the phone masthead's metadata as type, authors, year, venue and citations, in the pen's order", () => {
+    expect(mastheadMetadata(BOOKMARK_FIXTURE)).toBe("Journal article · A. Rivera, K. Osei · 2024 · Journal of Public Policy · 412 citations")
   })
 })
 
@@ -87,14 +87,16 @@ describe("shortAuthors", () => {
 
 // The masthead is sticky, so a long author list must not fill the header: the year and venue stay visible after the cut.
 describe("mastheadMetadata", () => {
-  it("cuts a long author list and keeps the year and venue", () => {
+  it("cuts a long author list and keeps the type, year, venue and count", () => {
     const text = mastheadMetadata({ ...BOOKMARK_FIXTURE, authors: MANY })
-    expect(text).toBe(`A. One, B. Two, C. Three, D. Four et al. · ${BOOKMARK_FIXTURE.year} · ${BOOKMARK_FIXTURE.venue}`)
+    expect(text).toBe(
+      `${BOOKMARK_FIXTURE.workType} · A. One, B. Two, C. Three, D. Four et al. · ${BOOKMARK_FIXTURE.year} · ${BOOKMARK_FIXTURE.venue} · ${BOOKMARK_FIXTURE.citations} citations`,
+    )
     expect(text).not.toContain("G. Seven")
   })
 
   it("is the same as the full metadata when the list is short", () => {
-    expect(mastheadMetadata(BOOKMARK_FIXTURE)).toBe(`${BOOKMARK_FIXTURE.authors} · ${BOOKMARK_FIXTURE.year} · ${BOOKMARK_FIXTURE.venue}`)
+    expect(mastheadMetadata(BOOKMARK_FIXTURE)).toBe(bookmarkMetadata(BOOKMARK_FIXTURE))
   })
 })
 
@@ -114,8 +116,27 @@ describe("shortAuthors: the length cap", () => {
     expect(shortAuthors(`${huge}, ${B}`)).toBe(`${huge} et al.`)
   })
 
-  it("keeps year and venue in the masthead metadata when the author part is cut", () => {
+  it("keeps the type, year, venue and count in the masthead metadata when the author part is cut", () => {
     const text = mastheadMetadata({ ...BOOKMARK_FIXTURE, authors: [A, B, C].join(", ") })
-    expect(text).toBe(`${A}, ${B} et al. · ${BOOKMARK_FIXTURE.year} · ${BOOKMARK_FIXTURE.venue}`)
+    expect(text).toBe(
+      `${BOOKMARK_FIXTURE.workType} · ${A}, ${B} et al. · ${BOOKMARK_FIXTURE.year} · ${BOOKMARK_FIXTURE.venue} · ${BOOKMARK_FIXTURE.citations} citations`,
+    )
+  })
+
+  // Four long names, a long venue and a count: nothing may be dropped, and no blank separator may show for a missing part.
+  it("keeps every part of long data, and leaves out a type and count that were not kept", () => {
+    const long = {
+      ...BOOKMARK_FIXTURE,
+      authors: "Alexandra Hernandez-Castellano, Bartholomew Fitzgerald-Montgomery, Constantina Papadopoulou-Eriksen, Dmitri Okonkwo-Lindqvist",
+      venue: "Journal of Economic Perspectives: A Quarterly Review of Policy, Markets and Public Economics",
+    }
+    const text = mastheadMetadata(long)
+    expect(text).toContain(`${BOOKMARK_FIXTURE.workType} · `)
+    expect(text).toContain(" et al. · 2024 · Journal of Economic Perspectives: A Quarterly Review of Policy, Markets and Public Economics · 412 citations")
+    expect(text).not.toContain("·  ")
+    expect(text).not.toContain("Dmitri")
+    expect(mastheadMetadata({ ...long, workType: null, citations: null })).toBe(
+      "Alexandra Hernandez-Castellano, Bartholomew Fitzgerald-Montgomery et al. · 2024 · Journal of Economic Perspectives: A Quarterly Review of Policy, Markets and Public Economics",
+    )
   })
 })
