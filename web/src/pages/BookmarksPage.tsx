@@ -36,6 +36,8 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
   const [version, setVersion] = useState(0)
   const [actionError, setActionError] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
+  // Phone detail: whether the masthead cut the work's title to three lines. If it did, the detail shows the full title.
+  const [titleClamped, setTitleClamped] = useState(false)
 
   useEffect(() => {
     if (id === null) return
@@ -113,7 +115,10 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
     <section className={layoutClasses("bookmarksColumn")}>
       {phoneDetail ? (
         <Masthead
+          key="detail"
           title={<WorkTitle bookmark={phoneDetail} />}
+          titleLines={3}
+          onTitleClampChange={setTitleClamped}
           size="text-[28px] font-medium leading-[1.08]"
           inset="md:px-10"
           spacing="gap-[5px] pt-3 pb-3"
@@ -136,6 +141,7 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
         />
       ) : (
       <Masthead
+        key="list"
         title="Bookmarks"
         size="text-[30px] font-medium leading-[1.08] md:text-[38px]"
         inset="md:px-10"
@@ -166,6 +172,7 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
           <BookmarksView
             bookmarks={views}
             layout={phone ? "stack" : "split"}
+            fullTitleShown={titleClamped}
             selectedId={id}
             onSelect={(next) => navigate(`/bookmarks/${next}`)}
             onOpenBookmark={(next) => navigate(`/bookmarks/${next}`)}

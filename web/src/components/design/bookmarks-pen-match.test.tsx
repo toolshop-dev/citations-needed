@@ -4,6 +4,7 @@ import { BookmarkDetail } from "@/components/design/bookmark-detail"
 import { BookmarkFilters, NO_FILTERS } from "@/components/design/bookmark-filters"
 import { BookmarkNotes } from "@/components/design/bookmark-notes"
 import { BookmarksView } from "@/components/design/bookmarks-view"
+import { Masthead } from "@/components/design/sticky-masthead"
 import { ReadingStatusControl } from "@/components/design/reading-status"
 import { BOOKMARK_FIXTURE } from "@/test/bookmark-fixture"
 
@@ -180,5 +181,76 @@ describe("phone detail: the full author list when the masthead cut it short", ()
   it("shows no extra line when the list was not cut", () => {
     render(<BookmarkDetail bookmark={BOOKMARK_FIXTURE} {...detailProps} />)
     expect(screen.queryByText(/All authors:/)).toBeNull()
+  })
+})
+
+// Pen (Bookmarks · Filtered, rTAUZ; Bookmarks · Desktop, xiPHw and OB5NA; Bookmarks · List, BCwSg): a 1 px rule sits under
+// the filters, before the rows or the no-match text, with the list's 14 px gap on each side.
+describe("pen: the divider under the filters", () => {
+  const props = {
+    selectedId: null,
+    onSelect: vi.fn(),
+    onOpenBookmark: vi.fn(),
+    onStatusChange: vi.fn(),
+    onAddNote: vi.fn(),
+    onDeleteNote: vi.fn(),
+    onRemove: vi.fn(),
+  }
+
+  it.each(["split", "stack"] as const)("draws the rule after the filters and before the rows (%s)", (layout) => {
+    const { container } = render(<BookmarksView {...props} bookmarks={[BOOKMARK_FIXTURE]} layout={layout} />)
+    const rule = container.querySelector("div.h-px.bg-parchment-rule") as HTMLElement
+    expect(rule).toBeTruthy()
+    expect(rule.getAttribute("aria-hidden")).toBe("true")
+    const filters = screen.getByRole("combobox", { name: "Argument" })
+    expect(filters.compareDocumentPosition(rule) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const firstRow = screen.getByRole("list")
+    expect(rule.compareDocumentPosition(firstRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it("draws the rule before the no-match text when the filters hide every row", () => {
+    const { container } = render(<BookmarksView {...props} bookmarks={[BOOKMARK_FIXTURE]} layout="stack" initialFilters={{ ...NO_FILTERS, argument: "No such argument" }} />)
+    const rule = container.querySelector("div.h-px.bg-parchment-rule") as HTMLElement
+    const none = screen.getByText("No bookmarks match these filters.")
+    expect(rule.compareDocumentPosition(none) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
+// Phone: a very long title is cut to three lines in the masthead, and the masthead reports the cut so the detail can show the
+// full title. It must report on mount, so a masthead that is not cut cannot keep an earlier cut.
+describe("phone masthead: a very long title", () => {
+  it("reports that the title is not cut when it mounts (jsdom has no layout, so nothing is cut)", () => {
+    const onClamp = vi.fn()
+    render(<Masthead title="Short" size="text-[28px]" inset="" titleLines={3} onTitleClampChange={onClamp} />)
+    expect(onClamp).toHaveBeenCalledWith(false)
+  })
+
+  it("cuts the full-size title to the given number of lines", () => {
+    render(<Masthead title="A long title" size="text-[28px]" inset="" titleLines={3} onTitleClampChange={vi.fn()} />)
+    const span = screen.getByText("A long title")
+    // React sets this as a style property; jsdom keeps it on the style object, not in the style attribute.
+    expect((span.style as unknown as Record<string, string>).WebkitLineClamp).toBe("3")
+  })
+})
+
+describe("phone detail: the full title when the masthead cut it", () => {
+  const detailProps = {
+    layout: "stack" as const,
+    onStatusChange: vi.fn(),
+    onAddNote: vi.fn(),
+    onDeleteNote: vi.fn(),
+    onRemove: vi.fn(),
+    onOpenBookmark: vi.fn(),
+  }
+
+  it("shows the full title when the masthead cut it", () => {
+    const long = "A very long work title that the masthead cuts to three lines, so the detail keeps the whole of it"
+    render(<BookmarkDetail bookmark={{ ...BOOKMARK_FIXTURE, title: long }} fullTitleShown {...detailProps} />)
+    expect(screen.getByText(`Full title: ${long}`)).toBeTruthy()
+  })
+
+  it("shows no full-title line when the masthead did not cut it", () => {
+    render(<BookmarkDetail bookmark={BOOKMARK_FIXTURE} {...detailProps} />)
+    expect(screen.queryByText(/Full title:/)).toBeNull()
   })
 })

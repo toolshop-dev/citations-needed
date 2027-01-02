@@ -25,6 +25,8 @@ type BookmarksViewProps = {
   exporting?: boolean
   // Stories and tests start with filters already set.
   initialFilters?: BookmarkFilterValue
+  // Phone: the masthead cut the work's title, so the detail shows it in full.
+  fullTitleShown?: boolean
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -45,6 +47,7 @@ const unique = (values: Array<string | null>) => [...new Set(values.filter((v): 
 export function BookmarksView({
   bookmarks,
   layout,
+  fullTitleShown = false,
   selectedId,
   onSelect,
   onOpenBookmark,
@@ -98,6 +101,8 @@ export function BookmarksView({
         </Button>
       ) : null}
       <BookmarkFilters value={filters} options={options} onChange={setFilters} onClear={() => setFilters(NO_FILTERS)} />
+      {/* The pen's divider under the filters (Divider, 1px, parchment rule), before the rows or the no-match text. */}
+      <div aria-hidden="true" className="h-px w-full bg-parchment-rule" />
       {visible.length === 0 ? (
         <p className="text-sm text-parchment-muted-ink">No bookmarks match these filters.</p>
       ) : (
@@ -117,6 +122,7 @@ export function BookmarksView({
       key={b.id}
       bookmark={b}
       layout={layout}
+      fullTitleShown={fullTitleShown}
       onStatusChange={(status) => onStatusChange(b.id, status)}
       onAddNote={(text) => onAddNote(b.id, text)}
       onDeleteNote={(noteId) => onDeleteNote(b.id, noteId)}

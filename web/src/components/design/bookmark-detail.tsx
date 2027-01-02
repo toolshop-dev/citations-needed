@@ -14,6 +14,8 @@ type BookmarkDetailProps = {
   // Split: the detail beside the list, with its own label, title and metadata. Stack (phone): the page's masthead
   // shows the title and metadata, so the detail starts at the access line.
   layout?: "split" | "stack"
+  // Stack only: the masthead cuts a very long title to three lines, so the full title is shown here.
+  fullTitleShown?: boolean
   onStatusChange: (status: ReadingStatus) => void
   onAddNote: (text: string) => void
   onDeleteNote: (noteId: string) => void
@@ -39,6 +41,7 @@ const Rule = () => <div aria-hidden="true" className="h-px w-full bg-parchment-r
 export function BookmarkDetail({
   bookmark: b,
   layout = "split",
+  fullTitleShown = false,
   onStatusChange,
   onAddNote,
   onDeleteNote,
@@ -58,6 +61,7 @@ export function BookmarkDetail({
         </>
       ) : null}
       <p className="text-xs leading-[1.44] text-parchment-positive-ink">{accessText(b.access)}</p>
+      {!split && fullTitleShown ? <p className="text-sm leading-[1.44] text-parchment-ink">Full title: {b.title}</p> : null}
       {/* On phone the masthead shows the authors cut short; the full list stays here, in the scrolling detail. */}
       {!split && shortAuthors(b.authors) !== b.authors ? (
         <p className="text-xs leading-[1.44] text-parchment-muted-ink">All authors: {b.authors}</p>
