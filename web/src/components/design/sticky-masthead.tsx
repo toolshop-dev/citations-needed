@@ -57,6 +57,8 @@ export function Masthead({ title, size, inset, spacing = "", breadcrumbs, contex
   const [holding, setHolding] = useState(false)
   const scrolledRef = useRef(false)
   const holdTimer = useRef<number | undefined>(undefined)
+  // Mirrors holding for the measure callback, which runs before the state has rendered.
+  const holdingRef = useRef(false)
   const contentRef = useRef<HTMLDivElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [layout, setLayout] = useState<Layout>({ height: 0, titleHeight: 0, titleTop: 0 })
@@ -79,7 +81,8 @@ export function Masthead({ title, size, inset, spacing = "", breadcrumbs, contex
     )
     // The title is cut when its clamped box is shorter than its text. Only the full state is measured: the compact title is
     // one truncated line, and a change there would change the page content while the user scrolls.
-    if (titleLines !== undefined && !scrolledRef.current) {
+    // Not measured during the expand hold: the title's font size is still animating then, so the read would be wrong.
+    if (titleLines !== undefined && !scrolledRef.current && !holdingRef.current) {
       // Glyphs can overhang a line box by a few pixels, so a cut needs more than half a line of overflow. A cut always
       // removes at least one whole line.
       const span = title.firstElementChild
@@ -94,10 +97,19 @@ export function Masthead({ title, size, inset, spacing = "", breadcrumbs, contex
     return next.height
   }, [titleLines])
 
-  // Measured again once the state has switched, so the clamp is read from the DOM as it is now (full or compact).
+  // Measured again once the state has switched and once the hold ends, so the clamp is read from the DOM as it is now.
   useLayoutEffect(() => {
     measure()
-  }, [scrolled, measure])
+  }, [scrolled, holding, measure])
+
+  // The title's font size animates between the compact and full states. The clamp is read at the size the animation ends
+  // at, so the title is measured again when its transition ends (the measure at the switch reads an in-between size).
+  useLayoutEffect(() => {
+    const title = titleRef.current
+    if (!title) return
+    title.addEventListener("transitionend", measure)
+    return () => title.removeEventListener("transitionend", measure)
+  }, [measure])
 
   // On each scroll event, measure first, then switch state at the full height. On mount the masthead is measured in its
   // full state, then switches to compact if the page is already scrolled past that height.
@@ -108,8 +120,12 @@ export function Masthead({ title, size, inset, spacing = "", breadcrumbs, contex
       const next = y > 0 && y >= full
       if (scrolledRef.current && !next && !prefersReducedMotion()) {
         window.clearTimeout(holdTimer.current)
+        holdingRef.current = true
         setHolding(true)
-        holdTimer.current = window.setTimeout(() => setHolding(false), EXPAND_MS)
+        holdTimer.current = window.setTimeout(() => {
+          holdingRef.current = false
+          setHolding(false)
+        }, EXPAND_MS)
       }
       scrolledRef.current = next
       setScrolled(next)
@@ -184,7 +200,14 @@ export function Masthead({ title, size, inset, spacing = "", breadcrumbs, contex
               title wraps, and a long unbroken word (a URL, say) breaks rather than being clipped. */}
           <span
             className={scrolled ? "min-w-0 truncate" : "min-w-0 break-words"}
-            style={!scrolled && titleLines ? { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: titleLines, overflow: "hidden" } : undefined}
+            // The clamp needs overflow hidden, which at a 1.08 line height clips the descenders of the last line. The box gets
+            // 0.1em of padding, with a matching negative margin, so the layout does not change. The bottom padding must stay
+            // small: about 0.12em or more lets the tops of the next (hidden) line show.
+            style={
+              !scrolled && titleLines
+                ? { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: titleLines, overflow: "hidden", padding: "0.1em 0", margin: "-0.1em 0" }
+                : undefined
+            }
           >
             {title}
           </span>
