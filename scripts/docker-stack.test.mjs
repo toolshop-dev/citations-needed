@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { redactEnvironment } from './stack-config.mjs'
+import { parseEnv, testKeyValue } from './worktree-env.mjs'
 
 const root = path.resolve(import.meta.dirname, '..')
 const read = (file) => readFileSync(path.join(root, file), 'utf8')
@@ -122,21 +123,24 @@ test('the image never copies .env, and .dockerignore excludes it (guard)', () =>
 })
 
 test('compose.yaml gives the app APP_ORIGIN from PORTLESS_ORIGIN, falling back to .env, and compose.prod.yaml uses https SITE_ADDRESS', () => {
-  assert.match(read('compose.yaml'), /^\s*APP_ORIGIN: \$\{PORTLESS_ORIGIN:-\$\{APP_ORIGIN\}\}$/m)
+  assert.match(read('compose.yaml'), /^\s*APP_ORIGIN: \$\{PORTLESS_ORIGIN:-\$\{APP_ORIGIN:-\}\}$/m)
   assert.match(read('compose.prod.yaml'), /^\s*APP_ORIGIN: https:\/\/\$\{SITE_ADDRESS:\?set SITE_ADDRESS in \.env\}$/m)
   assert.doesNotMatch(read('compose.yaml') + read('compose.prod.yaml'), /WORKOS_REDIRECT_URI|PORTLESS_CALLBACK/)
 })
 
-test('the Tiltfile REQUIRED_KEYS are exactly the five keys the stack needs', () => {
+test('the Tiltfile REQUIRED_KEYS are exactly the four keys the stack needs from .env; APP_ORIGIN is not one of them', () => {
   const constant = /^REQUIRED_KEYS = \[([^\]]*)\]/m.exec(read('Tiltfile'))?.[1] ?? ''
   const keys = [...constant.matchAll(/'([A-Z][A-Z0-9_]*)'/g)].map((m) => m[1])
-  assert.deepEqual([...keys].sort(), ['APP_ORIGIN', 'POSTGRES_PASSWORD', 'WORKOS_API_KEY', 'WORKOS_CLIENT_ID', 'WORKOS_COOKIE_PASSWORD'])
+  assert.deepEqual([...keys].sort(), ['POSTGRES_PASSWORD', 'WORKOS_API_KEY', 'WORKOS_CLIENT_ID', 'WORKOS_COOKIE_PASSWORD'])
 })
 
 test('Tiltfile runs compose.yaml and orders db, migrate, app', () => {
   const tilt = read('Tiltfile')
   assert.match(tilt, /^\s*local_resource\('portless', serve_cmd='scripts\/portless-alias\.sh --watch ' \+ app_name, resource_deps=\['app'\], links=\[app_url\]/m)
   assert.match(tilt, /scripts\/worker-id\.sh --create/)
+  // A worktree's .env is made before the Tiltfile reads .env, so the read sees the file the script wrote.
+  assert.match(tilt, /node scripts\/worktree-env\.mjs --create/)
+  assert.ok(tilt.indexOf('worktree-env.mjs --create') < tilt.indexOf("read_file('.env'"), 'the worktree .env must be made before it is read')
   assert.doesNotMatch(tilt, /os\.getenv/)
   assert.match(tilt, /^docker_compose\('compose\.yaml'\)/m)
   assert.match(tilt, /^dc_resource\('migrate',.*resource_deps=\['db'\]/m)
@@ -213,12 +217,14 @@ test('redactEnvironment leaves ordinary names alone and does not change its inpu
 })
 
 // Copies what the Tiltfile needs into dir: the Tiltfile, compose.yaml, the Dockerfile, scripts/app-port.sh, which
-// the Tiltfile runs for the app port, and scripts/worker-id.sh, which the Tiltfile runs for a worktree's worker ID.
+// the Tiltfile runs for the app port, scripts/worker-id.sh, which the Tiltfile runs for a worktree's worker ID, and
+// scripts/worktree-env.mjs, which the Tiltfile runs to make a worktree's .env.
 function copyTiltfileFiles(dir) {
   for (const file of ['Tiltfile', 'compose.yaml', 'Dockerfile']) copyFileSync(path.join(root, file), path.join(dir, file))
   mkdirSync(path.join(dir, 'scripts'))
   copyFileSync(path.join(root, 'scripts/app-port.sh'), path.join(dir, 'scripts/app-port.sh'))
   copyFileSync(path.join(root, 'scripts/worker-id.sh'), path.join(dir, 'scripts/worker-id.sh'))
+  copyFileSync(path.join(root, 'scripts/worktree-env.mjs'), path.join(dir, 'scripts/worktree-env.mjs'))
 }
 
 // Runs the Tiltfile in a scratch copy with the given POSTGRES_PASSWORD line.
@@ -250,9 +256,9 @@ function tiltfileRunEnv(envText) {
   }
 }
 
-const REQUIRED_KEYS = ['POSTGRES_PASSWORD', 'WORKOS_CLIENT_ID', 'WORKOS_API_KEY', 'APP_ORIGIN', 'WORKOS_COOKIE_PASSWORD']
+const REQUIRED_KEYS = ['POSTGRES_PASSWORD', 'WORKOS_CLIENT_ID', 'WORKOS_API_KEY', 'WORKOS_COOKIE_PASSWORD']
 const envWith = (overrides) => {
-  const values = { POSTGRES_PASSWORD: 'Safe-pass_1', WORKOS_CLIENT_ID: 'user-one', WORKOS_API_KEY: 'change-me', APP_ORIGIN: 'http://localhost:5173', WORKOS_COOKIE_PASSWORD: 'change-me', ...overrides }
+  const values = { POSTGRES_PASSWORD: 'Safe-pass_1', WORKOS_CLIENT_ID: 'user-one', WORKOS_API_KEY: 'change-me', WORKOS_COOKIE_PASSWORD: 'change-me', ...overrides }
   return REQUIRED_KEYS.map((key) => (values[key] === undefined ? '' : `${key}=${values[key]}`)).filter(Boolean).join('\n') + '\n'
 }
 
@@ -309,7 +315,7 @@ test('Tiltfile still refuses a quoted POSTGRES_PASSWORD with unsafe characters i
   assert.match(run.output, /POSTGRES_PASSWORD/)
 })
 
-test('Tiltfile accepts a .env that sets the five required keys and no optional ones', { skip: skipNoTilt }, () => {
+test('Tiltfile accepts a .env that sets the four required keys and no optional ones', { skip: skipNoTilt }, () => {
   const run = tiltfileRunEnv(envWith({}))
   assert.equal(run.status, 0, run.output)
 })
@@ -317,7 +323,7 @@ test('Tiltfile accepts a .env that sets the five required keys and no optional o
 test('Tiltfile failure says how to fix .env and never prints a secret value', { skip: skipNoTilt }, () => {
   const run = tiltfileRunEnv(envWith({ POSTGRES_PASSWORD: 'zz-secret-pg', WORKOS_API_KEY: 'zz-secret-one', WORKOS_COOKIE_PASSWORD: '' }))
   assert.equal(run.status, 5, run.output)
-  assert.match(run.output, /copy \.env\.example to \.env again, then add the keys listed/)
+  assert.match(run.output, /Set those keys in \.env, then run npm run up again/)
   for (const secret of ['zz-secret-pg', 'zz-secret-one']) assert.equal(run.output.includes(secret), false, 'the output printed a secret value')
 })
 
@@ -349,16 +355,17 @@ test('.dockerignore also excludes nested and suffixed env files, such as web/.en
   assert.match(ignore, /^\.env$/m)
 })
 
-// Makes a scratch main checkout with the Tilt files and envText as .env, and, when worktree is set, a git worktree of
-// it. fn gets the directory Tilt should load (the worktree when worktree is set). The scratch directory is removed after
+// Makes a scratch main checkout with the Tilt files and envText as its .env (null: no .env), and, when worktree is set, a
+// git worktree of it. The worktree's .env is worktreeEnvText (null: none; undefined: a copy of the main checkout's .env).
+// fn gets the directory Tilt should load (the worktree when worktree is set). The scratch directory is removed after
 // fn returns, so one test can run Tilt more than once in the same worktree.
-function withScratchCheckout({ worktree = false, envText = envWith({}), dirName = 'main' } = {}, fn) {
+function withScratchCheckout({ worktree = false, envText = envWith({}), worktreeEnvText, dirName = 'main' } = {}, fn) {
   const base = mkdtempSync(path.join(tmpdir(), 'stack-tilt-'))
   try {
     const main = path.join(base, dirName)
     mkdirSync(main)
     copyTiltfileFiles(main)
-    writeFileSync(path.join(main, '.env'), envText)
+    if (envText !== null) writeFileSync(path.join(main, '.env'), envText)
     writeFileSync(path.join(main, '.gitignore'), '.env\n')
     const git = (cwd, args) => {
       const r = spawnSync('git', args, { cwd, encoding: 'utf8' })
@@ -371,7 +378,8 @@ function withScratchCheckout({ worktree = false, envText = envWith({}), dirName 
     if (worktree) {
       dir = path.join(base, 'worker')
       git(main, ['worktree', 'add', '-q', dir, '-b', 'scratch-worker'])
-      copyFileSync(path.join(main, '.env'), path.join(dir, '.env'))
+      const ownText = worktreeEnvText === undefined ? envText : worktreeEnvText
+      if (ownText !== null) writeFileSync(path.join(dir, '.env'), ownText)
     }
     return fn(dir)
   } finally {
@@ -383,6 +391,8 @@ function withScratchCheckout({ worktree = false, envText = envWith({}), dirName 
 // prints warn() lines. Returns the status, stdout, stderr, and stdout plus stderr as output.
 function tiltIn(dir, { extraEnv = {}, verbose = false } = {}) {
   const env = { ...process.env, ...extraEnv }
+  // APP_IMAGE is removed unless the test sets it, so an APP_IMAGE in the developer's shell cannot change which image a test sees.
+  if (!('APP_IMAGE' in extraEnv)) delete env.APP_IMAGE
   const args = ['alpha', 'tiltfile-result', ...(verbose ? ['-v'] : []), '-f', path.join(dir, 'Tiltfile')]
   const result = spawnSync('tilt', args, { cwd: dir, env, encoding: 'utf8' })
   return { status: result.status, stdout: result.stdout, stderr: result.stderr, output: `${result.stdout}${result.stderr}` }
@@ -408,6 +418,8 @@ function resultOf(run) {
         triggerMode: m.TriggerMode,
         // Labels is a map from name to value in the JSON, so only the names are kept.
         labels: Object.keys(m.Labels ?? {}),
+        // The image names a compose resource builds and tags, as Tilt resolved them (APP_IMAGE, or compose.yaml's default).
+        imageMaps: m.DeployTarget?.Spec?.imageMaps ?? [],
       },
     ]),
   )
@@ -526,6 +538,453 @@ test('Tiltfile sets APP_HOST_PORT from app-port.sh, so the app service YAML publ
 test('README and the portless-alias.sh header no longer say a random port needs a manual re-run', () => {
   assert.doesNotMatch(read('README.md'), /trigger the `portless` resource again/)
   assert.doesNotMatch(read('scripts/portless-alias.sh'), /does not rerun/)
+})
+
+// The image a worktree's app and migrate build and tag: citations-needed-<worker ID>.
+const worktreeImage = (id) => `citations-needed-${id}`
+
+test('a worktree names its app and migrate images citations-needed-<ID>, so its build never tags the shared citations-needed image', { skip: skipNoTilt }, () => {
+  withScratchCheckout({ worktree: true }, (dir) => {
+    const first = resultOf(tiltIn(dir))
+    const id = generatedIdFrom(resource(first, 'app').links[0])
+    assert.deepEqual(resource(first, 'app').imageMaps, [worktreeImage(id)])
+    assert.deepEqual(resource(first, 'migrate').imageMaps, [worktreeImage(id)])
+    const second = resultOf(tiltIn(dir))
+    assert.deepEqual(resource(second, 'app').imageMaps, [worktreeImage(id)], 'the name stays the same when Tilt loads the worktree again')
+    assert.deepEqual(resource(second, 'migrate').imageMaps, [worktreeImage(id)])
+  })
+})
+
+test('a worktree image name wins over an APP_IMAGE copied into its .env from another checkout', { skip: skipNoTilt }, () => {
+  withScratchCheckout({ worktree: true, envText: envWith({}) + 'APP_IMAGE=citations-needed-copied\n' }, (dir) => {
+    const r = resultOf(tiltIn(dir))
+    const id = generatedIdFrom(resource(r, 'app').links[0])
+    assert.deepEqual(resource(r, 'app').imageMaps, [worktreeImage(id)])
+    assert.deepEqual(resource(r, 'migrate').imageMaps, [worktreeImage(id)])
+  })
+})
+
+test('a worktree image name also wins over APP_IMAGE set in the shell', { skip: skipNoTilt }, () => {
+  withScratchCheckout({ worktree: true }, (dir) => {
+    const r = resultOf(tiltIn(dir, { extraEnv: { APP_IMAGE: 'citations-needed' } }))
+    const id = generatedIdFrom(resource(r, 'app').links[0])
+    assert.deepEqual(resource(r, 'app').imageMaps, [worktreeImage(id)])
+    assert.deepEqual(resource(r, 'migrate').imageMaps, [worktreeImage(id)])
+  })
+})
+
+test('main checkout: the image is the shared citations-needed name, or the APP_IMAGE in its own .env, as before', { skip: skipNoTilt }, () => {
+  const shared = resultOf(tiltRun({ envText: envWith({}) }))
+  assert.deepEqual(resource(shared, 'app').imageMaps, ['citations-needed'])
+  assert.deepEqual(resource(shared, 'migrate').imageMaps, ['citations-needed'])
+  const own = resultOf(tiltRun({ envText: envWith({}) + 'APP_IMAGE=citations-needed-mainown\n' }))
+  assert.deepEqual(resource(own, 'app').imageMaps, ['citations-needed-mainown'])
+  assert.deepEqual(resource(own, 'migrate').imageMaps, ['citations-needed-mainown'])
+})
+
+test('Compose takes APP_IMAGE from the shell over .env, and from .env when the shell has none (the rule the Tiltfile relies on)', { skip: skipNoDocker }, () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'stack-precedence-'))
+  try {
+    for (const file of ['compose.yaml', 'Dockerfile']) copyFileSync(path.join(root, file), path.join(dir, file))
+    writeFileSync(path.join(dir, '.env'), envWith({}) + 'APP_IMAGE=citations-needed-fromenv\n')
+    const imagesWith = (extraEnv) => {
+      const env = { ...process.env, ...extraEnv }
+      if (!('APP_IMAGE' in extraEnv)) delete env.APP_IMAGE
+      const result = spawnSync('docker', ['compose', '-f', 'compose.yaml', 'config', '--format', 'json'], { cwd: dir, encoding: 'utf8', env })
+      assert.equal(result.status, 0, result.stderr)
+      const cfg = JSON.parse(result.stdout)
+      return ['app', 'migrate'].map((name) => service(cfg, name).image)
+    }
+    assert.deepEqual(imagesWith({}), ['citations-needed-fromenv', 'citations-needed-fromenv'])
+    assert.deepEqual(imagesWith({ APP_IMAGE: 'citations-needed-zzzzzzzz' }), ['citations-needed-zzzzzzzz', 'citations-needed-zzzzzzzz'])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+// A main checkout .env for the worktree .env tests. The sentinel values are made up and named so a failure can show which one leaked.
+// The decoy keys (model, Scaleway, backup, image, origin) must never reach a worktree's .env.
+const MAIN_ENV_FOR_COPY = [
+  'POSTGRES_PASSWORD=zz-main-postgres-not-copied',
+  'WORKOS_CLIENT_ID=zz-sentinel-client',
+  'WORKOS_API_KEY=sk_test_zz-sentinel-api-key',
+  'WORKOS_COOKIE_PASSWORD=zz-main-cookie-not-copied',
+  'SEED_WORKOS_USER_ID=zz-sentinel-seed',
+  'OPENALEX_MAILTO=zz-sentinel-mailto@example.invalid',
+  'APP_ORIGIN=http://localhost:5173',
+  'PORTLESS_ORIGIN=zz-decoy-origin',
+  'APP_IMAGE=zz-decoy-image',
+  'ANTHROPIC_API_KEY=zz-decoy-anthropic',
+  'SCW_SECRET_KEY=zz-decoy-scw',
+  'BACKUP_BUCKET=zz-decoy-bucket',
+].join('\n') + '\n'
+
+// The key names in a .env's text, sorted. Comment lines are not keys.
+const envKeys = (text) => [...text.matchAll(/^([A-Za-z_][A-Za-z0-9_]*)=/gm)].map((m) => m[1]).sort()
+
+// A directory holding a docker that answers "docker volume ls" with the given shell lines and passes every other call to the
+// real docker. Put it first on PATH to test the Tiltfile's worktree .env guard without touching the real volumes.
+function fakeDockerDir(volumeLsBody) {
+  const bin = mkdtempSync(path.join(tmpdir(), 'stack-docker-'))
+  const real = spawnSync('sh', ['-c', 'command -v docker'], { encoding: 'utf8' }).stdout.trim()
+  writeFileSync(
+    path.join(bin, 'docker'),
+    `#!/bin/sh\nif [ "$1" = volume ] && [ "$2" = ls ]; then\n${volumeLsBody}\nfi\nexec '${real}' "$@"\n`,
+    { mode: 0o755 },
+  )
+  return bin
+}
+
+const skipNoTiltOrDocker = skipNoTilt || skipNoDocker
+
+test('a worktree with no .env gets one before Tilt reads it: only the allowlisted keys from the main checkout, and two generated passwords', { skip: skipNoTilt }, () => {
+  withScratchCheckout({ worktree: true, envText: MAIN_ENV_FOR_COPY, worktreeEnvText: null }, (dir) => {
+    const run = tiltIn(dir)
+    assert.equal(run.status, 0, run.output)
+    const file = path.join(dir, '.env')
+    const text = readFileSync(file, 'utf8')
+    assert.deepEqual(envKeys(text), ['OPENALEX_MAILTO', 'POSTGRES_PASSWORD', 'SEED_WORKOS_USER_ID', 'WORKOS_API_KEY', 'WORKOS_CLIENT_ID', 'WORKOS_COOKIE_PASSWORD'])
+    assert.equal(statSync(file).mode & 0o777, 0o600, 'the new .env must be mode 600')
+    assert.ok(/^POSTGRES_PASSWORD=[0-9a-f]{48}$/m.test(text), 'POSTGRES_PASSWORD is generated, 48 hex digits')
+    assert.ok(/^WORKOS_COOKIE_PASSWORD=[0-9a-f]{64}$/m.test(text), 'WORKOS_COOKIE_PASSWORD is generated, 64 hex digits')
+    assert.ok(/^WORKOS_API_KEY=sk_test_zz-sentinel-api-key$/m.test(text), 'WORKOS_API_KEY is copied from the main checkout')
+    assert.ok(/^WORKOS_CLIENT_ID=zz-sentinel-client$/m.test(text), 'WORKOS_CLIENT_ID is copied from the main checkout')
+    for (const key of ['ANTHROPIC_API_KEY', 'SCW_SECRET_KEY', 'BACKUP_BUCKET', 'APP_IMAGE', 'APP_ORIGIN', 'PORTLESS_ORIGIN']) {
+      assert.equal(envKeys(text).includes(key), false, `${key} must not be copied into a worktree .env`)
+    }
+    assert.equal(text.includes('zz-decoy'), false, 'a decoy value from the main checkout was copied')
+    assert.deepEqual(readdirSync(dir).filter((name) => name.startsWith('.env.new.')), [], 'no temporary file is left behind')
+    // Nothing Tilt prints to stderr may carry a secret: the generated passwords, or the copied WorkOS values. stdout is
+    // the manifest JSON, which holds each service's resolved environment as it always has, so it is not checked here.
+    const secrets = [
+      ['POSTGRES_PASSWORD', /^POSTGRES_PASSWORD=(.*)$/m],
+      ['WORKOS_COOKIE_PASSWORD', /^WORKOS_COOKIE_PASSWORD=(.*)$/m],
+      ['WORKOS_API_KEY', /^WORKOS_API_KEY=(.*)$/m],
+      ['WORKOS_CLIENT_ID', /^WORKOS_CLIENT_ID=(.*)$/m],
+    ].map(([name, re]) => [name, re.exec(text)[1]])
+    for (const [name, secret] of secrets) {
+      assert.equal(run.stderr.includes(secret), false, `stderr printed the value of ${name}`)
+    }
+  })
+})
+
+test('an existing .env in a worktree is never changed, and Tilt reads it as it is', { skip: skipNoTilt }, () => {
+  const own = envWith({ WORKOS_COOKIE_PASSWORD: 'zz-own-cookie-0123456789abcdef0123456789' }) + 'ZZ_OWN=kept\n'
+  withScratchCheckout({ worktree: true, envText: MAIN_ENV_FOR_COPY, worktreeEnvText: own }, (dir) => {
+    const run = tiltIn(dir)
+    assert.equal(run.status, 0, run.output)
+    assert.ok(readFileSync(path.join(dir, '.env'), 'utf8') === own, 'the existing .env must not change')
+    assert.deepEqual(readdirSync(dir).filter((name) => name.startsWith('.env.new.')), [], 'no temporary file is left behind')
+  })
+})
+
+test('the main checkout is never given a .env: with none, the load names the missing keys and creates nothing', { skip: skipNoTilt }, () => {
+  withScratchCheckout({ envText: null }, (dir) => {
+    const run = tiltIn(dir)
+    assert.equal(run.status, 5, run.output)
+    assert.match(run.output, /Missing or empty in \.env: POSTGRES_PASSWORD, WORKOS_CLIENT_ID, WORKOS_API_KEY, WORKOS_COOKIE_PASSWORD/)
+    assert.equal(existsSync(path.join(dir, '.env')), false, 'the main checkout must not get a .env')
+  })
+})
+
+test('a worktree with no .env and no main .env stops the load, names the WorkOS keys, and creates nothing', { skip: skipNoTilt }, () => {
+  withScratchCheckout({ worktree: true, envText: null, worktreeEnvText: null }, (dir) => {
+    const run = tiltIn(dir)
+    assert.notEqual(run.status, 0, run.output)
+    assert.match(run.output, /The main checkout has no \.env, so this worktree cannot take WORKOS_CLIENT_ID or WORKOS_API_KEY/)
+    assert.equal(existsSync(path.join(dir, '.env')), false)
+  })
+})
+
+test('a main .env without WORKOS_API_KEY stops the load and names only that key; no value is printed', { skip: skipNoTilt }, () => {
+  const envText = MAIN_ENV_FOR_COPY.replace(/^WORKOS_API_KEY=.*$/m, 'WORKOS_API_KEY=')
+  withScratchCheckout({ worktree: true, envText, worktreeEnvText: null }, (dir) => {
+    const run = tiltIn(dir)
+    assert.notEqual(run.status, 0, run.output)
+    assert.match(run.output, /The main checkout's \.env does not set WORKOS_API_KEY\./)
+    for (const secret of ['zz-sentinel-client', 'zz-sentinel-seed', 'zz-decoy-anthropic']) {
+      assert.equal(run.output.includes(secret), false, 'the output printed a value from the main .env')
+    }
+    assert.equal(existsSync(path.join(dir, '.env')), false)
+  })
+})
+
+test('a worktree with no .env and a pgdata volume stops the load, names the volume, and creates no .env', { skip: skipNoTiltOrDocker }, () => {
+  const bin = fakeDockerDir('printf "worker_pgdata\\n"\nexit 0')
+  try {
+    withScratchCheckout({ worktree: true, envText: MAIN_ENV_FOR_COPY, worktreeEnvText: null }, (dir) => {
+      const run = tiltIn(dir, { extraEnv: { PATH: `${bin}${path.delimiter}${process.env.PATH}` } })
+      assert.notEqual(run.status, 0, run.output)
+      assert.match(run.output, /worker_pgdata/)
+      assert.match(run.output, /Nothing was created or changed/)
+      assert.equal(existsSync(path.join(dir, '.env')), false, 'a .env must not be made beside existing data')
+    })
+  } finally {
+    rmSync(bin, { recursive: true, force: true })
+  }
+})
+
+test('a worktree with no .env stops the load when its volumes cannot be listed, and creates no .env', { skip: skipNoTiltOrDocker }, () => {
+  const bin = fakeDockerDir('echo "daemon unreachable" >&2\nexit 1')
+  try {
+    withScratchCheckout({ worktree: true, envText: MAIN_ENV_FOR_COPY, worktreeEnvText: null }, (dir) => {
+      const run = tiltIn(dir, { extraEnv: { PATH: `${bin}${path.delimiter}${process.env.PATH}` } })
+      assert.notEqual(run.status, 0, run.output)
+      assert.match(run.output, /could not be listed/)
+      assert.equal(existsSync(path.join(dir, '.env')), false)
+    })
+  } finally {
+    rmSync(bin, { recursive: true, force: true })
+  }
+})
+
+test('a worktree with no .env is not given a live WorkOS key: Tilt stops, names the key, creates no .env, and no part of the value is printed', { skip: skipNoTilt }, () => {
+  const envText = MAIN_ENV_FOR_COPY.replace(/^WORKOS_API_KEY=.*$/m, 'WORKOS_API_KEY=sk_live_zz-sentinel-tilt-live-body')
+  withScratchCheckout({ worktree: true, envText, worktreeEnvText: null }, (dir) => {
+    const run = tiltIn(dir)
+    assert.notEqual(run.status, 0, run.output)
+    assert.match(run.output, /WORKOS_API_KEY in the main checkout's \.env is not a test key, so it was not copied/)
+    assert.equal(run.output.includes('zz-sentinel-tilt-live-body'), false, 'part of the value reached the output')
+    assert.equal(run.output.includes('sk_live'), false, 'the live prefix reached the output')
+    assert.equal(existsSync(path.join(dir, '.env')), false, 'no .env is left behind')
+  })
+})
+
+test('a worktree with no .env takes a quoted test key as one checked value, and Tilt loads', { skip: skipNoTilt }, () => {
+  const envText = MAIN_ENV_FOR_COPY.replace(/^WORKOS_API_KEY=.*$/m, 'WORKOS_API_KEY="sk_test_zz-sentinel-tilt-test-body"')
+  withScratchCheckout({ worktree: true, envText, worktreeEnvText: null }, (dir) => {
+    const run = tiltIn(dir)
+    assert.equal(run.status, 0, run.output)
+    assert.ok(readFileSync(path.join(dir, '.env'), 'utf8').split('\n').includes('WORKOS_API_KEY=sk_test_zz-sentinel-tilt-test-body'))
+  })
+})
+
+// The recovery the volume refusal names, run for real. A stopped container holds the volume, so the volume cannot be removed
+// first. The test runs the two commands exactly as the refusal gives them, then checks that the next run makes the .env.
+const hasBusybox = !skipNoDocker && spawnSync('docker', ['image', 'inspect', 'busybox'], { encoding: 'utf8' }).status === 0
+const skipNoBusybox = hasBusybox ? false : 'docker or the busybox image is not available locally'
+// The real-docker volume tests. A scratch main checkout and a worktree named for the project, so the worktree's .env is missing
+// and the run checks its volumes. The project's pgdata volume and its stopped container are made as compose would leave them.
+const dockerCli = (args) => spawnSync('docker', args, { encoding: 'utf8' })
+const randomProject = (prefix) => `${prefix}${Math.random().toString(36).slice(2, 10)}`
+function projectScratch(base, project) {
+  const main = path.join(base, 'main')
+  mkdirSync(path.join(main, 'scripts'), { recursive: true })
+  copyFileSync(path.join(root, '.gitignore'), path.join(main, '.gitignore'))
+  copyFileSync(path.join(root, 'scripts/worktree-env.mjs'), path.join(main, 'scripts/worktree-env.mjs'))
+  writeFileSync(path.join(main, '.env'), 'POSTGRES_PASSWORD=zz-main-pg\nWORKOS_CLIENT_ID=client_zz\nWORKOS_API_KEY=sk_test_zz-project-key\nWORKOS_COOKIE_PASSWORD=zz-main-cookie-0123456789abcdef0123456789\n')
+  const git = (cwd, args) => {
+    const r = spawnSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', ...args], { cwd, encoding: 'utf8' })
+    assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`)
+  }
+  git(main, ['init', '-q'])
+  git(main, ['add', '-A'])
+  git(main, ['commit', '-qm', 'scratch'])
+  const wt = path.join(base, project)
+  git(main, ['worktree', 'add', '-q', wt, '-b', `scratch-${project}`])
+  return wt
+}
+const makeEnv = (wt) => spawnSync(process.execPath, [path.join(wt, 'scripts/worktree-env.mjs'), '--create'], { cwd: wt, encoding: 'utf8' })
+// workingDir, when given, is the checkout label Compose writes on its containers. Without it the container has no checkout label.
+function leaveProjectData(project, { workingDir } = {}) {
+  const made = dockerCli(['volume', 'create', '--label', `com.docker.compose.project=${project}`, '--label', 'com.docker.compose.volume=pgdata', `${project}_pgdata`])
+  assert.equal(made.status, 0, made.stderr)
+  const label = workingDir ? ['--label', `com.docker.compose.project.working_dir=${workingDir}`] : []
+  const ran = dockerCli(['create', '--name', `${project}-db-1`, '--label', `com.docker.compose.project=${project}`, ...label, '-v', `${project}_pgdata:/data`, 'busybox', 'true'])
+  assert.equal(ran.status, 0, ran.stderr)
+}
+function removeProjectData(project) {
+  dockerCli(['rm', '-f', `${project}-db-1`])
+  dockerCli(['volume', 'rm', `${project}_pgdata`])
+}
+
+test('the recovery the volume refusal names works as written: its two commands remove the stopped container and the volume, and the next run makes the .env', { skip: skipNoBusybox }, () => {
+  const base = mkdtempSync(path.join(tmpdir(), 'stack-recover-'))
+  const project = randomProject('wtrecover')
+  try {
+    const wt = projectScratch(base, project)
+    leaveProjectData(project, { workingDir: realpathSync(wt) })
+    assert.notEqual(dockerCli(['volume', 'rm', `${project}_pgdata`]).status, 0, 'docker refuses to remove a volume that a stopped container uses')
+
+    const refused = makeEnv(wt)
+    assert.equal(refused.status, 1, refused.stderr)
+    const containerCommand = /docker ps -aq --filter label=com\.docker\.compose\.project=[a-z0-9_-]+ \| xargs -r docker rm -f/.exec(refused.stderr)?.[0]
+    const volumeCommand = /docker volume rm ([a-z0-9_-]+)/.exec(refused.stderr)?.[0]
+    assert.ok(containerCommand, 'the refusal names the container command')
+    assert.equal(volumeCommand, `docker volume rm ${project}_pgdata`, 'the refusal names this project\'s volume')
+
+    assert.equal(spawnSync('sh', ['-c', containerCommand], { encoding: 'utf8' }).status, 0, 'the container command runs')
+    assert.equal(spawnSync('sh', ['-c', volumeCommand], { encoding: 'utf8' }).status, 0, 'the volume command runs')
+    assert.notEqual(dockerCli(['container', 'inspect', `${project}-db-1`]).status, 0, 'the container is gone')
+    assert.notEqual(dockerCli(['volume', 'inspect', `${project}_pgdata`]).status, 0, 'the volume is gone')
+
+    const made = makeEnv(wt)
+    assert.equal(made.status, 0, made.stderr)
+    assert.ok(existsSync(path.join(wt, '.env')), 'the next run makes the .env')
+  } finally {
+    removeProjectData(project)
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test('a volume whose container belongs to another checkout is not removed: the refusal names that checkout, gives no removal command, and both stay', { skip: skipNoBusybox }, () => {
+  const base = mkdtempSync(path.join(tmpdir(), 'stack-owner-'))
+  const project = randomProject('wtowner')
+  try {
+    const wt = projectScratch(base, project)
+    const elsewhere = path.join(base, 'elsewhere', project)
+    leaveProjectData(project, { workingDir: elsewhere })
+
+    const refused = makeEnv(wt)
+    assert.equal(refused.status, 1, refused.stderr)
+    assert.ok(refused.stderr.includes(`in ${elsewhere}`), 'the refusal names the other checkout')
+    assert.doesNotMatch(refused.stderr, /xargs -r docker rm -f|docker volume rm/, 'no removal command is given')
+    assert.equal(existsSync(path.join(wt, '.env')), false, 'no .env is made beside another checkout\'s data')
+    assert.equal(dockerCli(['container', 'inspect', `${project}-db-1`]).status, 0, 'the other checkout\'s container is still there')
+    assert.equal(dockerCli(['volume', 'inspect', `${project}_pgdata`]).status, 0, 'the other checkout\'s volume is still there')
+  } finally {
+    removeProjectData(project)
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test('a volume whose container has no checkout label is not removed: the refusal says so, gives no removal command, and both stay', { skip: skipNoBusybox }, () => {
+  const base = mkdtempSync(path.join(tmpdir(), 'stack-unlabelled-'))
+  const project = randomProject('wtunlab')
+  try {
+    const wt = projectScratch(base, project)
+    leaveProjectData(project)
+
+    const refused = makeEnv(wt)
+    assert.equal(refused.status, 1, refused.stderr)
+    assert.match(refused.stderr, /has no checkout label, so the checkout that made the volume is unknown/)
+    assert.doesNotMatch(refused.stderr, /xargs -r docker rm -f|docker volume rm/, 'no removal command is given')
+    assert.equal(existsSync(path.join(wt, '.env')), false)
+    assert.equal(dockerCli(['container', 'inspect', `${project}-db-1`]).status, 0, 'the container is still there')
+    assert.equal(dockerCli(['volume', 'inspect', `${project}_pgdata`]).status, 0, 'the volume is still there')
+  } finally {
+    removeProjectData(project)
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test('testKeyValue agrees with docker compose on every .env form it accepts, and accepts no form Compose reads differently', { skip: skipNoDocker }, () => {
+  const key = 'sk_test_zz-parity-key'
+  const forms = [
+    `WORKOS_API_KEY=${key}`,
+    `WORKOS_API_KEY="${key}"`,
+    `WORKOS_API_KEY='${key}'`,
+    `export WORKOS_API_KEY=${key}`,
+    `export WORKOS_API_KEY="${key}"`,
+    `WORKOS_API_KEY=${key} # a comment`,
+    `WORKOS_API_KEY="${key}" # a comment`,
+    `WORKOS_API_KEY="${key}"#no-space`,
+    `WORKOS_API_KEY=   ${key}   `,
+    `WORKOS_API_KEY = ${key}`,
+    `WORKOS_API_KEY=sk_live_zz-parity-earlier\nWORKOS_API_KEY=${key}`,
+    `WORKOS_API_KEY=${key}\nWORKOS_API_KEY=sk_live_zz-parity-later`,
+    `WORKOS_API_KEY="${key}" sk_live_zz-parity-trailing`,
+    `WORKOS_API_KEY=${key} sk_live_zz-parity-spaced`,
+    `WORKOS_API_KEY=${key}#sk_live_zz-parity-hash`,
+    `WORKOS_API_KEY=${key}\t# sk_live_zz-parity-tab`,
+    `WORKOS_API_KEY=sk_test_zz$parity`,
+    `WORKOS_API_KEY="sk_test_zz-parity\\"x"`,
+    `WORKOS_API_KEY="${key}`,
+    `WORKOS_API_KEY=sk_live_zz-parity-live`,
+    `WORKOS_API_KEY=""`,
+  ]
+  const dir = mkdtempSync(path.join(tmpdir(), 'stack-parity-'))
+  try {
+    writeFileSync(path.join(dir, 'compose.yml'), 'name: parity\nservices:\n  probe:\n    image: example.invalid/probe\n    environment:\n      K: ${WORKOS_API_KEY-UNSET}\n')
+    let accepted = 0
+    forms.forEach((text, index) => {
+      const envFile = path.join(dir, 'probe.env')
+      writeFileSync(envFile, `${text}\n`)
+      const result = spawnSync('docker', ['compose', '-f', path.join(dir, 'compose.yml'), '--env-file', envFile, 'config', '--format', 'json'], { encoding: 'utf8' })
+      const composeValue = result.status === 0 ? JSON.parse(result.stdout).services.probe.environment.K : null
+      const ours = testKeyValue(parseEnv(text).get('WORKOS_API_KEY'))
+      if (ours !== null) {
+        accepted += 1
+        assert.equal(ours, composeValue, `form ${index} is accepted, but Compose reads it differently`)
+      }
+    })
+    assert.equal(accepted, 12, 'the reader accepts the twelve forms that name a test key as their last value')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('APP_ORIGIN is not needed in .env under Tilt: the app still gets its checkout origin', { skip: skipNoTilt }, () => {
+  const r = resultOf(tiltRun({ envText: envWith({}) }))
+  assert.match(resource(r, 'app').serviceYAML, /APP_ORIGIN: https:\/\/app\.citations-needed\.localhost$/m)
+})
+
+test('the worker-services skill and README have no APP_IMAGE step, name a worktree image by its ID, and clean it up that way', () => {
+  const skill = read('.claude/skills/worker-services/SKILL.md')
+  const readme = read('README.md')
+  assert.doesNotMatch(skill, /APP_IMAGE/)
+  // The README may say APP_IMAGE is not copied into a worktree's .env; it must not tell a worker to set it.
+  assert.doesNotMatch(readme, /APP_IMAGE=|(?:set|add|put|write)\s+`?APP_IMAGE/i)
+  assert.doesNotMatch(skill, /citations-needed-<directory name>/)
+  assert.match(skill, /docker image rm "citations-needed-\$\(scripts\/worker-id\.sh\)"/)
+  assert.match(readme, /docker build -t citations-needed-\$\(scripts\/worker-id\.sh\) \./)
+})
+
+test('the skill and README make no hand-made .env for a worktree, say every new worktree gets the WorkOS key, and quote the refusals the script prints', () => {
+  const skill = read('.claude/skills/worker-services/SKILL.md')
+  const readme = read('README.md')
+  const script = read('scripts/worktree-env.mjs')
+  assert.doesNotMatch(skill, /Otherwise create it from `\.env\.example`/)
+  assert.doesNotMatch(skill, /openssl rand/, 'the skill must not tell a worker to generate .env values by hand')
+  assert.doesNotMatch(readme, /Create one from `\.env\.example` with the keys the stack needs/)
+  assert.doesNotMatch(readme, /A worktree that inky did not create gets no `\.env`/)
+  for (const doc of [skill, readme]) {
+    assert.match(doc, /receives the main checkout's WorkOS API key when it is a test key/)
+    assert.match(doc, /`sk_test_`/)
+    assert.match(doc, /write this worktree's `?\.env`? yourself/)
+    assert.match(doc, /`npm run up` makes/)
+  }
+  // The recovery for a volume left beside a missing .env: the containers go first, and neither command needs .env.
+  for (const doc of [skill, readme]) {
+    assert.match(doc, /docker ps -aq --filter label=com\.docker\.compose\.project=<project> \| xargs -r docker rm -f/, 'the containers are removed before the volume')
+    assert.match(doc, /docker volume rm <project>_pgdata/)
+  }
+  assert.doesNotMatch(skill, /Never run `docker volume rm` by name/)
+  assert.ok(script.includes('xargs -r docker rm -f'), 'the script names the same container command')
+  assert.ok(script.includes('Neither command needs .env'), 'the script says the recovery needs no .env')
+  // The owner check before any removal: the same working_dir label db-reset.sh reads, and the rule on what to do with it.
+  for (const doc of [skill, readme]) {
+    assert.ok(doc.includes('--format \'{{.Label "com.docker.compose.project.working_dir"}}\''), 'the owner check reads the checkout label')
+    assert.match(doc, /Every printed line must equal this worktree's directory/)
+    assert.match(doc, /tell the owner/i)
+    assert.match(doc, /another checkout|other checkout|another directory/, 'the owner check names the case of another checkout')
+  }
+  // The check runs while the containers still exist, so it comes before tilt down, which removes them. The volume goes after.
+  assert.match(skill, /do not run `tilt down`, and do not run any removal below/)
+  assert.ok(skill.includes('**Owner check, before `tilt down`**'), 'the skill names the check before tilt down')
+  assert.ok(skill.indexOf('Owner check, before `tilt down`') < skill.indexOf('`TILT_PORT=<port> tilt down`'), 'the owner check comes before tilt down')
+  assert.ok(skill.indexOf('`TILT_PORT=<port> tilt down`') < skill.indexOf('docker volume rm <project>_pgdata'), 'the volume is removed after tilt down')
+  assert.match(readme, /first run the owner check under \[Worker worktrees and \.env\]/)
+  assert.ok(readme.indexOf('first run the owner check') < readme.indexOf('`tilt down` stops the stack'), 'the README runs the check before tilt down')
+  assert.match(readme, /run it only after the owner check in item 3 has passed/)
+  assert.ok(script.includes('Containers on this volume were made from another checkout, in'), 'the script names the other checkout')
+  // The messages the skill quotes must be the ones the script and the Tiltfile print.
+  for (const message of [
+    "WORKOS_API_KEY in the main checkout's .env is not a test key, so it was not copied",
+    'The main checkout has no .env, so this worktree cannot take',
+    "The main checkout's .env does not set",
+    'its database volume',
+    "This worktree's Docker volumes could not be listed",
+    "This worktree's containers could not be listed",
+    'Containers on this volume were made from another checkout',
+    'has no checkout label, so the checkout that made the volume is unknown',
+    'No container shows which checkout made this volume',
+  ]) {
+    assert.ok(skill.includes(message), `the skill must quote: ${message}`)
+    assert.ok(script.includes(message), `the script must print: ${message}`)
+  }
+  assert.ok(read('Tiltfile').includes('Set those keys in .env, then run npm run up again'), 'the Tiltfile message the skill quotes')
+  assert.ok(skill.includes('Set those keys in `.env`, then `npm run up` again'))
 })
 
 // Resolves compose.yaml with the production overlay in a scratch copy and the placeholder .env.

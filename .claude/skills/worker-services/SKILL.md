@@ -20,6 +20,7 @@ A worktree's name is its worker ID, the first label of its names: `https://<ID>.
 - `npm run up` starts `db`, `migrate`, `app`, the `portless` alias and Storybook. The Tilt UI is on the first free port from 10350.
 - The app and Storybook have https names under the worktree's ID, with no port.
 - The ID stays the same across Tilt restarts and reloads. Each worktree has its own ID.
+- The worktree's `app` and `migrate` images are named `citations-needed-<ID>`. Tilt sets that name, so nothing goes in `.env`, and the shared `citations-needed` image stays the main checkout's.
 - The app is also on `127.0.0.1` at the first free port from 3100, and Storybook on the first free port from 6006.
 - Each worktree has its own compose project, network and `pgdata` volume, because the project name is the directory name. Reset, `tilt down` and the stop steps act only on that project.
 - The database reset, logs, `tilt trigger`, and a TERM to the launcher work as described below.
@@ -27,26 +28,23 @@ A worktree's name is its worker ID, the first label of its names: `https://<ID>.
 **Limits, and what needs someone else:**
 
 - **Sign-out needs a WorkOS registration for the worktree's origin.** Sign-out returns to `https://<ID>.app.citations-needed.localhost/login`. WorkOS must have that URL registered as a sign-out redirect before sign-out works there. A worker cannot register it, so ask the owner. Password sign-in at `/login` does not need it.
-- **`.env` is not copied.** inky copies it into the worktrees it creates. A worktree that inky did not create has no `.env`, so you create one (see Before you start).
+- **`.env` is made for you.** `npm run up` makes a worktree's `.env` when it has none, from the main checkout's WorkOS and OpenAlex values and two generated passwords. The WorkOS API key is copied only when it is a test key (`sk_test_`). The run refuses to make one beside an existing database volume, and it names the volume (see Before you start). Do not write `.env` by hand unless Before you start says to.
 - **Aliases and containers are left behind.** Stopping Tilt does not remove portless aliases or the containers. They stay until you remove them, whatever ends the session. Remove them yourself (see Stop and clean up).
 - **The portless system service** must already be running. Starting it needs sudo, so a worker reports it instead. Check with `portless doctor`.
+- **Do not build the app image by hand.** Tilt builds `citations-needed-<ID>`. A by-hand `docker compose build`, `docker compose up --build` or `docker build -t citations-needed` tags the shared `citations-needed` image, which the main checkout uses. Leave building to Tilt.
 
 ## Before you start
 
 1. Docker is running (`docker info` succeeds). `tilt`, `nc`, and `lockf` or `flock` are on the PATH. `npm run up` stops with a message when one is missing.
 2. Install the dependencies once per worktree with `npm run setup`. Storybook needs them: without them it fails with `sh: storybook: command not found`.
-3. `.env` must exist at the worktree root and hold the five keys Tilt requires: `POSTGRES_PASSWORD`, `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `APP_ORIGIN`, `WORKOS_COOKIE_PASSWORD`. When inky makes the worktree, it copies `.env` in. Otherwise create it from `.env.example`:
-   - Set `POSTGRES_PASSWORD` to a generated value, for example `openssl rand -hex 24`. It may use only letters, digits and `- . _ ~`.
-   - Set `WORKOS_COOKIE_PASSWORD` to at least 32 characters, for example `openssl rand -base64 36`.
-   - Copy the WorkOS values from the owner, or from the main checkout's `.env` with `grep` into the file. Do not copy the whole main `.env`: it holds the production and backup keys, which the local stack does not need.
-   - Leave out `SITE_ADDRESS`, `BACKUP_*` and `SCW_*`. Use placeholders for model keys unless a run calls a model.
+3. You do not write `.env`. The worktree needs one at its root, and `npm run up` makes it when the worktree has none. Tilt then requires four keys in it: `POSTGRES_PASSWORD`, `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `WORKOS_COOKIE_PASSWORD`. `APP_ORIGIN` is not needed, because Tilt sets the origin itself.
+   - `npm run up` generates `POSTGRES_PASSWORD` and `WORKOS_COOKIE_PASSWORD`, and copies `WORKOS_CLIENT_ID`, `WORKOS_API_KEY`, `SEED_WORKOS_USER_ID`, `OPENALEX_API_KEY` and `OPENALEX_MAILTO` from the main checkout's `.env`, only the ones that checkout sets. Nothing else is copied.
+   - Only a test key is copied. `WORKOS_API_KEY` must start with `sk_test_`, or the run stops, names the key, and writes nothing. So every new worktree receives the main checkout's WorkOS API key when it is a test key. If the main checkout's key is not a test key, put a test-environment key in the main checkout's `.env` and run `npm run up` again, or write this worktree's `.env` yourself with a test key. Do not copy a production key into a worktree.
+   - If the main checkout has no `.env`, or leaves `WORKOS_CLIENT_ID` or `WORKOS_API_KEY` empty, the run stops and names the key. Set it in the main checkout's `.env`, then run `npm run up` again. The run creates nothing.
+   - If the worktree's `.env` was deleted but its `pgdata` volume still exists, the run stops and names the volume. Put back the `.env` the worktree used. The run gives removal commands only when every container on that volume was made from this worktree. Otherwise it names the other checkout, or says the owner must decide, and gives none. To start from an empty database instead, which deletes its data and so is the owner's call: stop Tilt, then do steps 2 to 4 of Stop and clean up, the owner check first, for this project only. Nothing is deleted automatically.
+   - A `.env` that inky copied into the worktree, or one that already exists, is used as it is and is not checked.
    - Never print a value from `.env`. Check names only: `npm run env:check` lists missing keys by name, and the production keys show up there by design. `npm run stack:config` prints the resolved config with secrets redacted.
-4. Give the worktree its own image name. Add `APP_IMAGE=citations-needed-<directory name>` to the worktree's `.env`, with the directory name in lowercase, because Docker image names must be lowercase. For a directory named `citations-needed-16`, the line is `APP_IMAGE=citations-needed-citations-needed-16`.
-   - Why: without it, `app` and `migrate` build and tag the image `citations-needed`, and every checkout shares that tag. The main checkout's containers use it. A worktree's build moves the tag, so the next time the main checkout recreates its `app` or `migrate` container, it starts the worktree's build.
-   - `.env.example` says to leave `APP_IMAGE` unset, because the deploy sets it for the Compose command. This line is a deliberate exception for worktrees. `compose.yaml` is the only file that reads it, and the Tiltfile never sets it.
-   - Where inky makes the worktree, it copies `.env` from the main checkout, so add the line to the worktree's copy. Never put `APP_IMAGE` in the main checkout's `.env`: inky would copy the same value into every worker.
-   - Check it with `npm run stack:config`, which prints each service's `image`. `app` and `migrate` should show your name, not `citations-needed`.
-5. Nothing in WorkOS is created or changed by a worker. Sign-up is off, and the owner creates accounts.
+4. Nothing in WorkOS is created or changed by a worker. Sign-up is off, and the owner creates accounts.
 
 ## Start
 
@@ -75,6 +73,7 @@ A worktree's name is its worker ID, the first label of its names: `https://<ID>.
 3. Storybook: `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:<storybook port>/` prints `200`.
 4. The https name: `curl -sk https://<ID>.app.citations-needed.localhost/login`. The `-k` is for this check only, because curl may not trust the portless certificate. If you need the certificate to be trusted, check `portless doctor`. Do not change the system trust store.
 5. A resource's state: the Tilt UI, or `TILT_PORT=<port> tilt get uiresources` for the names.
+6. The images: `docker inspect --format '{{.Name}} {{.Config.Image}}' $(docker compose -f compose.yaml ps -a -q app migrate)` prints each container with its image, `citations-needed-<ID>`. Under Tilt they are never `citations-needed`. Use `docker inspect`, not `docker compose images`: after a build replaces an image, the migrate container can refer to a removed image ID, and `docker compose images` then fails.
 
 ## Sign in
 
@@ -100,19 +99,35 @@ A worktree's name is its worker ID, the first label of its names: `https://<ID>.
 ## Stop and clean up
 
 1. Stop Tilt: Ctrl-C in the foreground, or `kill -TERM <launcher pid>`. Signal only a pid that the check in the Start step printed for this worktree. Re-run that check to find it. Never signal a pid from a plain `pgrep -f scripts/tilt-up.sh`, because other checkouts' launchers match it too. Storybook stops with Tilt. The containers and aliases stay.
-2. Stop the containers and keep the data: `TILT_PORT=<port> tilt down`. The `pgdata` volume survives. Set `TILT_PORT` as the README says for tilt commands, so the command reaches your Tilt and not another one. With no Tilt running, `tilt down` removed the containers and network and kept the volume.
-3. Delete the data, when the task is done: run `docker compose -f compose.yaml down -v` from the worktree. This removes only this project's containers, network and volume. Never run `docker volume rm` by name, and never prune.
-4. Remove the portless aliases you registered: `portless alias --remove <ID>.app.citations-needed` and `portless alias --remove <ID>.storybook.citations-needed`, where `<ID>` is `scripts/worker-id.sh`'s output. Portless lowercases names. Removing the mixed-case name the script set worked when tested. Check with `portless list`. A route left behind shows in `portless doctor` as pointing at a port with nothing listening.
-5. Remove the worktree's image after step 3, because Docker refuses to remove an image that a container uses: `docker image rm citations-needed-<directory name>`. Never remove the `citations-needed` tag, because the main checkout uses it.
-6. Confirm nothing is left. The project name is the worktree directory name in lowercase, with only letters, digits, `-` and `_` kept:
+2. **Owner check, before `tilt down`**, while this project's containers still exist. Run these two from the worktree:
+   - `docker ps -a --filter label=com.docker.compose.project=<project> --format '{{.Label "com.docker.compose.project.working_dir"}}'`
+   - `docker ps -a --filter volume=<project>_pgdata --format '{{.Label "com.docker.compose.project.working_dir"}}'`
+
+   Each printed line is the directory that container was made from. Every printed line must equal this worktree's directory (`pwd` or `pwd -P`), and at least one line must print. If any line names another directory, a line is empty, or nothing prints, stop here: do not run `tilt down`, and do not run any removal below. Tell the owner. A checkout with the same directory name shares this project, so `tilt down` and the removals would also take its containers and data. Nothing prints when the containers were already removed; the owner decides in that case.
+3. Stop the containers and keep the data, only when step 2 passed: `TILT_PORT=<port> tilt down`. The `pgdata` volume survives. Set `TILT_PORT` as the README says for tilt commands, so the command reaches your Tilt and not another one. With no Tilt running, `tilt down` removed the containers and network and kept the volume.
+4. Delete the data, when the task is done and step 2 passed. Step 3 normally removes this project's containers, so Docker does not refuse the volume. From the worktree, for this project only:
+   - `docker volume rm <project>_pgdata` removes the data volume.
+   - If Docker refuses it because a container of this project is still there, run the step 2 check again. Only if every printed line is this worktree's directory, and at least one prints, remove this project's containers with `docker ps -aq --filter label=com.docker.compose.project=<project> | xargs -r docker rm -f` (it needs no `.env` and no Tilt), then run the volume command again. Otherwise stop and tell the owner.
+   - `<project>` is the part of the volume name before `_pgdata`. For a worktree it is the worktree's directory name in lowercase. Remove only that volume, by that name. Never prune.
+5. Remove the portless aliases you registered: `portless alias --remove <ID>.app.citations-needed` and `portless alias --remove <ID>.storybook.citations-needed`, where `<ID>` is `scripts/worker-id.sh`'s output. Portless lowercases names. Removing the mixed-case name the script set worked when tested. Check with `portless list`. A route left behind shows in `portless doctor` as pointing at a port with nothing listening.
+6. Remove the worktree's image after step 3, because Docker refuses to remove an image that a container uses: `docker image rm "citations-needed-$(scripts/worker-id.sh)"`. Never remove the `citations-needed` tag, because the main checkout uses it.
+7. Confirm nothing is left. The project name is the worktree directory name in lowercase, with only letters, digits, `-` and `_` kept:
    `docker ps -a --filter label=com.docker.compose.project=<project>` should print nothing.
-7. `.env` and `.worker-id` are git-ignored and stay unless the task says to delete them. Deleting `.worker-id` gives the worktree a new ID on its next `npm run up`, and the old aliases stay until removed.
+8. `.env` and `.worker-id` are git-ignored and stay unless the task says to delete them. Deleting `.worker-id` gives the worktree a new ID on its next `npm run up`, and the old aliases stay until removed.
 
 ## Common failures
 
 | Message or symptom | Cause | Fix |
 | --- | --- | --- |
-| `Missing or empty in .env: ...` | A required key is missing or empty | Set those keys in `.env`, then `npm run up` again |
+| `Missing or empty in .env: ...` | A required key is missing or empty in this checkout's `.env` | Set those keys in `.env`, then `npm run up` again. A worktree whose `.env` was made by `npm run up` should not reach this; check the main checkout's `.env` |
+| `WORKOS_API_KEY in the main checkout's .env is not a test key, so it was not copied` | The main checkout's WorkOS key does not start with `sk_test_`, or is written in a form the check cannot read | Put a test-environment key in the main checkout's `.env`, then `npm run up`. Or write this worktree's `.env` yourself with a test key. Do not copy a production key into a worktree. Nothing was created |
+| `The main checkout has no .env, so this worktree cannot take ...` | The main checkout has no `.env` to copy from | Owner or main checkout: copy `.env.example` to its `.env` and set the WorkOS keys there, then `npm run up` |
+| `The main checkout's .env does not set ...` | The main checkout's `.env` leaves a WorkOS key empty | Set that key in the main checkout's `.env`, then `npm run up` |
+| `This worktree has no .env, but its database volume ... exists` | The worktree's `.env` was deleted, and its data is still there | Put back the `.env` the worktree used. Removal commands appear only when this worktree made every container on the volume. To start clean, which deletes the data and needs the owner's agreement: stop Tilt, then do steps 2 to 4 of Stop and clean up, the owner check first. The removal commands need no `.env` |
+| `Containers on this volume were made from another checkout, in <directory>` | Another checkout has the same directory name, so it shares this project and its volume | Stop. Remove nothing. The message gives no removal command. Tell the owner |
+| `has no checkout label, so the checkout that made the volume is unknown`, or `No container shows which checkout made this volume` | A container on the volume has no checkout label, or nothing shows which checkout made it | Stop. Remove nothing. The message gives no removal command. Tell the owner |
+| `This worktree's containers could not be listed` | Docker is not running, or the listing failed | Start Docker, then `npm run up` again. Nothing was created or changed |
+| `This worktree's Docker volumes could not be listed` | Docker is not running, or the listing failed | Start Docker, then `npm run up` again. Nothing was created |
 | `POSTGRES_PASSWORD in .env may only contain ...` | Characters that are not safe in `DATABASE_URL` | Generate a new password with letters and digits only |
 | `worker-id.sh: .worker-id does not hold a worker ID` | The file was edited or damaged, so the Tilt load stops | Stop the stack, delete `.worker-id`, then `npm run up` makes a new ID and the names change. Remove the old aliases |
 | `worker-id.sh: this worktree has no worker ID yet` | `scripts/worker-id.sh` ran before the first `npm run up` | Run `npm run up`, or `scripts/worker-id.sh --create`, to make the ID |
@@ -127,7 +142,5 @@ A worktree's name is its worker ID, the first label of its names: `https://<ID>.
 | `portless doctor` warns that a route points at a port with nothing listening | An alias from a stopped run | `portless alias --remove <name>` |
 | Storybook link returns 502 | Storybook is stopped | `TILT_PORT=<port> tilt trigger storybook` |
 | `docker` commands fail | Docker is stopped | Start Docker, then `npm run up` again |
-| `invalid reference format: repository name (library/<name>) must be lowercase` | The directory name in `APP_IMAGE` has an uppercase letter | Lowercase the name in `APP_IMAGE`, then `npm run up` again |
-| `npm run stack:config` shows `citations-needed` for `app` or `migrate` | `APP_IMAGE` is missing or misspelled in this worktree's `.env` | Add the line from Before you start, then `npm run up` again |
-| The main checkout's `app` or `migrate` image changed after a recreate, or `docker image inspect citations-needed:latest` shows a new ID | A worktree ran `npm run up` without `APP_IMAGE`, so the shared tag moved | Set `APP_IMAGE` in this worktree and tell the owner. Do not rebuild the main checkout's image yourself |
-| `conflict: unable to delete citations-needed-<directory name>:latest (must be forced) - container ... is using its referenced image` | This worktree's containers still exist | Run `docker compose -f compose.yaml down -v` from the worktree, then remove the image. Do not use `-f` |
+| The main checkout's `app` or `migrate` image changed after a recreate, or `docker image inspect citations-needed:latest` shows a new ID | A by-hand build in a worktree (`docker compose build`, `up --build`, or `docker build -t citations-needed`) moved the shared tag | Do not rebuild the main checkout's image yourself. Tell the owner, and do not build by hand. Tilt names the worktree's image `citations-needed-<ID>` |
+| `conflict: unable to delete citations-needed-<ID>:latest (must be forced) - container ... is using its referenced image` | This worktree's containers still exist | After the owner check in Stop and clean up, step 2, passes, run `docker compose -f compose.yaml down -v` from the worktree, then remove the image. Do not use `-f` |

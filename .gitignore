@@ -7,6 +7,9 @@ dist
 # A worktree's worker ID (scripts/worker-id.sh), and the temporary files it writes beside it. Not committed.
 .worker-id*
 
+# The temporary file scripts/worktree-env.mjs writes beside .env before it links it into place. Not committed.
+.env.new.*
+
 # Local audit outputs (pen and build extracts, comparisons). Not committed.
 audit/
 tmp/

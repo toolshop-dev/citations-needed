@@ -61,14 +61,12 @@ describe('environment variables', () => {
     expect(example).toMatch(/^POSTGRES_PASSWORD=/m)
   })
 
-  it('the Tiltfile requires exactly the five keys, and each is listed in .env.example', () => {
+  it('the Tiltfile requires exactly the four keys, and each is listed in .env.example', () => {
     const tiltfile = readFileSync(path.join(repoRoot, 'Tiltfile'), 'utf8')
     const constant = /^REQUIRED_KEYS = \[([^\]]*)\]/m.exec(tiltfile)?.[1]
     expect(constant, 'Tiltfile must define REQUIRED_KEYS').toBeDefined()
     const required = [...(constant ?? '').matchAll(/'([A-Z][A-Z0-9_]*)'/g)].map((m) => m[1])
-    expect([...required].sort()).toEqual(
-      ['APP_ORIGIN', 'POSTGRES_PASSWORD', 'WORKOS_API_KEY', 'WORKOS_CLIENT_ID', 'WORKOS_COOKIE_PASSWORD'],
-    )
+    expect([...required].sort()).toEqual(['POSTGRES_PASSWORD', 'WORKOS_API_KEY', 'WORKOS_CLIENT_ID', 'WORKOS_COOKIE_PASSWORD'])
     const example = readFileSync(path.join(repoRoot, '.env.example'), 'utf8')
     for (const key of required) expect(example, key).toMatch(new RegExp(`^${key}=`, 'm'))
   })
