@@ -107,6 +107,10 @@ export type BookmarkRecord = {
   authors: string
   year: string
   venue: string
+  // The work's type label (for example "Journal article") and its OpenAlex citation count. Both are null for a
+  // bookmark saved before they were kept, and for a work that had none.
+  type: string | null
+  citations: number | null
   access: string
   abstract: string
   doi: string | null

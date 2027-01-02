@@ -4,7 +4,7 @@ import { dedupe, parseWork, type Work } from './work.ts'
 
 export const PER_PAGE = 25
 export const SELECT_FIELDS =
-  'id,doi,title,display_name,publication_year,authorships,primary_location,cited_by_count,open_access,abstract_inverted_index'
+  'id,doi,title,display_name,type,publication_year,authorships,primary_location,cited_by_count,open_access,abstract_inverted_index'
 
 export type Recency = 'recent' | 'foundational' | 'either'
 

@@ -87,6 +87,8 @@ function snapshotFor(index: number): BookmarkSnapshot {
     authors: 'Seed Author One; Seed Author Two',
     year: '2023',
     venue: 'Seed Journal of Examples',
+    type: 'Journal article',
+    citations: 7,
     access: 'open',
     abstract: 'Seed abstract: a fictional study used to show how the seed data fits together.',
     doi: w.doi,

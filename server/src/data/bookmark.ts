@@ -46,13 +46,19 @@ export type BookmarkProvenance = {
   savedAt: string
 }
 
-/** What a bookmark keeps from its work and its claim, copied when it is saved. */
+/**
+ * What a bookmark keeps from its work and its claim, copied when it is saved. type is the work's label (for example
+ * "Journal article") and citations its OpenAlex count. Both are null when the work had none, and a bookmark saved
+ * before they were kept has no key for either; readers treat the two alike.
+ */
 export type BookmarkSnapshot = {
   title: string
   url: string
   authors: string
   year: string
   venue: string
+  type: string | null
+  citations: number | null
   access: string
   abstract: string
   doi: string | null
@@ -132,6 +138,9 @@ export function createBookmarkForCandidate(
       authors: c.authors,
       year: c.year,
       venue: c.venue,
+      // Runs saved before the type was captured hold '' for it, which is kept as no type.
+      type: c.type || null,
+      citations: typeof c.citations === 'number' ? c.citations : null,
       access: c.accessLabel,
       abstract: c.abstract,
       doi: c.doi || null,

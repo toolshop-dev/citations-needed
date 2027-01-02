@@ -3,6 +3,7 @@
   "doi": "https://doi.org/10.1000/example.2019.001",
   "title": "Example Study of Sample Things",
   "display_name": "Example Study of Sample Things",
+  "type": "article",
   "publication_year": 2019,
   "cited_by_count": 412,
   "open_access": { "is_oa": true, "oa_status": "gold" },

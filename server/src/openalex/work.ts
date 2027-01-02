@@ -2,6 +2,8 @@ export const ABSTRACT_CHAR_LIMIT = 600
 
 export type Work = {
   title: string
+  // OpenAlex's work type, as it sends it (for example "article"), or null when it sends none.
+  type: string | null
   authors: string[]
   year: number | null
   venue: string | null
@@ -10,6 +12,29 @@ export type Work = {
   openalexId: string
   isOa: boolean
   abstractText: string | null
+}
+
+// The labels the screens show for OpenAlex's work types. Only "article" ("Journal article") is on the pen; the rest are
+// this list's own wording. A type not listed here is shown with its words capitalised, so a new OpenAlex type still reads.
+const WORK_TYPE_LABELS: Record<string, string> = {
+  article: 'Journal article',
+  review: 'Review article',
+  book: 'Book',
+  'book-chapter': 'Book chapter',
+  dataset: 'Dataset',
+  dissertation: 'Dissertation',
+  editorial: 'Editorial',
+  letter: 'Letter',
+  preprint: 'Preprint',
+  report: 'Report',
+}
+
+/** The label for an OpenAlex work type, or '' when there is no type. */
+export function workTypeLabel(type: string | null): string {
+  if (type === null) return ''
+  if (Object.hasOwn(WORK_TYPE_LABELS, type)) return WORK_TYPE_LABELS[type]
+  const words = type.replace(/-/g, ' ')
+  return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
 type Json = Record<string, unknown>
@@ -56,6 +81,7 @@ export function parseWork(value: unknown): Work | undefined {
 
   return {
     title,
+    type: nonEmpty(child(value, 'type')) ?? null,
     authors,
     year: typeof year === 'number' && Number.isInteger(year) && Math.abs(year) <= 2_147_483_647 ? year : null,
     venue: nonEmpty(child(child(child(value, 'primary_location'), 'source'), 'display_name')) ?? null,

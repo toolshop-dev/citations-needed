@@ -17,9 +17,18 @@ export const STATUS_VALUE: Record<ReadingStatus, ServerBookmarkStatus> = {
   Rejected: "rejected",
 }
 
-/** Authors, year and venue, joined with dots, as the bookmark screens show them. Empty parts are left out. */
-export function bookmarkMetadata(b: Pick<Bookmark, "authors" | "year" | "venue">): string {
-  return [b.authors, b.year, b.venue].filter(Boolean).join(" · ")
+/** "412 citations", or nothing when the count was not kept. One is "1 citation". */
+export function citationsLabel(count: number | null): string | undefined {
+  if (count === null) return undefined
+  return count === 1 ? "1 citation" : `${count} citations`
+}
+
+/**
+ * The work's type, authors, year, venue and citations, joined with dots, as the bookmark detail shows them (the pen's
+ * "Work metadata" line). Empty parts are left out, so a bookmark saved before the type and count were kept shows none.
+ */
+export function bookmarkMetadata(b: Pick<Bookmark, "workType" | "authors" | "year" | "venue" | "citations">): string {
+  return [b.workType, b.authors, b.year, b.venue, citationsLabel(b.citations)].filter(Boolean).join(" · ")
 }
 
 // The most authors shown before "et al.". The reading list's result line uses the same count cap.
@@ -59,6 +68,8 @@ export function toBookmark(row: BookmarkRecord, detail?: BookmarkDetailRecord): 
     authors: row.authors,
     year: row.year,
     venue: row.venue,
+    workType: row.type ?? null,
+    citations: row.citations ?? null,
     access: row.access,
     abstract: row.abstract || null,
     claimText: row.claimText,

@@ -1,8 +1,74 @@
 import { describe, expect, it } from "vitest"
-import { mastheadMetadata, shortAuthors, MAX_SHOWN_AUTHOR_CHARS, MAX_SHOWN_AUTHORS } from "@/lib/bookmark-view"
+import type { BookmarkRecord } from "@/lib/api"
+import { bookmarkMetadata, citationsLabel, mastheadMetadata, shortAuthors, toBookmark, MAX_SHOWN_AUTHOR_CHARS, MAX_SHOWN_AUTHORS } from "@/lib/bookmark-view"
 import { BOOKMARK_FIXTURE } from "@/test/bookmark-fixture"
 
 const MANY = "A. One, B. Two, C. Three, D. Four, E. Five, F. Six, G. Seven"
+
+// The detail's metadata line, as the pen's Work metadata line shows it: type, authors, year, venue, citations.
+describe("bookmarkMetadata", () => {
+  it("joins the type, authors, year, venue and citations with dots, in the pen's order", () => {
+    expect(bookmarkMetadata(BOOKMARK_FIXTURE)).toBe("Journal article · A. Rivera, K. Osei · 2024 · Journal of Public Policy · 412 citations")
+  })
+
+  it("leaves out a type, count or venue that was not kept, with no blank separator", () => {
+    expect(bookmarkMetadata({ ...BOOKMARK_FIXTURE, workType: null, citations: null })).toBe("A. Rivera, K. Osei · 2024 · Journal of Public Policy")
+    expect(bookmarkMetadata({ ...BOOKMARK_FIXTURE, workType: "", citations: null, venue: "" })).toBe("A. Rivera, K. Osei · 2024")
+  })
+
+  it("shows a zero count as a count, and a single citation in the singular", () => {
+    expect(bookmarkMetadata({ ...BOOKMARK_FIXTURE, citations: 0 })).toMatch(/ · 0 citations$/)
+    expect(bookmarkMetadata({ ...BOOKMARK_FIXTURE, citations: 1 })).toMatch(/ · 1 citation$/)
+  })
+
+  it("leaves the phone masthead's metadata as authors, year and venue, without the type and count", () => {
+    expect(mastheadMetadata(BOOKMARK_FIXTURE)).toBe("A. Rivera, K. Osei · 2024 · Journal of Public Policy")
+  })
+})
+
+describe("citationsLabel", () => {
+  it("is undefined when no count was kept", () => {
+    expect(citationsLabel(null)).toBeUndefined()
+  })
+})
+
+// A row as GET /api/bookmarks sends it. A bookmark saved before the type and count were kept has no key for either.
+const SAVED_ROW: BookmarkRecord = {
+  id: "2",
+  runId: 41,
+  openalexId: "W1",
+  title: "Caffeine and attention",
+  url: "https://example.org/W1",
+  authors: "A. Rivera",
+  year: "2024",
+  venue: "Journal of Trials",
+  type: "Journal article",
+  citations: 12,
+  access: "open access",
+  abstract: "",
+  doi: null,
+  claimText: "Caffeine blocks adenosine.",
+  argumentTitle: "Coffee improves focus",
+  createdAt: "2026-12-05T09:00:00.000Z",
+  status: "to_read",
+  provenance: null,
+}
+
+describe("toBookmark: the type and count", () => {
+  it("carries the type and count of a row that has them", () => {
+    const b = toBookmark(SAVED_ROW)
+    expect(b.workType).toBe("Journal article")
+    expect(b.citations).toBe(12)
+  })
+
+  it("reads a row with no type or count key as none, so nothing is shown for it", () => {
+    const { type: _type, citations: _citations, ...older } = SAVED_ROW
+    const b = toBookmark(older as BookmarkRecord)
+    expect(b.workType).toBeNull()
+    expect(b.citations).toBeNull()
+    expect(bookmarkMetadata(b)).toBe("A. Rivera · 2024 · Journal of Trials")
+  })
+})
 
 describe("shortAuthors", () => {
   it("leaves a list within the cap as it is", () => {

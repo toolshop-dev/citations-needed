@@ -4,7 +4,7 @@ import type { Search, Work as PipelineWork } from '../pipeline/find-reading.ts'
 import { OpenAlexError, type JsonGet } from './client.ts'
 import type { OpenAlexConfig } from './config.ts'
 import { keywordSearch, semanticSearch } from './search.ts'
-import type { Work } from './work.ts'
+import { workTypeLabel, type Work } from './work.ts'
 
 export const OPEN_ACCESS_LABEL = 'open access'
 export const CLOSED_ACCESS_LABEL = 'publisher page (check your access)'
@@ -12,7 +12,7 @@ export const CLOSED_ACCESS_LABEL = 'publisher page (check your access)'
 /** Maps one adapter record to the record the pipeline's prompts and candidates use. */
 export function toPipelineWork(work: Work): PipelineWork {
   return {
-    type: '',
+    type: workTypeLabel(work.type),
     title: work.title,
     authors: work.authors.join(', '),
     year: work.year === null ? '' : String(work.year),

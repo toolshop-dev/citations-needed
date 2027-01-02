@@ -7,6 +7,7 @@ import {
   parseWork,
   rebuildAbstract,
   truncateChars,
+  workTypeLabel,
 } from '../src/openalex/work.ts'
 
 const fixture = JSON.parse(
@@ -14,7 +15,7 @@ const fixture = JSON.parse(
 )
 
 function titled(title: string, year: number) {
-  return { title, year, authors: [], venue: null, citations: 0, doi: null, openalexId: '', isOa: false, abstractText: null }
+  return { title, type: null, year, authors: [], venue: null, citations: 0, doi: null, openalexId: '', isOa: false, abstractText: null }
 }
 
 describe('OpenAlex work parsing', () => {
@@ -22,6 +23,7 @@ describe('OpenAlex work parsing', () => {
     const work = parseWork(fixture)
     expect(work).toEqual({
       title: 'Example Study of Sample Things',
+      type: 'article',
       authors: ['Ada Lovelace', 'Alan Turing'],
       year: 2019,
       venue: 'Journal of Examples',
@@ -49,8 +51,29 @@ describe('OpenAlex work parsing', () => {
     expect(work?.isOa).toBe(false)
     expect(work?.citations).toBe(0)
     expect(work?.authors).toEqual([])
+    expect(work?.type).toBeNull()
 
     expect(parseWork({ id: 'https://openalex.org/W2' })).toBeUndefined()
+  })
+
+  it('a blank or non-text type is no type', () => {
+    expect(parseWork({ title: 'T', type: '  ' })?.type).toBeNull()
+    expect(parseWork({ title: 'T', type: 3 })?.type).toBeNull()
+  })
+
+  it('workTypeLabel gives the pen label for an article, and capitalised words for other types', () => {
+    expect(workTypeLabel('article')).toBe('Journal article')
+    expect(workTypeLabel('book-chapter')).toBe('Book chapter')
+    expect(workTypeLabel('review')).toBe('Review article')
+    // A type this list does not name still reads as words, not as an OpenAlex slug.
+    expect(workTypeLabel('peer-review')).toBe('Peer review')
+    expect(workTypeLabel('other')).toBe('Other')
+    // Not an own property of the label table, so it is not a label.
+    expect(workTypeLabel('constructor')).toBe('Constructor')
+  })
+
+  it('workTypeLabel gives an empty string for no type, so the pipeline and its prompts show none', () => {
+    expect(workTypeLabel(null)).toBe('')
   })
 
   it('rebuildAbstract puts words in position order', () => {
