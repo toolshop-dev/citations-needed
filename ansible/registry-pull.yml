@@ -34,13 +34,12 @@
           operator's shell, before running this playbook. Nothing was changed.
       delegate_to: localhost
       become: false
-      run_once: true
 
     # Runs on the operator's machine, so the API key never leaves it. The read is the same kind
     # the deploy workflow makes for the deploy key.
     - name: Read the latest version of the pull credential from Secret Manager
       ansible.builtin.uri:
-        url: "https://api.scaleway.com/secret-manager/v1beta1/regions/{{ lookup('ansible.builtin.env', 'SCW_REGION') | default('nl-ams', true) }}/secrets/{{ lookup('ansible.builtin.env', 'REGISTRY_PULL_SECRET_ID') }}/versions/latest/access"
+        url: "https://api.scaleway.com/secret-manager/v1beta1/regions/{{ scw_region }}/secrets/{{ scw_secret_id }}/versions/latest/access"
         method: GET
         headers:
           X-Auth-Token: "{{ lookup('ansible.builtin.env', 'SCW_SECRET_KEY') }}"
@@ -51,6 +50,9 @@
       no_log: true
       delegate_to: localhost
       become: false
+      vars:
+        scw_region: "{{ lookup('ansible.builtin.env', 'SCW_REGION') | default('nl-ams', true) }}"
+        scw_secret_id: "{{ lookup('ansible.builtin.env', 'REGISTRY_PULL_SECRET_ID') }}"
 
     - name: Decode the pull credential
       ansible.builtin.set_fact:
