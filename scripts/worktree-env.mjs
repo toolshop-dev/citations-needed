@@ -4,7 +4,8 @@
 // The new .env holds two generated secrets, POSTGRES_PASSWORD and WORKOS_COOKIE_PASSWORD, and the values of the keys in
 // COPIED_KEYS from the main checkout's .env. Only those keys are copied, so no other value from the main .env reaches a
 // worktree: not the model, backup, Scaleway, production or image keys, and not APP_IMAGE. An optional key that is absent
-// or empty in the main .env is left out.
+// or empty in the main .env is left out. WORKOS_API_KEY is copied only when it is a test key (sk_test_), read the way
+// Compose reads it (testKeyValue); otherwise nothing is written.
 //
 // Nothing here prints a value. Messages name keys and files only. The copied and generated values are written to the new
 // file and to nowhere else.
@@ -53,6 +54,30 @@ export function envValue(raw) {
   if ((raw[0] === ' ' || raw[0] === '\t') && value.startsWith('#')) return ''
   const cut = value.indexOf(' #')
   return (cut >= 0 ? value.slice(0, cut) : value).trim()
+}
+
+// A WorkOS key a worktree may take must be a test key. Only test keys are copied, so a production key cannot reach a worktree.
+export const TEST_KEY_PATTERN = /^sk_test_[A-Za-z0-9_-]+$/
+const PLAIN_VALUE_PATTERN = /^[A-Za-z0-9_-]+$/
+
+// The key's value as Compose reads it, or null when that reading is not certain. A quoted value is what is inside its first
+// closing quote, and anything after the quote is ignored, as Compose ignores it. An unquoted value loses an inline comment
+// that starts after a space. The value must then be only letters, digits, _ and -. A $ is interpolated, a backslash or a
+// quote is an escape, and a space makes Compose read more than one word, so none of those is read with certainty here, and
+// such a value is refused. An unclosed quote is refused too.
+export function testKeyValue(raw) {
+  if (raw === undefined) return null
+  const value = raw.trim()
+  let key
+  if (value[0] === '"' || value[0] === "'") {
+    const close = value.indexOf(value[0], 1)
+    if (close < 0) return null
+    key = value.slice(1, close)
+  } else {
+    const cut = value.indexOf(' #')
+    key = (cut >= 0 ? value.slice(0, cut) : value).trim()
+  }
+  return PLAIN_VALUE_PATTERN.test(key) && TEST_KEY_PATTERN.test(key) ? key : null
 }
 
 // The compose project name for a directory, as db-reset.sh and Compose make it: lowercase, only [a-z0-9_-] kept, and no
@@ -156,6 +181,14 @@ export function createWorktreeEnv(dir) {
     throw new WorktreeEnvError(`The main checkout's .env does not set ${missing.join(' or ')}. Set them there, then run npm run up again. Nothing was created.`)
   }
 
+  // Checked before anything is written, so a refusal leaves no file, not even a partial one.
+  const workosKey = testKeyValue(mainValues.get('WORKOS_API_KEY'))
+  if (workosKey === null) {
+    throw new WorktreeEnvError(
+      "WORKOS_API_KEY in the main checkout's .env is not a test key, so it was not copied. A test key starts with sk_test_ and has only letters, digits, _ and -. Only test keys are copied into worktrees, so a production key cannot reach them. Put a test-environment key in the main checkout's .env and run npm run up again, or write this worktree's .env yourself. Nothing was created.",
+    )
+  }
+
   const volumes = existingPgdataVolumes(composeProjectName(path.basename(dir)))
   if (volumes.length > 0) {
     throw new WorktreeEnvError(
@@ -165,7 +198,10 @@ export function createWorktreeEnv(dir) {
 
   const copied = COPIED_KEYS.flatMap((key) => {
     const raw = mainValues.get(key)
-    return raw !== undefined && envValue(raw) !== '' ? [[key, raw.trim()]] : []
+    if (raw === undefined || envValue(raw) === '') return []
+    // The API key is written as the value that was checked, alone. Its raw line could carry other text, such as a second
+    // key after a closing quote, which Compose ignores but which would still be copied.
+    return [[key, key === 'WORKOS_API_KEY' ? workosKey : raw.trim()]]
   })
   const generated = generateSecrets()
   if (!writeNewEnv(dir, envPath, envFileText(generated, copied))) return null

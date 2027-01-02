@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 import { redactEnvironment } from './stack-config.mjs'
+import { parseEnv, testKeyValue } from './worktree-env.mjs'
 
 const root = path.resolve(import.meta.dirname, '..')
 const read = (file) => readFileSync(path.join(root, file), 'utf8')
@@ -606,7 +607,7 @@ test('Compose takes APP_IMAGE from the shell over .env, and from .env when the s
 const MAIN_ENV_FOR_COPY = [
   'POSTGRES_PASSWORD=zz-main-postgres-not-copied',
   'WORKOS_CLIENT_ID=zz-sentinel-client',
-  'WORKOS_API_KEY=zz-sentinel-api-key',
+  'WORKOS_API_KEY=sk_test_zz-sentinel-api-key',
   'WORKOS_COOKIE_PASSWORD=zz-main-cookie-not-copied',
   'SEED_WORKOS_USER_ID=zz-sentinel-seed',
   'OPENALEX_MAILTO=zz-sentinel-mailto@example.invalid',
@@ -646,7 +647,7 @@ test('a worktree with no .env gets one before Tilt reads it: only the allowliste
     assert.equal(statSync(file).mode & 0o777, 0o600, 'the new .env must be mode 600')
     assert.ok(/^POSTGRES_PASSWORD=[0-9a-f]{48}$/m.test(text), 'POSTGRES_PASSWORD is generated, 48 hex digits')
     assert.ok(/^WORKOS_COOKIE_PASSWORD=[0-9a-f]{64}$/m.test(text), 'WORKOS_COOKIE_PASSWORD is generated, 64 hex digits')
-    assert.ok(/^WORKOS_API_KEY=zz-sentinel-api-key$/m.test(text), 'WORKOS_API_KEY is copied from the main checkout')
+    assert.ok(/^WORKOS_API_KEY=sk_test_zz-sentinel-api-key$/m.test(text), 'WORKOS_API_KEY is copied from the main checkout')
     assert.ok(/^WORKOS_CLIENT_ID=zz-sentinel-client$/m.test(text), 'WORKOS_CLIENT_ID is copied from the main checkout')
     for (const key of ['ANTHROPIC_API_KEY', 'SCW_SECRET_KEY', 'BACKUP_BUCKET', 'APP_IMAGE', 'APP_ORIGIN', 'PORTLESS_ORIGIN']) {
       assert.equal(envKeys(text).includes(key), false, `${key} must not be copied into a worktree .env`)
@@ -737,6 +738,73 @@ test('a worktree with no .env stops the load when its volumes cannot be listed, 
   }
 })
 
+test('a worktree with no .env is not given a live WorkOS key: Tilt stops, names the key, creates no .env, and no part of the value is printed', { skip: skipNoTilt }, () => {
+  const envText = MAIN_ENV_FOR_COPY.replace(/^WORKOS_API_KEY=.*$/m, 'WORKOS_API_KEY=sk_live_zz-sentinel-tilt-live-body')
+  withScratchCheckout({ worktree: true, envText, worktreeEnvText: null }, (dir) => {
+    const run = tiltIn(dir)
+    assert.notEqual(run.status, 0, run.output)
+    assert.match(run.output, /WORKOS_API_KEY in the main checkout's \.env is not a test key, so it was not copied/)
+    assert.equal(run.output.includes('zz-sentinel-tilt-live-body'), false, 'part of the value reached the output')
+    assert.equal(run.output.includes('sk_live'), false, 'the live prefix reached the output')
+    assert.equal(existsSync(path.join(dir, '.env')), false, 'no .env is left behind')
+  })
+})
+
+test('a worktree with no .env takes a quoted test key as one checked value, and Tilt loads', { skip: skipNoTilt }, () => {
+  const envText = MAIN_ENV_FOR_COPY.replace(/^WORKOS_API_KEY=.*$/m, 'WORKOS_API_KEY="sk_test_zz-sentinel-tilt-test-body"')
+  withScratchCheckout({ worktree: true, envText, worktreeEnvText: null }, (dir) => {
+    const run = tiltIn(dir)
+    assert.equal(run.status, 0, run.output)
+    assert.ok(readFileSync(path.join(dir, '.env'), 'utf8').split('\n').includes('WORKOS_API_KEY=sk_test_zz-sentinel-tilt-test-body'))
+  })
+})
+
+test('testKeyValue agrees with docker compose on every .env form it accepts, and accepts no form Compose reads differently', { skip: skipNoDocker }, () => {
+  const key = 'sk_test_zz-parity-key'
+  const forms = [
+    `WORKOS_API_KEY=${key}`,
+    `WORKOS_API_KEY="${key}"`,
+    `WORKOS_API_KEY='${key}'`,
+    `export WORKOS_API_KEY=${key}`,
+    `export WORKOS_API_KEY="${key}"`,
+    `WORKOS_API_KEY=${key} # a comment`,
+    `WORKOS_API_KEY="${key}" # a comment`,
+    `WORKOS_API_KEY="${key}"#no-space`,
+    `WORKOS_API_KEY=   ${key}   `,
+    `WORKOS_API_KEY = ${key}`,
+    `WORKOS_API_KEY=sk_live_zz-parity-earlier\nWORKOS_API_KEY=${key}`,
+    `WORKOS_API_KEY=${key}\nWORKOS_API_KEY=sk_live_zz-parity-later`,
+    `WORKOS_API_KEY="${key}" sk_live_zz-parity-trailing`,
+    `WORKOS_API_KEY=${key} sk_live_zz-parity-spaced`,
+    `WORKOS_API_KEY=${key}#sk_live_zz-parity-hash`,
+    `WORKOS_API_KEY=${key}\t# sk_live_zz-parity-tab`,
+    `WORKOS_API_KEY=sk_test_zz$parity`,
+    `WORKOS_API_KEY="sk_test_zz-parity\\"x"`,
+    `WORKOS_API_KEY="${key}`,
+    `WORKOS_API_KEY=sk_live_zz-parity-live`,
+    `WORKOS_API_KEY=""`,
+  ]
+  const dir = mkdtempSync(path.join(tmpdir(), 'stack-parity-'))
+  try {
+    writeFileSync(path.join(dir, 'compose.yml'), 'name: parity\nservices:\n  probe:\n    image: example.invalid/probe\n    environment:\n      K: ${WORKOS_API_KEY-UNSET}\n')
+    let accepted = 0
+    forms.forEach((text, index) => {
+      const envFile = path.join(dir, 'probe.env')
+      writeFileSync(envFile, `${text}\n`)
+      const result = spawnSync('docker', ['compose', '-f', path.join(dir, 'compose.yml'), '--env-file', envFile, 'config', '--format', 'json'], { encoding: 'utf8' })
+      const composeValue = result.status === 0 ? JSON.parse(result.stdout).services.probe.environment.K : null
+      const ours = testKeyValue(parseEnv(text).get('WORKOS_API_KEY'))
+      if (ours !== null) {
+        accepted += 1
+        assert.equal(ours, composeValue, `form ${index} is accepted, but Compose reads it differently`)
+      }
+    })
+    assert.equal(accepted, 12, 'the reader accepts the twelve forms that name a test key as their last value')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('APP_ORIGIN is not needed in .env under Tilt: the app still gets its checkout origin', { skip: skipNoTilt }, () => {
   const r = resultOf(tiltRun({ envText: envWith({}) }))
   assert.match(resource(r, 'app').serviceYAML, /APP_ORIGIN: https:\/\/app\.citations-needed\.localhost$/m)
@@ -762,13 +830,16 @@ test('the skill and README make no hand-made .env for a worktree, say every new 
   assert.doesNotMatch(readme, /Create one from `\.env\.example` with the keys the stack needs/)
   assert.doesNotMatch(readme, /A worktree that inky did not create gets no `\.env`/)
   for (const doc of [skill, readme]) {
-    assert.match(doc, /Every new worktree therefore receives the main checkout's WorkOS API key/)
+    assert.match(doc, /receives the main checkout's WorkOS API key when it is a test key/)
+    assert.match(doc, /`sk_test_`/)
+    assert.match(doc, /write this worktree's `?\.env`? yourself/)
     assert.match(doc, /`npm run up` makes/)
   }
   assert.match(skill, /docker volume rm/)
   assert.match(readme, /docker volume rm/)
   // The messages the skill quotes must be the ones the script and the Tiltfile print.
   for (const message of [
+    "WORKOS_API_KEY in the main checkout's .env is not a test key, so it was not copied",
     'The main checkout has no .env, so this worktree cannot take',
     "The main checkout's .env does not set",
     'its database volume',

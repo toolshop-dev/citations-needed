@@ -4,7 +4,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFile
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
-import { composeProjectName, envValue, parseEnv } from './worktree-env.mjs'
+import { composeProjectName, envValue, parseEnv, testKeyValue } from './worktree-env.mjs'
 
 const root = path.resolve(import.meta.dirname, '..')
 
@@ -14,7 +14,7 @@ const MAIN_ENV = [
   '# placeholder main checkout',
   'POSTGRES_PASSWORD=zz-main-postgres-password',
   'WORKOS_CLIENT_ID=zz-sentinel-client-id',
-  'WORKOS_API_KEY=zz-sentinel-api-key',
+  'WORKOS_API_KEY=sk_test_zz-sentinel-api-key',
   'APP_ORIGIN=http://localhost:5173',
   'WORKOS_COOKIE_PASSWORD=zz-main-cookie-password-that-is-long-enough-0123',
   'SEED_WORKOS_USER_ID=zz-sentinel-seed',
@@ -154,7 +154,7 @@ test('no key outside the allowlist reaches a worktree: model, backup, Scaleway, 
 })
 
 test('an optional key that is absent, empty or commented out in the main checkout is left out of the worktree', () => {
-  const mainEnv = ['WORKOS_CLIENT_ID=zz-sentinel-client-id', 'WORKOS_API_KEY=zz-sentinel-api-key', 'SEED_WORKOS_USER_ID=', '# OPENALEX_MAILTO=zz-sentinel-mailto', ''].join('\n')
+  const mainEnv = ['WORKOS_CLIENT_ID=zz-sentinel-client-id', 'WORKOS_API_KEY=sk_test_zz-sentinel-api-key', 'SEED_WORKOS_USER_ID=', '# OPENALEX_MAILTO=zz-sentinel-mailto', ''].join('\n')
   withScratch({ mainEnv }, (s) => {
     const wt = s.addWorktree('wt-envtest')
     assert.equal(s.run(wt).status, 0)
@@ -242,6 +242,104 @@ test('an empty WorkOS value in the main .env counts as missing, quoted or not', 
       assert.equal(existsSync(path.join(wt, '.env')), false, line)
     })
   }
+})
+
+// Lines a main checkout's .env can hold for WORKOS_API_KEY when it is a test key. Each must be read as Compose reads it, and
+// the worktree gets the key alone, on its own line.
+const TEST_KEY = 'sk_test_zz-sentinel-test-key'
+const TEST_KEY_LINES = [
+  `WORKOS_API_KEY=${TEST_KEY}`,
+  `WORKOS_API_KEY="${TEST_KEY}"`,
+  `WORKOS_API_KEY='${TEST_KEY}'`,
+  `export WORKOS_API_KEY=${TEST_KEY}`,
+  `export WORKOS_API_KEY="${TEST_KEY}"`,
+  `WORKOS_API_KEY=${TEST_KEY} # the test key`,
+  `WORKOS_API_KEY="${TEST_KEY}" # the test key`,
+  `WORKOS_API_KEY="${TEST_KEY}"#no-space-comment`,
+  `WORKOS_API_KEY=   ${TEST_KEY}   `,
+  `WORKOS_API_KEY = ${TEST_KEY}`,
+  `WORKOS_API_KEY=sk_live_zz-sentinel-earlier-body\nWORKOS_API_KEY=${TEST_KEY}`,
+  `WORKOS_API_KEY="${TEST_KEY}" sk_live_zz-sentinel-trailing-body`,
+  `WORKOS_API_KEY=${TEST_KEY} # sk_live_zz-sentinel-comment-body`,
+]
+
+test('a test key is accepted in every form Compose reads, and the worktree gets that value alone on its own line', () => {
+  for (const line of TEST_KEY_LINES) {
+    const mainEnv = MAIN_ENV.replace(/^WORKOS_API_KEY=.*$/m, line)
+    withScratch({ mainEnv }, (s) => {
+      const wt = s.addWorktree('wt-envtest')
+      const run = s.run(wt)
+      assert.equal(run.status, 0, `${line}\n${run.stderr}`)
+      assert.ok(readEnv(wt).split('\n').includes(`WORKOS_API_KEY=${TEST_KEY}`), `the key is written alone for: ${line}`)
+      assert.equal(readEnv(wt).includes('sk_live'), false, `no live text comes with the key for: ${line}`)
+      assert.equal(readEnv(wt).includes('zz-sentinel-comment-body'), false, `no comment text comes with the key for: ${line}`)
+    })
+  }
+})
+
+// Values that are not test keys, or that cannot be read with certainty. The body is a distinct sentinel, so a test can show
+// that no part of the value reaches any output. A null body means the value has none to check.
+const REFUSED_KEY_LINES = [
+  ['a live key', 'WORKOS_API_KEY=sk_live_zz-sentinel-live-body', 'zz-sentinel-live-body'],
+  ['a quoted live key', 'WORKOS_API_KEY="sk_live_zz-sentinel-quoted-body"', 'zz-sentinel-quoted-body'],
+  ['a live key last, after a test key', `WORKOS_API_KEY=${TEST_KEY}\nWORKOS_API_KEY=sk_live_zz-sentinel-last-body`, 'zz-sentinel-last-body'],
+  ['sk_ alone', 'WORKOS_API_KEY=sk_zz-sentinel-short-body', 'zz-sentinel-short-body'],
+  ['sk_test with no underscore after it', 'WORKOS_API_KEY=sk_testzz-sentinel-joined-body', 'zz-sentinel-joined-body'],
+  ['a different word after sk_test_', 'WORKOS_API_KEY=sk_testing_zz-sentinel-testing-body', 'zz-sentinel-testing-body'],
+  ['an upper-case prefix', 'WORKOS_API_KEY=SK_TEST_zz-sentinel-upper-body', 'zz-sentinel-upper-body'],
+  ['no prefix at all', 'WORKOS_API_KEY=zz-sentinel-no-prefix-body', 'zz-sentinel-no-prefix-body'],
+  ['the prefix and nothing after it', 'WORKOS_API_KEY=sk_test_', null],
+  ['a space inside the value', 'WORKOS_API_KEY=sk_test_zz-sentinel-space sk_live_zz-sentinel-space-body', 'zz-sentinel-space-body'],
+  ['a tab before the comment', `WORKOS_API_KEY=${TEST_KEY}\t# sk_live_zz-sentinel-tab-body`, 'zz-sentinel-tab-body'],
+  ['an unclosed quote', 'WORKOS_API_KEY="sk_test_zz-sentinel-unclosed-body', 'zz-sentinel-unclosed-body'],
+  ['a dollar sign, which Compose interpolates', 'WORKOS_API_KEY=sk_test_zz$sentinel-dollar-body', 'sentinel-dollar-body'],
+  ['an escaped quote', 'WORKOS_API_KEY="sk_test_zz-sentinel-escape-body\\"x"', 'zz-sentinel-escape-body'],
+  ['a quote inside a bare value', 'WORKOS_API_KEY=sk_test_zz-sentinel-quote-body"junk', 'zz-sentinel-quote-body'],
+  ['a hash with no space before it', 'WORKOS_API_KEY=sk_test_zz-sentinel-hash-body#sk_live_x', 'zz-sentinel-hash-body'],
+]
+
+test('a WorkOS key that is not a test key, or cannot be read with certainty, stops the run: nothing is copied, no file is left, and no part of the value is printed', () => {
+  for (const [label, line, body] of REFUSED_KEY_LINES) {
+    const mainEnv = MAIN_ENV.replace(/^WORKOS_API_KEY=.*$/m, line)
+    withScratch({ mainEnv }, (s) => {
+      const wt = s.addWorktree('wt-envtest')
+      const run = s.run(wt)
+      assert.equal(run.status, 1, label)
+      assert.match(run.stderr, /WORKOS_API_KEY in the main checkout's \.env is not a test key, so it was not copied/, label)
+      assert.match(run.stderr, /Only test keys are copied into worktrees, so a production key cannot reach them/, label)
+      assert.match(run.stderr, /write this worktree's \.env yourself/, label)
+      assert.equal(existsSync(path.join(wt, '.env')), false, `${label}: no .env is left`)
+      assert.deepEqual(readdirSync(wt).filter((name) => name.startsWith('.env.new.')), [], `${label}: no temporary file is left`)
+      assert.equal(output(run).includes('sk_live'), false, `${label}: a live prefix reached the output`)
+      if (body !== null) assert.equal(output(run).includes(body), false, `${label}: part of the value reached the output`)
+    })
+  }
+})
+
+test('an existing worktree .env is not checked: a live key in the main checkout leaves it alone and stops nothing', () => {
+  const mainEnv = MAIN_ENV.replace(/^WORKOS_API_KEY=.*$/m, 'WORKOS_API_KEY=sk_live_zz-sentinel-live-body')
+  withScratch({ mainEnv }, (s) => {
+    const wt = s.addWorktree('wt-envtest')
+    writeFileSync(path.join(wt, '.env'), 'KEEP_ME=1\n')
+    const run = s.run(wt)
+    assert.equal(run.status, 0, run.stderr)
+    assert.equal(readEnv(wt), 'KEEP_ME=1\n')
+  })
+})
+
+test('testKeyValue reads a key the way Compose does, and returns null when the reading is not certain', () => {
+  assert.equal(testKeyValue('sk_test_a1'), 'sk_test_a1')
+  assert.equal(testKeyValue(' "sk_test_a1" '), 'sk_test_a1')
+  assert.equal(testKeyValue("'sk_test_a1' # c"), 'sk_test_a1')
+  assert.equal(testKeyValue('sk_test_a1 # c'), 'sk_test_a1')
+  assert.equal(testKeyValue('"sk_test_a1"sk_live_b'), 'sk_test_a1', 'Compose ignores text after the closing quote')
+  assert.equal(testKeyValue(undefined), null)
+  assert.equal(testKeyValue('sk_live_a1'), null)
+  assert.equal(testKeyValue('"sk_test_a1'), null)
+  assert.equal(testKeyValue('sk_test_a1 sk_live_b'), null)
+  assert.equal(testKeyValue('sk_test_a$b'), null)
+  assert.equal(testKeyValue('"sk_test_a1\\"x"'), null)
+  assert.equal(testKeyValue('sk_test_'), null)
 })
 
 test('the script refuses the main checkout and makes no .env there', () => {
