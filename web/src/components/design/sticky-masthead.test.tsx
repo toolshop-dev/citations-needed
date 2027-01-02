@@ -237,6 +237,19 @@ describe("Masthead text group transitions", () => {
   })
 })
 
+describe("Masthead full-size title with a line limit", () => {
+  it("gives the full-size clamp the same descender room as the one-line title", () => {
+    render(<Masthead title="A long title" size="text-[28px]" inset="" titleLines={4} onTitleClampChange={vi.fn()} />)
+    const span = screen.getByText("A long title") as HTMLElement
+    expect(span.style.paddingTop).toBe("0.1em")
+    expect(span.style.paddingBottom).toBe("0.1em")
+    expect(span.style.marginTop).toBe("-0.1em")
+    expect(span.style.marginBottom).toBe("-0.1em")
+    expect((span.style as unknown as Record<string, string>).WebkitLineClamp).toBe("4")
+    expect(span.style.overflow).toBe("hidden")
+  })
+})
+
 describe("Masthead once the page scrolls", () => {
   it("keeps the breadcrumbs and the context line in layout, hidden and out of the accessibility tree", () => {
     renderMasthead()
@@ -257,6 +270,20 @@ describe("Masthead once the page scrolls", () => {
     scrollTo(240)
     expectTokens(masthead(container), ["sticky", "top-0", "h-14", "bg-parchment-paper", "border-b", "border-parchment-rule"])
     expectTokens(titleOf(container), ["font-heading", "text-[24px]", "font-medium", "leading-[1.12]"])
+  })
+
+  // The one-line title is cut with truncate (overflow hidden), which clips the descenders of g, p and y at 1.12. It gets the
+  // same padding as the full clamp, with a matching negative margin, so its box and the page do not move.
+  it("gives the one-line title room for its descenders, and keeps it one line with an ellipsis", () => {
+    const { container } = renderMasthead()
+    scrollTo(240)
+    const span = titleOf(container).firstElementChild as HTMLElement
+    expectTokens(span, ["truncate", "min-w-0"])
+    expect(span.style.paddingTop).toBe("0.1em")
+    expect(span.style.paddingBottom).toBe("0.1em")
+    expect(span.style.marginTop).toBe("-0.1em")
+    expect(span.style.marginBottom).toBe("-0.1em")
+    expect((span.style as unknown as Record<string, string>).WebkitLineClamp, "no line clamp while compact").toBe("")
   })
 
   it("keeps exactly one heading with the page title", () => {
