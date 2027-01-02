@@ -74,6 +74,12 @@ else:
         if ch not in WORKER_CHARS:
             fail('The worker ID from scripts/worker-id.sh must be 8 characters: a lowercase letter, then seven lowercase letters or digits. It becomes part of a portless name and a shell command.')
     name_prefix = worker + '.'
+    # A worktree's app and migrate images are named for its worker ID. compose.yaml takes the image from APP_IMAGE, and its
+    # default is the shared citations-needed tag, which the main checkout uses. A variable set here wins over .env and the
+    # shell (Compose gives the shell precedence over .env), so a copied APP_IMAGE in a worktree's .env is not used under Tilt,
+    # and no worktree build moves the shared tag. The main checkout sets nothing here: it keeps the shared tag, or the
+    # APP_IMAGE its own .env or shell has, as before.
+    os.putenv('APP_IMAGE', 'citations-needed-' + worker)
 # The main checkout's origin is the app. name over https, with no port.
 MAIN_ORIGIN = 'https://app.citations-needed.localhost'
 app_name = name_prefix + 'app.' + PORTLESS_BASE

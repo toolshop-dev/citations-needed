@@ -383,6 +383,8 @@ function withScratchCheckout({ worktree = false, envText = envWith({}), dirName 
 // prints warn() lines. Returns the status, stdout, stderr, and stdout plus stderr as output.
 function tiltIn(dir, { extraEnv = {}, verbose = false } = {}) {
   const env = { ...process.env, ...extraEnv }
+  // APP_IMAGE is removed unless the test sets it, so an APP_IMAGE in the developer's shell cannot change which image a test sees.
+  if (!('APP_IMAGE' in extraEnv)) delete env.APP_IMAGE
   const args = ['alpha', 'tiltfile-result', ...(verbose ? ['-v'] : []), '-f', path.join(dir, 'Tiltfile')]
   const result = spawnSync('tilt', args, { cwd: dir, env, encoding: 'utf8' })
   return { status: result.status, stdout: result.stdout, stderr: result.stderr, output: `${result.stdout}${result.stderr}` }
@@ -408,6 +410,8 @@ function resultOf(run) {
         triggerMode: m.TriggerMode,
         // Labels is a map from name to value in the JSON, so only the names are kept.
         labels: Object.keys(m.Labels ?? {}),
+        // The image names a compose resource builds and tags, as Tilt resolved them (APP_IMAGE, or compose.yaml's default).
+        imageMaps: m.DeployTarget?.Spec?.imageMaps ?? [],
       },
     ]),
   )
@@ -526,6 +530,78 @@ test('Tiltfile sets APP_HOST_PORT from app-port.sh, so the app service YAML publ
 test('README and the portless-alias.sh header no longer say a random port needs a manual re-run', () => {
   assert.doesNotMatch(read('README.md'), /trigger the `portless` resource again/)
   assert.doesNotMatch(read('scripts/portless-alias.sh'), /does not rerun/)
+})
+
+// The image a worktree's app and migrate build and tag: citations-needed-<worker ID>.
+const worktreeImage = (id) => `citations-needed-${id}`
+
+test('a worktree names its app and migrate images citations-needed-<ID>, so its build never tags the shared citations-needed image', { skip: skipNoTilt }, () => {
+  withScratchCheckout({ worktree: true }, (dir) => {
+    const first = resultOf(tiltIn(dir))
+    const id = generatedIdFrom(resource(first, 'app').links[0])
+    assert.deepEqual(resource(first, 'app').imageMaps, [worktreeImage(id)])
+    assert.deepEqual(resource(first, 'migrate').imageMaps, [worktreeImage(id)])
+    const second = resultOf(tiltIn(dir))
+    assert.deepEqual(resource(second, 'app').imageMaps, [worktreeImage(id)], 'the name stays the same when Tilt loads the worktree again')
+    assert.deepEqual(resource(second, 'migrate').imageMaps, [worktreeImage(id)])
+  })
+})
+
+test('a worktree image name wins over an APP_IMAGE copied into its .env from another checkout', { skip: skipNoTilt }, () => {
+  withScratchCheckout({ worktree: true, envText: envWith({}) + 'APP_IMAGE=citations-needed-copied\n' }, (dir) => {
+    const r = resultOf(tiltIn(dir))
+    const id = generatedIdFrom(resource(r, 'app').links[0])
+    assert.deepEqual(resource(r, 'app').imageMaps, [worktreeImage(id)])
+    assert.deepEqual(resource(r, 'migrate').imageMaps, [worktreeImage(id)])
+  })
+})
+
+test('a worktree image name also wins over APP_IMAGE set in the shell', { skip: skipNoTilt }, () => {
+  withScratchCheckout({ worktree: true }, (dir) => {
+    const r = resultOf(tiltIn(dir, { extraEnv: { APP_IMAGE: 'citations-needed' } }))
+    const id = generatedIdFrom(resource(r, 'app').links[0])
+    assert.deepEqual(resource(r, 'app').imageMaps, [worktreeImage(id)])
+    assert.deepEqual(resource(r, 'migrate').imageMaps, [worktreeImage(id)])
+  })
+})
+
+test('main checkout: the image is the shared citations-needed name, or the APP_IMAGE in its own .env, as before', { skip: skipNoTilt }, () => {
+  const shared = resultOf(tiltRun({ envText: envWith({}) }))
+  assert.deepEqual(resource(shared, 'app').imageMaps, ['citations-needed'])
+  assert.deepEqual(resource(shared, 'migrate').imageMaps, ['citations-needed'])
+  const own = resultOf(tiltRun({ envText: envWith({}) + 'APP_IMAGE=citations-needed-mainown\n' }))
+  assert.deepEqual(resource(own, 'app').imageMaps, ['citations-needed-mainown'])
+  assert.deepEqual(resource(own, 'migrate').imageMaps, ['citations-needed-mainown'])
+})
+
+test('Compose takes APP_IMAGE from the shell over .env, and from .env when the shell has none (the rule the Tiltfile relies on)', { skip: skipNoDocker }, () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'stack-precedence-'))
+  try {
+    for (const file of ['compose.yaml', 'Dockerfile']) copyFileSync(path.join(root, file), path.join(dir, file))
+    writeFileSync(path.join(dir, '.env'), envWith({}) + 'APP_IMAGE=citations-needed-fromenv\n')
+    const imagesWith = (extraEnv) => {
+      const env = { ...process.env, ...extraEnv }
+      if (!('APP_IMAGE' in extraEnv)) delete env.APP_IMAGE
+      const result = spawnSync('docker', ['compose', '-f', 'compose.yaml', 'config', '--format', 'json'], { cwd: dir, encoding: 'utf8', env })
+      assert.equal(result.status, 0, result.stderr)
+      const cfg = JSON.parse(result.stdout)
+      return ['app', 'migrate'].map((name) => service(cfg, name).image)
+    }
+    assert.deepEqual(imagesWith({}), ['citations-needed-fromenv', 'citations-needed-fromenv'])
+    assert.deepEqual(imagesWith({ APP_IMAGE: 'citations-needed-zzzzzzzz' }), ['citations-needed-zzzzzzzz', 'citations-needed-zzzzzzzz'])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('the worker-services skill and README have no APP_IMAGE step, name a worktree image by its ID, and clean it up that way', () => {
+  const skill = read('.claude/skills/worker-services/SKILL.md')
+  const readme = read('README.md')
+  assert.doesNotMatch(skill, /APP_IMAGE/)
+  assert.doesNotMatch(readme, /APP_IMAGE/)
+  assert.doesNotMatch(skill, /citations-needed-<directory name>/)
+  assert.match(skill, /docker image rm "citations-needed-\$\(scripts\/worker-id\.sh\)"/)
+  assert.match(readme, /docker build -t citations-needed-\$\(scripts\/worker-id\.sh\) \./)
 })
 
 // Resolves compose.yaml with the production overlay in a scratch copy and the placeholder .env.

@@ -23,12 +23,14 @@ function runReset({
   psFails = false,
   lsFails = false,
   args = [],
+  extraEnv = {},
 } = {}) {
   const base = mkdtempSync(path.join(tmpdir(), 'db-reset-'))
   try {
     const main = path.join(base, 'main')
     mkdirSync(path.join(main, 'scripts'), { recursive: true })
     copyFileSync(path.join(root, 'scripts/db-reset.sh'), path.join(main, 'scripts/db-reset.sh'))
+    copyFileSync(path.join(root, 'scripts/worker-id.sh'), path.join(main, 'scripts/worker-id.sh'))
     copyFileSync(path.join(root, 'compose.yaml'), path.join(main, 'compose.yaml'))
     const git = (cwd, gitArgs) => {
       const r = spawnSync('git', gitArgs, { cwd, encoding: 'utf8' })
@@ -46,6 +48,8 @@ function runReset({
     const bin = path.join(base, 'bin')
     mkdirSync(bin)
     const log = path.join(base, 'docker.log')
+    // One line per docker call: the APP_IMAGE the script gave that call, or unset.
+    const imageLog = path.join(base, 'app-image.log')
     const projectFile = path.join(base, 'project')
     const volumesFile = path.join(base, 'volumes')
     const containersFile = path.join(base, 'containers.tsv')
@@ -58,6 +62,7 @@ function runReset({
         [
           '#!/bin/sh',
           `echo "$*" >> '${log}'`,
+          `echo "APP_IMAGE=\${APP_IMAGE-unset}" >> '${imageLog}'`,
           'case "$*" in',
           `  "compose -f compose.yaml config --format json") printf '{"name": "%s"}\\n' "$(cat '${projectFile}')"; exit 0 ;;`,
           `  "volume ls "*) ${fx.lsFails ? 'exit 1' : `cat '${volumesFile}'; exit 0`} ;;`,
@@ -71,18 +76,26 @@ function runReset({
       )
     }
 
-    const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` }
+    // APP_IMAGE is removed from the environment first, so a value in the developer's shell cannot change a test, unless
+    // extraEnv sets it for the test.
+    const env = { ...process.env, ...extraEnv, PATH: `${bin}${path.delimiter}${process.env.PATH}` }
+    if (!('APP_IMAGE' in extraEnv)) delete env.APP_IMAGE
     const script = path.join(dir, 'scripts/db-reset.sh')
     const run = (scriptArgs) => spawnSync('/bin/sh', [script, ...scriptArgs], { cwd: dir, env, encoding: 'utf8' })
 
     writeFakeDocker({ project, volumes, containers, psFails, lsFails, failMatch })
     const result = run(args)
     const calls = existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : []
+    const appImages = existsSync(imageLog) ? readFileSync(imageLog, 'utf8').trim().split('\n') : []
+    // The worker ID the worktree holds after the run, read before the scratch directory is removed.
+    const workerId = existsSync(path.join(dir, '.worker-id')) ? readFileSync(path.join(dir, '.worker-id'), 'utf8').trim() : ''
     return {
       status: result.status,
       stdout: result.stdout,
       stderr: result.stderr,
       calls,
+      appImages,
+      workerId,
       dir,
       main,
     }
@@ -111,6 +124,29 @@ test('db-reset.sh in a worktree runs down -v, up db, migrate and seed, in that o
   const r = runReset()
   assert.equal(r.status, 0, r.stderr)
   assert.deepEqual(r.calls, [...guardCalls, ...expectedCalls])
+})
+
+test('db-reset.sh in a worktree gives every compose call the image citations-needed-<worker ID>, as Tilt does', () => {
+  const r = runReset()
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.workerId, /^[a-z][a-z0-9]{7}$/, 'the worktree holds a generated worker ID')
+  assert.equal(r.appImages.length, r.calls.length, 'one APP_IMAGE line per docker call')
+  for (const image of r.appImages) assert.equal(image, `APP_IMAGE=citations-needed-${r.workerId}`)
+})
+
+test('db-reset.sh in a worktree names its image for the worker ID even when the shell sets the shared name', () => {
+  const r = runReset({ extraEnv: { APP_IMAGE: 'citations-needed' } })
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.workerId, /^[a-z][a-z0-9]{7}$/)
+  for (const image of r.appImages) assert.equal(image, `APP_IMAGE=citations-needed-${r.workerId}`)
+})
+
+test('db-reset.sh on the main checkout sets no APP_IMAGE, so compose.yaml keeps the shared citations-needed name', () => {
+  const r = runReset({ worktree: false, args: ['--confirmed', '--project', 'main'] })
+  assert.equal(r.status, 0, r.stderr)
+  assert.equal(r.workerId, '', 'the main checkout has no worker ID')
+  assert.ok(r.appImages.length > 0)
+  for (const image of r.appImages) assert.equal(image, 'APP_IMAGE=unset')
 })
 
 test('db-reset.sh stops before the seed when a step fails', () => {

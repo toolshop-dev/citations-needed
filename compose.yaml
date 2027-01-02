@@ -1,5 +1,6 @@
 # The stack Tilt runs. Secrets come from .env (copy .env.example). The database publishes no host port here;
-# app and migrate use APP_IMAGE when it is set (the deploy path pulls it), and build locally otherwise.
+# app and migrate use APP_IMAGE when it is set (the deploy path pulls it), and build locally otherwise. Tilt sets APP_IMAGE
+# for a worktree to citations-needed-<worker ID>, so only the main checkout builds the shared citations-needed tag.
 # compose.dev.yaml adds one for development outside Docker.
 services:
   db:

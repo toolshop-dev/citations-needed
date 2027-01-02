@@ -20,6 +20,7 @@ A worktree's name is its worker ID, the first label of its names: `https://<ID>.
 - `npm run up` starts `db`, `migrate`, `app`, the `portless` alias and Storybook. The Tilt UI is on the first free port from 10350.
 - The app and Storybook have https names under the worktree's ID, with no port.
 - The ID stays the same across Tilt restarts and reloads. Each worktree has its own ID.
+- The worktree's `app` and `migrate` images are named `citations-needed-<ID>`. Tilt sets that name, so nothing goes in `.env`, and the shared `citations-needed` image stays the main checkout's.
 - The app is also on `127.0.0.1` at the first free port from 3100, and Storybook on the first free port from 6006.
 - Each worktree has its own compose project, network and `pgdata` volume, because the project name is the directory name. Reset, `tilt down` and the stop steps act only on that project.
 - The database reset, logs, `tilt trigger`, and a TERM to the launcher work as described below.
@@ -30,6 +31,7 @@ A worktree's name is its worker ID, the first label of its names: `https://<ID>.
 - **`.env` is not copied.** inky copies it into the worktrees it creates. A worktree that inky did not create has no `.env`, so you create one (see Before you start).
 - **Aliases and containers are left behind.** Stopping Tilt does not remove portless aliases or the containers. They stay until you remove them, whatever ends the session. Remove them yourself (see Stop and clean up).
 - **The portless system service** must already be running. Starting it needs sudo, so a worker reports it instead. Check with `portless doctor`.
+- **Do not build the app image by hand.** Tilt builds `citations-needed-<ID>`. A by-hand `docker compose build`, `docker compose up --build` or `docker build -t citations-needed` tags the shared `citations-needed` image, which the main checkout uses. Leave building to Tilt.
 
 ## Before you start
 
@@ -41,12 +43,7 @@ A worktree's name is its worker ID, the first label of its names: `https://<ID>.
    - Copy the WorkOS values from the owner, or from the main checkout's `.env` with `grep` into the file. Do not copy the whole main `.env`: it holds the production and backup keys, which the local stack does not need.
    - Leave out `SITE_ADDRESS`, `BACKUP_*` and `SCW_*`. Use placeholders for model keys unless a run calls a model.
    - Never print a value from `.env`. Check names only: `npm run env:check` lists missing keys by name, and the production keys show up there by design. `npm run stack:config` prints the resolved config with secrets redacted.
-4. Give the worktree its own image name. Add `APP_IMAGE=citations-needed-<directory name>` to the worktree's `.env`, with the directory name in lowercase, because Docker image names must be lowercase. For a directory named `citations-needed-16`, the line is `APP_IMAGE=citations-needed-citations-needed-16`.
-   - Why: without it, `app` and `migrate` build and tag the image `citations-needed`, and every checkout shares that tag. The main checkout's containers use it. A worktree's build moves the tag, so the next time the main checkout recreates its `app` or `migrate` container, it starts the worktree's build.
-   - `.env.example` says to leave `APP_IMAGE` unset, because the deploy sets it for the Compose command. This line is a deliberate exception for worktrees. `compose.yaml` is the only file that reads it, and the Tiltfile never sets it.
-   - Where inky makes the worktree, it copies `.env` from the main checkout, so add the line to the worktree's copy. Never put `APP_IMAGE` in the main checkout's `.env`: inky would copy the same value into every worker.
-   - Check it with `npm run stack:config`, which prints each service's `image`. `app` and `migrate` should show your name, not `citations-needed`.
-5. Nothing in WorkOS is created or changed by a worker. Sign-up is off, and the owner creates accounts.
+4. Nothing in WorkOS is created or changed by a worker. Sign-up is off, and the owner creates accounts.
 
 ## Start
 
@@ -75,6 +72,7 @@ A worktree's name is its worker ID, the first label of its names: `https://<ID>.
 3. Storybook: `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:<storybook port>/` prints `200`.
 4. The https name: `curl -sk https://<ID>.app.citations-needed.localhost/login`. The `-k` is for this check only, because curl may not trust the portless certificate. If you need the certificate to be trusted, check `portless doctor`. Do not change the system trust store.
 5. A resource's state: the Tilt UI, or `TILT_PORT=<port> tilt get uiresources` for the names.
+6. The images: `docker inspect --format '{{.Name}} {{.Config.Image}}' $(docker compose -f compose.yaml ps -a -q app migrate)` prints each container with its image, `citations-needed-<ID>`. Under Tilt they are never `citations-needed`. Use `docker inspect`, not `docker compose images`: after a build replaces an image, the migrate container can refer to a removed image ID, and `docker compose images` then fails.
 
 ## Sign in
 
@@ -103,7 +101,7 @@ A worktree's name is its worker ID, the first label of its names: `https://<ID>.
 2. Stop the containers and keep the data: `TILT_PORT=<port> tilt down`. The `pgdata` volume survives. Set `TILT_PORT` as the README says for tilt commands, so the command reaches your Tilt and not another one. With no Tilt running, `tilt down` removed the containers and network and kept the volume.
 3. Delete the data, when the task is done: run `docker compose -f compose.yaml down -v` from the worktree. This removes only this project's containers, network and volume. Never run `docker volume rm` by name, and never prune.
 4. Remove the portless aliases you registered: `portless alias --remove <ID>.app.citations-needed` and `portless alias --remove <ID>.storybook.citations-needed`, where `<ID>` is `scripts/worker-id.sh`'s output. Portless lowercases names. Removing the mixed-case name the script set worked when tested. Check with `portless list`. A route left behind shows in `portless doctor` as pointing at a port with nothing listening.
-5. Remove the worktree's image after step 3, because Docker refuses to remove an image that a container uses: `docker image rm citations-needed-<directory name>`. Never remove the `citations-needed` tag, because the main checkout uses it.
+5. Remove the worktree's image after step 3, because Docker refuses to remove an image that a container uses: `docker image rm "citations-needed-$(scripts/worker-id.sh)"`. Never remove the `citations-needed` tag, because the main checkout uses it.
 6. Confirm nothing is left. The project name is the worktree directory name in lowercase, with only letters, digits, `-` and `_` kept:
    `docker ps -a --filter label=com.docker.compose.project=<project>` should print nothing.
 7. `.env` and `.worker-id` are git-ignored and stay unless the task says to delete them. Deleting `.worker-id` gives the worktree a new ID on its next `npm run up`, and the old aliases stay until removed.
@@ -127,7 +125,5 @@ A worktree's name is its worker ID, the first label of its names: `https://<ID>.
 | `portless doctor` warns that a route points at a port with nothing listening | An alias from a stopped run | `portless alias --remove <name>` |
 | Storybook link returns 502 | Storybook is stopped | `TILT_PORT=<port> tilt trigger storybook` |
 | `docker` commands fail | Docker is stopped | Start Docker, then `npm run up` again |
-| `invalid reference format: repository name (library/<name>) must be lowercase` | The directory name in `APP_IMAGE` has an uppercase letter | Lowercase the name in `APP_IMAGE`, then `npm run up` again |
-| `npm run stack:config` shows `citations-needed` for `app` or `migrate` | `APP_IMAGE` is missing or misspelled in this worktree's `.env` | Add the line from Before you start, then `npm run up` again |
-| The main checkout's `app` or `migrate` image changed after a recreate, or `docker image inspect citations-needed:latest` shows a new ID | A worktree ran `npm run up` without `APP_IMAGE`, so the shared tag moved | Set `APP_IMAGE` in this worktree and tell the owner. Do not rebuild the main checkout's image yourself |
-| `conflict: unable to delete citations-needed-<directory name>:latest (must be forced) - container ... is using its referenced image` | This worktree's containers still exist | Run `docker compose -f compose.yaml down -v` from the worktree, then remove the image. Do not use `-f` |
+| The main checkout's `app` or `migrate` image changed after a recreate, or `docker image inspect citations-needed:latest` shows a new ID | A by-hand build in a worktree (`docker compose build`, `up --build`, or `docker build -t citations-needed`) moved the shared tag | Do not rebuild the main checkout's image yourself. Tell the owner, and do not build by hand. Tilt names the worktree's image `citations-needed-<ID>` |
+| `conflict: unable to delete citations-needed-<ID>:latest (must be forced) - container ... is using its referenced image` | This worktree's containers still exist | Run `docker compose -f compose.yaml down -v` from the worktree, then remove the image. Do not use `-f` |

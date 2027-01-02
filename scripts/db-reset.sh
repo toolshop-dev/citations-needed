@@ -55,6 +55,15 @@ if [ "$main" -eq 1 ] && [ "$confirmed" -eq 0 ]; then
   exit 1
 fi
 
+# A worktree's app and migrate images are named for its worker ID, as the Tiltfile names them. Set APP_IMAGE here too, so a
+# run by hand, outside Tilt, does not build or tag the shared citations-needed image (compose run builds when its image is
+# missing). --create makes the ID the first time, as Tilt does. The main checkout keeps compose.yaml's default.
+if [ "$main" -eq 0 ]; then
+  worker=$(scripts/worker-id.sh --create) || exit 1
+  APP_IMAGE=citations-needed-$worker
+  export APP_IMAGE
+fi
+
 # The compose project name, read from the resolved config. The config holds secrets, so only the name is kept.
 project=$(docker compose -f compose.yaml config --format json | node -e 'let s = ""; process.stdin.setEncoding("utf8"); process.stdin.on("data", (d) => (s += d)); process.stdin.on("end", () => process.stdout.write(JSON.parse(s).name || ""))')
 if [ -z "$project" ]; then
