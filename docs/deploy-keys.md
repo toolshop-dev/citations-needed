@@ -14,7 +14,7 @@ There is one way to get a deploy key, for every environment and every caller:
 
 Exceptions, each with a named owner until it is moved into Secret Manager:
 
-- The registry pull credential on each host is placed by hand at `/home/deploy/.registry-pull-secret`, mode 0600. It is not a deploy key. It moves to Secret Manager under this rule when the host has its own fetch.
+- The registry pull credential is a read-only key, not a deploy key. It is read from Secret Manager (secret id in `REGISTRY_PULL_SECRET_ID`) by `ansible/registry-pull.yml`, run from the operator's machine with the operator's identity, and written to `/home/deploy/.registry-pull-secret` as mode 0600. The host never holds the Secret Manager key. The playbook has not been run on any host yet.
 - The backup bucket key stays in the host env file. It is not a deploy key.
 - `PRODUCTION_DEPLOY_KEY` in GitHub is the one deploy key that breaks rule 1. It is removed when production uses the fetch (#185).
 

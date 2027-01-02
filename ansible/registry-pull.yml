@@ -1,0 +1,91 @@
+---
+# Places the read-only registry pull credential on each host, from Secret Manager.
+#
+# This is the one hand-placed file that docs/deploy-keys.md named as an exception: the host's
+# registry password at registry_pull_secret_file. Here it is read from Secret Manager instead,
+# with the operator's own identity, and written to the host with mode 0600 for deploy_user.
+#
+# Supplied from the environment, never from the repo:
+#   SCW_SECRET_KEY            the operator's Scaleway API secret key (needs SecretManagerSecretAccess)
+#   REGISTRY_PULL_SECRET_ID   the id of the secret that holds the read-only pull key
+#   SCW_REGION                optional, defaults to nl-ams
+#
+# The secret's latest version is the password alone, with no trailing newline. The values are
+# passed with no_log, so they do not appear in the run output.
+#
+# Run from the ansible directory, once per host, after the host is provisioned:
+#   ansible-playbook -i inventory/hosts.yml registry-pull.yml --limit staging
+#
+# This playbook is not run by site.yml or deploy.yml, and nothing here has been run on any host.
+- name: Place the registry pull credential on each host from Secret Manager
+  hosts: all
+  gather_facts: false
+  become: true
+
+  tasks:
+    # Read-only checks come first. A missing value stops the run before anything is fetched.
+    - name: Stop unless the operator's environment supplies the secret id and the API key
+      ansible.builtin.assert:
+        that:
+          - lookup('ansible.builtin.env', 'REGISTRY_PULL_SECRET_ID') | length > 0
+          - lookup('ansible.builtin.env', 'SCW_SECRET_KEY') | length > 0
+        fail_msg: >-
+          REGISTRY_PULL_SECRET_ID or SCW_SECRET_KEY is not set in the environment. Set both, in the
+          operator's shell, before running this playbook. Nothing was changed.
+      delegate_to: localhost
+      become: false
+
+    # Runs on the operator's machine, so the API key never leaves it. The read is the same kind
+    # the deploy workflow makes for the deploy key.
+    - name: Read the latest version of the pull credential from Secret Manager
+      ansible.builtin.uri:
+        url: "https://api.scaleway.com/secret-manager/v1beta1/regions/{{ scw_region }}/secrets/{{ scw_secret_id }}/versions/latest/access"
+        method: GET
+        headers:
+          X-Auth-Token: "{{ lookup('ansible.builtin.env', 'SCW_SECRET_KEY') }}"
+        return_content: true
+        status_code: 200
+        timeout: 30
+      register: pull_secret_response
+      no_log: true
+      delegate_to: localhost
+      become: false
+      vars:
+        scw_region: "{{ lookup('ansible.builtin.env', 'SCW_REGION') | default('nl-ams', true) }}"
+        scw_secret_id: "{{ lookup('ansible.builtin.env', 'REGISTRY_PULL_SECRET_ID') }}"
+
+    - name: Decode the pull credential
+      ansible.builtin.set_fact:
+        registry_pull_password: "{{ pull_secret_response.json.data | b64decode }}"
+      no_log: true
+
+    # The check is no_log, so only a boolean is kept and the value never prints. The assert that reads
+    # the boolean is not no_log, so its fail_msg reaches the operator.
+    - name: Check the pull credential is not empty and has no line break
+      ansible.builtin.set_fact:
+        pull_credential_ok: "{{ registry_pull_password | length > 0 and '\n' not in registry_pull_password }}"
+      no_log: true
+
+    - name: Stop unless the pull credential is not empty and has no line break
+      ansible.builtin.assert:
+        that:
+          - pull_credential_ok | bool
+        fail_msg: >-
+          The secret's latest version is empty, or contains a line break. Write the password alone,
+          with no newline, as a new version. Nothing was written to the host.
+
+    # Written with the deploy user as owner and mode 0600, which is what deploy.yml checks for.
+    - name: Write the pull credential to the host
+      ansible.builtin.copy:
+        content: "{{ registry_pull_password }}"
+        dest: "{{ registry_pull_secret_file }}"
+        owner: "{{ deploy_user }}"
+        group: "{{ deploy_user }}"
+        mode: "0600"
+        force: true
+      no_log: true
+
+    - name: Remove the decoded value from the play's variables
+      ansible.builtin.set_fact:
+        registry_pull_password: ""
+      no_log: true
