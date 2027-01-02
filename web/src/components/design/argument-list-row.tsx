@@ -45,12 +45,15 @@ export function ArgumentListRow({
         )}
       >
         <div className="flex min-w-0 flex-col gap-[5px]">
-          <span className="text-[15px] font-semibold text-parchment-ink">{title}</span>
+          {/* Phone keeps each title on one line with an ellipsis (pen k5udzz, XfrS4); desktop wraps (s7AAOs). */}
+          <span className="text-[15px] font-semibold text-parchment-ink max-md:truncate">{title}</span>
           <span className="text-[12px] text-parchment-muted-ink">{counts}</span>
         </div>
         <div className="flex items-center text-[12px] text-parchment-muted-ink">
-          <span className="text-[12px] text-parchment-muted-ink">{lastChanged}</span>
-          {variant === "desktop" && <span className="hidden sm:inline">{"    →"}</span>}
+          {/* The date stays on one line (pen s7AAOs): the title wraps to make room, not the date. */}
+          <span className="text-[12px] whitespace-nowrap text-parchment-muted-ink">{lastChanged}</span>
+          {/* whitespace-pre keeps the pen's four spaces before the arrow; HTML would collapse them. */}
+          {variant === "desktop" && <span className="hidden whitespace-pre sm:inline">{"    →"}</span>}
         </div>
       </div>
     )
@@ -69,7 +72,7 @@ export function ArgumentListRow({
       <div className="flex flex-col gap-1.5 text-xs text-parchment-muted-ink sm:flex-row sm:items-center sm:gap-3">
         <span>{counts}</span>
         <span>{lastChanged}</span>
-        {variant === "desktop" && <span className="hidden sm:inline">{"    →"}</span>}
+        {variant === "desktop" && <span className="hidden whitespace-pre sm:inline">{"    →"}</span>}
       </div>
     </div>
   )

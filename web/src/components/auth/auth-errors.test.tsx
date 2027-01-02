@@ -27,7 +27,6 @@ const ERRORS: [string, Record<string, unknown>, string, string[], string][] = [
   ['forgot-password', forgot, 'EmptyEmail', ['Email'], 'Enter your email address.'],
   ['forgot-password', forgot, 'BadEmailFormat', ['Email'], 'Enter an email address in the right format.'],
   ['set-new-password', setPassword, 'PasswordUnder10Characters', ['New password'], 'At least 10 characters · not met'],
-  ['set-new-password', setPassword, 'TooWeak', ['New password'], 'Choose a stronger password. Avoid common words and patterns.'],
   ['set-new-password', setPassword, 'ConfirmPasswordDoesNotMatch', ['Confirm password'], 'Passwords do not match.'],
 ]
 
@@ -46,6 +45,19 @@ describe('criterion 5: form errors are linked to their fields', () => {
       })
     }
   }
+
+  // As the pen draws it, a weak password's guidance is a paragraph under the meter, not a field error: the field is not
+  // marked invalid, but it still describes the guidance.
+  it('set-new-password > TooWeak > New password describes the guidance without being marked invalid', () => {
+    const composed = composeStories(setPassword as Parameters<typeof composeStories>[0]) as unknown as Record<string, React.FC>
+    const Story = composed.TooWeak
+    render(<Story />)
+    const input = screen.getByLabelText('New password')
+    expect(input.getAttribute('aria-invalid')).toBeNull()
+    const ids = (input.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean)
+    const described = ids.map((id) => document.getElementById(id)?.textContent ?? '')
+    expect(described).toContain('Choose a stronger password. Avoid common words and patterns.')
+  })
 
   for (const [state, message] of [
     ['WrongCode', 'That code is not right. Check the email and try again.'],

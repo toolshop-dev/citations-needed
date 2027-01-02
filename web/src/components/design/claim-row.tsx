@@ -44,11 +44,11 @@ export function ClaimRow({
       tabIndex={-1}
       data-state={state}
       className={cn(
-        // A row of the claims list: a bottom rule, no card (Claims foreground, HSSc8). The selected row takes an accent rule on
-        // its left and bottom, with the active wash.
-        // The text sits at the same x in every row: the selected row's 3 px accent rule takes 3 of the 12 px left padding.
-        "flex flex-col gap-[7px] border-b border-parchment-rule py-3 pl-3",
-        accented && "border-t-0 border-r-0 border-b-parchment-accent border-l-[3px] border-l-parchment-accent bg-parchment-active-wash pl-[9px]",
+        // A claim row is a sheet fill with 12 px padding all round and a 1px rule on its bottom edge only (the pen's Claim row,
+        // bz2kD: strokeWidth bottom 1). The selected and searching rows take the active wash, a 3 px accent on the left and a
+        // 1 px accent on the bottom. The text sits at the same x in every row: the accent's 3 px takes 3 of the 12 px left padding.
+        "flex flex-col gap-[7px] border-b border-parchment-rule bg-parchment-sheet p-3",
+        accented && "border-b-parchment-accent border-l-[3px] border-l-parchment-accent bg-parchment-active-wash pl-[9px]",
         className,
       )}
     >
@@ -60,15 +60,9 @@ export function ClaimRow({
         )}
         <p className="text-sm font-semibold leading-[1.46] text-parchment-ink">{text}</p>
       </div>
-      {recency ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <EvidenceBadge evidence={evidence} />
-          <span className="text-xs text-parchment-muted-ink">· {RECENCY_LABELS[recency]}</span>
-        </div>
-      ) : (
+      {/* The pen's evidence and reading actions: the evidence chip at the left, Find reading at the right. */}
+      <div data-slot="claim-actions" className="flex items-center justify-between gap-2">
         <EvidenceBadge evidence={evidence} />
-      )}
-      <div className="flex flex-wrap items-center gap-3">
         {state === "searching" ? (
           <span role="status" className="flex items-center gap-1.5 rounded-[5px] py-[5px] text-[13px] font-semibold text-parchment-accent">
             <LoaderCircleIcon className="size-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
@@ -83,6 +77,7 @@ export function ClaimRow({
         )}
       </div>
       {note && <p className="text-xs text-parchment-muted-ink">{note}</p>}
+      {recency && <p className="text-xs text-parchment-muted-ink">{RECENCY_LABELS[recency]}</p>}
     </div>
   )
 }

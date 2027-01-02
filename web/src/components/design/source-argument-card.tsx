@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { type ReactNode, useRef, useState } from "react"
 import { type ArgumentSpan, highlightSegments, passageRangeFromSelection } from "@/lib/spans"
 import { cn } from "@/lib/utils"
 
@@ -11,6 +11,8 @@ export type SourceArgumentCardProps = {
   // inline: the desktop source column, with a 28 px toolbar. dialog: the phone card, with no toolbar rule and the text
   // clamped to 7 lines behind a show-full toggle.
   presentation?: "inline" | "dialog"
+  // Shown at the foot of the card, after the text. The phone structuring progress box sits here (Argument · Structuring · Phone, Pubpl).
+  footer?: ReactNode
   className?: string
 }
 
@@ -21,6 +23,7 @@ export function SourceArgumentCard({
   spans = [],
   onPassageSelected,
   presentation = "inline",
+  footer,
   className,
 }: SourceArgumentCardProps) {
   const [expanded, setExpanded] = useState(false)
@@ -37,7 +40,8 @@ export function SourceArgumentCard({
     if (range) onPassageSelected({ ...range, quote: text.slice(range.start, range.end) })
   }
   return (
-    <div data-slot="source-argument-card" className={cn("flex flex-col gap-[18px]", className)}>
+    // The phone card has the pen's sheet fill, rule border, 6 px radius, 18 px padding and 11 px gap (Argument card, OJo6r and vl6zX).
+    <div data-slot="source-argument-card" className={cn("flex flex-col", dialog ? "gap-[11px] rounded-[6px] border border-parchment-rule bg-parchment-sheet p-[18px]" : "gap-[18px]", className)}>
       <div className={cn("flex items-center gap-2", !dialog && "h-7 border-b border-parchment-rule")}>
         <span
           className={cn(
@@ -54,7 +58,8 @@ export function SourceArgumentCard({
         data-start={segments ? undefined : 0}
         onMouseUp={readSelection}
         onKeyUp={readSelection}
-        className={cn("font-sans text-[16px] leading-[1.46] whitespace-pre-wrap text-parchment-ink", dialog && !expanded && "line-clamp-7")}
+        // The desktop argument text is 536 px wide (the pen's Source argument text, vhcyt), within the source column.
+        className={cn("font-sans text-[16px] leading-[1.46] whitespace-pre-wrap text-parchment-ink", !dialog && "max-w-[536px]", dialog && !expanded && "line-clamp-7")}
       >
         {segments
           ? segments.map((segment, i) =>
@@ -86,6 +91,7 @@ export function SourceArgumentCard({
           {expanded ? "⌃  Hide full argument" : "⌄  Show full argument"}
         </button>
       )}
+      {footer}
     </div>
   )
 }

@@ -23,6 +23,7 @@ import { ForgotPasswordPage } from "@/components/auth/forgot-password"
 import { CheckYourEmailScreen } from "@/components/auth/check-your-email"
 import { SetNewPasswordPage } from "@/components/auth/set-new-password"
 import { SignInPage } from "@/pages/SignInPage"
+import { NotFoundPage } from "@/pages/NotFoundPage"
 import { layoutClasses } from "@/lib/page-layouts"
 
 // The reset pages are reached with no session, so they are chosen by pathname before the signed-in app (and its
@@ -150,7 +151,15 @@ function SignedInApp() {
         <AppSidebar bookmarkCount={bookmarks.items.length} current={current} toHref={hashHref} onSignOut={handleSignOut} />
       )}
       <div className={phone ? undefined : "min-w-0 flex-1"}>
-        <main className={layoutClasses("pageShell", { wide: route.name === "argument", flush: route.name === "argument" })}>
+        <main
+          className={layoutClasses("pageShell", {
+            wide: route.name === "argument",
+            // The not-found page fills the viewport and centres its stack, so its shell drops the bottom padding at md and up.
+            flush: route.name === "argument" || route.name === "not-found",
+            // These pages pad themselves on phone, so their masthead's rule runs edge to edge. The others use the shell's sides.
+            bleed: route.name === "arguments" || route.name === "all-arguments" || route.name === "settings" || route.name === "argument",
+          })}
+        >
           {route.name === "arguments" ? <ArgumentsPage /> : null}
           {route.name === "all-arguments" ? <AllArgumentsPage /> : null}
           {route.name === "argument" ? (
@@ -168,7 +177,7 @@ function SignedInApp() {
           ) : null}
           {route.name === "work" ? <WorkPage key={route.id} id={route.id} /> : null}
           {route.name === "settings" ? <SettingsPage /> : null}
-          {route.name === "not-found" ? <p className={`${layoutClasses("textPage")} text-sm text-parchment-muted-ink`}>This page does not exist.</p> : null}
+          {route.name === "not-found" ? <NotFoundPage /> : null}
         </main>
       </div>
     </div>

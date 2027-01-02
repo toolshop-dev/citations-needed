@@ -19,6 +19,7 @@ const meta = {
     onAddNote: fn(),
     onDeleteNote: fn(),
     onRemove: fn(),
+    onExport: fn(),
     initialFilters: NO_FILTERS,
   },
   argTypes: { layout: { control: 'inline-radio', options: ['split', 'stack'] } },

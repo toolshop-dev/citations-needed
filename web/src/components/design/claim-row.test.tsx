@@ -105,14 +105,15 @@ describe("ClaimRow", () => {
     }
   })
 
-  it("puts the evidence badge and the recency label on one line when recency is set", () => {
+  it("keeps the evidence chip in the actions row and puts the recency on its own line", () => {
     render(<ClaimRow {...base} evidence="statistic" recency="recent" />)
     const badge = screen.getByText("Statistic needed")
-    const recency = screen.getByText("· Needs recent sources")
-    expect(badge.parentElement).toBe(recency.parentElement)
+    const recency = screen.getByText("Needs recent sources")
+    expect(badge.closest('[data-slot="claim-actions"]')).not.toBeNull()
+    expect(recency.closest('[data-slot="claim-actions"]')).toBeNull()
+    expect(recency.parentElement?.dataset.slot).toBe("claim-row")
     expect(recency.className).toContain("text-xs")
     expect(recency.className).toContain("text-parchment-muted-ink")
-    expect(screen.queryByText("Needs recent sources")).toBeNull()
   })
 
   it("renders the evidence badge alone when recency is not set", () => {

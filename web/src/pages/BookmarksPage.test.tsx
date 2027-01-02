@@ -300,3 +300,57 @@ describe("passages and their link control are not on the bookmarks page", () => 
     expect(screen.queryByRole("button", { name: "Link passage" })).toBeNull()
   })
 })
+
+describe("R10: export", () => {
+  const EXPORT = {
+    version: 1,
+    exportedAt: "2026-12-27T14:00:00.000Z",
+    bookmarks: [{ id: 2, title: "Caffeine and attention", notes: [{ text: "Check the sample size.", savedAt: "2026-12-06T10:00:00.000Z" }] }],
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    delete (URL as { createObjectURL?: unknown }).createObjectURL
+    delete (URL as { revokeObjectURL?: unknown }).revokeObjectURL
+  })
+
+  // jsdom has no object URLs and follows no downloads, so both are recorded here.
+  function recordDownloads() {
+    const blobs: Blob[] = []
+    const names: string[] = []
+    URL.createObjectURL = (blob) => {
+      blobs.push(blob as Blob)
+      return "blob:export"
+    }
+    URL.revokeObjectURL = () => {}
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      names.push(this.download)
+    })
+    return { blobs, names }
+  }
+
+  it("downloads the server's export as a dated JSON file", async () => {
+    const { blobs, names } = recordDownloads()
+    stubApi({ "GET /api/bookmarks/export": () => json(EXPORT) })
+    render(<BookmarksPage id={null} bookmarks={BOOKMARK_ROWS.map(toItem)} status="ready" onChanged={() => {}} />)
+    fireEvent.click(screen.getByRole("button", { name: "Export all bookmarks" }))
+    await vi.waitFor(() => expect(names).toEqual(["citations-needed-bookmarks-2026-12-27.json"]))
+    expect(blobs[0].type).toBe("application/json")
+    expect(JSON.parse(await blobs[0].text())).toEqual(EXPORT)
+  })
+
+  it("says so when the export fails, downloads nothing, and can be tried again", async () => {
+    const { names } = recordDownloads()
+    stubApi({ "GET /api/bookmarks/export": () => new Response(null, { status: 500 }) })
+    render(<BookmarksPage id={null} bookmarks={BOOKMARK_ROWS.map(toItem)} status="ready" onChanged={() => {}} />)
+    fireEvent.click(screen.getByRole("button", { name: "Export all bookmarks" }))
+    expect((await screen.findByRole("alert")).textContent).toBe("Could not export your bookmarks. Try again.")
+    expect(names).toEqual([])
+    expect((screen.getByRole("button", { name: "Export all bookmarks" }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it("offers no export when there are no bookmarks", () => {
+    render(<BookmarksPage id={null} bookmarks={[]} status="ready" onChanged={() => {}} />)
+    expect(screen.queryByRole("button", { name: /Export/ })).toBeNull()
+  })
+})

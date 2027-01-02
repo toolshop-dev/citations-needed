@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react'
+import { LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { AuthAlert, AuthForm, AuthShell, AuthSubmit } from './auth-shell'
@@ -36,6 +37,7 @@ function formatCountdown(seconds: number): string {
 }
 
 const INTRO = 'Enter the six-digit code we sent to your email address.'
+const NETWORK_ERROR = 'Could not verify the code. Check your connection and try again.'
 const COUNTDOWN_ID = 'resend-countdown'
 const DIGITS = [1, 2, 3, 4, 5, 6]
 // The digits the pen shows in the filled code states (Ready, WrongCode, NetworkOrServiceError).
@@ -49,12 +51,15 @@ const EMPTY = ['', '', '', '', '', '']
 // screen, so the Verify button can follow them.
 function CodeBoxes({
   error,
+  errorIsAlert,
   autoFocus,
   values,
   setValues,
   tone,
 }: {
   error?: string
+  // A failure the user must act on (a network error) is announced as an alert; a wrong code is read with its boxes.
+  errorIsAlert?: boolean
   autoFocus: boolean
   values: string[]
   setValues: (next: string[]) => void
@@ -129,13 +134,13 @@ function CodeBoxes({
               autoFocus={autoFocus && digit === 1}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? errorId : undefined}
-              className={`h-[46px] min-w-0 flex-1 px-0 text-center text-[15px] text-parchment-ink focus-visible:ring-2 focus-visible:ring-ring/50 ${boxFill} ${focusedBox ? 'border-parchment-accent' : boxBorder}`}
+              className={`h-[46px] min-w-0 flex-1 rounded-[5px] px-0 text-center text-[19px] font-semibold text-parchment-ink focus-visible:ring-2 focus-visible:ring-ring/50 md:text-[19px] ${boxFill} ${focusedBox ? 'border-parchment-accent' : boxBorder}`}
             />
           )
         })}
       </div>
       {error ? (
-        <p id={errorId} className="text-[13px] text-parchment-destructive-ink">
+        <p id={errorId} role={errorIsAlert ? 'alert' : undefined} className="text-[13px] text-parchment-destructive-ink">
           {error}
         </p>
       ) : null}
@@ -155,7 +160,9 @@ export function EmailVerificationCodeScreen({ state, values: valuesProp, onValue
       : state === 'ExpiredCode'
         ? 'This code has expired. Resend it.'
         : undefined
-  const resendTooSoon = state === 'ResendTooSoon' || state === 'ResendSent' || waiting
+  // The live flow passes the countdown, which ends on its own: once it reaches zero the control is enabled again even
+  // though the state stays ResendSent. The fixtures pass no countdown, so their state decides.
+  const resendTooSoon = waiting || (resendSeconds === undefined && (state === 'ResendTooSoon' || state === 'ResendSent'))
   const tone =
     state === 'CodeFocused'
       ? 'focused'
@@ -164,39 +171,52 @@ export function EmailVerificationCodeScreen({ state, values: valuesProp, onValue
         : state === 'Submitting' || state === 'Resending'
           ? 'busy'
           : 'default'
+  // A network failure shows under the six boxes, as the pen draws it, rather than as a message above the form.
+  const boxError = error ?? (state === 'NetworkOrServiceError' ? NETWORK_ERROR : undefined)
   return (
     <AuthShell heading="Email verification code" intro={INTRO}>
-      {state === 'NetworkOrServiceError' ? (
-        <AuthAlert>Could not verify the code. Check your connection and try again.</AuthAlert>
-      ) : null}
       {state === 'ResendSent' ? <AuthAlert tone="info">A new code has been sent.</AuthAlert> : null}
       {state === 'ResendFailed' ? <AuthAlert>We could not send a new code. Try again.</AuthAlert> : null}
       <AuthForm busy={state === 'Submitting'} onSubmit={onSubmit ? () => onSubmit() : undefined}>
-        <CodeBoxes error={error} autoFocus={state === 'CodeFocused'} values={values} setValues={setValues} tone={tone} />
+        <CodeBoxes
+          error={boxError}
+          errorIsAlert={state === 'NetworkOrServiceError'}
+          autoFocus={state === 'CodeFocused'}
+          values={values}
+          setValues={setValues}
+          tone={tone}
+        />
+        <AuthSubmit
+          disabled={state === 'Submitting' || state === 'Resending' || !codeComplete}
+          busy={state === 'Submitting'}
+          busyLabel="Verifying…"
+        >
+          Verify
+        </AuthSubmit>
         {state === 'Resending' ? (
-          <p className="text-[13px] text-parchment-muted-ink">Resending…</p>
+          <p className="flex items-center gap-1.5 text-[13px] text-parchment-accent">
+            <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+            Resending…
+          </p>
         ) : (
           <>
+            <Button
+              variant="ghost"
+              className="self-start text-parchment-accent focus-visible:ring-2 focus-visible:ring-ring/50 disabled:text-parchment-muted-ink disabled:opacity-100"
+              type="button"
+              onClick={onResend}
+              disabled={resendTooSoon}
+              aria-describedby={resendTooSoon ? COUNTDOWN_ID : undefined}
+            >
+              Resend code
+            </Button>
             {resendTooSoon ? (
               <p id={COUNTDOWN_ID} className="text-[12px] text-parchment-muted-ink">
                 Resend available in {resendSeconds === undefined ? '00:24' : formatCountdown(resendSeconds)}
               </p>
             ) : null}
-            <Button
-              variant="ghost"
-              className="self-start focus-visible:ring-2 focus-visible:ring-ring/50"
-              type="button"
-              onClick={onResend}
-              disabled={state === 'ResendTooSoon' || waiting}
-              aria-describedby={resendTooSoon ? COUNTDOWN_ID : undefined}
-            >
-              Resend code
-            </Button>
           </>
         )}
-        <AuthSubmit disabled={state === 'Submitting' || state === 'Resending' || !codeComplete}>
-          {state === 'Submitting' ? 'Verifying…' : 'Verify'}
-        </AuthSubmit>
       </AuthForm>
     </AuthShell>
   )

@@ -31,8 +31,8 @@ describe('pen: selected claim', () => {
     expect(classes).toContain('border-l-[3px]')
     expect(classes).toContain('border-l-parchment-accent')
     expect(classes).toContain('border-b-parchment-accent')
-    expect(classes).toContain('border-t-0')
-    expect(classes).toContain('border-r-0')
+    expect(classes).not.toContain('border-t')
+    expect(classes).not.toContain('border-r')
   })
 
   it('an unselected claim has no accent border', () => {
@@ -40,9 +40,20 @@ describe('pen: selected claim', () => {
     const row = container.querySelector('[data-slot="claim-row"]') as HTMLElement
     expect(row.className).not.toContain('border-l-[3px]')
   })
+
+  it('an unselected claim draws only a bottom rule: no top, left or right border', () => {
+    const { container } = render(<ClaimRow {...base} state="flagged" />)
+    const classes = (container.querySelector('[data-slot="claim-row"]') as HTMLElement).className.split(' ')
+    expect(classes).toContain('border-b')
+    expect(classes).toContain('border-parchment-rule')
+    expect(classes).not.toContain('border')
+    expect(classes).not.toContain('border-t')
+    expect(classes).not.toContain('border-l')
+    expect(classes).not.toContain('border-r')
+  })
 })
 
-describe('pen: claim row order is heading, badge, action, note, recency', () => {
+describe('pen: claim row order is heading, evidence and action, note, recency', () => {
   it('lays the children out in that order', () => {
     const { container } = render(
       <ClaimRow {...base} evidence="statistic" note="Give the vacancy rate." recency="recent" onFindReading={() => {}} />,
@@ -50,15 +61,15 @@ describe('pen: claim row order is heading, badge, action, note, recency', () => 
     const row = container.querySelector('[data-slot="claim-row"]') as HTMLElement
     const kids = [...row.children] as HTMLElement[]
     const at = (needle: string) => kids.findIndex((k) => k.textContent?.includes(needle))
-    // The evidence badge and the recency label share one line, so they are the same child.
-    expect([at(base.text), at('Statistic needed'), at('Find reading →'), at('Give the vacancy rate.'), at('Needs recent sources')]).toEqual([0, 1, 2, 3, 1])
+    // The evidence chip and Find reading share the actions row, so they are the same child; recency is its own line.
+    expect([at(base.text), at('Statistic needed'), at('Find reading →'), at('Give the vacancy rate.'), at('Needs recent sources')]).toEqual([0, 1, 1, 2, 3])
   })
 })
 
 describe('pen: note and recency are 12 px', () => {
   it('the note and the recency line are text-xs, not 13 px', () => {
     render(<ClaimRow {...base} note="Give the vacancy rate." recency="recent" />)
-    for (const text of ['Give the vacancy rate.', '· Needs recent sources']) {
+    for (const text of ['Give the vacancy rate.', 'Needs recent sources']) {
       const el = screen.getByText(text)
       expect(el.className).toContain('text-xs')
       expect(el.className).not.toContain('text-[13px]')

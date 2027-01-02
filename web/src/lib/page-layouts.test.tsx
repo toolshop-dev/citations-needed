@@ -14,22 +14,24 @@ import { EMITTED_LAYOUT_CLASSES, SIDEBAR_WIDTH, WORKSPACE_BOTTOM, contentWidth, 
 
 const SNAPSHOT = {
   shell: "mx-auto flex box-content flex-col gap-6 max-md:px-5 md:px-0 pb-9",
-  listColumn: "flex flex-col gap-4 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:w-full md:max-w-[calc(100%-80px)]",
+  // Issue 200: on routes whose page pads itself, the shell has no side padding, so the masthead rule reaches the edges.
+  shellBleed: "mx-auto flex box-content flex-col gap-6 md:px-0 pb-9",
+  listColumn: "flex flex-col gap-0",
   // The Arguments home (pen AwZsr, k5udzz): a fixed 760 px track, centred in the content area on desktop.
-  homeColumn: "flex flex-col gap-4 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:w-[760px] md:max-w-[calc(100%-80px)]",
+  homeColumn: "flex flex-col gap-[38px] pt-5 max-md:pt-4 max-md:gap-[28px] md:mx-auto md:w-[760px] md:max-w-[calc(100%-80px)] max-md:px-5",
   formColumn: "flex flex-col gap-3 pt-6 max-md:pt-[28px] max-md:gap-[22px] md:mx-auto md:w-full md:max-w-[calc(100%-80px)]",
   bookmarksColumn: "flex flex-col gap-0",
-  settingsColumn: "flex flex-col gap-5 pt-6 md:mx-auto md:w-full md:max-w-[calc(100%-80px)]",
+  settingsColumn: "flex flex-col gap-0",
   // Issue 117 (pen: Argument Workspace HSSc8, Reading UhWnC). The argument route's shell is wide: no 1240 px cap.
   shellWide: "mx-auto flex box-content flex-col gap-6 max-md:px-5 md:px-0 pb-9",
-  sourceColumn: "flex flex-col gap-[18px] pt-[22px] max-md:pt-5 md:w-[50cqw] md:min-h-dvh md:px-8 pb-8",
-  sourceTrackClosed: "md:w-[50cqw] md:shrink-0 transition-[width] duration-300 motion-reduce:transition-none",
-  sourceTrackOpen: "flex flex-col gap-0 md:w-[33cqw] md:shrink-0 md:overflow-hidden transition-[width] duration-300 motion-reduce:transition-none",
-  claimsInline: "flex min-w-0 md:min-w-[360px] flex-1 flex-col gap-[15px] px-[28px] pt-[28px] pb-8 md:min-h-dvh bg-parchment-paper border-l border-parchment-rule",
-  claimsInlineOpen: "flex min-w-0 md:min-w-[360px] flex-1 flex-col gap-[15px] px-[28px] pt-[28px] pb-8 md:min-h-dvh bg-parchment-paper border-l border-parchment-rule md:shadow-[-6px_0_16px_#33251720]",
+  sourceColumn: "flex flex-col gap-[18px] pt-[22px] max-md:pt-5 lg:w-[50cqw] lg:min-h-dvh md:px-8 pb-8",
+  sourceTrackClosed: "lg:w-[50cqw] lg:shrink-0 transition-[width] duration-300 motion-reduce:transition-none",
+  sourceTrackOpen: "flex flex-col gap-0 lg:w-[33cqw] lg:shrink-0 lg:overflow-hidden transition-[width] duration-300 motion-reduce:transition-none",
+  claimsInline: "flex min-w-0 lg:min-w-[360px] flex-1 flex-col gap-[15px] px-[28px] pt-[28px] pb-8 lg:min-h-dvh bg-parchment-paper border-l border-parchment-rule",
+  claimsInlineOpen: "flex min-w-0 lg:min-w-[360px] flex-1 flex-col gap-[15px] px-[28px] pt-[28px] pb-8 lg:min-h-dvh bg-parchment-paper border-l border-parchment-rule lg:shadow-[-6px_0_16px_#33251720]",
   claimsDialog: "flex min-w-0 flex-1 flex-col gap-4",
-  readingPane: "md:w-[35cqw] md:max-w-[476px] md:h-full shrink-0 border-l border-parchment-rule",
-  readingPanePanelOpen: "md:w-[35cqw] md:max-w-[476px] md:h-full shrink-0 border-l border-parchment-rule transition-transform duration-300 motion-reduce:transition-none translate-x-0",
+  readingPane: "lg:w-[35cqw] lg:max-w-[476px] lg:h-full shrink-0 border-l border-parchment-rule",
+  readingPanePanelOpen: "lg:w-[35cqw] lg:max-w-[476px] lg:h-full shrink-0 border-l border-parchment-rule transition-transform duration-300 motion-reduce:transition-none translate-x-0",
 } as const
 
 const SETTINGS = {
@@ -113,7 +115,7 @@ describe("page layout classes: snapshot at HEAD", () => {
   it("shell", async () => {
     renderApp("#/arguments")
     await screen.findByRole("heading", { name: "Make your case." })
-    expect(classOf(document.querySelector("main"))).toBe(SNAPSHOT.shell)
+    expect(classOf(document.querySelector("main"))).toBe(SNAPSHOT.shellBleed)
   })
 
   it("Arguments home: the fixed 760 px track", async () => {
@@ -122,7 +124,7 @@ describe("page layout classes: snapshot at HEAD", () => {
     expect(classOf(homeColumn())).toBe(SNAPSHOT.homeColumn)
   })
 
-  it("Arguments list (#/arguments/all): the full content column", async () => {
+  it("Arguments list (#/arguments/all): full-bleed", async () => {
     renderApp("#/arguments/all")
     await screen.findByRole("heading", { name: "All arguments" })
     expect(classOf(pageRoot())).toBe(SNAPSHOT.listColumn)
@@ -175,10 +177,10 @@ describe("page layout classes: snapshot at HEAD", () => {
 
 // The pen values from results-w18.md (desktop widths and phone values) and fix5-adhoc-3.md (desktop side padding).
 describe("page layouts: the numbers match the pen", () => {
-  it("phone top and gap: Arguments 28/22, New Argument 28/22, Settings 24/20", () => {
-    expect([pageLayouts.listColumn.top.phone, pageLayouts.listColumn.gap.phone]).toEqual([28, 22])
+  it("top and gap: Arguments home 20/38 desktop and 16/28 phone (pen AwZsr, k5udzz); New Argument phone 28/22", () => {
+    expect([pageLayouts.homeColumn.top.desktop, pageLayouts.homeColumn.gap.desktop]).toEqual([20, 38])
+    expect([pageLayouts.homeColumn.top.phone, pageLayouts.homeColumn.gap.phone]).toEqual([16, 28])
     expect([pageLayouts.formColumn.top.phone, pageLayouts.formColumn.gap.phone]).toEqual([28, 22])
-    expect([pageLayouts.settingsColumn.top.phone, pageLayouts.settingsColumn.gap.phone]).toEqual([24, 20])
   })
 
   // The bookmarks masthead (12 px top) and the list's content padding (16 px top) are the page's own, not the column's.
@@ -208,10 +210,11 @@ describe("page layouts: the numbers match the pen", () => {
     expect(pageLayouts.pageShell.maxWidth).toBeNull()
   })
 
-  it("no column has a fixed desktop width: each fills the content column, with 40 px sides", () => {
-    for (const name of ["listColumn", "formColumn", "settingsColumn"] as const) {
-      expect(pageLayouts[name].width).toBeNull()
-      expect(pageLayouts[name].sideCap).toBe(40)
+  it("no column has a fixed desktop width: the form column has 40 px sides, and the list and settings are full-bleed", () => {
+    for (const name of ["listColumn", "formColumn", "settingsColumn"] as const) expect(pageLayouts[name].width).toBeNull()
+    expect(pageLayouts.formColumn.sideCap).toBe(40)
+    for (const name of ["listColumn", "settingsColumn"] as const) {
+      expect([pageLayouts[name].sideCap, pageLayouts[name].top]).toEqual([null, null])
     }
   })
   it("the reading pane is 35% of the row capped at 476 px, the source column half the row, and the visible track a third", () => {
@@ -257,7 +260,7 @@ describe("layoutClasses returns the snapshot strings", () => {
     ["bookmarksColumn", SNAPSHOT.bookmarksColumn],
     ["settingsColumn", SNAPSHOT.settingsColumn],
     ["sourceColumn", SNAPSHOT.sourceColumn],
-    ["sourceVisibleTrack", "flex flex-col gap-0 md:w-[33cqw]"],
+    ["sourceVisibleTrack", "flex flex-col gap-0 lg:w-[33cqw]"],
   ] as const)("%s", (name, expected) => {
     expect(layoutClasses(name)).toBe(expected)
   })
@@ -291,6 +294,7 @@ function emittedTokens(): Set<string> {
   }
   add(layoutClasses("pageShell", { wide: true }))
   add(layoutClasses("pageShell", { wide: true, flush: true }))
+  add(layoutClasses("pageShell", { bleed: true }))
   return out
 }
 
@@ -313,20 +317,13 @@ describe("every class a layout emits is a literal Tailwind can see", () => {
   })
 })
 
-// The not-found paragraph and the work page are full-width text, with no pen frame. They take the same desktop side
-// inset as the fixed columns (40 px each side), so their text does not run to the shell's edge.
-describe("the not-found and work pages have the desktop side inset", () => {
+// The work page is full-width text, with no pen frame. It takes the same desktop side inset as the fixed columns
+// (40 px each side), so its text does not run to the shell's edge.
+describe("the work page has the desktop side inset", () => {
   const INSET = ["md:mx-auto", "md:max-w-[calc(100%-80px)]"]
 
   it("the textPage layout is 40 px on each side on desktop", () => {
     expect(pageLayouts.textPage.sideCap).toBe(40)
-  })
-
-  it("the not-found paragraph", async () => {
-    renderApp("#/nope")
-    const paragraph = await screen.findByText("This page does not exist.")
-    expect(paragraph).toBe(pageRoot())
-    for (const token of INSET) expect(paragraph.classList).toContain(token)
   })
 
   it("the work article", async () => {
@@ -337,24 +334,42 @@ describe("the not-found and work pages have the desktop side inset", () => {
   })
 })
 
-// Round 4 fixes for issue 117: the reading row's widths come from the map, not from the component.
-describe("the reading row's widths come from pageLayouts", () => {
-  it("the closed source track is the source column's width", () => {
-    expect(layoutClasses("sourceColumn", { part: "track" })).toBe(`md:w-[${pageLayouts.sourceColumn.share}cqw] md:shrink-0`)
+// The not-found page has a pen frame (BNQbn): its stack is centred, and on desktop it fills the viewport and centres down it.
+describe("the not-found page is centred, as pen frame BNQbn is", () => {
+  it("the notFound layout centres its stack and fills the viewport on desktop", () => {
+    expect(pageLayouts.notFound.center).toBe(true)
+    expect(pageLayouts.notFound.fill).toBe(true)
+    expect(pageLayouts.notFound.penFrames.join(" | ")).toContain("BNQbn")
   })
 
-  it("the pane slot is the pane width when open and 0 when closed", () => {
-    expect(layoutClasses("splitWorkspace", { part: "slot", open: true })).toContain(`md:w-[${pageLayouts.splitWorkspace.paneShare}cqw]`)
-    expect(layoutClasses("splitWorkspace", { part: "slot", open: false })).toContain("md:w-0")
+  it("the not-found page is the notFound layout, in a shell that drops its bottom padding at md and up", async () => {
+    renderApp("#/nope")
+    const heading = await screen.findByRole("heading", { name: "Page not found" })
+    const section = heading.closest("section")
+    expect(section).toBe(pageRoot())
+    expect(classOf(section)).toBe(layoutClasses("notFound"))
+    expect(classOf(document.querySelector("main"))).toBe(layoutClasses("pageShell", { flush: true }))
   })
 })
 
-// Issue 126. The argument workspace fills the viewport below the header when its content is shorter (md:min-h-dvh on the
+// Round 4 fixes for issue 117: the reading row's widths come from the map, not from the component.
+describe("the reading row's widths come from pageLayouts", () => {
+  it("the closed source track is the source column's width", () => {
+    expect(layoutClasses("sourceColumn", { part: "track" })).toBe(`lg:w-[${pageLayouts.sourceColumn.share}cqw] lg:shrink-0`)
+  })
+
+  it("the pane slot is the pane width when open and 0 when closed", () => {
+    expect(layoutClasses("splitWorkspace", { part: "slot", open: true })).toContain(`lg:w-[${pageLayouts.splitWorkspace.paneShare}cqw]`)
+    expect(layoutClasses("splitWorkspace", { part: "slot", open: false })).toContain("lg:w-0")
+  })
+})
+
+// Issue 126. The argument workspace fills the viewport below the header when its content is shorter (lg:min-h-dvh on the
 // split and on the source column), its bottom padding comes from one constant, and the argument route's shell adds none.
 describe("issue 126: the argument workspace fills the viewport and takes its bottom spacing from one place", () => {
   it("the claim workspace (split, inline) and the source column have a viewport minimum height on desktop", () => {
-    expect(layoutClasses("splitWorkspace", { presentation: "inline" })).toContain("md:min-h-dvh")
-    expect(layoutClasses("sourceColumn")).toContain("md:min-h-dvh")
+    expect(layoutClasses("splitWorkspace", { presentation: "inline" })).toContain("lg:min-h-dvh")
+    expect(layoutClasses("sourceColumn")).toContain("lg:min-h-dvh")
   })
 
   it("the dialog claims on phone have no viewport minimum height", () => {
@@ -384,13 +399,9 @@ describe("content width follows the sidebar state", () => {
     expect(SIDEBAR_WIDTH).toEqual({ expanded: 248, collapsed: 72 })
   })
 
-  it("the list column at 1440: 1112 px expanded, 1288 px collapsed", () => {
-    expect(contentWidth("listColumn", { frame, sidebar: "expanded" })).toBe(1112)
-    expect(contentWidth("listColumn", { frame, sidebar: "collapsed" })).toBe(1288)
-  })
-
-  it("the expanded list column is the pen's Full-width list content slot (M04Y1p): 1112 px", () => {
-    expect(contentWidth("listColumn", { frame, sidebar: "expanded" })).toBe(1192 - 2 * 40)
+  it("the list column at 1440: 1192 px expanded, 1368 px collapsed (full-bleed)", () => {
+    expect(contentWidth("listColumn", { frame, sidebar: "expanded" })).toBe(1192)
+    expect(contentWidth("listColumn", { frame, sidebar: "collapsed" })).toBe(1368)
   })
 
   it("the split workspace at 1440 collapsed (XFpTQ, WAyDY): 1368 px", () => {
@@ -415,13 +426,12 @@ describe("the rendered app in both sidebar states", () => {
   const sidebarOf = (button: HTMLElement) => button.closest("aside") as HTMLElement
   const classTokensOf = (el: Element) => classOf(el).split(/\s+/).filter(Boolean)
 
-  it("expanded by default: the aside is 248 px, and the list page fills the content column", async () => {
+  it("expanded by default: the aside is 248 px, and the list page takes the content column", async () => {
     renderApp("#/arguments/all", 1440)
     await screen.findByRole("heading", { name: "All arguments" })
     const aside = sidebarOf(screen.getByRole("button", { name: "Collapse sidebar" }))
     expect(classOf(aside)).toContain("w-[248px]")
     expect(classOf(pageRoot())).toBe(layoutClasses("listColumn"))
-    expect(classTokensOf(pageRoot())).toEqual(expect.arrayContaining(["md:mx-auto", "md:max-w-[calc(100%-80px)]"]))
     expect(classTokensOf(pageRoot()).some((token) => token.startsWith("md:w-["))).toBe(false)
   })
 

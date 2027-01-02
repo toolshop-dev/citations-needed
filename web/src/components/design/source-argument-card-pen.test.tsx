@@ -13,6 +13,31 @@ const classTokens = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+
 
 const card = (container: HTMLElement) => container.querySelector<HTMLElement>('[data-slot="source-argument-card"]') as HTMLElement
 
+// Issue 204. Desktop: the argument text is at most 536 px wide (the pen's Source argument text, vhcyt). Phone: the card has
+// the pen's rule border, 6 px radius and 18 px padding (Argument card, OJo6r and vl6zX).
+describe("issue 204: desktop text width and the phone card", () => {
+  it("caps the desktop argument text at 536 px", () => {
+    const { container } = render(<SourceArgumentCard text={TEXT} />)
+    const body = card(container).querySelector("p") as HTMLElement
+    expect(classTokens(body)).toContain("max-w-[536px]")
+  })
+
+  it("gives the phone card a rule border, 6 px radius and 18 px padding, and leaves the text uncapped", () => {
+    const { container } = render(<SourceArgumentCard text={TEXT} presentation="dialog" />)
+    const tokens = classTokens(card(container))
+    expect(tokens).toEqual(expect.arrayContaining(["rounded-[6px]", "border", "border-parchment-rule", "p-[18px]"]))
+    expect(classTokens(card(container).querySelector("p") as HTMLElement)).not.toContain("max-w-[536px]")
+  })
+
+  it("spaces the phone card 11 px apart, as the pen does, and shows a footer inside the card after the text", () => {
+    const { container } = render(<SourceArgumentCard text={TEXT} presentation="dialog" footer={<p>Footer node</p>} />)
+    expect(classTokens(card(container))).toContain("gap-[11px]")
+    const footer = screen.getByText("Footer node")
+    expect(card(container).contains(footer)).toBe(true)
+    expect(screen.getByText(TEXT).compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
 describe("pen: source argument card (HSSc8 source column)", () => {
   it("has no box of its own: no border, no radius, no padding and no fill (the column carries the sheet)", () => {
     const { container } = render(<SourceArgumentCard text={TEXT} />)

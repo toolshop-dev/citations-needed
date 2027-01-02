@@ -119,6 +119,20 @@ describe("Masthead switches state at the full masthead height", () => {
     expect(classTokens(masthead(container))).toContain("h-14")
   })
 
+  // A long title (the argument's first line can be 120 characters) stays on one line with an ellipsis while compact, so the
+  // 56 px window never shows a cut-through of wrapped lines. At full size it wraps, and a long unbroken word breaks.
+  it("cuts the compact title to one line with an ellipsis, and lets the full title wrap", () => {
+    stubLayout()
+    const { container } = renderMasthead()
+    const text = () => titleOf(container).querySelector("span")!
+    expect(classTokens(text())).toEqual(expect.arrayContaining(["break-words", "min-w-0"]))
+    expect(classTokens(text())).not.toContain("truncate")
+    scrollTo(100)
+    scrollTo(101)
+    expect(classTokens(text())).toEqual(expect.arrayContaining(["truncate", "min-w-0"]))
+    expect(classTokens(text())).not.toContain("break-words")
+  })
+
   it("expands once scrollY drops back below the threshold", () => {
     stubLayout()
     const { container } = renderMasthead()
@@ -242,7 +256,7 @@ describe("Masthead once the page scrolls", () => {
     const { container } = renderMasthead()
     scrollTo(240)
     expectTokens(masthead(container), ["sticky", "top-0", "h-14", "bg-parchment-paper", "border-b", "border-parchment-rule"])
-    expectTokens(titleOf(container), ["font-heading", "text-[24px]", "font-medium", "leading-none"])
+    expectTokens(titleOf(container), ["font-heading", "text-[24px]", "font-medium", "leading-[1.12]"])
   })
 
   it("keeps exactly one heading with the page title", () => {

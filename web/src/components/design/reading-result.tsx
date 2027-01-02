@@ -42,12 +42,12 @@ function alsoSurfacedLine(claims: string[]): string {
 export function ReadingResultCard(props: ReadingResultCardProps) {
   const { id, title, href, reason, openAccess, alsoSurfacedFor, saved, onToggleBookmark } = props
   return (
-    <article className="flex flex-col gap-1.5 rounded-[var(--radius)] border border-border bg-card p-3">
+    // The pen's result card: 16 px padding, 10 px gap, 6 px radius. Work titles carry no arrow.
+    <article className="flex flex-col gap-2.5 rounded-[6px] border border-border bg-card p-4">
       <h3 className="font-sans text-base font-semibold text-parchment-accent">
         {href ? (
           <a href={href} target="_blank" rel="noopener noreferrer">
             {title}
-            <span aria-hidden="true"> ↗</span>
           </a>
         ) : (
           title

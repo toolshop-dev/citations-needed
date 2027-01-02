@@ -87,10 +87,11 @@ describe("criterion 8: routes, header and bookmark count", () => {
     expect(screen.queryByRole("heading", { name: "Make your case." })).toBeNull()
   })
 
-  it("#/arguments/:id renders the argument view with its Claims section, and no title above the split", async () => {
+  it("#/arguments/:id renders the argument view with its Claims section and the page masthead above the split", async () => {
     renderAt("#/arguments/7")
     expect(await screen.findByRole("region", { name: "Claims" })).toBeTruthy()
-    expect(screen.queryByRole("heading", { level: 1 })).toBeNull()
+    expect(screen.getByRole("heading", { level: 1 })).toBeTruthy()
+    expect(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole("link", { name: "Arguments" }).getAttribute("href")).toBe("#/arguments")
   })
 
   it("#/bookmarks renders the bookmarks screen and marks Bookmarks as current", async () => {
@@ -293,7 +294,9 @@ describe("sign-in page at /login", () => {
 describe("malformed hashes", () => {
   it("renders the not-found screen, not a throw, for a bad percent escape", async () => {
     renderAt("#/arguments/%E0%A4%A")
-    expect(await screen.findByText("This page does not exist.")).toBeTruthy()
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy()
+    expect(screen.getByText("There is nothing at this address.")).toBeTruthy()
+    expect(screen.getByRole("link", { name: "Back to Citations Needed" }).getAttribute("href")).toBe("#/arguments")
   })
 })
 

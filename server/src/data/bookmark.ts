@@ -222,6 +222,22 @@ export function listBookmarkNotes(db: Database, ownerId: number, bookmarkId: num
     .orderBy(desc(bookmarkNote.savedAt), desc(bookmarkNote.id))
 }
 
+/** Every note on the owner's bookmarks, newest first, keyed by bookmark id. A bookmark with no notes has no entry. */
+export async function notesByBookmark(db: Database, ownerId: number) {
+  const rows = await db
+    .select({ bookmarkId: bookmarkNote.bookmarkId, text: bookmarkNote.text, savedAt: bookmarkNote.savedAt })
+    .from(bookmarkNote)
+    .where(eq(bookmarkNote.ownerId, ownerId))
+    .orderBy(desc(bookmarkNote.savedAt), desc(bookmarkNote.id))
+  const byBookmark = new Map<number, Array<{ text: string; savedAt: Date }>>()
+  for (const { bookmarkId, ...note } of rows) {
+    const notes = byBookmark.get(bookmarkId)
+    if (notes) notes.push(note)
+    else byBookmark.set(bookmarkId, [note])
+  }
+  return byBookmark
+}
+
 export const BOOKMARK_STATUSES = ['to_read', 'read', 'used', 'rejected'] as const
 export type BookmarkStatus = (typeof BOOKMARK_STATUSES)[number]
 
