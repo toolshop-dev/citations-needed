@@ -1,25 +1,26 @@
 type FallbackSearchListProps = {
+  // The note that explains a thin result set, above the links.
+  note?: string
   queries: string[]
 }
 
-export function FallbackSearchList({ queries }: FallbackSearchListProps) {
+// The pen's fallback list: the note, then each search as a plain line (not a bulleted list), 8 px apart.
+export function FallbackSearchList({ note, queries }: FallbackSearchListProps) {
   return (
     <section className="flex flex-col gap-2">
-      <ul className="flex list-disc flex-col gap-1 pl-5">
-        {queries.map((query) => (
-          <li key={query}>
-            <a
-              className="text-[12px] font-semibold text-parchment-accent"
-              href={`https://www.google.com/search?q=${encodeURIComponent(query)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {query}
-              <span aria-hidden="true"> ↗</span>
-            </a>
-          </li>
-        ))}
-      </ul>
+      {note ? <p className="text-[14px] font-semibold text-parchment-ink">{note}</p> : null}
+      {queries.map((query) => (
+        <a
+          key={query}
+          className="text-[13px] text-parchment-accent"
+          href={`https://www.google.com/search?q=${encodeURIComponent(query)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {query}
+          <span aria-hidden="true"> ↗</span>
+        </a>
+      ))}
     </section>
   )
 }

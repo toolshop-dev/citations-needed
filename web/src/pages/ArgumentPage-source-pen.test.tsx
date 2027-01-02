@@ -173,11 +173,18 @@ describe("issue 117: phone stacks the source column above the claims", () => {
     expect(within(sourceColumn()!).getByRole("button", { name: /Show full argument/ })).toBeTruthy()
   })
 
-  it("opens reading as a full-screen dialog on phone, as in PMhbh", async () => {
+  // The pen's Argument · Reading results · Phone (PMhbh): the reading is the page under the app header, not a dialog. The
+  // source and the claims are hidden while it is open, and the masthead reads Argument > Reading.
+  it("opens reading as a page on phone, with the claims hidden and the masthead reading Argument > Reading, as in PMhbh", async () => {
     renderArgument(390)
     await screen.findByRole("region", { name: "Claims" })
     fireEvent.click((await screen.findAllByRole("button", { name: "Find reading →" }))[0])
-    expect(await screen.findByRole("dialog", { name: "Reading" })).toBeTruthy()
+    expect(await screen.findByRole("complementary", { name: "Reading" })).toBeTruthy()
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(sourceTrack()!.hasAttribute("hidden")).toBe(true)
+    expect(claimWorkspace()!.hasAttribute("hidden")).toBe(true)
+    const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" })
+    expect(crumbs.textContent).toBe("ArgumentReading")
   })
 })
 
@@ -361,15 +368,15 @@ describe("issue 117: the source track stays clipped through the exit", () => {
 
 // Round 4 fixes for issue 117: the phone dialog's focus returns to the claim row, checked at page level.
 describe("issue 117: phone dialog closes and returns focus to the claim row", () => {
-  it("closing the reading dialog returns focus to the claim row", async () => {
+  it("closing the phone reading returns focus to the claim row", async () => {
     renderArgument(390)
     await screen.findByRole("region", { name: "Claims" })
     fireEvent.click((await screen.findAllByRole("button", { name: "Find reading →" }))[0])
-    await screen.findByRole("dialog", { name: "Reading" })
+    await screen.findByRole("complementary", { name: "Reading" })
     const close = document.querySelector("[data-close-reading]") as HTMLElement
     await waitFor(() => expect(document.activeElement).toBe(close))
     fireEvent.click(close)
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Reading" })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole("complementary", { name: "Reading" })).toBeNull())
     expect(document.activeElement).toBe(document.querySelector('[data-claim-id="1"]'))
   })
 })

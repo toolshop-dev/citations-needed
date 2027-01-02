@@ -4,17 +4,28 @@ import { CatalogueHint } from '@/components/design/catalogue-hint'
 
 afterEach(() => cleanup())
 
-const EXACT =
-  'Results come from the OpenAlex scholarly index. Check your own access by searching Royal Holloway LibrarySearch ↗ for these terms.'
+// The pen's copy (Catalogue and library hint): the sentence, then the library link on its own line.
+const SENTENCE = 'Results come from the OpenAlex scholarly index. To check access, search for the work or terms in:'
 
 describe('criterion 10: catalogue hint', () => {
-  it('has the exact sentence, with the library name as a link to libraryHref', () => {
+  it('has the pen sentence, with the library name as a link to libraryHref', () => {
     const { container } = render(<CatalogueHint libraryHref="https://library.example.org/search" />)
-    expect(container.textContent).toBe(EXACT)
+    expect(container.querySelector('p')?.textContent).toBe(SENTENCE)
     const link = screen.getByRole('link', { name: 'Royal Holloway LibrarySearch' })
     expect(link.getAttribute('href')).toBe('https://library.example.org/search')
     expect(link.getAttribute('target')).toBe('_blank')
     expect(link.getAttribute('rel')).toContain('noopener')
+  })
+
+  it('puts the library link on its own line, below the sentence', () => {
+    const { container } = render(<CatalogueHint libraryHref="https://library.example.org/search" />)
+    const wrapper = container.firstElementChild as HTMLElement
+    expect(wrapper.className).toContain('flex-col')
+    expect(wrapper.className).toContain('gap-0.5')
+    const [paragraph, link] = Array.from(wrapper.children)
+    expect(paragraph.tagName).toBe('P')
+    expect(link.tagName).toBe('A')
+    expect(link.textContent).toContain('Royal Holloway LibrarySearch')
   })
 })
 

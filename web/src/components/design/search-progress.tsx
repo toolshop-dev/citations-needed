@@ -26,6 +26,8 @@ type SearchProgressProps = {
   stage: SearchStage
 }
 
+// The pen's searching panel: the status, then the explanation, then the three stages. A completed stage has an accent
+// tick and progress ink; the current stage is bold accent; pending stages use the pending icon and progress ink.
 export function SearchProgress({ stage }: SearchProgressProps) {
   const current = SEARCH_STAGES.indexOf(stage)
   return (
@@ -34,11 +36,13 @@ export function SearchProgress({ stage }: SearchProgressProps) {
         <LoaderCircleIcon className="size-4 shrink-0 text-parchment-accent motion-safe:animate-spin" aria-hidden="true" />
         <p className="text-[14px] font-bold text-parchment-accent">{CURRENT_STEP[stage]}</p>
       </div>
+      <p className="text-[13px] text-parchment-progress-ink">{EXPLANATION[stage]}</p>
       <ol className="flex flex-col gap-1 pt-1">
         {SEARCH_STAGES.map((s, i) => {
-          const Icon = i < current ? CheckIcon : i === current ? CircleDotIcon : CircleIcon
-          const ink = i < current ? "text-parchment-muted-ink" : i === current ? "font-bold text-parchment-accent" : "text-parchment-progress-ink"
-          const iconInk = i === current ? "text-parchment-accent" : i > current ? "text-parchment-pending-ink" : undefined
+          const done = i < current
+          const Icon = done ? CheckIcon : i === current ? CircleDotIcon : CircleIcon
+          const ink = i === current ? "font-bold text-parchment-accent" : "text-parchment-progress-ink"
+          const iconInk = i <= current ? "text-parchment-accent" : "text-parchment-pending-ink"
           return (
             <li
               key={s}
@@ -51,7 +55,6 @@ export function SearchProgress({ stage }: SearchProgressProps) {
           )
         })}
       </ol>
-      <p className="text-[13px] text-parchment-progress-ink">{EXPLANATION[stage]}</p>
     </div>
   )
 }

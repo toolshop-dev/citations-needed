@@ -23,14 +23,30 @@ describe('criterion H: fallback list type, arrow and heading', () => {
     expect(screen.queryByText('Try these searches by hand')).toBeNull()
   })
 
-  it('each link is 12 px semibold accent and ends with an aria-hidden arrow outside its name', () => {
+  it('each link is a plain 13 px accent line (not semibold) and ends with an aria-hidden arrow outside its name', () => {
     render(<FallbackSearchList queries={['ferry emissions cut']} />)
     const link = screen.getByRole('link', { name: 'ferry emissions cut' })
-    expect(link.className).toContain('text-[12px]')
-    expect(link.className).toContain('font-semibold')
+    expect(link.className).toContain('text-[13px]')
+    expect(link.className).not.toContain('font-semibold')
     expect(link.className).toContain('text-parchment-accent')
     const arrow = link.querySelector('[aria-hidden="true"]') as HTMLElement
     expect(arrow.textContent).toContain('↗')
     expect(link.lastElementChild).toBe(arrow)
+  })
+
+  it('is not a bulleted list: no list markup, and the links are plain lines', () => {
+    const { container } = render(<FallbackSearchList queries={['a', 'b']} />)
+    expect(container.querySelector('ul, ol, li')).toBeNull()
+    expect(screen.getAllByRole('link')).toHaveLength(2)
+  })
+
+  it('the note is 14 px semibold ink and comes above the links', () => {
+    render(<FallbackSearchList note="Few strong matches. Try these by hand." queries={['ferry emissions cut']} />)
+    const note = screen.getByText('Few strong matches. Try these by hand.')
+    expect(note.className).toContain('text-[14px]')
+    expect(note.className).toContain('font-semibold')
+    expect(note.className).toContain('text-parchment-ink')
+    const link = screen.getByRole('link', { name: 'ferry emissions cut' })
+    expect(note.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })
