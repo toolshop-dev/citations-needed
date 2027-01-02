@@ -74,6 +74,8 @@ export type Bookmark = {
   authors: string
   // Text from the saved snapshot; empty when OpenAlex gave none.
   year: string
+  // The journal or venue the work appeared in, from the saved snapshot; empty when none was given.
+  venue: string
   access: string
   // Null when the record has no abstract.
   abstract: string | null

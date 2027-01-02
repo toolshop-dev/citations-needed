@@ -2,6 +2,7 @@ import { layoutClasses } from "@/lib/page-layouts"
 import { useEffect, useMemo, useState } from "react"
 import { ChevronRightIcon } from "lucide-react"
 import { BookmarksView } from "@/components/design/bookmarks-view"
+import { WorkTitle } from "@/components/design/bookmark-detail"
 import { Masthead } from "@/components/design/sticky-masthead"
 import type { ReadingStatus } from "@/components/design/reading-status"
 import {
@@ -14,9 +15,9 @@ import {
   getBookmark,
   setBookmarkStatus,
 } from "@/lib/api"
-import { STATUS_VALUE, toBookmark } from "@/lib/bookmark-view"
+import { mastheadMetadata, STATUS_VALUE, toBookmark } from "@/lib/bookmark-view"
 import { downloadJson } from "@/lib/download"
-import { navigate } from "@/lib/router"
+import { hashHref, navigate } from "@/lib/router"
 import { usePhone } from "@/lib/use-media-query"
 
 type Props = {
@@ -35,6 +36,8 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
   const [version, setVersion] = useState(0)
   const [actionError, setActionError] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
+  // Phone detail: whether the masthead cut the work's title to four lines. If it did, the detail shows the full title.
+  const [titleClamped, setTitleClamped] = useState(false)
 
   useEffect(() => {
     if (id === null) return
@@ -105,9 +108,40 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
     }
   }
 
+  // On phone, a selected bookmark's masthead is its page: "Bookmarks › Saved reading", the work title and its metadata.
+  const phoneDetail = phone ? (views.find((v) => v.id === id) ?? null) : null
+
   return (
     <section className={layoutClasses("bookmarksColumn")}>
+      {phoneDetail ? (
+        <Masthead
+          key="detail"
+          title={<WorkTitle bookmark={phoneDetail} />}
+          titleLines={4}
+          onTitleClampChange={setTitleClamped}
+          size="text-[28px] font-medium leading-[1.08]"
+          inset="md:px-10"
+          spacing="gap-[5px] pt-3 pb-3"
+          breadcrumbs={
+            <nav aria-label="Breadcrumb">
+              <ol className="flex items-center gap-2 text-xs">
+                <li>
+                  <a href={hashHref("/bookmarks")} className="font-medium text-parchment-accent">
+                    Bookmarks
+                  </a>
+                </li>
+                <li aria-hidden="true" className="flex text-parchment-muted-ink">
+                  <ChevronRightIcon className="size-3" />
+                </li>
+                <li aria-current="page" className="font-semibold text-parchment-ink">Saved reading</li>
+              </ol>
+            </nav>
+          }
+          context={<p className="text-[13px] leading-[1.46] text-parchment-muted-ink">{mastheadMetadata(phoneDetail)}</p>}
+        />
+      ) : (
       <Masthead
+        key="list"
         title="Bookmarks"
         size="text-[30px] font-medium leading-[1.08] md:text-[38px]"
         inset="md:px-10"
@@ -125,6 +159,7 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
         }
         context={<p className="text-[13px] leading-[1.46] text-parchment-muted-ink md:text-[14px]">Revisit saved works and the claims they’re linked to.</p>}
       />
+      )}
       <div className="flex flex-col gap-4 max-md:pt-4 max-md:pb-7">
         {status === "loading" ? <p className="text-sm text-parchment-muted-ink">Loading bookmarks…</p> : null}
         {status === "error" ? (
@@ -137,9 +172,9 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
           <BookmarksView
             bookmarks={views}
             layout={phone ? "stack" : "split"}
+            fullTitleShown={titleClamped}
             selectedId={id}
             onSelect={(next) => navigate(`/bookmarks/${next}`)}
-            onBack={() => navigate("/bookmarks")}
             onOpenBookmark={(next) => navigate(`/bookmarks/${next}`)}
             onStatusChange={changeStatus}
             onAddNote={(bookmarkId, text) => void change(() => addBookmarkNote(bookmarkId, text))}

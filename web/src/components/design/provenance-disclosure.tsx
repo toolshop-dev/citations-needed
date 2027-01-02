@@ -1,6 +1,9 @@
 import type { ReactNode } from "react"
+import { ChosenChip } from "@/components/design/chosen-chip"
 import { CollapsibleSection } from "@/components/design/collapsible-section"
 import { ProvenanceCrossReferences } from "@/components/design/provenance-cross-references"
+import { evidenceLabel, recencyLabel } from "@/lib/claim-tree"
+import { shortDate } from "@/lib/format"
 import type { CrossReference, ProvenanceRecord, StageUse } from "@/types/bookmarks"
 
 type ProvenanceDisclosureProps = {
@@ -16,19 +19,28 @@ export const NOT_RECORDED = "Not recorded for this bookmark"
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-[11px]">
-      <dt className="text-[11px] font-bold uppercase tracking-wider text-parchment-accent">{label}</dt>
-      <dd className="break-words text-[13px] leading-[1.44] text-parchment-muted-ink">{children}</dd>
+      <dt className="text-[11px] font-bold tracking-[1.25px] text-parchment-accent uppercase">{label}</dt>
+      <dd className="text-[13px] leading-[1.44] break-words text-parchment-muted-ink">{children}</dd>
     </div>
   )
 }
 
-const stageText = (use: StageUse) => (use ? `${use.model.replace(/^anthropic:/, "")}, ${use.effort} effort` : null)
+// The effort a stage used, capitalised as the screens word it: "Low". The model is stored but not shown.
+const effortText = (use: StageUse) => (use ? use.effort.charAt(0).toUpperCase() + use.effort.slice(1) : null)
 
-// The server's model ids, shown without the provider prefix, as the settings screen does.
-function modelsText(models: ProvenanceRecord["models"]): string {
-  const parts = [stageText(models.plan) && `Search planning ${stageText(models.plan)}`, stageText(models.select) && `Selection ${stageText(models.select)}`]
-  const text = parts.filter(Boolean).join("; ")
-  return text || NOT_RECORDED
+// Run choices show effort only, e.g. "Search planning: Low · Selection: Medium".
+function runChoicesText(models: ProvenanceRecord["models"]): string {
+  const parts = [
+    effortText(models.plan) && `Search planning: ${effortText(models.plan)}`,
+    effortText(models.select) && `Selection: ${effortText(models.select)}`,
+  ]
+  return parts.filter(Boolean).join(" · ") || NOT_RECORDED
+}
+
+// Evidence and recency as their labels, e.g. "Statistic needed · Needs recent sources".
+function evidenceAndRecencyText(p: ProvenanceRecord): string {
+  const parts = [evidenceLabel(p.evidence), recencyLabel(p.recency)].filter((part): part is string => Boolean(part))
+  return parts.length > 0 ? parts.join(" · ") : NOT_RECORDED
 }
 
 export function ProvenanceDisclosure({ provenance: p, crossReferences, onOpenBookmark, defaultOpen = false }: ProvenanceDisclosureProps) {
@@ -40,9 +52,7 @@ export function ProvenanceDisclosure({ provenance: p, crossReferences, onOpenBoo
         <dl className="flex flex-col gap-[11px]">
           <Row label="WHY IT WAS RECOMMENDED">{text(p?.why)}</Row>
           <Row label="CLAIM PATH">{p && p.claimPath.length > 0 ? p.claimPath.join(" → ") : NOT_RECORDED}</Row>
-          <Row label="EVIDENCE AND RECENCY">
-            {p && (p.evidence || p.recency) ? [p.evidence, p.recency].filter(Boolean).join(" · ") : NOT_RECORDED}
-          </Row>
+          <Row label="EVIDENCE AND RECENCY">{p ? evidenceAndRecencyText(p) : NOT_RECORDED}</Row>
           <Row label="GAP NOTE">{text(p?.gapNote)}</Row>
           <Row label="SUB-CLAIMS SENT AS CONTEXT">
             {p?.subClaims ? (p.subClaims.length === 0 ? "None" : <ul>{p.subClaims.map((s, i) => <li key={`${i}-${s}`}>{s}</li>)}</ul>) : NOT_RECORDED}
@@ -55,11 +65,11 @@ export function ProvenanceDisclosure({ provenance: p, crossReferences, onOpenBoo
               p.candidates.length === 0 ? (
                 "None"
               ) : (
-                <ul className="flex flex-col gap-1">
+                <ul className="flex flex-col gap-2">
                   {p.candidates.map((c) => (
-                    <li key={c.id}>
-                      {c.title}
-                      {c.chosen && <span className="ml-2 text-xs font-semibold">Chosen</span>}
+                    <li key={c.id} className="flex items-center justify-between gap-[10px]">
+                      <span>{c.title}</span>
+                      {c.chosen ? <ChosenChip /> : null}
                     </li>
                   ))}
                 </ul>
@@ -68,13 +78,18 @@ export function ProvenanceDisclosure({ provenance: p, crossReferences, onOpenBoo
               NOT_RECORDED
             )}
           </Row>
-          <Row label="RUN CHOICES">{p ? modelsText(p.models) : NOT_RECORDED}</Row>
-          <Row label="SAVED">{p ? p.savedAt.slice(0, 10) : NOT_RECORDED}</Row>
+          <Row label="RUN CHOICES">{p ? runChoicesText(p.models) : NOT_RECORDED}</Row>
+          <Row label="SAVED">{p ? shortDate(p.savedAt) : NOT_RECORDED}</Row>
         </dl>
-        <CollapsibleSection title="Argument text at time of saving">
-          <p className="break-words">{text(p?.argumentText)}</p>
+        <CollapsibleSection title="Argument text at time of saving" variant="provenance">
+          <p className="text-[13px] leading-[1.44] break-words text-parchment-muted-ink">{text(p?.argumentText)}</p>
         </CollapsibleSection>
-        {crossReferences ? <ProvenanceCrossReferences crossReferences={crossReferences} onOpenBookmark={onOpenBookmark} /> : null}
+        {crossReferences ? (
+          <>
+            <div aria-hidden="true" className="h-px w-full bg-parchment-rule" />
+            <ProvenanceCrossReferences crossReferences={crossReferences} onOpenBookmark={onOpenBookmark} />
+          </>
+        ) : null}
       </div>
     </CollapsibleSection>
   )

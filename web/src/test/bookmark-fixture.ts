@@ -7,6 +7,7 @@ export const BOOKMARK_FIXTURE: Bookmark = {
   url: "https://example.org/records/pilot-schemes",
   authors: "A. Rivera, K. Osei",
   year: "2024",
+  venue: "Journal of Public Policy",
   access: "open access",
   abstract:
     "This trial compared costs across three pilot councils over two years. Councils that ran the scheme spent less per household, though uptake varied by district. The authors note the sample was small and self-selected.",

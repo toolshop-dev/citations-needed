@@ -44,13 +44,22 @@ function expectTitleLine(line: string, phone: number, desktop: number) {
 describe('pen: page titles', () => {
   for (const [name, [phone, desktop]] of Object.entries(TITLE_PAGES)) {
     it(`${name} sets its h1 in Source Serif 4, ${phone} px on phone and ${desktop} px from the desktop breakpoint`, () => {
-      const lines = h1Lines(page(name))
+      // The phone detail's 28 px work title is its own masthead, checked below; the list masthead is the 30/38 px one.
+      const lines = h1Lines(page(name)).filter((line) => !(name === 'BookmarksPage.tsx' && line.includes('text-[28px]')))
       expect(lines.length, name).toBeGreaterThan(0)
       for (const line of lines) {
         expectTitleLine(line, phone, desktop)
       }
     })
   }
+
+  // Pen oFLkn: the phone detail's masthead is the work title at 28 px, weight 500, with no desktop size.
+  it('BookmarksPage.tsx sets the phone detail title at 28 px, weight 500, with no md size', () => {
+    const line = h1Lines(page('BookmarksPage.tsx')).find((l) => l.includes('text-[28px]'))
+    expect(line).toBeDefined()
+    expect(hasClass(line ?? '', 'font-medium')).toBe(true)
+    expect(line).not.toContain('md:text-')
+  })
 
   // Guard: a desktop size must not stand in for a missing phone size.
   it('fails when the phone size token is missing, even though the desktop token is present', () => {

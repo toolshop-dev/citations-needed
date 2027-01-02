@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { shortDate } from "@/lib/format"
 import type { Note } from "@/types/bookmarks"
 
 type BookmarkNotesProps = {
@@ -21,39 +22,36 @@ export function BookmarkNotes({ notes, onAddNote, onDeleteNote }: BookmarkNotesP
   }
 
   return (
-    <section aria-label="Notes" className="flex flex-col gap-2">
+    <section aria-label="Notes" className="flex flex-col gap-[10px]">
       {ordered.length === 0 ? (
         <p className="text-sm text-parchment-muted-ink">No notes yet.</p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col gap-[10px]">
           {ordered.map((note) => (
-            <li
-              key={note.id}
-              className="flex items-start justify-between gap-2 text-sm text-parchment-accent"
-            >
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="text-xs text-parchment-muted-ink">{note.savedAt.slice(0, 10)}</span>
-                <span className="break-words text-sm text-parchment-ink">{note.text}</span>
-              </span>
-              <Button variant="ghost" className="text-parchment-accent" onClick={() => onDeleteNote(note.id)}>
-                Delete note
-              </Button>
+            <li key={note.id} className="flex flex-col gap-[10px]">
+              <p className="text-sm leading-[1.44] break-words text-parchment-ink">{note.text}</p>
+              <div className="flex items-center justify-between gap-2">
+                <time dateTime={note.savedAt} className="text-xs text-parchment-muted-ink">
+                  {shortDate(note.savedAt)}
+                </time>
+                <Button variant="ghost" className="text-parchment-accent" onClick={() => onDeleteNote(note.id)}>
+                  Delete note
+                </Button>
+              </div>
             </li>
           ))}
         </ul>
       )}
-      <div className="flex items-center gap-2">
-        <Input
-          aria-label="Note"
-          placeholder="Write a note…"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          className="flex-1 bg-card text-[13px]"
-        />
-        <Button variant="outline" onClick={add}>
-          Add note
-        </Button>
-      </div>
+      <Input
+        aria-label="Note"
+        placeholder="Write a note…"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        className="h-9 w-full rounded-[5px] border-parchment-rule bg-parchment-sheet px-3 text-[13px]"
+      />
+      <Button variant="outline" className="self-start rounded-[5px] border-parchment-rule bg-parchment-sheet text-parchment-accent" onClick={add}>
+        Add note
+      </Button>
     </section>
   )
 }

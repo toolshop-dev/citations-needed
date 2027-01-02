@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { ProvenanceDisclosure } from "@/components/design/provenance-disclosure"
+import { shortDate } from "@/lib/format"
 import { BOOKMARK_FIXTURE } from "@/test/bookmark-fixture"
 import type { ProvenanceRecord } from "@/types/bookmarks"
 
@@ -18,21 +19,25 @@ describe("criterion 15: provenance panel and labels", () => {
     expect(panel).not.toBeNull()
   })
 
-  it("sets the trigger in 13 px semibold accent with a leading ›", () => {
+  it("sets the trigger in 13 px semibold accent, with a leading › when closed and ⌃ when open", () => {
     renderOpen()
     const trigger = screen.getByRole("button", { name: "How this was found" })
     expect(trigger.className).toContain("text-[13px]")
     expect(trigger.className).toContain("font-semibold")
     expect(trigger.className).toContain("text-parchment-accent")
-    expect(trigger.textContent).toContain("›")
+    // Both glyphs are in the trigger; CSS shows one of them by the panel's open state.
+    const closed = trigger.querySelector("span.group-data-\\[panel-open\\]\\:hidden")
+    const open = trigger.querySelector("span.group-data-\\[panel-open\\]\\:inline")
+    expect(closed?.textContent).toBe("›")
+    expect(open?.textContent).toBe("⌃")
   })
 
-  it("sets the row labels in 11 px uppercase tracked type", () => {
+  it("sets the row labels in 11 px uppercase, tracked 1.25 px", () => {
     renderOpen()
     const label = screen.getByText("WHY IT WAS RECOMMENDED")
     expect(label.className).toContain("text-[11px]")
     expect(label.className).toContain("uppercase")
-    expect(label.className).toContain("tracking-wider")
+    expect(label.className).toContain("tracking-[1.25px]")
     expect(label.className).toContain("font-bold")
     expect(label.className).toContain("text-parchment-accent")
   })
@@ -85,9 +90,10 @@ describe("pen: Bookmarks · provenance (HfBJ6)", () => {
     expect(screen.getByText(p.claimPath.join(" → "))).toBeTruthy()
   })
 
-  it("shows the saved date as ISO, with no prefix", () => {
+  it("shows the saved date as day, short month and year, with no prefix", () => {
     renderOpen()
-    expect(screen.getByText(p.savedAt.slice(0, 10))).toBeTruthy()
+    expect(screen.getByText(shortDate(p.savedAt))).toBeTruthy()
+    expect(screen.getByText("3 Nov 2026")).toBeTruthy()
   })
 
   it("uses the pen's 15 px padding, 11 px gap, and 13 px muted values with 1.44 line height", () => {

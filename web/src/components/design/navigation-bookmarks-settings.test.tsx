@@ -9,6 +9,7 @@ import type { CrossReference, Note, ProvenanceRecord } from '@/types/bookmarks'
 import { BookmarkFilters, NO_FILTERS } from '@/components/design/bookmark-filters'
 import { BookmarkRow } from '@/components/design/bookmark-row'
 import { BOOKMARK_FIXTURE, BOOKMARK_LIST } from '@/test/bookmark-fixture'
+import { accessText } from '@/lib/reading'
 import { NOT_RECORDED, ProvenanceDisclosure } from '@/components/design/provenance-disclosure'
 import { ProvenanceCrossReferences } from '@/components/design/provenance-cross-references'
 import { BookmarkDetail } from '@/components/design/bookmark-detail'
@@ -264,13 +265,13 @@ describe('criterion 10: ProvenanceDisclosure', () => {
     const markers = [
       p.why,
       p.claimPath.join(' → '),
-      'statistic · recent',
+      'Statistic needed · Needs recent sources',
       p.gapNote,
       p.subClaims?.[0] ?? '',
       p.queries[0],
       p.candidates[0].title,
-      'Search planning claude-haiku-5-5, low effort',
-      '2026-11-03',
+      'Search planning: Low · Selection: Medium',
+      '3 Nov 2026',
       'Surfaced for 2 claims',
     ]
     const positions = markers.map((m) => {
@@ -281,10 +282,17 @@ describe('criterion 10: ProvenanceDisclosure', () => {
     expect(positions).toEqual([...positions].sort((a, b) => a - b))
   })
 
-  it('shows the saved date as the value of the SAVED label', () => {
+  it('shows the saved date as the value of the SAVED label, in the day-month-year form', () => {
     renderOpen()
     const label = screen.getByText('SAVED')
-    expect(label.nextElementSibling?.textContent).toBe('2026-11-03')
+    expect(label.nextElementSibling?.textContent).toBe('3 Nov 2026')
+  })
+
+  it('shows the run choices as effort only, with no model name', () => {
+    renderOpen()
+    expect(screen.getByText('RUN CHOICES').nextElementSibling?.textContent).toBe('Search planning: Low · Selection: Medium')
+    expect(document.body.textContent).not.toContain('claude')
+    expect(document.body.textContent).not.toContain('haiku')
   })
 
   it('marks the chosen candidate', () => {
@@ -313,15 +321,23 @@ describe('criterion 10: ProvenanceDisclosure', () => {
 describe('criterion 11: ProvenanceCrossReferences', () => {
   const refs = BOOKMARK_FIXTURE.crossReferences as CrossReference
 
-  it('lists the surfaced claims, marking the selected one and this bookmark claim', () => {
+  it('lists the surfaced claims, with a Chosen chip on the selected one and "(this bookmark)" on this bookmark claim', () => {
     render(<ProvenanceCrossReferences crossReferences={refs} onOpenBookmark={vi.fn()} />)
     expect(screen.getByText('Surfaced for 2 claims:')).toBeTruthy()
-    const current = screen.getByText('• Selected · Pilot schemes reduced costs for councils (this bookmark)').closest('li')
-    expect(current?.textContent).toBe('• Selected · Pilot schemes reduced costs for councils (this bookmark)')
-    const other = screen.getByText('• Uptake depends on local engagement').closest('li')
-    expect(other?.textContent).toBe('• Uptake depends on local engagement')
-    expect(other?.textContent).not.toContain('Selected')
+    const current = screen.getByText('Pilot schemes reduced costs for councils (this bookmark)').closest('li')
+    expect(current?.textContent).toBe('Pilot schemes reduced costs for councils (this bookmark)Chosen')
+    const other = screen.getByText('Uptake depends on local engagement').closest('li')
+    expect(other?.textContent).toBe('Uptake depends on local engagement')
+    expect(other?.textContent).not.toContain('Chosen')
     expect(other?.textContent).not.toContain('this bookmark')
+  })
+
+  it('sets the surfaced claims in 13 px muted ink, and the Chosen chip in 11 px semibold on the selected wash', () => {
+    render(<ProvenanceCrossReferences crossReferences={refs} onOpenBookmark={vi.fn()} />)
+    const row = screen.getByText('Pilot schemes reduced costs for councils (this bookmark)').closest('li') as HTMLElement
+    expect(row.className.split(/\s+/)).toEqual(expect.arrayContaining(['text-[13px]', 'text-parchment-muted-ink']))
+    const chip = screen.getByText('Chosen')
+    expect(chip.className.split(/\s+/)).toEqual(expect.arrayContaining(['text-[11px]', 'font-semibold', 'bg-parchment-selected-wash']))
   })
 
   // criterion C3: the CROSS-REFERENCES label heads the section, above the Surfaced for group.
@@ -331,14 +347,15 @@ describe('criterion 11: ProvenanceCrossReferences', () => {
     expect(container.firstElementChild?.firstElementChild).toBe(label)
     const surfaced = screen.getByText('Surfaced for 2 claims:')
     expect(label.compareDocumentPosition(surfaced) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(label.className.split(/\s+/)).toEqual(expect.arrayContaining(['text-[11px]', 'font-bold', 'uppercase', 'tracking-wider', 'text-parchment-accent']))
+    expect(label.className.split(/\s+/)).toEqual(expect.arrayContaining(['text-[11px]', 'font-bold', 'uppercase', 'tracking-[1.25px]', 'text-parchment-accent']))
   })
 
-  it('lists other bookmarks of the work, and each opens that bookmark', () => {
+  it('lists other bookmarks of the work as one line, "Also bookmarked for: claim ↗", and each opens that bookmark', () => {
     const onOpenBookmark = vi.fn()
     render(<ProvenanceCrossReferences crossReferences={refs} onOpenBookmark={onOpenBookmark} />)
-    expect(screen.getByText('Also bookmarked for:')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Savings lasted beyond year one' }))
+    const line = screen.getByRole('button', { name: 'Also bookmarked for: Savings lasted beyond year one' })
+    expect(line.textContent).toBe('Also bookmarked for: Savings lasted beyond year one ↗')
+    fireEvent.click(line)
     expect(onOpenBookmark).toHaveBeenCalledWith('bm-9')
   })
 
@@ -349,7 +366,7 @@ describe('criterion 11: ProvenanceCrossReferences', () => {
         onOpenBookmark={vi.fn()}
       />,
     )
-    expect(screen.getByText('Also bookmarked for:')).toBeTruthy()
+    expect(screen.queryByText(/Also bookmarked for/)).toBeNull()
     expect(screen.getByText('No other bookmarks for this work.')).toBeTruthy()
   })
 })
@@ -417,7 +434,6 @@ describe('criterion 13: BookmarksView', () => {
     bookmarks: BOOKMARK_LIST,
     selectedId: null as string | null,
     onSelect: vi.fn(),
-    onBack: vi.fn(),
     onOpenBookmark: vi.fn(),
     onStatusChange: vi.fn(),
     onAddNote: vi.fn(),
@@ -446,16 +462,12 @@ describe('criterion 13: BookmarksView', () => {
     expect(screen.queryByRole('button', { name: '←  Bookmarks' })).toBeNull()
   })
 
-  it('stack with a selection: the detail with a ←  Bookmarks back link at 13 px', () => {
-    const onBack = vi.fn()
-    render(<BookmarksView {...baseProps} selectedId="bm-1" onBack={onBack} layout="stack" />)
-    expect(titleLink()).not.toBeNull()
-    // The accessible name collapses the double space; the copy itself is checked on textContent.
-    const back = screen.getByRole('button', { name: '← Bookmarks' })
-    expect(back.textContent).toBe('←  Bookmarks')
-    expect(back.className).toContain('text-[13px]')
-    fireEvent.click(back)
-    expect(onBack).toHaveBeenCalledTimes(1)
+  it('stack with a selection: the detail starts at the access line, with no back button or title (the masthead has them)', () => {
+    render(<BookmarksView {...baseProps} selectedId="bm-1" layout="stack" />)
+    expect(titleLink()).toBeNull()
+    expect(screen.queryByRole('button', { name: '← Bookmarks' })).toBeNull()
+    expect(screen.queryByText('SAVED READING')).toBeNull()
+    expect(screen.getByText(accessText(BOOKMARK_FIXTURE.access))).toBeTruthy()
   })
 
   it('no bookmarks: says so and how to make one', () => {

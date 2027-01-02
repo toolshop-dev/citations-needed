@@ -204,7 +204,7 @@ describe("AC14: bookmark filters", () => {
     pick(screen.getByRole("combobox", { name: "Argument" }), "Tea")
     expect(screen.getAllByRole("button", { name: /For:/ })).toHaveLength(1)
     expect(screen.getByRole("button", { name: "Clear filters" })).toBeTruthy()
-    pick(screen.getByRole("combobox", { name: "Evidence type" }), "statistic")
+    pick(screen.getByRole("combobox", { name: "Evidence type" }), "Statistic needed")
     expect(screen.getByText("No bookmarks match these filters.")).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: "Clear filters" }))
     expect(screen.getAllByRole("button", { name: /For:/ })).toHaveLength(2)
@@ -217,7 +217,7 @@ describe("AC17: bookmarks at phone width", () => {
     delete (window as { matchMedia?: unknown }).matchMedia
   })
 
-  it("shows the list or the detail, not both, with a ←  Bookmarks link back", async () => {
+  it("shows the list or the detail, not both; the detail's masthead is Bookmarks › Saved reading with the work title", async () => {
     setViewport(390)
     stubApi({ "GET /api/bookmarks/:id": () => json(DETAIL) })
     const { unmount } = render(<BookmarksPage id={null} bookmarks={BOOKMARK_ROWS.map(toItem)} status="ready" onChanged={() => {}} />)
@@ -226,13 +226,14 @@ describe("AC17: bookmarks at phone width", () => {
     unmount()
 
     render(<BookmarksPage id="2" bookmarks={BOOKMARK_ROWS.map(toItem)} status="ready" onChanged={() => {}} />)
-    // The accessible name collapses the double space; the copy itself is checked on textContent.
-    const back = screen.getByRole("button", { name: "← Bookmarks" })
-    expect(back.textContent).toBe("←  Bookmarks")
-    expect(back.className).toContain("text-[13px]")
+    // The back link is the breadcrumb's "Bookmarks", not a button, and the crumbs read Bookmarks, then Saved reading.
+    expect(screen.queryByRole("button", { name: "← Bookmarks" })).toBeNull()
+    expect(screen.getByRole("link", { name: "Bookmarks" }).getAttribute("href")).toBe("#/bookmarks")
+    expect(screen.getByRole("navigation", { name: "Breadcrumb" }).textContent).toBe("BookmarksSaved reading")
+    const selectedTitle = BOOKMARK_ROWS.find((row) => String(row.id) === "2")?.title ?? ""
+    expect(selectedTitle).not.toBe("")
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain(selectedTitle)
     expect(screen.queryAllByRole("button", { name: /For:/ })).toHaveLength(0)
-    fireEvent.click(back)
-    expect(window.location.hash).toBe("#/bookmarks")
   })
 })
 
