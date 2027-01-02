@@ -15,7 +15,7 @@ import {
   getBookmark,
   setBookmarkStatus,
 } from "@/lib/api"
-import { bookmarkMetadata, STATUS_VALUE, toBookmark } from "@/lib/bookmark-view"
+import { mastheadMetadata, STATUS_VALUE, toBookmark } from "@/lib/bookmark-view"
 import { downloadJson } from "@/lib/download"
 import { hashHref, navigate } from "@/lib/router"
 import { usePhone } from "@/lib/use-media-query"
@@ -132,7 +132,7 @@ export function BookmarksPage({ id, bookmarks, status, onChanged }: Props) {
               </ol>
             </nav>
           }
-          context={<p className="text-[13px] leading-[1.46] text-parchment-muted-ink">{bookmarkMetadata(phoneDetail)}</p>}
+          context={<p className="line-clamp-2 text-[13px] leading-[1.46] text-parchment-muted-ink">{mastheadMetadata(phoneDetail)}</p>}
         />
       ) : (
       <Masthead

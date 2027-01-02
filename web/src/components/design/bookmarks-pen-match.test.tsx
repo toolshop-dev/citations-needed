@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { BookmarkDetail } from "@/components/design/bookmark-detail"
 import { BookmarkFilters, NO_FILTERS } from "@/components/design/bookmark-filters"
 import { BookmarkNotes } from "@/components/design/bookmark-notes"
 import { BookmarksView } from "@/components/design/bookmarks-view"
@@ -156,5 +157,28 @@ describe("export all bookmarks", () => {
       />,
     )
     expect(screen.getByRole("button", { name: "Export all bookmarks" })).toBeTruthy()
+  })
+})
+
+// Phone: the masthead shows the authors cut short, so the full list must still be in the scrolling detail when it was cut.
+describe("phone detail: the full author list when the masthead cut it short", () => {
+  const detailProps = {
+    layout: "stack" as const,
+    onStatusChange: vi.fn(),
+    onAddNote: vi.fn(),
+    onDeleteNote: vi.fn(),
+    onRemove: vi.fn(),
+    onOpenBookmark: vi.fn(),
+  }
+
+  it("shows the full list when the authors were cut", () => {
+    const many = "A. One, B. Two, C. Three, D. Four, E. Five, F. Six, G. Seven"
+    render(<BookmarkDetail bookmark={{ ...BOOKMARK_FIXTURE, authors: many }} {...detailProps} />)
+    expect(screen.getByText(`All authors: ${many}`)).toBeTruthy()
+  })
+
+  it("shows no extra line when the list was not cut", () => {
+    render(<BookmarkDetail bookmark={BOOKMARK_FIXTURE} {...detailProps} />)
+    expect(screen.queryByText(/All authors:/)).toBeNull()
   })
 })

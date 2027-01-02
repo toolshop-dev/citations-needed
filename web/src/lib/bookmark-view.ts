@@ -22,6 +22,25 @@ export function bookmarkMetadata(b: Pick<Bookmark, "authors" | "year" | "venue">
   return [b.authors, b.year, b.venue].filter(Boolean).join(" · ")
 }
 
+// The most authors shown before "et al.". The reading list's result line uses the same cap.
+export const MAX_SHOWN_AUTHORS = 4
+
+/** The author string cut to its first few names and "et al.", when it has more. The server joins the names with ", ". */
+export function shortAuthors(authors: string): string {
+  const names = authors.split(", ")
+  if (names.length <= MAX_SHOWN_AUTHORS) return authors
+  return `${names.slice(0, MAX_SHOWN_AUTHORS).join(", ")} et al.`
+}
+
+/**
+ * The phone masthead's metadata. The masthead is sticky and stays at its full height until the page scrolls past it, so
+ * a long author list is cut short here, and the year and venue stay visible. The full list is in the detail (see
+ * BookmarkDetail).
+ */
+export function mastheadMetadata(b: Pick<Bookmark, "authors" | "year" | "venue">): string {
+  return [shortAuthors(b.authors), b.year, b.venue].filter(Boolean).join(" · ")
+}
+
 export function toBookmark(row: BookmarkRecord, detail?: BookmarkDetailRecord): Bookmark {
   return {
     id: row.id,

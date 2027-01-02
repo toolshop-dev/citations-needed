@@ -3,7 +3,7 @@ import { BookmarkNotes } from "@/components/design/bookmark-notes"
 import { ProvenanceDisclosure } from "@/components/design/provenance-disclosure"
 import { ReadingStatusControl, type ReadingStatus } from "@/components/design/reading-status"
 import { Button } from "@/components/ui/button"
-import { bookmarkMetadata } from "@/lib/bookmark-view"
+import { bookmarkMetadata, shortAuthors } from "@/lib/bookmark-view"
 import { accessText } from "@/lib/reading"
 import { safeHref } from "@/lib/safe-href"
 import { cn } from "@/lib/utils"
@@ -58,6 +58,10 @@ export function BookmarkDetail({
         </>
       ) : null}
       <p className="text-xs leading-[1.44] text-parchment-positive-ink">{accessText(b.access)}</p>
+      {/* On phone the masthead shows the authors cut short; the full list stays here, in the scrolling detail. */}
+      {!split && shortAuthors(b.authors) !== b.authors ? (
+        <p className="text-xs leading-[1.44] text-parchment-muted-ink">All authors: {b.authors}</p>
+      ) : null}
       <Rule />
 
       <h2 className="text-[13px] font-bold text-parchment-accent">Bookmarked for:</h2>
