@@ -759,6 +759,59 @@ test('a worktree with no .env takes a quoted test key as one checked value, and 
   })
 })
 
+// The recovery the volume refusal names, run for real. A stopped container holds the volume, so the volume cannot be removed
+// first. The test runs the two commands exactly as the refusal gives them, then checks that the next run makes the .env.
+const hasBusybox = !skipNoDocker && spawnSync('docker', ['image', 'inspect', 'busybox'], { encoding: 'utf8' }).status === 0
+const skipNoBusybox = hasBusybox ? false : 'docker or the busybox image is not available locally'
+test('the recovery the volume refusal names works as written: its two commands remove the stopped container and the volume, and the next run makes the .env', { skip: skipNoBusybox }, () => {
+  const base = mkdtempSync(path.join(tmpdir(), 'stack-recover-'))
+  const project = `wtrecover${Math.random().toString(36).slice(2, 10)}`
+  const volume = `${project}_pgdata`
+  const container = `${project}-db-1`
+  const wt = path.join(base, project)
+  const git = (cwd, args) => {
+    const r = spawnSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', ...args], { cwd, encoding: 'utf8' })
+    assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`)
+  }
+  const docker = (args) => spawnSync('docker', args, { encoding: 'utf8' })
+  const makeEnv = () => spawnSync(process.execPath, [path.join(wt, 'scripts/worktree-env.mjs'), '--create'], { cwd: wt, encoding: 'utf8' })
+  try {
+    const main = path.join(base, 'main')
+    mkdirSync(path.join(main, 'scripts'), { recursive: true })
+    copyFileSync(path.join(root, '.gitignore'), path.join(main, '.gitignore'))
+    copyFileSync(path.join(root, 'scripts/worktree-env.mjs'), path.join(main, 'scripts/worktree-env.mjs'))
+    writeFileSync(path.join(main, '.env'), 'POSTGRES_PASSWORD=zz-main-pg\nWORKOS_CLIENT_ID=client_zz\nWORKOS_API_KEY=sk_test_zz-recover-key\nWORKOS_COOKIE_PASSWORD=zz-main-cookie-0123456789abcdef0123456789\n')
+    git(main, ['init', '-q'])
+    git(main, ['add', '-A'])
+    git(main, ['commit', '-qm', 'scratch'])
+    git(main, ['worktree', 'add', '-q', wt, '-b', `recover-${project}`])
+
+    assert.equal(docker(['volume', 'create', '--label', `com.docker.compose.project=${project}`, '--label', 'com.docker.compose.volume=pgdata', volume]).status, 0)
+    assert.equal(docker(['create', '--name', container, '--label', `com.docker.compose.project=${project}`, '-v', `${volume}:/data`, 'busybox', 'true']).status, 0)
+    assert.notEqual(docker(['volume', 'rm', volume]).status, 0, 'docker refuses to remove a volume that a stopped container uses')
+
+    const refused = makeEnv()
+    assert.equal(refused.status, 1, refused.stderr)
+    const containerCommand = /docker ps -aq --filter label=com\.docker\.compose\.project=[a-z0-9_-]+ \| xargs -r docker rm -f/.exec(refused.stderr)?.[0]
+    const volumeCommand = /docker volume rm ([a-z0-9_-]+)/.exec(refused.stderr)?.[0]
+    assert.ok(containerCommand, 'the refusal names the container command')
+    assert.equal(volumeCommand, `docker volume rm ${volume}`, 'the refusal names this project\'s volume')
+
+    assert.equal(spawnSync('sh', ['-c', containerCommand], { encoding: 'utf8' }).status, 0, 'the container command runs')
+    assert.equal(spawnSync('sh', ['-c', volumeCommand], { encoding: 'utf8' }).status, 0, 'the volume command runs')
+    assert.notEqual(docker(['container', 'inspect', container]).status, 0, 'the container is gone')
+    assert.notEqual(docker(['volume', 'inspect', volume]).status, 0, 'the volume is gone')
+
+    const made = makeEnv()
+    assert.equal(made.status, 0, made.stderr)
+    assert.ok(existsSync(path.join(wt, '.env')), 'the next run makes the .env')
+  } finally {
+    docker(['rm', '-f', container])
+    docker(['volume', 'rm', volume])
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
 test('testKeyValue agrees with docker compose on every .env form it accepts, and accepts no form Compose reads differently', { skip: skipNoDocker }, () => {
   const key = 'sk_test_zz-parity-key'
   const forms = [
@@ -835,8 +888,14 @@ test('the skill and README make no hand-made .env for a worktree, say every new 
     assert.match(doc, /write this worktree's `?\.env`? yourself/)
     assert.match(doc, /`npm run up` makes/)
   }
-  assert.match(skill, /docker volume rm/)
-  assert.match(readme, /docker volume rm/)
+  // The recovery for a volume left beside a missing .env: the containers go first, and neither command needs .env.
+  for (const doc of [skill, readme]) {
+    assert.match(doc, /docker ps -aq --filter label=com\.docker\.compose\.project=<project> \| xargs -r docker rm -f/, 'the containers are removed before the volume')
+    assert.match(doc, /docker volume rm <project>_pgdata/)
+  }
+  assert.doesNotMatch(skill, /Never run `docker volume rm` by name/)
+  assert.ok(script.includes('xargs -r docker rm -f'), 'the script names the same container command')
+  assert.ok(script.includes('Neither command needs .env'), 'the script says the recovery needs no .env')
   // The messages the skill quotes must be the ones the script and the Tiltfile print.
   for (const message of [
     "WORKOS_API_KEY in the main checkout's .env is not a test key, so it was not copied",

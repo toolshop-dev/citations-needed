@@ -189,10 +189,13 @@ export function createWorktreeEnv(dir) {
     )
   }
 
-  const volumes = existingPgdataVolumes(composeProjectName(path.basename(dir)))
+  const project = composeProjectName(path.basename(dir))
+  const volumes = existingPgdataVolumes(project)
   if (volumes.length > 0) {
+    // Docker refuses to remove a volume that any container uses, even a stopped one, so the containers go first. Both
+    // commands are plain docker, so they work without .env and without Tilt, which would run this script and stop here.
     throw new WorktreeEnvError(
-      `This worktree has no .env, but its database volume ${volumes.join(', ')} exists, and a new .env's password would not match the one that volume was made with. Nothing was created or changed. To keep the data, put back the .env this worktree used. To start clean instead, stop Tilt and remove that volume yourself with docker volume rm, which deletes its data, then run npm run up again.`,
+      `This worktree has no .env, but its database volume ${volumes.join(', ')} exists, and a new .env's password would not match the one that volume was made with. Nothing was created or changed. To keep the data, put back the .env this worktree used. To start clean instead, which deletes that data: stop Tilt, then run docker ps -aq --filter label=com.docker.compose.project=${project} | xargs -r docker rm -f, then docker volume rm ${volumes.join(' ')}. Neither command needs .env. Then run npm run up again.`,
     )
   }
 

@@ -358,6 +358,9 @@ test('a pgdata volume left by an earlier .env stops the run, names the volume, a
     assert.equal(run.status, 1)
     assert.match(run.stderr, /wt-envtest_pgdata/)
     assert.match(run.stderr, /Nothing was created or changed/)
+    // The containers go first, because docker refuses a volume that any container uses, even a stopped one. Neither command needs .env.
+    assert.match(run.stderr, /docker ps -aq --filter label=com\.docker\.compose\.project=wt-envtest \| xargs -r docker rm -f, then docker volume rm wt-envtest_pgdata\./)
+    assert.match(run.stderr, /Neither command needs \.env/)
     assert.equal(existsSync(path.join(wt, '.env')), false)
     const calls = readFileSync(s.log, 'utf8')
     assert.match(calls, /volume ls -q --filter label=com\.docker\.compose\.project=wt-envtest --filter label=com\.docker\.compose\.volume=pgdata/)
