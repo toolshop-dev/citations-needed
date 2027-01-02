@@ -36,7 +36,7 @@ describe('pen: heading face', () => {
   })
 
   it('the bookmark title and the reading pane heading use font-heading', () => {
-    const bookmark = linesWith(read('components/design/bookmark-detail.tsx'), 'md:text-[39px]')
+    const bookmark = linesWith(read('components/design/bookmark-detail.tsx'), 'text-[39px]')
     expect(bookmark.length).toBeGreaterThan(0)
     for (const line of bookmark) expect(line).toContain('font-heading')
     const reading = linesWith(read('components/design/reading-pane.tsx'), 'leading-')

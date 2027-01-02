@@ -10,7 +10,8 @@ const prefersReducedMotion = () =>
   typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
 type MastheadProps = {
-  title: string
+  // A string, or a node such as the work's title as a link.
+  title: ReactNode
   // The full-size title classes, used at the top of the page.
   size: string
   // Side padding, kept in both states so the title lines up with the page content.

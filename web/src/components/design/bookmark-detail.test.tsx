@@ -23,10 +23,24 @@ function renderDetail() {
 }
 
 describe("BookmarkDetail pen values", () => {
-  it("draws a divider under the header", () => {
+  it("draws a 1 px rule in the rule colour after the access line, and between the sections that follow", () => {
     renderDetail()
-    const header = screen.getByRole("link", { name: BOOKMARK_FIXTURE.title }).closest("header") as HTMLElement
-    expect(header.nextElementSibling?.className).toContain("border-b")
+    const access = screen.getByText(accessText(BOOKMARK_FIXTURE.access))
+    const rule = access.nextElementSibling as HTMLElement
+    expect(rule.className).toContain("h-px")
+    expect(rule.className).toContain("bg-parchment-rule")
+    const rules = Array.from(screen.getByRole("article").querySelectorAll("div[aria-hidden='true']")).filter((el) =>
+      el.className.includes("h-px"),
+    )
+    // After the access line, status, abstract, notes and provenance: the pen's five rules.
+    expect(rules).toHaveLength(5)
+  })
+
+  it("shows the label, the title and the metadata on the split layout", () => {
+    renderDetail()
+    expect(screen.getByText("SAVED READING")).toBeTruthy()
+    expect(screen.getByRole("link", { name: BOOKMARK_FIXTURE.title })).toBeTruthy()
+    expect(screen.getByText(`${BOOKMARK_FIXTURE.authors} · ${BOOKMARK_FIXTURE.year} · ${BOOKMARK_FIXTURE.venue}`)).toBeTruthy()
   })
 
   it("sets the claim text in 16 px ink", () => {

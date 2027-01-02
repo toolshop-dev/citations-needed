@@ -13,7 +13,6 @@ const meta = {
     layout: 'split',
     selectedId: BOOKMARK_FIXTURE.id,
     onSelect: fn(),
-    onBack: fn(),
     onOpenBookmark: fn(),
     onStatusChange: fn(),
     onAddNote: fn(),

@@ -17,13 +17,13 @@ export function ReadingStatusControl({ value, onValueChange }: ReadingStatusProp
         if (picked) onValueChange(picked as ReadingStatus)
       }}
       aria-label="Reading status"
-      className="flex w-full gap-1"
+      className="flex w-full flex-wrap gap-[5px]"
     >
       {READING_STATUSES.map((status) => (
         <ToggleGroupItem
           key={status}
           value={status}
-          className="flex-1 rounded-[var(--radius)] border border-border bg-card px-3 py-[9px] text-[13px] font-semibold text-parchment-accent hover:bg-accent data-[pressed]:border-parchment-accent data-[pressed]:bg-parchment-accent data-[pressed]:text-parchment-sheet"
+          className="rounded-[5px] border border-parchment-rule bg-parchment-sheet px-3 py-[9px] text-[13px] font-semibold text-parchment-accent hover:bg-accent data-[pressed]:border-parchment-accent data-[pressed]:bg-parchment-accent data-[pressed]:text-parchment-sheet"
         >
           {status}
         </ToggleGroupItem>

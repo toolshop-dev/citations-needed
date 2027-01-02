@@ -1,5 +1,5 @@
 // Turns the server's flat claim list into the claims the list draws, one level, in the order the server sent them.
-import type { Claim, EvidenceType, Recency } from "@/lib/claims"
+import { EVIDENCE_LABELS, RECENCY_LABELS, type Claim, type EvidenceType, type Recency } from "@/lib/claims"
 import type { ServerClaim, ServerEvidence } from "@/lib/api"
 
 const EVIDENCE: Record<ServerEvidence, EvidenceType> = {
@@ -9,6 +9,17 @@ const EVIDENCE: Record<ServerEvidence, EvidenceType> = {
   assumption: "assumption",
   logic_gap: "logic-gap",
   none: "holds",
+}
+
+/** The label for a saved evidence value, as the claim list words it, or null when there is no value. */
+export function evidenceLabel(value: string | null): string | null {
+  if (!value || !Object.prototype.hasOwnProperty.call(EVIDENCE, value)) return null
+  return EVIDENCE_LABELS[EVIDENCE[value as ServerEvidence]]
+}
+
+/** The label for a saved recency, or null for "either" and for no value: those are not worded. */
+export function recencyLabel(value: string | null): string | null {
+  return value === "recent" || value === "foundational" ? RECENCY_LABELS[value] : null
 }
 
 export function buildClaimList(rows: ServerClaim[]): { claims: Claim[]; savedIds: string[] } {

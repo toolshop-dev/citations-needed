@@ -8,7 +8,7 @@ type CollapsibleSectionProps = {
   children: ReactNode
   defaultOpen?: boolean
   className?: string
-  // "provenance" sets a 13 px trigger with a leading › and no chevron. The default is unchanged.
+  // "provenance" sets a 13 px trigger with a leading › that turns to ⌃ when open, and no chevron. The default is unchanged.
   variant?: "default" | "provenance"
 }
 
@@ -21,13 +21,14 @@ export function CollapsibleSection({ title, children, defaultOpen = false, class
       <Collapsible.Trigger
         aria-controls={panelId}
         className={cn(
-          "group flex w-full items-center justify-between gap-2 rounded-[var(--radius)] px-1 py-2 text-left font-semibold text-parchment-accent hover:bg-accent",
-          provenance ? "text-[13px]" : "text-sm",
+          "group flex w-full items-center justify-between gap-2 rounded-[var(--radius)] text-left font-semibold text-parchment-accent hover:bg-accent",
+          provenance ? "px-0 py-1.5 text-[13px]" : "px-1 py-2 text-sm",
         )}
       >
         {provenance ? (
           <span>
-            <span aria-hidden="true" className="mr-1">›</span>
+            <span aria-hidden="true" className="mr-1 group-data-[panel-open]:hidden">›</span>
+            <span aria-hidden="true" className="mr-1 hidden group-data-[panel-open]:inline">⌃</span>
             {title}
           </span>
         ) : (

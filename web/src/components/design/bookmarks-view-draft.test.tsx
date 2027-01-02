@@ -15,7 +15,6 @@ function SplitHarness({ onAddNote }: { onAddNote: (id: string, text: string) => 
       layout="split"
       selectedId={selectedId}
       onSelect={setSelectedId}
-      onBack={vi.fn()}
       onOpenBookmark={vi.fn()}
       onStatusChange={vi.fn()}
       onAddNote={onAddNote}

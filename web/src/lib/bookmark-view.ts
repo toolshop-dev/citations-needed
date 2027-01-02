@@ -17,6 +17,11 @@ export const STATUS_VALUE: Record<ReadingStatus, ServerBookmarkStatus> = {
   Rejected: "rejected",
 }
 
+/** Authors, year and venue, joined with dots, as the bookmark screens show them. Empty parts are left out. */
+export function bookmarkMetadata(b: Pick<Bookmark, "authors" | "year" | "venue">): string {
+  return [b.authors, b.year, b.venue].filter(Boolean).join(" · ")
+}
+
 export function toBookmark(row: BookmarkRecord, detail?: BookmarkDetailRecord): Bookmark {
   return {
     id: row.id,
@@ -25,6 +30,7 @@ export function toBookmark(row: BookmarkRecord, detail?: BookmarkDetailRecord): 
     url: row.url,
     authors: row.authors,
     year: row.year,
+    venue: row.venue,
     access: row.access,
     abstract: row.abstract || null,
     claimText: row.claimText,
