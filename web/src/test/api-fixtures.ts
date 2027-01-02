@@ -68,6 +68,8 @@ export const BOOKMARK_ROWS = [
     authors: "A. Rivera, K. Osei",
     year: "2024",
     venue: "Journal of Trials",
+    type: "Journal article",
+    citations: 12,
     access: "open access",
     abstract: "An abstract of the study.",
     doi: "10.1000/W1",
@@ -86,6 +88,9 @@ export const BOOKMARK_ROWS = [
     authors: "K. Osei",
     year: "",
     venue: "",
+    // A bookmark saved before the type and count were kept: neither is shown.
+    type: null,
+    citations: null,
     access: "publisher page (check your access)",
     abstract: "",
     doi: null,

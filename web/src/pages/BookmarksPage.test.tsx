@@ -59,7 +59,7 @@ describe("F3: bookmark links", () => {
   it("renders no link to a javascript: URL on the selected bookmark, and shows the title as text", () => {
     const bad = {
       id: "b9", runId: 1, openalexId: "W9", title: "Unsafe title", url: "javascript:alert(1)", authors: "", year: "2024",
-      venue: "", access: "open access", abstract: "", doi: null, claimText: "A claim", argumentTitle: "Arg", createdAt: "2026-01-01T00:00:00Z", status: "to_read" as const, provenance: null,
+      venue: "", type: null, citations: null, access: "open access", abstract: "", doi: null, claimText: "A claim", argumentTitle: "Arg", createdAt: "2026-01-01T00:00:00Z", status: "to_read" as const, provenance: null,
     }
     render(<BookmarksPage id="b9" bookmarks={[bad]} status="ready" onChanged={() => {}} />)
     const detail = document.querySelector("article") as HTMLElement
@@ -72,7 +72,7 @@ describe("N3: destructive text token", () => {
   it("uses the parchment destructive token for the remove action", () => {
     const row = {
       id: "b8", runId: 1, openalexId: "W8", title: "Some title", url: "https://example.org/W8", authors: "", year: "2024",
-      venue: "", access: "open access", abstract: "", doi: null, claimText: "A claim", argumentTitle: "Arg", createdAt: "2026-01-01T00:00:00Z", status: "to_read" as const, provenance: null,
+      venue: "", type: null, citations: null, access: "open access", abstract: "", doi: null, claimText: "A claim", argumentTitle: "Arg", createdAt: "2026-01-01T00:00:00Z", status: "to_read" as const, provenance: null,
     }
     render(<BookmarksPage id="b8" bookmarks={[row]} status="ready" onChanged={() => {}} />)
     const remove = screen.getByRole("button", { name: "Remove bookmark" })

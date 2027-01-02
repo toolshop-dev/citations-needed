@@ -40,7 +40,26 @@ describe("BookmarkDetail pen values", () => {
     renderDetail()
     expect(screen.getByText("SAVED READING")).toBeTruthy()
     expect(screen.getByRole("link", { name: BOOKMARK_FIXTURE.title })).toBeTruthy()
+    expect(
+      screen.getByText(
+        `${BOOKMARK_FIXTURE.workType} · ${BOOKMARK_FIXTURE.authors} · ${BOOKMARK_FIXTURE.year} · ${BOOKMARK_FIXTURE.venue} · ${BOOKMARK_FIXTURE.citations} citations`,
+      ),
+    ).toBeTruthy()
+  })
+
+  it("shows no type or count on a bookmark saved before they were kept, with no blank separator", () => {
+    render(
+      <BookmarkDetail
+        bookmark={{ ...BOOKMARK_FIXTURE, passages: [], workType: null, citations: null }}
+        onStatusChange={vi.fn()}
+        onAddNote={vi.fn()}
+        onDeleteNote={vi.fn()}
+        onRemove={vi.fn()}
+        onOpenBookmark={vi.fn()}
+      />,
+    )
     expect(screen.getByText(`${BOOKMARK_FIXTURE.authors} · ${BOOKMARK_FIXTURE.year} · ${BOOKMARK_FIXTURE.venue}`)).toBeTruthy()
+    expect(screen.queryByText(/citation/)).toBeNull()
   })
 
   // The list rows cut a long author list; the split detail keeps the full list.
@@ -56,7 +75,11 @@ describe("BookmarkDetail pen values", () => {
         onOpenBookmark={vi.fn()}
       />,
     )
-    expect(screen.getByText(`${many} · ${BOOKMARK_FIXTURE.year} · ${BOOKMARK_FIXTURE.venue}`)).toBeTruthy()
+    expect(
+      screen.getByText(
+        `${BOOKMARK_FIXTURE.workType} · ${many} · ${BOOKMARK_FIXTURE.year} · ${BOOKMARK_FIXTURE.venue} · ${BOOKMARK_FIXTURE.citations} citations`,
+      ),
+    ).toBeTruthy()
   })
 
   it("sets the claim text in 16 px ink", () => {

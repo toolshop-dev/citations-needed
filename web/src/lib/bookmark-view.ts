@@ -17,9 +17,18 @@ export const STATUS_VALUE: Record<ReadingStatus, ServerBookmarkStatus> = {
   Rejected: "rejected",
 }
 
-/** Authors, year and venue, joined with dots, as the bookmark screens show them. Empty parts are left out. */
-export function bookmarkMetadata(b: Pick<Bookmark, "authors" | "year" | "venue">): string {
-  return [b.authors, b.year, b.venue].filter(Boolean).join(" · ")
+/** "412 citations", or nothing when the count was not kept. One is "1 citation". */
+export function citationsLabel(count: number | null): string | undefined {
+  if (count === null) return undefined
+  return count === 1 ? "1 citation" : `${count} citations`
+}
+
+/**
+ * The work's type, authors, year, venue and citations, joined with dots, as the bookmark detail shows them (the pen's
+ * "Work metadata" line). Empty parts are left out, so a bookmark saved before the type and count were kept shows none.
+ */
+export function bookmarkMetadata(b: Pick<Bookmark, "workType" | "authors" | "year" | "venue" | "citations">): string {
+  return [b.workType, b.authors, b.year, b.venue, citationsLabel(b.citations)].filter(Boolean).join(" · ")
 }
 
 // The most authors shown before "et al.". The reading list's result line uses the same count cap.
@@ -42,12 +51,13 @@ export function shortAuthors(authors: string): string {
 }
 
 /**
- * The phone masthead's metadata. The masthead is sticky and stays at its full height until the page scrolls past it, so
- * the author part is cut short here. The year and venue are never cut, so they stay readable. The full author list is in
- * the detail when it was cut (see BookmarkDetail).
+ * The phone masthead's metadata, in the pen's order: type, authors, year, venue, citations (the pen's phone masthead
+ * line, 13 px). The author part is cut short to "et al." when it is long, as the masthead is sticky and must not grow
+ * too tall. The type, year, venue and count are never cut, so they stay visible. The full author list is in the detail
+ * when it was cut (see BookmarkDetail). Empty parts are left out.
  */
-export function mastheadMetadata(b: Pick<Bookmark, "authors" | "year" | "venue">): string {
-  return [shortAuthors(b.authors), b.year, b.venue].filter(Boolean).join(" · ")
+export function mastheadMetadata(b: Pick<Bookmark, "workType" | "authors" | "year" | "venue" | "citations">): string {
+  return [b.workType, shortAuthors(b.authors), b.year, b.venue, citationsLabel(b.citations)].filter(Boolean).join(" · ")
 }
 
 export function toBookmark(row: BookmarkRecord, detail?: BookmarkDetailRecord): Bookmark {
@@ -59,6 +69,8 @@ export function toBookmark(row: BookmarkRecord, detail?: BookmarkDetailRecord): 
     authors: row.authors,
     year: row.year,
     venue: row.venue,
+    workType: row.type ?? null,
+    citations: row.citations ?? null,
     access: row.access,
     abstract: row.abstract || null,
     claimText: row.claimText,

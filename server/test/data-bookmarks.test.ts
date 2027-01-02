@@ -108,6 +108,28 @@ describe('bookmarks', () => {
   })
 })
 
+describe('bookmark snapshots of the work type and citation count', () => {
+  it('keep the candidate’s type and count, and a blank type or missing count as none', async () => {
+    const [row] = await ctx.db.insert(users).values({ workosUserId: 'wos_dan' }).returning({ id: users.id })
+    const dan = row.id
+    const arg = await createArgument(ctx.db, dan, 'Tea', 'Tea calms.')
+    const claim = await createClaim(ctx.db, dan, arg, 'Tea calms.')
+    const typed = { ...candidateWith('k1', 'W400', '10.1/typed'), type: 'Journal article', citations: 412 }
+    const blank = { ...candidateWith('k2', 'W401', '10.1/blank'), type: '', citations: null }
+    const runId = await storeReading(ctx.db, dan, claim, {
+      queries: ['q'],
+      candidates: [typed, blank],
+      selected: [{ item: typed, why: 'on point' }, { item: blank, why: 'also' }],
+      fallbackSearches: [],
+    }, { planModel: 'm', planEffort: 'low', selectModel: 'm', selectEffort: 'low' })
+
+    const typedBookmark = await createBookmarkForCandidate(ctx.db, dan, runId, 'W400')
+    const blankBookmark = await createBookmarkForCandidate(ctx.db, dan, runId, 'W401')
+    expect((await getBookmark(ctx.db, dan, typedBookmark))?.snapshot).toMatchObject({ type: 'Journal article', citations: 412 })
+    expect((await getBookmark(ctx.db, dan, blankBookmark))?.snapshot).toMatchObject({ type: null, citations: null })
+  })
+})
+
 describe('bookmarks of candidates that share a DOI', () => {
   it('F2: two candidates of one run with the same DOI and different OpenAlex ids get their own bookmarks, both linked to the shared work', async () => {
     const [row] = await ctx.db.insert(users).values({ workosUserId: 'wos_carol' }).returning({ id: users.id })

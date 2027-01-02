@@ -3,10 +3,11 @@
   "doi": "https://doi.org/10.1000/example.2019.001",
   "title": "Example Study of Sample Things",
   "display_name": "Example Study of Sample Things",
+  "type": "article",
   "publication_year": 2019,
   "cited_by_count": 412,
   "open_access": { "is_oa": true, "oa_status": "gold" },
-  "primary_location": { "source": { "display_name": "Journal of Examples" } },
+  "primary_location": { "source": { "display_name": "Journal of Examples", "type": "journal" } },
   "authorships": [
     { "author": { "display_name": "Ada Lovelace" } },
     { "author": { "display_name": "Alan Turing" } }

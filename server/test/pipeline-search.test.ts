@@ -71,7 +71,7 @@ describe('createPipelineSearch', () => {
     const [found] = await createPipelineSearch(get, config)('q', 'keyword')
 
     expect(found).toEqual({
-      type: '',
+      type: 'Journal article',
       title: 'Example Study of Sample Things',
       authors: 'Ada Lovelace, Alan Turing',
       year: '2019',
@@ -83,6 +83,18 @@ describe('createPipelineSearch', () => {
       accessLabel: OPEN_ACCESS_LABEL,
       openalexId: 'W2741809807',
     })
+  })
+
+  it('gives the candidate the work type label, and an empty type when OpenAlex sends none', () => {
+    expect(toPipelineWork(parseWork({ ...recorded, type: 'article' })!).type).toBe('Journal article')
+    expect(toPipelineWork(parseWork({ ...recorded, type: 'book-chapter' })!).type).toBe('Book chapter')
+    expect(toPipelineWork(parseWork({ ...recorded, type: undefined })!).type).toBe('')
+  })
+
+  it('labels an article by its source, so a conference paper is not called a journal article', () => {
+    const conference = { ...recorded, primary_location: { source: { display_name: 'Proc. Example Conf', type: 'conference' } } }
+    expect(toPipelineWork(parseWork(conference)!).type).toBe('Conference paper')
+    expect(toPipelineWork(parseWork({ ...recorded, primary_location: null })!).type).toBe('Article')
   })
 
   it('links a record without a DOI to its OpenAlex page, and labels closed access', () => {

@@ -61,17 +61,22 @@ function isoDate(value: Date | string): string {
 
 // A bookmark saved before status existed, or never changed, reads as To read.
 function bookmarkBody(row: { id: number; runId: number | null; workId: number; status: string | null; createdAt: Date | string; snapshot: unknown }) {
+  const snapshot = row.snapshot as BookmarkSnapshot
   return {
     id: row.id,
     runId: row.runId,
     workId: row.workId,
     status: row.status ?? 'to_read',
     createdAt: isoDate(row.createdAt),
-    ...(row.snapshot as BookmarkSnapshot),
+    ...snapshot,
+    // A bookmark saved before these were kept has no key for them. They read as null, as a work with none does.
+    type: snapshot.type ?? null,
+    citations: snapshot.citations ?? null,
   }
 }
 
-// Raised when the shape of the export file changes, so a reader can tell which shape it has.
+// Raised when a field is removed, renamed or changes meaning, so a reader can tell which shape it has. Adding a field
+// does not raise it: a reader of the previous version ignores the new one.
 const EXPORT_VERSION = 1
 
 // One bookmark in the export file. Row ids of runs and works mean nothing outside this database, so they are left out.

@@ -76,6 +76,10 @@ export type Bookmark = {
   year: string
   // The journal or venue the work appeared in, from the saved snapshot; empty when none was given.
   venue: string
+  // The work's type label, such as "Journal article"; null when none was kept.
+  workType: string | null
+  // The OpenAlex citation count; null when none was kept. Zero is a count, and is shown.
+  citations: number | null
   access: string
   // Null when the record has no abstract.
   abstract: string | null

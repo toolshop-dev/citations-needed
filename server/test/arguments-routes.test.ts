@@ -11,6 +11,8 @@ import { argument as argumentTable } from '../src/db/schema.ts'
 import { storeReading } from '../src/data/candidate.ts'
 import type { Candidate, Work } from '../src/pipeline/find-reading.ts'
 import { createUser } from '../src/data/users.ts'
+import { createBookmark } from '../src/data/bookmark.ts'
+import { upsertWork } from '../src/data/work.ts'
 import { work as workTable } from '../src/db/schema.ts'
 import { and, eq } from 'drizzle-orm'
 import { createTestDb, type TestDb } from './support/pglite.ts'
@@ -684,5 +686,41 @@ describe('R10: GET /api/bookmarks/export', () => {
     const bobList = (await (await get('/api/bookmarks', BOB)).json()) as Array<{ id: number }>
     expect(bobs.bookmarks.map((b) => b.id)).toEqual(bobList.map((b) => b.id))
     expect(bobs.bookmarks.find((b) => b.id === id)?.notes).toMatchObject([{ text: 'A private note of Bob' }])
+  })
+})
+
+describe('R11: the work type and citation count in the list and the export', () => {
+  type Export = { version: number; bookmarks: Array<Record<string, unknown> & { id: number }> }
+
+  it('carry the type and count of a new bookmark, and null for one saved before they were kept, without changing the other fields', async () => {
+    const { id: freshId } = (await (await send('POST', '/api/bookmarks', { runId: otherRunId, openalexId: 'W3' }, ALICE)).json()) as { id: number }
+    const workId = await upsertWork(ctx.db, alice, 'W9', '10.1000/W9', 'Saved before the count')
+    const oldId = await createBookmark(ctx.db, alice, otherRunId, workId, {
+      title: 'Saved before the count',
+      url: 'https://example.org/W9',
+      authors: 'K. Osei',
+      year: '2019',
+      venue: '',
+      access: 'open access',
+      abstract: '',
+      doi: '10.1000/W9',
+      openalexId: 'W9',
+      claimText: 'Coffee is a drink.',
+      argumentTitle: 'Coffee improves focus',
+      provenance: null,
+    })
+
+    const body = (await (await get('/api/bookmarks/export', ALICE)).json()) as Export
+    expect(body.version).toBe(1)
+    const fresh = body.bookmarks.find((b) => b.id === freshId)!
+    expect(fresh).toMatchObject({ type: 'article', citations: 12, title: 'Second study', openalexId: 'W3' })
+    const old = body.bookmarks.find((b) => b.id === oldId)!
+    expect(old).toMatchObject({ type: null, citations: null, title: 'Saved before the count', year: '2019', status: 'to_read' })
+    expect(old).toHaveProperty('type', null)
+    expect(old).toHaveProperty('citations', null)
+
+    const list = (await (await get('/api/bookmarks', ALICE)).json()) as Array<Record<string, unknown> & { id: number }>
+    expect(list.find((b) => b.id === oldId)).toMatchObject({ type: null, citations: null })
+    expect(list.find((b) => b.id === freshId)).toMatchObject({ type: 'article', citations: 12 })
   })
 })

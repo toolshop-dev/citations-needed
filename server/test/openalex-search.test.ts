@@ -116,7 +116,7 @@ describe('OpenAlex search', () => {
     for (const call of calls) {
       expect(param(call, 'per_page')).toBe('25')
       expect(param(call, 'select')).toBe(
-        'id,doi,title,display_name,publication_year,authorships,primary_location,cited_by_count,open_access,abstract_inverted_index',
+        'id,doi,title,display_name,type,publication_year,authorships,primary_location,cited_by_count,open_access,abstract_inverted_index',
       )
     }
   })
