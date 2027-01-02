@@ -37,7 +37,12 @@ A worker is in herdr when `HERDR_WORKSPACE_ID` is set. An Orchestrator session h
    - Copy the WorkOS values from the owner, or from the main checkout's `.env` with `grep` into the file. Do not copy the whole main `.env`: it holds the production and backup keys, which the local stack does not need.
    - Leave out `SITE_ADDRESS`, `BACKUP_*` and `SCW_*`. Use placeholders for model keys unless a run calls a model.
    - Never print a value from `.env`. Check names only: `npm run env:check` lists missing keys by name, and the production keys show up there by design. `npm run stack:config` prints the resolved config with secrets redacted.
-4. Nothing in WorkOS is created or changed by a worker. Sign-up is off, and the owner creates accounts.
+4. Give the worktree its own image name. Add `APP_IMAGE=citations-needed-<directory name>` to the worktree's `.env`, with the directory name in lowercase, because Docker image names must be lowercase. For a directory named `citations-needed-16`, the line is `APP_IMAGE=citations-needed-citations-needed-16`.
+   - Why: without it, `app` and `migrate` build and tag the image `citations-needed`, and every checkout shares that tag. The main checkout's containers use it. A worktree's build moves the tag, so the next time the main checkout recreates its `app` or `migrate` container, it starts the worktree's build.
+   - `.env.example` says to leave `APP_IMAGE` unset, because the deploy sets it for the Compose command. This line is a deliberate exception for worktrees. It applies under herdr too: `compose.yaml` is the only file that reads it, and the Tiltfile never sets it.
+   - Under herdr, inky copies `.env` from the main checkout, so add the line to the worktree's copy. Never put `APP_IMAGE` in the main checkout's `.env`: inky would copy the same value into every worker.
+   - Check it with `npm run stack:config`, which prints each service's `image`. `app` and `migrate` should show your name, not `citations-needed`.
+5. Nothing in WorkOS is created or changed by a worker. Sign-up is off, and the owner creates accounts.
 
 ## Start
 
@@ -90,7 +95,7 @@ A worker is in herdr when `HERDR_WORKSPACE_ID` is set. An Orchestrator session h
 2. Stop the containers and keep the data: `TILT_PORT=<port> tilt down`. The `pgdata` volume survives. Set `TILT_PORT` as the README says for tilt commands, so the command reaches your Tilt and not another one. With no Tilt running, `tilt down` removed the containers and network and kept the volume.
 3. Delete the data, when the task is done: run `docker compose -f compose.yaml down -v` from the worktree. This removes only this project's containers, network and volume. Never run `docker volume rm` by name, and never prune.
 4. Remove the portless aliases you registered: `portless alias --remove <worker>.app.citations-needed` and `portless alias --remove <worker>.storybook.citations-needed`. Portless lowercases names. Removing the mixed-case name the script set worked when tested. Check with `portless list`. A route left behind shows in `portless doctor` as pointing at a port with nothing listening.
-5. Do not remove the `citations-needed` image, because the main checkout uses it. If you set `APP_IMAGE`, remove only that image.
+5. Remove the worktree's image after step 3, because Docker refuses to remove an image that a container uses: `docker image rm citations-needed-<directory name>`. Never remove the `citations-needed` tag, because the main checkout uses it.
 6. Confirm nothing is left. The project name is the worktree directory name in lowercase, with only letters, digits, `-` and `_` kept:
    `docker ps -a --filter label=com.docker.compose.project=<project>` should print nothing.
 7. `.env` is git-ignored and stays unless the task says to delete it.
@@ -112,3 +117,7 @@ A worker is in herdr when `HERDR_WORKSPACE_ID` is set. An Orchestrator session h
 | `portless doctor` warns that a route points at a port with nothing listening | An alias from a stopped run | `portless alias --remove <name>` |
 | Storybook link returns 502 | Storybook is stopped | `TILT_PORT=<port> tilt trigger storybook` |
 | `docker` commands fail | Docker is stopped | Start Docker, then `npm run up` again |
+| `invalid reference format: repository name (library/<name>) must be lowercase` | The directory name in `APP_IMAGE` has an uppercase letter | Lowercase the name in `APP_IMAGE`, then `npm run up` again |
+| `npm run stack:config` shows `citations-needed` for `app` or `migrate` | `APP_IMAGE` is missing or misspelled in this worktree's `.env` | Add the line from Before you start, then `npm run up` again |
+| The main checkout's `app` or `migrate` image changed after a recreate, or `docker image inspect citations-needed:latest` shows a new ID | A worktree ran `npm run up` without `APP_IMAGE`, so the shared tag moved | Set `APP_IMAGE` in this worktree and tell the owner. Do not rebuild the main checkout's image yourself |
+| `conflict: unable to delete citations-needed-<directory name>:latest (must be forced) - container ... is using its referenced image` | This worktree's containers still exist | Run `docker compose -f compose.yaml down -v` from the worktree, then remove the image. Do not use `-f` |
