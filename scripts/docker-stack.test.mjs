@@ -959,12 +959,14 @@ test('the skill and README make no hand-made .env for a worktree, say every new 
     assert.match(doc, /tell the owner/i)
     assert.match(doc, /another checkout|other checkout|another directory/, 'the owner check names the case of another checkout')
   }
-  assert.match(skill, /run none of the removal commands/)
-  assert.match(skill, /Owner check, first/)
-  assert.match(skill, /`down -v`/)
-  // The skill's own step 3 runs the owner check before down -v, and so does the README's empty-database note.
-  assert.ok(skill.indexOf('Owner check, first') < skill.indexOf('docker compose -f compose.yaml down -v` from the worktree'), 'the owner check comes before down -v')
-  assert.match(readme, /owner check under Worker worktrees and \.env below/)
+  // The check runs while the containers still exist, so it comes before tilt down, which removes them. The volume goes after.
+  assert.match(skill, /do not run `tilt down`, and do not run any removal below/)
+  assert.ok(skill.includes('**Owner check, before `tilt down`**'), 'the skill names the check before tilt down')
+  assert.ok(skill.indexOf('Owner check, before `tilt down`') < skill.indexOf('`TILT_PORT=<port> tilt down`'), 'the owner check comes before tilt down')
+  assert.ok(skill.indexOf('`TILT_PORT=<port> tilt down`') < skill.indexOf('docker volume rm <project>_pgdata'), 'the volume is removed after tilt down')
+  assert.match(readme, /first run the owner check under \[Worker worktrees and \.env\]/)
+  assert.ok(readme.indexOf('first run the owner check') < readme.indexOf('`tilt down` stops the stack'), 'the README runs the check before tilt down')
+  assert.match(readme, /run it only after the owner check in item 3 has passed/)
   assert.ok(script.includes('Containers on this volume were made from another checkout, in'), 'the script names the other checkout')
   // The messages the skill quotes must be the ones the script and the Tiltfile print.
   for (const message of [
